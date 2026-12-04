@@ -983,7 +983,7 @@ if(playerRole==='survivor'){
   if(d({x:S.sx,y:S.sy},S)>S.range){S.soul=false;S.en=Math.max(0,S.en-12);document.getElementById('soul').textContent='魂化';say('魂が離れすぎたため本体へ帰還！魂はその場に残ります');}
   if(S.en<=0){S.soul=false;document.getElementById('soul').textContent='魂化';say('魂力切れ！魂はその場に残ります');}
   }
- }else if(S.bindTimer<=0){let base=(S.eq==='走者'&&S.cd>0?165:112.5);if(survivorVisual==='gambler'){base*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)base*=0.8;}if(hunterVisual==='flab'&&flabColorAt(S)==='red')base*=0.75;if(HN.possession>0||S.possessedByIvy)base*=0.8;let moving=Math.hypot(input.x,input.y)>.08;if(survivorVisual==='gambler'&&moving)S.en=Math.max(0,S.en-(S.gamblerFailure>0?5:1.5)*dt);if(survivorVisual==='gambler'&&S.en<=0){input.x=0;input.y=0;return;}moveSmart(S,input.x,input.y,base,dt);}
+ }else if(S.bindTimer<=0){let base=(S.eq==='走者'&&S.cd>0?165:112.5);if(survivorVisual==='gambler'){base*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)base*=0.8;}if(hunterVisual==='flab'&&flabColorAt(S)==='red')base*=0.75;if(HN.possession>0||S.possessedByIvy)base*=0.8;let moving=Math.hypot(input.x,input.y)>.08;if(survivorVisual==='gambler'&&moving)S.en=Math.max(0,S.en-(S.gamblerFailure>0?5:1.5)*dt);if(survivorVisual==='gambler'&&S.en<=0){input.x=0;input.y=0;}else{moveSmart(S,input.x,input.y,base,dt);}}
 
 }else{
  // Player controls the hunter. Survivor uses a simple evasive/decode AI.
