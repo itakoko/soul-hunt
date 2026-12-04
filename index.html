@@ -399,8 +399,8 @@ function updateCameraAuthority(){
     p=HN.soul ? {x:HN.sx,y:HN.sy} : {x:HN.x,y:HN.y};
   }else{
     CAMERA_AUTH.owner='s1';
-    // Survivor camera is bound exclusively to the player's own survivor.
-    p={x:S.x,y:S.y};
+    // Follow the player's active avatar: body when embodied, soul while separated.
+    p=S.soul ? {x:S.sx,y:S.sy} : {x:S.x,y:S.y};
   }
   const fallback=playerRole==='hunter'?{x:HN.x,y:HN.y}:{x:S.x,y:S.y};
   const fx=Number.isFinite(fallback.x)?fallback.x:1600;
@@ -520,7 +520,7 @@ function flabInitSoulOffsets(){const r=97.5;HN.fourOffsets=[{x:-r,y:-r},{x:r,y:-
 function flabSyncSoulFollow(){if(hunterVisual!=='flab'||HN.fourActive||!HN.fourOffsets)return;HN.fourSouls=HN.fourOffsets.map(o=>({x:HN.x+o.x,y:HN.y+o.y}));}
 function flabResetSouls(){flabInitSoulOffsets();HN.fourActive=false;HN.fourTimer=0;}
 function flabRotateSouls(){if(!HN.fourOffsets)flabInitSoulOffsets();const ang=Math.PI/2;HN.fourOffsets=HN.fourOffsets.map(o=>{const x=o.x*Math.cos(ang)-o.y*Math.sin(ang),y=o.x*Math.sin(ang)+o.y*Math.cos(ang);return {x,y,baseX:x,baseY:y};});HN.fourSouls=HN.fourOffsets.map(o=>({x:HN.x+o.x,y:HN.y+o.y}));HN.fourRotation=(HN.fourRotation+90)%360;}
-function playerFlabAIMove(){let dx=S.x-HN.x,dy=S.y-HN.y,l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;let tx=clamp(HN.x+dx*220,30,M.w-30),ty=clamp(HN.y+dy*220,30,M.h-30);const a=HN.fourRotation*Math.PI/180,rel=[[-97.5,-97.5],[97.5,-97.5],[97.5,97.5],[-97.5,97.5]];HN.fourSouls=rel.map(([rx,ry])=>({x:tx+rx*Math.cos(a)-ry*Math.sin(a),y:ty+rx*Math.sin(a)+ry*Math.cos(a)}));HN.fourActive=true;HN.fourTimer=presence>=1?14:10;HN.fourMoveCD=18;}
+function playerFlabAIMove(victim=nearestSurvivorToHunter()){const t=victim||S;let dx=t.x-HN.x,dy=t.y-HN.y,l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;let tx=clamp(HN.x+dx*220,30,M.w-30),ty=clamp(HN.y+dy*220,30,M.h-30);const a=HN.fourRotation*Math.PI/180,rel=[[-97.5,-97.5],[97.5,-97.5],[97.5,97.5],[-97.5,97.5]];HN.fourSouls=rel.map(([rx,ry])=>({x:tx+rx*Math.cos(a)-ry*Math.sin(a),y:ty+rx*Math.sin(a)+ry*Math.cos(a)}));HN.fourActive=true;HN.fourTimer=presence>=1?14:10;HN.fourMoveCD=18;}
 function playerFlabMoveSouls(){if(hunterVisual!=='flab'||playerRole!=='hunter')return;
   if(HN.fourMoveArmed){HN.fourMoveArmed=false;return say('四魂の移動をキャンセルしました');}
   if(HN.fourActive){HN.fourActive=false;HN.fourTimer=0;flabInitSoulOffsets();return say('四魂の配置をキャンセル。4魂が本体へ戻りました');}
@@ -758,19 +758,26 @@ function ivyReleasePossession(target=S){
  target.possessedByIvy=false;target.ivyPossessionEnd=0;target.ivyPossessionCD=35;target._ivyStoneForCurrentPossession=null;
  say('アイヴィ「魂憑依」：憑依解除。対象の個別CDが35秒開始');
 }
-function ivySoulDepend(){
- if(HN.ivySoulDependCD>0||!HN.soul)return false;
- const target={x:S.sx,y:S.sy};
+function ivySoulDepend(victim=S){
+ if(HN.ivySoulDependCD>0||!HN.soul||!victim||!victim.soul)return false;
+ const target={x:victim.sx,y:victim.sy};
  if(d({x:HN.sx,y:HN.sy},target)>200)return false;
- S.sx=HN.sx;S.sy=HN.sy;HN.ivySoulDependCD=15;
+ victim.sx=HN.sx;victim.sy=HN.sy;HN.ivySoulDependCD=15;
  HN.ivySoulStoneFx={x:HN.sx,y:HN.sy,ttl:1.0};
  say('アイヴィ「魂依存」：サバイバーの魂を強制移動！');return true;
 }
 function ivySoulStone(){
  if(presence<1||HN.ivyStoneCD>0)return false;
- let hitAny=false;
- HN.stones.forEach(st=>{if(!st.carried&&d(S,st)<=HN.curseRadius){S.curse=Math.min(100,S.curse+40);st.pulse=1;hitAny=true;}});
- if(hitAny){HN.ivyStoneCD=20;HN.ivyStoneFx={x:S.x,y:S.y,ttl:1.8};say('アイヴィ「魂石」：共鳴！範囲内の呪い+40');return true;}
+ let hitAny=false,fxTarget=null;
+ SURVIVORS().forEach(victim=>{
+   HN.stones.forEach(st=>{
+     if(!st.carried&&d(victim,st)<=HN.curseRadius){
+       victim.curse=Math.min(100,(Number(victim.curse)||0)+40);
+       st.pulse=1;hitAny=true;fxTarget=victim;
+     }
+   });
+ });
+ if(hitAny){HN.ivyStoneCD=20;HN.ivyStoneFx={x:fxTarget.x,y:fxTarget.y,ttl:1.8};say('アイヴィ「魂石」：共鳴！範囲内の呪い+40');return true;}
  return false;
 }
 function ivyTransfer(){
@@ -936,25 +943,46 @@ function aiSurvivorDecision(dt){
   if(S.eq==='欺き'&&a.skillCD<=0&&near<280){const vx=S.x-HN.x,vy=S.y-HN.y,l=Math.hypot(vx,vy)||1;S.decoy={x:S.x,y:S.y,ttl:6,dx:vx/l,dy:vy/l};a.skillCD=8;}
 }
 function aiHunterDecision(dt){
-  const a=AI.hunter;a.decision-=dt;a.skillCD=Math.max(0,a.skillCD-dt);a.attackCD=Math.max(0,a.attackCD-dt);
-  if(a.decision>0)return;a.decision=0.2;
-  // 重要：AIハンターの追跡対象は常にサバイバー本体。魂位置は追跡先に使わない。
-  const target={x:S.x,y:S.y};
-  const near=d(HN,target);
+  const a=AI.hunter;
+  a.decision-=dt;a.skillCD=Math.max(0,a.skillCD-dt);a.attackCD=Math.max(0,a.attackCD-dt);
+  if(a.decision>0)return;
+  a.decision=0.2;
+  const controlled=hunterControlledPosition();
+  const survivors=SURVIVORS();
+  if(!survivors.length)return;
+  const target=survivors.reduce((best,v)=>d(controlled,v)<d(controlled,best)?v:best,survivors[0]);
+  const near=d(controlled,target);
   if(HN.stun>0||HN.attack>0||HN.attackRecovery>0)return;
   if(near<=82&&a.attackCD<=0){hunterAttack();a.attackCD=1.15;return;}
   if(hunterVisual==='flab'){
     const marked=HN.colorMarks.length;
-    if(!HN.fourActive&&(near>180||marked<3)&&a.skillCD<=0){playerFlabAIMove();a.skillCD=10;return;}
-    if(HN.fourActive&&presence>=1&&near<260&&a.skillCD<=0){flabRotateSouls();a.skillCD=3;}
+    if(!HN.fourActive&&a.skillCD<=0&&(near>180||marked<3)){
+      playerFlabAIMove(target);a.skillCD=10;return;
+    }
+    if(HN.fourActive&&presence>=1&&near<260&&a.skillCD<=0){
+      flabRotateSouls();a.skillCD=3;
+    }
     if(HN.fourActive&&near<180&&marked<3)AI.hunter.mode='pressure';
-  }else{
-    if(!HN.soul&&near>300&&HN.stones.length&&a.skillCD<=0){if(ivyTransfer()){a.skillCD=5;return;}}
-    // アイヴィの魂も「サバイバーの魂」ではなく本体を索敵する。
+    return;
+  }
+  if(hunterVisual==='ivy'){
+    if(presence>=1&&HN.ivyStoneCD<=0)ivySoulStone();
+    if(presence>=2&&HN.trackingTarget!==(target.soul?'soul':'body')){
+      HN.trackingTarget=target.soul?'soul':'body';
+    }
     if(HN.soul){
-      const body={x:S.x,y:S.y};
-      if(d({x:HN.sx,y:HN.sy},body)<125&&!S.possessedByIvy&&S.ivyPossessionCD<=0){ivyPossess(S);a.skillCD=3;return;}
-    }else if(near>280&&HN.soulTimer<=0){HN.soul=true;HN.sx=HN.x;HN.sy=HN.y;HN.soulTimer=12;return;}
+      if(presence>=2&&HN.ivyCarryCD<=0&&!HN.ivyCarry.stone)ivyCarryStone();
+      if(target.soul&&HN.ivySoulDependCD<=0&&d({x:HN.sx,y:HN.sy},{x:target.sx,y:target.sy})<=200){
+        if(ivySoulDepend(target))return;
+      }
+      const targetPoint=target.soul?{x:target.sx,y:target.sy}:{x:target.x,y:target.y};
+      if(!target.possessedByIvy&&(target.ivyPossessionCD||0)<=0&&d({x:HN.sx,y:HN.sy},targetPoint)<=130){
+        if(ivyPossess(target)){a.skillCD=3;return;}
+      }
+    }else{
+      if(near>300&&HN.stones.length&&a.skillCD<=0&&ivyTransfer()){a.skillCD=5;return;}
+      if(near>280&&HN.soulTimer<=0){HN.soul=true;HN.sx=HN.x;HN.sy=HN.y;HN.soulTimer=12;return;}
+    }
   }
 }
 
@@ -1213,11 +1241,12 @@ if(HN.skillTimer<=0 && !HN.soul){
  HN.soulTimer-=dt;
  if(hunterVisual==='ivy' && !HN.soul && HN.soulTimer<=0 && d(HN,S)>260){HN.soul=true;HN.sx=HN.x;HN.sy=HN.y;HN.soulTimer=12;say('アイヴィ：魂を分離して索敵');}
  if(HN.soul){
-   const soulTarget={x:S.x,y:S.y};
+   const victim=nearestSurvivorToHunter()||S;
+   const soulTarget={x:victim.x,y:victim.y};
    let dx=soulTarget.x-HN.sx,dy=soulTarget.y-HN.sy;let l=Math.hypot(dx,dy)||1;
    moveHunterSoul(dx/l,dy/l,190,dt);
    if(d(HN,{x:HN.sx,y:HN.sy})>900){HN.soul=false;say('アイヴィの魂が帰還');}
-   if(d({x:HN.sx,y:HN.sy},S)<110){HN.soul=false;HN.x=clamp(HN.sx,20,M.w-20);HN.y=clamp(HN.sy,20,M.h-20);say('アイヴィ「魂標」：本体へ帰還');}
+   if(d({x:HN.sx,y:HN.sy},victim)<110){HN.soul=false;HN.x=clamp(HN.sx,20,M.w-20);HN.y=clamp(HN.sy,20,M.h-20);say('アイヴィ「魂標」：本体へ帰還');}
  }else{
    // 状況判断→経路選択→移動の順で処理。壁際の往復旋回を避ける。
    aiHunterDecision(dt);
