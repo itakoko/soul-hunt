@@ -616,10 +616,21 @@ function survivorKeepMovingDuringAttack(dt){
   }
 }
 function applyHunterDamage(victim,amount=1){
- if(!victim||victim.alive===false)return false;
- if((victim.hitInvuln||0)>0)return false;
- victim.hp=Math.max(0,victim.hp-amount);victim.hitInvuln=.55;victim.hitFlash=.22;
- if(victim.hp<=0){victim.alive=false;victim.hp=0;} return true;
+ // Damage is applied only to a registered survivor; never let malformed values
+ // or a stale AI reference corrupt survivor state or the render loop.
+ if(victim!==S&&victim!==ALLY2)return false;
+ if(victim.alive===false||victim.escaped)return false;
+ const damage=Number(amount);
+ if(!Number.isFinite(damage)||damage<=0)return false;
+ const invuln=Number(victim.hitInvuln)||0;
+ if(invuln>0)return false;
+ const hp=Number(victim.hp);
+ if(!Number.isFinite(hp)||hp<=0){victim.hp=0;victim.alive=false;return false;}
+ victim.hp=Math.max(0,Math.min(2,hp)-Math.min(2,damage));
+ victim.hitInvuln=.55;
+ victim.hitFlash=.22;
+ if(victim.hp<=0){victim.hp=0;victim.alive=false;victim.soul=false;}
+ return true;
 }
 function hunterNormalAttackRange(){return hunterVisual==='ivy'?81:75;}
 function hunterControlledPosition(){
@@ -956,7 +967,7 @@ function aiHunterDecision(dt){
 function update(dt){
  flabUpdateAreas(dt);
 if(state!=='play')return;
- updateSecondSurvivorAI(dt); time-=dt; S.hitInvuln=Math.max(0,(S.hitInvuln||0)-dt); S.hitFlash=Math.max(0,(S.hitFlash||0)-dt); ALLY2.hitInvuln=Math.max(0,(ALLY2.hitInvuln||0)-dt); ALLY2.hitFlash=Math.max(0,(ALLY2.hitFlash||0)-dt); S.cd=Math.max(0,S.cd-dt); S.gamblerCD=Math.max(0,S.gamblerCD-dt); S.gamblerFailure=Math.max(0,S.gamblerFailure-dt); S.gamblerReveal=Math.max(0,S.gamblerReveal-dt); let movingNow=playerRole==='survivor' && Math.hypot(input.x,input.y)>.08;let enRegen=5;if(survivorVisual==='gambler')enRegen*=1+0.015*S.gamblerStacks;if(!(survivorVisual==='gambler'&&movingNow))S.en=Math.min(100,S.en+enRegen*dt);
+ updateSecondSurvivorAI(dt); time-=dt; S.hitInvuln=Math.max(0,(Number(S.hitInvuln)||0)-dt); S.hitFlash=Math.max(0,(Number(S.hitFlash)||0)-dt); ALLY2.hitInvuln=Math.max(0,(Number(ALLY2.hitInvuln)||0)-dt); ALLY2.hitFlash=Math.max(0,(Number(ALLY2.hitFlash)||0)-dt); S.cd=Math.max(0,S.cd-dt); S.gamblerCD=Math.max(0,S.gamblerCD-dt); S.gamblerFailure=Math.max(0,S.gamblerFailure-dt); S.gamblerReveal=Math.max(0,S.gamblerReveal-dt); let movingNow=playerRole==='survivor' && Math.hypot(input.x,input.y)>.08;let enRegen=5;if(survivorVisual==='gambler')enRegen*=1+0.015*S.gamblerStacks;if(!(survivorVisual==='gambler'&&movingNow))S.en=Math.min(100,S.en+enRegen*dt);
 // 呪縛中は3秒間、操作を無効化してアイヴィ本体へ持続的に引き寄せる。
 // 障害物は無視せず、壁や板があれば回り込みながら近づく。
 if(S.bindTimer>0){
@@ -1295,7 +1306,7 @@ function draw(){
  let viewW=W/zoom,viewH=H/zoom;let cx=clamp(focus.x-viewW/2,0,Math.max(0,M.w-viewW)),cy=clamp(focus.y-viewH/2,0,Math.max(0,M.h-viewH));window.soulHuntCameraState={cx:cx,cy:cy,zoom:zoom,focusX:focus.x,focusY:focus.y,cameraOwner:playerRole==='hunter'?'hunter':'s1'};x.save();x.translate(W/2,H/2);x.scale(zoom,zoom);x.translate(-(cx+viewW/2),-(cy+viewH/2));x.fillStyle='#202735';x.fillRect(0,0,M.w,M.h);x.fillStyle='rgba(255,255,255,.035)';for(let gx=0;gx<M.w;gx+=160)x.fillRect(gx,0,1,M.h);for(let gy=0;gy<M.h;gy+=160)x.fillRect(0,gy,M.w,1);x.fillStyle='#d9d2c6';x.font='bold 28px sans-serif';[['廃工場跡',300,220],['中央工場',1240,300],['北東小屋',2200,220],['東倉庫',2780,650],['中央交差点',1450,920],['西廃材エリア',120,720],['南西森林',180,1280],['南中央廃墟',960,1060],['南東倉庫',2180,1340]].forEach(z=>x.fillText(z[0],z[1],z[2]));
 walls.forEach(o=>{x.fillStyle='#525c6c';x.fillRect(o.x,o.y,o.w,o.h)});wins.forEach(w=>{x.fillStyle='#c9d8df';x.fillRect(w.x,w.y,w.w,w.h);x.fillStyle='#27343e';x.fillRect(w.x+3,w.y+3,Math.max(1,w.w-6),Math.max(1,w.h-6));});
 boards.forEach(o=>{if(o.broken)return;x.save();x.translate(o.x+o.w/2,o.y+o.h/2);x.fillStyle='#a8733e';if(o.down){x.fillRect(-o.w/2,-o.h/2,o.w,o.h)}else{x.rotate(0);x.fillRect(-8,-65,16,130)}x.restore();});
-cps.forEach(q=>{x.fillStyle=q.done?'#58c986':'#4d9ccc';x.fillRect(q.x-17,q.y-17,34,34);if(q.p&&!q.done){x.fillStyle='#fff';x.fillRect(q.x-25,q.y-30,50,5);x.fillStyle='#19c777';x.fillRect(q.x-25,q.y-30,50*q.p/100,5)}});if(S.hitFlash>0){x.save();x.globalAlpha=S.hitFlash/.22;x.strokeStyle='#ff6464';x.lineWidth=8;x.beginPath();x.arc(S.x,S.y,32,0,Math.PI*2);x.stroke();x.restore();}if(ALLY2.hitFlash>0){x.save();x.globalAlpha=ALLY2.hitFlash/.22;x.strokeStyle='#ff6464';x.lineWidth=8;x.beginPath();x.arc(ALLY2.x,ALLY2.y,32,0,Math.PI*2);x.stroke();}
+cps.forEach(q=>{x.fillStyle=q.done?'#58c986':'#4d9ccc';x.fillRect(q.x-17,q.y-17,34,34);if(q.p&&!q.done){x.fillStyle='#fff';x.fillRect(q.x-25,q.y-30,50,5);x.fillStyle='#19c777';x.fillRect(q.x-25,q.y-30,50*q.p/100,5)}});if(S.hitFlash>0){x.save();x.globalAlpha=S.hitFlash/.22;x.strokeStyle='#ff6464';x.lineWidth=8;x.beginPath();x.arc(S.x,S.y,32,0,Math.PI*2);x.stroke();x.restore();}if(ALLY2.hitFlash>0){x.save();try{x.globalAlpha=Math.max(0,Math.min(1,ALLY2.hitFlash/.22));x.strokeStyle='#ff6464';x.lineWidth=8;x.beginPath();x.arc(ALLY2.x,ALLY2.y,32,0,Math.PI*2);x.stroke();}finally{x.restore();}}
 spirits.forEach(q=>{if(!q.got){x.beginPath();x.arc(q.x,q.y,17,0,7);x.fillStyle='#a883ef';x.fill();x.fillStyle='#fff';x.font='12px sans-serif';x.fillText(q.t,q.x-18,q.y-25)}});if(hunterVisual==='ivy'){
  x.beginPath();x.arc(HN.trackingSpirit.x,HN.trackingSpirit.y,200,0,7);x.fillStyle='rgba(165,85,210,.045)';x.fill(); if(HN.soulStoneFx){x.save();x.globalAlpha=Math.max(0,HN.soulStoneFx.ttl/1.6);x.beginPath();x.arc(HN.soulStoneFx.x,HN.soulStoneFx.y,200+Math.sin((1.6-HN.soulStoneFx.ttl)*12)*12,0,7);x.strokeStyle='#f0a0ff';x.lineWidth=8;x.stroke();x.beginPath();x.arc(HN.soulStoneFx.x,HN.soulStoneFx.y,170,0,7);x.strokeStyle='#ffffff';x.lineWidth=3;x.stroke();x.restore();}
  x.beginPath();x.arc(HN.trackingSpirit.x,HN.trackingSpirit.y,200,0,7);x.strokeStyle='rgba(210,135,240,.22)';x.stroke();
