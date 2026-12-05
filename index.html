@@ -1559,11 +1559,13 @@ j.addEventListener('pointerup',endJoy);j.addEventListener('pointercancel',endJoy
      e.preventDefault();e.stopPropagation();
      el.click();
    },{passive:false});
+   // Suppress the browser's follow-up trusted click before existing game
+   // click handlers see it. The synthetic click() from pointerdown has detail 0
+   // and is allowed through exactly once.
    el.addEventListener('click',e=>{
      if(e.detail===0)return;
-     // The pointerdown handler already dispatched the action.
-     if(e.isTrusted)e.preventDefault();
-   },{passive:false});
+     if(e.isTrusted){e.preventDefault();e.stopImmediatePropagation();}
+   },{capture:true,passive:false});
    el.style.touchAction='none';
    el.style.pointerEvents='auto';
  });
