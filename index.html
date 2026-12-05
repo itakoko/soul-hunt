@@ -1575,7 +1575,7 @@ document.getElementById('pickItako').addEventListener('click',()=>{survivorVisua
   const matches=[...document.querySelectorAll('button')].filter(b=>/^魂依存(?:（範囲450）)?(?:\\s*\\[[^\\]]*\\])?$/.test((b.textContent||'').trim()));
   const keep=document.querySelector('#hunterSkills #hSoulDepend')||document.getElementById('hSoulDepend')||matches[0];
   matches.forEach(b=>{if(b!==keep)b.remove();});
-  if(keep){keep.id='hSoulDepend';keep.textContent=keep.disabled?'魂依存（範囲450） [待機中]':'魂依存（範囲450）';}
+  if(keep&&keep.id!=='hSoulDepend')keep.id='hSoulDepend';
  };
  clean();
  const observer=new MutationObserver(()=>clean());
