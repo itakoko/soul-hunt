@@ -1286,7 +1286,7 @@ function allyActFor(target=ALLY2){
 }
 function updateSecondSurvivorAI(dt,target=ALLY2){
   const A=target,a=A.ai;
-  if(state!=='play'||!A.alive||A.hp<=0||A.escaped)return;
+  if(state!=='play'||!A.alive||A.hp<=0||A.down||A.escaped)return;
   updateSurvivorSpecial(A,dt,false);
   a.decision-=dt; a.skillCD=Math.max(0,a.skillCD-dt); a.autoSkillCD=Math.max(0,a.autoSkillCD-dt);
   A.cd=Math.max(0,A.cd-dt); A.gamblerCD=Math.max(0,A.gamblerCD-dt); A.gamblerFailure=Math.max(0,A.gamblerFailure-dt); A.gamblerReveal=Math.max(0,A.gamblerReveal-dt);
@@ -1344,10 +1344,16 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     if(HN.possession>0||A.possessedByIvy)speed*=.8;
 
     let target;
+    const rescueTarget=window.soulHuntTeamState?.getRescueTarget?.(A)||null;
+    const healTarget=window.soulHuntTeamState?.getHealTarget?.(A)||null;
     if(threat){
       a.mode='flee';
       const dx=A.x-HN.x,dy=A.y-HN.y,l=Math.hypot(dx,dy)||1,side=a.turn||1;
       target={x:A.x+dx/l*300-dy/l*110*side,y:A.y+dy/l*300+dx/l*110*side};
+    }else if(rescueTarget){
+      a.mode='rescue';target=rescueTarget;
+    }else if(healTarget){
+      a.mode='heal';target=healTarget;
     }else if(ciphersReady()){
       a.mode='gate';target=nearestGateTo(A);
     }else{
@@ -2241,14 +2247,14 @@ body.soul-hunt-in-match #msg{display:none!important}
  function card(ally,index){
   const hp=Math.max(0,Math.min(2,Number(ally.hp)||0));
   const role=typeof survivorName==='function'?survivorName(ally):'仲間'+(index+2);
-  const status=ally.down?'ダウン中':ally.carried?'運搬中':ally.soul?'魂を操作中':ally.selfHealing?'自己治療中':ally.beingHealed?'治療中':'行動中';
+  const chair=window.soulHuntTeamState?.getChairProgress?.(ally);const status=chair!==null&&chair!==undefined?'ロケットチェア':ally.down?(ally.selfHealing?'自己治療中':ally.beingHealed?'治療中':'ダウン中'):ally.carried?'運搬中':ally.soul?'魂を操作中':'行動中';
   let extra='';
   if(typeof hunterVisual!=='undefined'&&hunterVisual==='ivy')extra='侵食 '+Math.round(Math.max(0,Math.min(100,Number(ally.curse)||0)))+'%';
   else if(typeof hunterVisual!=='undefined'&&hunterVisual==='flab'){
    const marks=Array.isArray(ally.flabColors)?ally.flabColors:[];
    extra='付与色 '+(marks.length?marks.map(k=>colorInfo[k]?.[0]||k).join('・'):'なし');
   }
-  return '<div class="ui77-player"><div class="ui77-head"><span>'+role+'</span><span>'+hp+'/2 HP</span></div><div class="ui77-hp"><i class="ui77-hp-fill" style="display:block;width:'+(hp/2*100)+'%"></i></div><div class="ui77-status">'+status+(extra?' ・ '+extra:'')+'</div></div>';
+  const chairBar=chair!==null&&chair!==undefined?'<div class="ui77-chair"><i style="width:'+(chair/60*100)+'%"></i><b>5割 '+Math.max(0,30-chair).toFixed(0)+'秒 / 脱落 '+Math.max(0,60-chair).toFixed(0)+'秒</b></div>':'';return '<div class="ui77-player"><div class="ui77-head"><span>'+role+'</span><span>'+hp+'/2 HP</span></div><div class="ui77-hp"><i class="ui77-hp-fill" style="display:block;width:'+(hp/2*100)+'%"></i></div>'+chairBar+'<div class="ui77-status">'+status+(extra?' ・ '+extra:'')+'</div></div>';
  }
  function update(){
   try{
@@ -2287,6 +2293,37 @@ body.ui-smartphone .ui78-card{padding:4px 5px!important}
 body.ui-smartphone .ui78-head{font-size:9px!important}
 body.ui-smartphone .ui78-meta{font-size:8px!important}
 </style>
+<style id="soul-hunt-hud-v83">
+.ui77-chair{position:relative;height:8px;margin-top:4px;border-radius:99px;background:linear-gradient(90deg,#d6a44a 0 50%,#7d2736 50% 100%);overflow:visible}
+.ui77-chair i{display:block;height:100%;border-radius:99px;background:#f4e4a1;box-shadow:0 0 4px #fff8}
+.ui77-chair b{display:block;margin-top:3px;font-size:8px;font-weight:700;color:#ffe1a1;white-space:nowrap}
+#sh-down-status{position:fixed;z-index:32;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);display:none;min-width:180px;max-width:72vw;padding:7px 11px;border:1px solid #ffffff55;border-radius:10px;background:#111827ed;color:#fff;text-align:center;font-size:11px;font-weight:800;pointer-events:none;box-shadow:0 3px 12px #0008}
+#sh-down-status .sh-down-track{height:6px;margin-top:5px;border-radius:99px;background:#ffffff28;overflow:hidden}
+#sh-down-status .sh-down-fill{height:100%;background:linear-gradient(90deg,#e7b85a,#58c98a)}
+body.ui-smartphone .ui77-chair b{font-size:7px}
+</style>
+<script id="soul-hunt-hud-v83-js">
+(function(){
+ const el=document.createElement('div');el.id='sh-down-status';document.body.appendChild(el);
+ function update(){
+  try{
+   const playing=state==='play';const own=playerRole==='survivor'?S:null;const data=own&&window.soulHuntTeamState?.getDownStatus?.(own);
+   if(!playing||!data){el.style.display='none';return;}
+   el.style.display='block';
+   if(data.kind==='chair'){
+    const left=Math.ceil(data.remaining);el.innerHTML='ロケットチェア：脱落まで '+left+'秒<div class="sh-down-track"><div class="sh-down-fill" style="width:'+(data.progress/60*100)+'%"></div></div><small>5割ラインまで '+Math.ceil(data.next)+'秒</small>';
+   }else if(data.kind==='self'){
+    el.innerHTML='自己治療中：起き上がるまで '+Math.ceil(data.remaining)+'秒<div class="sh-down-track"><div class="sh-down-fill" style="width:'+(data.progress/20*100)+'%"></div></div>';
+   }else if(data.kind==='ally'){
+    el.innerHTML='味方が治療中：起き上がるまで '+Math.ceil(data.remaining)+'秒<div class="sh-down-track"><div class="sh-down-fill" style="width:'+(data.progress/12*100)+'%"></div></div>';
+   }else{
+    el.innerHTML='ダウン中：自己治療または味方の治療が必要です';
+   }
+  }catch(e){}
+ }
+ setInterval(update,200);update();
+})();
+</script>
 </body></html>
 <style id="soul-hunt-hunter-roster-v78">
 #ui78-hunter-roster{position:fixed;z-index:27;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:none;flex-direction:column;gap:7px;width:min(330px,42vw);max-height:72vh;overflow:auto;pointer-events:none}
@@ -2352,25 +2389,26 @@ let carried=null,struggle=0,gateWork=false;
 const btn=document.createElement('button');btn.id='sh-action';btn.textContent='操作';Object.assign(btn.style,{display:'none',position:'fixed',right:'18px',bottom:'185px',zIndex:30,width:'112px',height:'54px',borderRadius:'12px',background:'#8b6a43',color:'#fff',fontWeight:900});document.body.appendChild(btn);
 const hud=document.createElement('div');hud.id='sh-team-hud';Object.assign(hud.style,{display:'none',position:'fixed',left:'12px',top:'58px',zIndex:20,padding:'8px 10px',borderRadius:'10px',background:'#101827e8',color:'#fff',fontSize:'11px',lineHeight:1.5,pointerEvents:'none'});document.body.appendChild(hud);
 const all=()=>[S,ALLY2,ALLY3,ALLY4].filter(v=>v.alive!==false&&!v.escaped);
+function findSafeSpawn(p){if(!circleBlocked(p.x,p.y,16))return{x:p.x,y:p.y};for(let r=35;r<=420;r+=35){for(let k=0;k<24;k++){const a=Math.PI*2*k/24,x=clamp(p.x+Math.cos(a)*r,35,M.w-35),y=clamp(p.y+Math.sin(a)*r,35,M.h-35);if(!circleBlocked(x,y,16))return{x,y};}}return{x:760,y:980};}
 const roleAt=i=>SURVIVOR_ROLES[(SURVIVOR_ROLES.indexOf(survivorVisual)+i)%SURVIVOR_ROLES.length];
-function reset(){[ALLY3,ALLY4].forEach((v,i)=>{const p=i?{x:650,y:650}:{x:2050,y:1180};Object.assign(v,JSON.parse(JSON.stringify(S)));v.id=i?'s4':'s3';v.hp=2;v.x=v.sx=p.x;v.y=v.sy=p.y;v.spawnX=p.x;v.spawnY=p.y;v.role=roleAt(i+2);v.alive=true;v.escaped=false;v.down=false;v.chairProgress=0;v.selfHealUsed=false;v.healProgress=0;v.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:p.x,lastY:p.y,turn:1,avoid:null,escapeSide:1,soulTarget:null,autoSkillCD:0};});[S,ALLY2,ALLY3,ALLY4].forEach(v=>{v.down=false;v.carried=false;v.chairProgress=0;v.selfHealUsed=false;v.healProgress=0;v.escaped=false;v.alive=true;if(v.hp<=0)v.hp=2;});chairs.forEach(c=>c.occupant=null);gates.forEach(g=>{g.p=0;g.open=false;});carried=null;struggle=0;gateWork=false;}
+function reset(){[ALLY3,ALLY4].forEach((v,i)=>{const preferred=i?{x:1120,y:1450}:{x:2380,y:520};const p=findSafeSpawn(preferred);Object.assign(v,JSON.parse(JSON.stringify(S)));v.id=i?'s4':'s3';v.hp=2;v.x=v.sx=p.x;v.y=v.sy=p.y;v.spawnX=p.x;v.spawnY=p.y;v.role=roleAt(i+2);v.alive=true;v.escaped=false;v.down=false;v.chairProgress=0;v.selfHealUsed=false;v.healProgress=0;v.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:p.x,lastY:p.y,turn:1,avoid:null,escapeSide:1,soulTarget:null,autoSkillCD:0};});[S,ALLY2,ALLY3,ALLY4].forEach(v=>{v.hp=2;v.down=false;v.carried=false;v.chairProgress=0;v.selfHealUsed=false;v.selfHealing=false;v.beingHealed=false;v.healProgress=0;v.downSince=0;v.escaped=false;v.alive=true;v.hitInvuln=0;});chairs.forEach(c=>c.occupant=null);gates.forEach(g=>{g.p=0;g.open=false;});carried=null;struggle=0;gateWork=false;}
 const oldStart=startMatch;startMatch=function(h){reset();oldStart(h);reset();};
 function near(o,arr){return arr.reduce((a,b)=>!a||d(o,b)<d(o,a)?b:a,null);}
 function chairOf(v){return chairs.find(c=>c.occupant===v);}
 function out(v){const ch=chairOf(v);if(ch)ch.occupant=null;v.alive=false;v.down=false;v.hp=0;v.carried=false;if(carried===v)carried=null;say(survivorName(v)+'が脱落しました');if(!all().length)state=playerRole==='hunter'?'win':'lose';}
-function rescue(ch){if(!ch||!ch.occupant)return;const v=ch.occupant;ch.occupant=null;v.down=true;v.hp=0;v.hitInvuln=1;say(survivorName(v)+'を救助！');}
+function rescue(ch){if(!ch||!ch.occupant)return;const v=ch.occupant;ch.occupant=null;v.down=true;v.hp=0;v.downSince=0;v.selfHealing=false;v.beingHealed=false;v.healProgress=0;v.hitInvuln=1;say(survivorName(v)+'を救助！');}
 function action(){if(state!=='play')return;if(playerRole==='hunter'){if(carried){const ch=near(HN,chairs.filter(q=>!q.occupant));if(ch&&d(HN,ch)<115){ch.occupant=carried;carried.carried=false;if(carried.chairProgress>=30)out(carried);else say(survivorName(carried)+'をロケットチェアに拘束！');carried=null;struggle=0;}return;}const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q)));if(v&&d(HN,v)<105){carried=v;v.carried=true;struggle=0;say(survivorName(v)+'を掴みました');}}else{if(S.down&&!chairOf(S)){if(!S.selfHealUsed){S.selfHealUsed=true;S.selfHealing=true;S.healProgress=0;say('自己治療開始：20秒間その場に留まってください');}return;}const ch=near(S,chairs.filter(q=>q.occupant));if(ch&&d(S,ch)<120){rescue(ch);return;}const v=near(S,all().filter(q=>q!==S&&q.down&&!q.carried&&!chairOf(q)));if(v&&d(S,v)<105){v.beingHealed=true;v.healProgress=0;say(survivorName(v)+'を治療中');return;}const g=near(S,gates);if(ciphersReady()&&g&&d(S,g)<125){if(g.open){S.escaped=true;S.alive=false;say('脱出しました！');}else gateWork=!gateWork;return;}}}
 btn.addEventListener('click',action);
 function tick(dt){if(state!=='play')return;if(carried){carried.x=HN.x+(HN.dirX||1)*24;carried.y=HN.y+(HN.dirY||0)*24;if(playerRole==='survivor'&&S.down&&Math.hypot(input.x,input.y)>.1)struggle+=dt*2.5;else if(playerRole==='hunter')struggle+=dt*1;if(struggle>=8){carried.carried=false;carried.x=HN.x+60;carried.y=HN.y+30;carried=null;struggle=0;say('もがいて脱出しました！');}}
-for(const v of all()){if(!v.down)continue;v.downSince=(v.downSince||0)+dt;const ch=chairOf(v);if((v!==S||playerRole==='hunter')&&!v.selfHealUsed&&!v.selfHealing&&!v.beingHealed&&!v.carried&&v.downSince>=3){v.selfHealUsed=true;v.selfHealing=true;v.healProgress=0;}if(ch){v.chairProgress=(v.chairProgress||0)+dt;if(v.chairProgress>=60)out(v);continue;}if(v.selfHealing){v.healProgress+=dt;if(v.healProgress>=20){v.selfHealing=false;v.down=false;v.hp=1;v.hitInvuln=1.5;say('自己治療完了！');}}if(v.beingHealed&&playerRole==='survivor'&&d(S,v)<110&&Math.hypot(input.x,input.y)<.1){v.healProgress+=dt;if(v.healProgress>=12){v.beingHealed=false;v.down=false;v.hp=1;v.healProgress=0;say('治療完了！');}}}
-for(const v of [ALLY2,ALLY3,ALLY4]){if(v.down||v.hp<=0)continue;const ch=near(v,chairs.filter(q=>q.occupant));if(ch&&d(v,ch)<95&&d(HN,v)>210){rescue(ch);continue;}const down=near(v,all().filter(q=>q!==v&&q.down&&!chairOf(q)&&!q.carried));if(down&&d(v,down)<80&&d(HN,v)>230){down.healProgress=(down.healProgress||0)+dt;if(down.healProgress>=12){down.down=false;down.hp=1;down.healProgress=0;say('仲間を治療しました');}}}
+for(const v of all()){if(!v.down)continue;v.downSince=(v.downSince||0)+dt;const ch=chairOf(v);if((v!==S||playerRole==='hunter')&&!v.selfHealUsed&&!v.selfHealing&&!v.beingHealed&&!v.carried&&v.downSince>=3){v.selfHealUsed=true;v.selfHealing=true;v.healProgress=0;}if(ch){v.chairProgress=(v.chairProgress||0)+dt;if(v.chairProgress>=60)out(v);continue;}if(v.selfHealing){v.healProgress+=dt;if(v.healProgress>=20){v.selfHealing=false;v.beingHealed=false;v.down=false;v.hp=1;v.downSince=0;v.healProgress=0;v.hitInvuln=1.5;say('自己治療完了！');}}if(v.beingHealed&&playerRole==='survivor'&&d(S,v)<110&&Math.hypot(input.x,input.y)<.1){v.healProgress+=dt;if(v.healProgress>=12){v.beingHealed=false;v.down=false;v.hp=1;v.healProgress=0;say('治療完了！');}}}
+for(const v of [ALLY2,ALLY3,ALLY4]){if(v.down||v.hp<=0||v.escaped)continue;const ch=near(v,chairs.filter(q=>q.occupant));if(ch&&d(v,ch)<105&&d(HN,v)>155){rescue(ch);continue;}const down=near(v,all().filter(q=>q!==v&&q.down&&!chairOf(q)&&!q.carried&&!q.selfHealing));if(down&&d(v,down)<88&&d(HN,v)>175){down.beingHealed=true;down.healProgress=(down.healProgress||0)+dt;if(down.healProgress>=12){down.beingHealed=false;down.down=false;down.hp=1;down.downSince=0;down.healProgress=0;say('仲間を治療しました');}}}
 if(ciphersReady()&&gateWork&&!S.down&&Math.hypot(input.x,input.y)<.1){const g=near(S,gates);if(g&&d(S,g)<125){g.p=Math.min(16,g.p+dt);if(g.p>=16){g.open=true;gateWork=false;say('脱出ゲート開放！');}}}else if(!ciphersReady())gateWork=false;
 if(playerRole==='hunter'){const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q))),ch=near(HN,chairs.filter(q=>!q.occupant));btn.style.display=carried||v&&d(HN,v)<105?'block':'none';btn.textContent=carried?(ch&&d(HN,ch)<115?'ロケットチェアに座らせる':'抱えて運搬中'):'ダウンを掴む';}else{const ch=near(S,chairs.filter(q=>q.occupant)),v=near(S,all().filter(q=>q!==S&&q.down&&!chairOf(q)&&!q.carried)),g=near(S,gates);btn.style.display=(S.down&&!chairOf(S)&&!S.selfHealUsed)||(ch&&d(S,ch)<120)||(v&&d(S,v)<105)||(ciphersReady()&&g&&d(S,g)<125)?'block':'none';btn.textContent=S.down?'自己治療':ch&&d(S,ch)<120?'仲間を救助':v&&d(S,v)<105?'仲間を治療':g&&g.open?'脱出する':gateWork?'ゲート解読中':'ゲート解読開始';}
 const countLabel=document.getElementById('ui31-survivors');if(countLabel)countLabel.textContent='サバイバー '+all().length+'/4人';hud.style.display='block';hud.innerHTML='<b>サバイバー '+all().length+'/4</b><br>'+all().map(v=>survivorName(v)+': '+(chairOf(v)?'椅子 '+Math.floor(v.chairProgress)+'秒/60秒':v.down?'ダウン':'HP '+v.hp+'/2')).join('<br>')+'<br>暗号機 '+ciphersDoneCount()+'/5<br>'+gates.map(g=>'ゲート'+(g.id+1)+' '+(g.open?'開放':Math.floor(g.p/16*100)+'%')).join(' / ')+(carried?'<br>もがき '+Math.floor(struggle/8*100)+'%':'');}
 const oldUpdate=update;update=function(dt){oldUpdate(dt);tick(dt);};
 const oldContext=updateContextButtons;updateContextButtons=function(){oldContext();const a=document.getElementById('interact');if(a)a.style.display='none';const g=document.getElementById('gate');if(g)g.style.display='none';};
 const oldDraw=draw;draw=function(){oldDraw();if(state!=='play')return;const cs=window.soulHuntCameraState;if(!cs)return;x.save();x.translate(W/2,H/2);x.scale(cs.zoom,cs.zoom);x.translate(-(cs.cx+W/cs.zoom/2),-(cs.cy+H/cs.zoom/2));chairs.forEach(ch=>{x.fillStyle=ch.occupant?'#8d4050':'#805c45';x.fillRect(ch.x-18,ch.y-26,36,52);x.fillStyle='#fff';x.font='12px sans-serif';x.fillText('ロケットチェア',ch.x-40,ch.y-34);if(ch.occupant){x.fillStyle='#e65d68';x.fillRect(ch.x-20,ch.y+30,40*ch.occupant.chairProgress/60,5);}});gates.forEach(g=>{x.fillStyle=g.open?'#36b978':'#347a8e';x.fillRect(g.x-26,g.y-34,52,68);x.fillStyle='#fff';x.font='12px sans-serif';x.fillText('ゲート'+(g.id+1),g.x-25,g.y-42);});[ALLY3,ALLY4].forEach((v,i)=>{if(!v.alive||v.escaped)return;const f=v.role==='gambler'?drawGamblerStanding:v.role==='doctor'?drawDoctorStanding:v.role==='mercenary'?drawMercenaryStanding:drawItakoStanding;f(v.x,v.y,.48,v.down?.45:1);x.fillStyle='#fff';x.font='12px sans-serif';x.fillText('仲間 '+(i+3)+(v.down?'・ダウン':''),v.x-28,v.y-52);});x.restore();};
-window.soulHuntTeamState={get survivors(){return all().map(v=>({id:v.id,hp:v.hp,down:!!v.down,chair:!!chairOf(v),chairProgress:v.chairProgress||0}));},get gates(){return gates.map(g=>({progress:g.p,open:g.open}));}};
+window.soulHuntTeamState={get survivors(){return all().map(v=>({id:v.id,hp:v.hp,down:!!v.down,chair:!!chairOf(v),chairProgress:v.chairProgress||0}));},get gates(){return gates.map(g=>({progress:g.p,open:g.open}));},getChairProgress(v){const c=chairOf(v);return c?Math.max(0,Math.min(60,Number(v.chairProgress)||0)):null;},getRescueTarget(v){const c=chairs.find(q=>q.occupant&&d(v,q)>95);if(!c||d(HN,v)<155)return null;return{x:c.x,y:c.y};},getHealTarget(v){const q=all().filter(t=>t!==v&&t.down&&!chairOf(t)&&!t.carried&&!t.selfHealing).sort((a,b)=>d(v,a)-d(v,b))[0];if(!q||d(HN,v)<175)return null;return{x:q.x,y:q.y};},getDownStatus(v){const c=chairOf(v);if(c)return{kind:'chair',progress:Math.max(0,Math.min(60,v.chairProgress||0)),remaining:Math.max(0,60-(v.chairProgress||0)),next:Math.max(0,30-(v.chairProgress||0))};if(v.down)return{kind:v.selfHealing?'self':v.beingHealed?'ally':'down',progress:v.selfHealing?v.healProgress||0:v.beingHealed?v.healProgress||0:0,remaining:v.selfHealing?Math.max(0,20-(v.healProgress||0)):v.beingHealed?Math.max(0,12-(v.healProgress||0)):20};return null;}};
 })();
 </script>
 <style id="soul-hunt-four-survivor-ui-v81">#ui31-survivors{font-size:11px!important}#sh-action:disabled{opacity:.5}</style>
