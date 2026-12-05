@@ -651,10 +651,14 @@ if(HN.areaTimers.cipher>=7&&cipher){cipher.p=Math.max(0,(cipher.p||0)-7);HN.area
 S.survivorSkillLocked=(col==='green');}
 
 function playerIvyPossess(){
- if(hunterVisual!=='ivy'||playerRole!=='hunter'||!HN.soul)return say('魂状態でサバイバーの魂に近づいてください');
- if(S.ivyPossessionCD>0||S.possessedByIvy)return say('このサバイバーは魂憑依クールタイム中です');
- if(d({x:HN.sx,y:HN.sy},{x:S.sx,y:S.sy})>110)return say('サバイバーの魂に近づいてください');
- ivyPossess(S);
+ if(hunterVisual!=='ivy'||playerRole!=='hunter')return;
+ if(!HN.soul)return say('魂状態でサバイバーに近づいてください');
+ const candidates=SURVIVORS().filter(v=>(v.ivyPossessionCD||0)<=0&&!v.possessedByIvy)
+  .map(v=>({v,dist:d({x:HN.sx,y:HN.sy},v.soul?{x:v.sx,y:v.sy}:{x:v.x,y:v.y})}))
+  .sort((a,b)=>a.dist-b.dist);
+ if(!candidates.length)return say('憑依できるサバイバーがいません（対象ごとのクールタイム中）');
+ if(candidates[0].dist>130)return say('サバイバーの魂または本体に130以内まで近づいてください');
+ if(!ivyPossess(candidates[0].v))say('魂憑依を発動できませんでした。対象との距離や状態を確認してください');
 }
 function playerIvySoulDepend(){
  if(hunterVisual!=='ivy'||playerRole!=='hunter')return;
@@ -1583,7 +1587,7 @@ function updateHunterSkillLabels(){
  set('hCarry','石の運搬',HN.ivyCarryCD||0);
  const transferCD=HN.stones.length?Math.min(...HN.stones.map(st=>st.cd||0)):0;
  const tb=document.getElementById('hTransfer'); if(tb){tb.textContent=transferCD>0?'感情転移 ['+transferCD.toFixed(1)+'s]':'感情転移';tb.disabled=transferCD>0;}
- const pb=document.getElementById('hPossess'); if(pb){const cd=S.ivyPossessionCD||0;pb.textContent=cd>0?'魂憑依 ['+Math.ceil(cd)+'s]':'魂憑依';pb.disabled=cd>0||!!S.possessedByIvy;}
+ const pb=document.getElementById('hPossess'); if(pb){pb.textContent='魂憑依';pb.disabled=false;}
  const track=document.getElementById('hTrack');if(track)track.textContent='追跡変更'+(presence<2?' [存在感2]':'');
  const soul=document.getElementById('hSoul');if(soul){soul.style.display=playerRole==='hunter'?'block':'none';soul.hidden=false;soul.textContent=hunterVisual==='flab'?(HN.fourControl?'4魂操作終了':'4魂を操作'):(HN.soul?'本体へ戻る':'魂化');}
  if(hunterVisual==='flab'){document.getElementById('flabSoulSelect').style.display=HN.fourControl?'grid':'none';document.querySelectorAll('.flabPick').forEach(b=>b.style.outline=(+b.dataset.soul===HN.selectedSoul?'2px solid #fff':'none'));}
