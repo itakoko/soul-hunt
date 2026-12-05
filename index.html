@@ -1177,6 +1177,8 @@ if(playerRole==='survivor'){
  // merely because the survivor is operating a soul during the hunter's attack.
   if(HN.stun>0){
     HN.stun=Math.max(0,HN.stun-dt);
+    /* AIサバイバーが魂を操作していても、プレイヤーハンターの移動入力は止めない。 */
+    if(playerRole==='hunter'&&S.soul){const l=Math.hypot(input.x,input.y);if(l>.08){HN.dirX=input.x/l;HN.dirY=input.y/l;}moveSmart(HN,input.x,input.y,HN.fourActive?207:(HN.boost>0?205:180),dt);}
     survivorKeepMovingDuringAttack(dt);
   }else{
     const attackBusy=updateHunterAttack(dt);
@@ -2405,6 +2407,7 @@ const chairs=[{x:520,y:1080},{x:1500,y:520},{x:2580,y:980},{x:1200,y:1660}].map(
 const gates=[{x:70,y:1000,id:0,p:0,open:false},{x:3050,y:1760,id:1,p:0,open:false}];
 let carried=null,struggle=0,gateWork=false;
 const btn=document.createElement('button');btn.id='sh-action';btn.textContent='操作';Object.assign(btn.style,{display:'none',position:'fixed',right:'18px',bottom:'185px',zIndex:30,width:'112px',height:'54px',borderRadius:'12px',background:'#8b6a43',color:'#fff',fontWeight:900});document.body.appendChild(btn);
+const releaseBtn=document.createElement('button');releaseBtn.id='sh-release';releaseBtn.type='button';releaseBtn.textContent='サバイバーを離す';Object.assign(releaseBtn.style,{display:'none',position:'fixed',right:'18px',bottom:'248px',zIndex:31,width:'112px',height:'48px',borderRadius:'12px',background:'#315f86',color:'#fff',fontWeight:900});document.body.appendChild(releaseBtn);
 const hud=document.createElement('div');hud.id='sh-team-hud';Object.assign(hud.style,{display:'none',position:'fixed',left:'12px',top:'58px',zIndex:20,padding:'8px 10px',borderRadius:'10px',background:'#101827e8',color:'#fff',fontSize:'11px',lineHeight:1.5,pointerEvents:'none'});document.body.appendChild(hud);
 const all=()=>[S,ALLY2,ALLY3,ALLY4].filter(v=>v.alive!==false&&!v.escaped);
 function findSafeSpawn(p){if(!circleBlocked(p.x,p.y,16))return{x:p.x,y:p.y};for(let r=35;r<=420;r+=35){for(let k=0;k<24;k++){const a=Math.PI*2*k/24,x=clamp(p.x+Math.cos(a)*r,35,M.w-35),y=clamp(p.y+Math.sin(a)*r,35,M.h-35);if(!circleBlocked(x,y,16))return{x,y};}}return{x:760,y:980};}
@@ -2424,7 +2427,7 @@ for(const v of [ALLY2,ALLY3,ALLY4]){if(v.down||v.hp<=0||v.escaped)continue;const
 if(ciphersReady()&&gateWork&&!S.down&&Math.hypot(input.x,input.y)<.1){const g=near(S,gates);if(g&&d(S,g)<125){g.p=Math.min(16,g.p+dt);if(g.p>=16){g.open=true;gateWork=false;say('脱出ゲート開放！');}}}else if(!ciphersReady())gateWork=false;
 if(playerRole==='hunter'){const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q))),ch=near(HN,chairs.filter(q=>!q.occupant));btn.style.display=carried||v&&d(HN,v)<105?'block':'none';btn.textContent=carried?(ch&&d(HN,ch)<115?'ロケットチェアに座らせる':'運搬中'):'ダウンを掴む';releaseBtn.style.display=carried?'block':'none';}else{releaseBtn.style.display='none';const ch=near(S,chairs.filter(q=>q.occupant)),v=near(S,all().filter(q=>q!==S&&q.down&&!chairOf(q)&&!q.carried)),g=near(S,gates);btn.style.display=(S.down&&!chairOf(S)&&!S.selfHealUsed)||(ch&&d(S,ch)<120)||(v&&d(S,v)<105)||(ciphersReady()&&g&&d(S,g)<125)?'block':'none';btn.textContent=S.down?'自己治療':ch&&d(S,ch)<120?'仲間を救助':v&&d(S,v)<105?'仲間を治療':g&&g.open?'脱出する':gateWork?'ゲート解読中':'ゲート解読開始';}
 const countLabel=document.getElementById('ui31-survivors');if(countLabel)countLabel.textContent='サバイバー '+all().length+'/4人';hud.style.display='block';hud.innerHTML='<b>サバイバー '+all().length+'/4</b><br>'+all().map(v=>{const healing=v.beingHealed||v.selfHealing;const total=v.selfHealing?20:12;const progress=healing?Math.max(0,Math.min(100,(v.healProgress||0)/total*100)):0;const bar=healing?'<br><span style="color:#8ee0b4">治療進度 '+Math.floor(progress)+'%</span><div style="height:5px;background:#ffffff25;border-radius:5px;overflow:hidden"><i style="display:block;height:100%;width:'+progress+'%;background:#67d99a"></i></div>':'';return survivorName(v)+': '+(chairOf(v)?'椅子 '+Math.floor(v.chairProgress)+'秒/60秒':v.down?(v.selfHealing?'自己治療中':v.beingHealed?'治療中':'ダウン'):'HP '+v.hp+'/2')+bar;}).join('<br>')+'<br>暗号機 '+ciphersDoneCount()+'/5<br>'+gates.map(g=>'ゲート'+(g.id+1)+' '+(g.open?'開放':Math.floor(g.p/16*100)+'%')).join(' / ')+(carried?'<br>もがき '+Math.floor(struggle/8*100)+'%':'');}
-const oldUpdate=update;update=function(dt){oldUpdate(dt);tick(dt);};
+const oldUpdate=update;update=function(dt){if(S.down){S.soul=false;S.sx=S.x;S.sy=S.y;S.decodeTarget=null;}oldUpdate(dt);tick(dt);};
 const oldContext=updateContextButtons;updateContextButtons=function(){oldContext();const a=document.getElementById('interact');if(a)a.style.display='none';const g=document.getElementById('gate');if(g)g.style.display='none';};
 const oldDraw=draw;draw=function(){oldDraw();if(state!=='play')return;const cs=window.soulHuntCameraState;if(!cs)return;x.save();x.translate(W/2,H/2);x.scale(cs.zoom,cs.zoom);x.translate(-(cs.cx+W/cs.zoom/2),-(cs.cy+H/cs.zoom/2));chairs.forEach(ch=>{x.fillStyle=ch.occupant?'#8d4050':'#805c45';x.fillRect(ch.x-18,ch.y-26,36,52);x.fillStyle='#fff';x.font='12px sans-serif';x.fillText('ロケットチェア',ch.x-40,ch.y-34);if(ch.occupant){x.fillStyle='#e65d68';x.fillRect(ch.x-20,ch.y+30,40*ch.occupant.chairProgress/60,5);}});gates.forEach(g=>{x.fillStyle=g.open?'#36b978':'#347a8e';x.fillRect(g.x-26,g.y-34,52,68);x.fillStyle='#fff';x.font='12px sans-serif';x.fillText('ゲート'+(g.id+1),g.x-25,g.y-42);});[ALLY3,ALLY4].forEach((v,i)=>{if(!v.alive||v.escaped)return;const f=v.role==='gambler'?drawGamblerStanding:v.role==='doctor'?drawDoctorStanding:v.role==='mercenary'?drawMercenaryStanding:drawItakoStanding;f(v.x,v.y,.48,v.down?.45:1);x.fillStyle='#fff';x.font='12px sans-serif';x.fillText('仲間 '+(i+3)+(v.down?'・ダウン':''),v.x-28,v.y-52);x.fillStyle='#222';x.fillRect(v.x-22,v.y+38,44,6);x.fillStyle='#e86b73';x.fillRect(v.x-22,v.y+38,44*Math.max(0,Math.min(2,Number(v.hp)||0))/2,6);x.strokeStyle='#fff9';x.lineWidth=1;x.strokeRect(v.x-22,v.y+38,44,6);if(v.down){x.fillStyle='#fff';x.font='bold 10px sans-serif';x.fillText(v.selfHealing?'治療中':'ダウン',v.x-20,v.y+58);}});x.restore();};
 window.soulHuntTeamState={get survivors(){return all().map(v=>({id:v.id,hp:v.hp,down:!!v.down,chair:!!chairOf(v),chairProgress:v.chairProgress||0}));},get gates(){return gates.map(g=>({progress:g.p,open:g.open}));},getChairProgress(v){const c=chairOf(v);return c?Math.max(0,Math.min(60,Number(v.chairProgress)||0)):null;},getRescueTarget(v){const c=chairs.find(q=>q.occupant&&d(v,q)>95);if(!c)return null;return{x:c.x,y:c.y};},getHealTarget(v){const q=all().filter(t=>t!==v&&t.down&&!chairOf(t)&&!t.carried&&!t.selfHealing).sort((a,b)=>d(v,a)-d(v,b))[0];if(!q||d(HN,v)<175)return null;return{x:q.x,y:q.y};},getDownStatus(v){const c=chairOf(v);if(c)return{kind:'chair',progress:Math.max(0,Math.min(60,v.chairProgress||0)),remaining:Math.max(0,60-(v.chairProgress||0)),next:Math.max(0,30-(v.chairProgress||0))};if(v.down)return{kind:v.selfHealing?'self':v.beingHealed?'ally':'down',progress:v.selfHealing?v.healProgress||0:v.beingHealed?v.healProgress||0:0,remaining:v.selfHealing?Math.max(0,20-(v.healProgress||0)):v.beingHealed?Math.max(0,12-(v.healProgress||0)):20};return null;}};
@@ -2556,5 +2559,38 @@ body:not(.soul-hunt-in-match) #cameraModeBadge{display:none!important}
  document.getElementById('sh-menu-match').addEventListener('click',()=>{});
  home.style.display='flex';
  select.style.display='none';
+})();
+</script>
+<style id="soul-hunt-hp-roster-v84">
+#sh-all-hp-roster{position:fixed;z-index:28;right:max(10px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));width:min(176px,25vw);display:none;flex-direction:column;gap:5px;max-height:68vh;overflow:auto;pointer-events:none}
+.sh84-card{padding:6px 8px;border:1px solid #ffffff38;border-radius:9px;background:rgba(9,14,24,.94);box-shadow:0 3px 12px #0007}
+.sh84-head{display:flex;justify-content:space-between;gap:5px;font-size:10px;font-weight:900}
+.sh84-track{height:6px;margin-top:4px;border-radius:99px;background:#ffffff22;overflow:hidden}
+.sh84-fill{height:100%;background:linear-gradient(90deg,#b92f48,#ff6877)}
+.sh84-status{margin-top:3px;color:#dbe4f4;font-size:9px}
+body.ui-smartphone #sh-all-hp-roster{right:5px;top:5px;width:min(132px,34vw);gap:3px}
+body.ui-smartphone .sh84-card{padding:4px 5px}
+body.ui-smartphone .sh84-head{font-size:9px}
+body.ui-smartphone .sh84-status{font-size:8px}
+#ui31-roster,#ui78-hunter-roster{display:none!important}
+</style>
+<script id="soul-hunt-hp-roster-v84">
+(function(){
+ const roster=document.createElement('div');roster.id='sh-all-hp-roster';document.body.appendChild(roster);
+ function update(){
+  try{
+   const playing=typeof state!=='undefined'&&state==='play';
+   roster.style.display=playing?'flex':'none';
+   if(!playing)return;
+   const list=typeof SURVIVORS==='function'?SURVIVORS():[];
+   roster.innerHTML=list.map((v,i)=>{
+    const hp=Math.max(0,Math.min(2,Number(v.hp)||0));
+    const name=typeof survivorName==='function'?survivorName(v):'サバイバー'+(i+1);
+    const status=v.escaped?'脱出済み':v.down?(v.carried?'運搬中':v.beingHealed?'治療中':v.selfHealing?'自己治療中':'ダウン'):v.soul?'魂操作中': '行動中';
+    return '<div class="sh84-card"><div class="sh84-head"><span>'+name+'</span><span>'+hp+'/2 HP</span></div><div class="sh84-track"><div class="sh84-fill" style="width:'+(hp/2*100)+'%"></div></div><div class="sh84-status">'+status+'</div></div>';
+   }).join('');
+  }catch(e){}
+ }
+ setInterval(update,250);update();
 })();
 </script>
