@@ -2410,6 +2410,42 @@ body:not(.soul-hunt-in-match) #cameraModeBadge{display:none!important}
  const home=document.createElement('main');
  home.id='sh-home-menu';
  home.innerHTML='<div class="sh-home-panel"><div class="sh-logo">SOUL HUNT</div><div class="sh-sub">THE SOULS ARE WAITING</div><div class="sh-menu-grid"><button type="button" class="sh-menu-card" id="sh-menu-match"><strong>⚔️ 試合</strong><span>オンライン・通常対戦など</span><em>制作中</em></button><button type="button" class="sh-menu-card" id="sh-menu-demo"><strong>🎮 体験版</strong><span>現在遊べるバージョン</span><em>解放</em></button><button type="button" class="sh-menu-card is-locked" id="sh-menu-shop" disabled><strong>🛍️ ショップ</strong><span>衣装・アイテムなど</span><em>制作中</em></button><button type="button" class="sh-menu-card" id="sh-menu-book"><strong>📖 図鑑</strong><span>キャラクターの物語と能力</span><em>解放</em></button></div><div class="sh-home-foot">SOUL HUNT　開発中プロトタイプ</div></div>';
+
+ // v82: central touch/click routing for every character-selection control.
+ // This avoids depending on listeners registered by older UI revisions.
+ const selectionStyle=document.createElement('style');
+ selectionStyle.textContent='#hunterSelect{z-index:99999!important;pointer-events:auto!important}#hunterSelect *{pointer-events:auto!important}#roleChoices button,.hunterChoices button,#survivorChoices button{position:relative!important;z-index:100000!important;touch-action:manipulation!important}';
+ document.head.appendChild(selectionStyle);
+ document.addEventListener('pointerdown',function(e){
+   const b=e.target&&e.target.closest?e.target.closest('#roleSurvivor,#roleHunter,#pickItako,#pickGambler,#pickFlab,#pickIvy'):null;
+   if(!b||!select.contains(b)||select.style.display==='none')return;
+   e.preventDefault();e.stopPropagation();e.stopImmediatePropagation();
+   try{
+     if(b.id==='roleSurvivor'||b.id==='roleHunter'){
+       playerRole=b.id==='roleHunter'?'hunter':'survivor';
+       const sc=document.getElementById('survivorChoices');
+       if(sc)sc.style.display=playerRole==='survivor'?'flex':'none';
+       const rs=document.getElementById('roleSurvivor'),rh=document.getElementById('roleHunter');
+       if(rs)rs.style.outline=playerRole==='survivor'?'2px solid #fff':'none';
+       if(rh)rh.style.outline=playerRole==='hunter'?'2px solid #fff':'none';
+       const m=document.getElementById('msg');if(m)m.textContent=playerRole==='hunter'?'ハンターを操作：ハンターを選択':'サバイバーを操作：キャラクターを選択';
+     }else if(b.id==='pickItako'||b.id==='pickGambler'){
+       survivorVisual=b.id==='pickGambler'?'gambler':'itako';
+       if(typeof syncSurvivorPair==='function')syncSurvivorPair();
+       const a=document.getElementById('pickItako'),g=document.getElementById('pickGambler');
+       if(a)a.style.outline=survivorVisual==='itako'?'2px solid #fff':'none';
+       if(g)g.style.outline=survivorVisual==='gambler'?'2px solid #fff':'none';
+     }else{
+       playerRole='hunter';
+       startMatch(b.id==='pickIvy'?'ivy':'flab');
+     }
+   }catch(err){
+     const m=document.getElementById('msg');
+     if(m)m.textContent='選択処理エラー：'+(err&&err.message?err.message:'不明なエラー');
+     console.error('Soul Hunt selection routing failed',err);
+   }
+ },true);
+
  document.body.appendChild(home);
  const demoBack=document.createElement('button');
  demoBack.id='sh-demo-back';demoBack.type='button';demoBack.textContent='← ホーム画面へ戻る';
