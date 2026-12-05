@@ -878,7 +878,7 @@ let l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;let nx=o.x+dx*speed*dt,ny=o.y+dy*speed*dt
 if(!circleBlocked(nx,o.y)){o.x=clamp(nx,20,M.w-20);}else{
  const opts=[{x:-dy,y:dx},{x:dy,y:-dx},{x:dx*.6-dy*.8,y:dy*.6+dx*.8},{x:dx*.6+dy*.8,y:dy*.6-dx*.8}];
  let best=null,score=Infinity;
- for(const q of opts){let tx=o.x+q.x*speed*dt*1.5,ty=o.y+q.y*speed*dt*1.5;if(circleBlocked(tx,ty))continue;let sc=Math.hypot(S.x-tx,S.y-ty);if(sc<score){score=sc;best=q;}}
+ for(const q of opts){let tx=o.x+q.x*speed*dt*1.5,ty=o.y+q.y*speed*dt*1.5;if(circleBlocked(tx,ty))continue;let sc=-(q.x*dx+q.y*dy)*100-aiClearance(tx,ty,16)*8;if(sc<score){score=sc;best=q;}}
  if(best){o.x=clamp(o.x+best.x*speed*dt,20,M.w-20);o.y=clamp(o.y+best.y*speed*dt,20,M.h-20);return;}
 }
 if(!circleBlocked(o.x,ny)){o.y=clamp(ny,20,M.h-20);}}
@@ -1000,71 +1000,56 @@ function aiLineBlocked(from,to){
 }
 function aiPickWaypoint(a,from,target,speed=1){
   const candidates=[],base=Math.atan2(target.y-from.y,target.x-from.x);
-  // 正面だけでなく左右へ大きく回り込む。壁際の往復を防ぐため複数距離を評価。
   const angles=[0,.28,-.28,.55,-.55,.9,-.9,1.25,-1.25,1.57,-1.57,2.15,-2.15,Math.PI];
-  const radii=[55,95,145,205,270];
+  const radii=[55,95,145,205,270,340];
   for(const ad of angles){
     const ang=base+ad;
     for(const mul of radii){
       const pt={x:clamp(from.x+Math.cos(ang)*mul,25,M.w-25),y:clamp(from.y+Math.sin(ang)*mul,25,M.h-25)};
       if(circleBlocked(pt.x,pt.y,16))continue;
+      // 候補地点まで実際に通れることを最優先。壁の向こう側を中継地点に選ばない。
+      const approachBlocked=aiLineBlocked(from,pt);
       const remain=Math.hypot(target.x-pt.x,target.y-pt.y);
-      const pathPenalty=aiLineBlocked(pt,target)?110:0;
+      const targetBlocked=aiLineBlocked(pt,target);
       const clear=aiClearance(pt.x,pt.y,16);
-      // 直進性を保ちつつ、壁の少し内側・出口の広い場所を優先。
-      let score=remain+pathPenalty-clear*22+Math.abs(ad)*28;
-      if(a.avoid && Math.hypot(pt.x-a.avoid.x,pt.y-a.avoid.y)<70)score+=90;
-      candidates.push({pt,score});
+      const progress=(Math.hypot(target.x-from.x,target.y-from.y)-remain);
+      let score=(approachBlocked?1200:0)+remain+(targetBlocked?190:0)-clear*18-Math.max(0,progress)*.18+Math.abs(ad)*20;
+      if(a.avoid&&Math.hypot(pt.x-a.avoid.x,pt.y-a.avoid.y)<85)score+=180;
+      candidates.push({pt,score,approachBlocked});
     }
   }
   candidates.sort((u,v)=>u.score-v.score);
-  a.waypoint=candidates[0]?.pt||{x:target.x,y:target.y};
-  a.sideUntil=performance.now()/1000+0.65;
+  const reachable=candidates.find(c=>!c.approachBlocked);
+  a.waypoint=reachable?.pt||{x:from.x,y:from.y};
+  a.targetX=target.x;a.targetY=target.y;
+  a.sideUntil=performance.now()/1000+.75;
 }
 function aiSteerAround(o,target,speed,dt,a){
   const now=performance.now()/1000;
-  const direct={x:target.x-o.x,y:target.y-o.y};
-  const dl=Math.hypot(direct.x,direct.y)||1;
-  const ux=direct.x/dl,uy=direct.y/dl;
-  // 前方の複数距離を検査。障害物が近いほど早めに旋回する。
-  let blocked=false,nearBlock=false;
-  for(const dist of [22,42,70,105]){
-    if(circleBlocked(o.x+ux*dist,o.y+uy*dist,16)){blocked=true;if(dist<=42)nearBlock=true;break;}
+  const directBlocked=aiLineBlocked(o,target);
+  const targetShift=Math.hypot(target.x-(a.targetX??target.x),target.y-(a.targetY??target.y));
+  const waypointReached=!a.waypoint||Math.hypot(a.waypoint.x-o.x,a.waypoint.y-o.y)<19;
+  const waypointBlocked=!!a.waypoint&&aiLineBlocked(o,a.waypoint);
+  if(!directBlocked){
+    // 目的地まで道が開けたら中継点を捨て、目的地へ直進する。
+    a.waypoint={x:target.x,y:target.y};a.targetX=target.x;a.targetY=target.y;a.sideUntil=now+.3;
+  }else if(waypointReached||waypointBlocked||now>a.sideUntil||targetShift>145){
+    a.avoid={x:o.x,y:o.y};
+    aiPickWaypoint(a,o,target,speed);
+    a.turn=-(a.turn||1);
   }
-  if(!a.waypoint || now>a.sideUntil || Math.hypot(target.x-a.waypoint.x,target.y-a.waypoint.y)>125 || blocked){
-    if(blocked){
-      // 左右の回り込みを交互に試して、同じ側を延々と旋回しない。
-      const sideSign=a.turn||1;
-      const opts=[
-        {x:-uy*sideSign,y:ux*sideSign},{x:uy*sideSign,y:-ux*sideSign},
-        {x:-uy*0.7-ux*0.7*sideSign,y:ux*0.7-uy*0.7*sideSign},
-        {x:uy*0.7-ux*0.7*sideSign,y:-ux*0.7-uy*0.7*sideSign}
-      ];
-      let best=null,bestScore=Infinity;
-      for(const q of opts){
-        const len=Math.hypot(q.x,q.y)||1,tx=o.x+q.x/len*75,ty=o.y+q.y/len*75;
-        if(circleBlocked(tx,ty,16))continue;
-        const sc=Math.hypot(target.x-tx,target.y-ty)-aiClearance(tx,ty)*18+(aiLineBlocked({x:tx,y:ty},target)?75:0);
-        if(sc<bestScore){bestScore=sc;best={x:tx,y:ty};}
-      }
-      if(best){a.waypoint=best;a.turn=-(a.turn||1);a.sideUntil=now+0.5;a.avoid={x:o.x,y:o.y};}
-      else aiPickWaypoint(a,o,target,speed);
-    }else{
-      // 少し先の点を置くことで、常時カクカクした方向転換を防止。
-      a.waypoint={x:clamp(o.x+ux*Math.min(110,dl),20,M.w-20),y:clamp(o.y+uy*Math.min(110,dl),20,M.h-20)};
-      if(circleBlocked(a.waypoint.x,a.waypoint.y,16))aiPickWaypoint(a,o,target,speed);else a.sideUntil=now+0.45;
-    }
-  }
-  let dx=a.waypoint.x-o.x,dy=a.waypoint.y-o.y,wl=Math.hypot(dx,dy);
-  if(wl<16){a.waypoint=null;return;}
+  if(!a.waypoint)return;
+  const dx=a.waypoint.x-o.x,dy=a.waypoint.y-o.y,wl=Math.hypot(dx,dy);
+  if(wl<10){a.waypoint=null;return;}
   const bx=o.x,by=o.y;
-  moveSmart(o,dx,dy,speed,dt);
+  // 小刻みな衝突判定で壁沿いに滑らせ、斜め移動時の停止を減らす。
+  moveSolid(o,dx,dy,speed,dt);
   const moved=Math.hypot(o.x-bx,o.y-by),expected=speed*dt;
-  if(moved<Math.max(1.2,expected*.22))a.stuck=(a.stuck||0)+dt;else a.stuck=Math.max(0,(a.stuck||0)-dt*2);
-  // ほぼ停止が続いたら現在位置を捨て、左右反対側から再探索。
-  if(a.stuck>0.28){a.stuck=0;a.waypoint=null;a.sideUntil=0;a.turn=-(a.turn||1);aiPickWaypoint(a,o,target,speed);}
-  // ターゲットへ向かう角度を少しずつ変えて、角に張り付くのを防ぐ。
-  if(nearBlock && a.waypoint){a.sideUntil=Math.min(a.sideUntil,now+0.28);}
+  if(moved<Math.max(1.2,expected*.2))a.stuck=(a.stuck||0)+dt;else a.stuck=Math.max(0,(a.stuck||0)-dt*2);
+  if(a.stuck>.42){
+    a.stuck=0;a.waypoint=null;a.sideUntil=0;a.avoid={x:o.x,y:o.y};a.turn=-(a.turn||1);
+    aiPickWaypoint(a,o,target,speed);
+  }
 }
 function aiMoveSmart(o,target,speed,dt,a){
   if(!target)return;
@@ -1336,7 +1321,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     let target;
     const rescueTarget=window.soulHuntTeamState?.getRescueTarget?.(A)||null;
     const healTarget=window.soulHuntTeamState?.getHealTarget?.(A)||null;
-    const rescueCommit=!!rescueTarget && (d(A,rescueTarget)<260 || d(HN,A)<300);
+    const rescueCommit=!!rescueTarget && A.hp>=1 && (d(A,rescueTarget)<360 || d(HN,A)<340);
     if(threat&&!rescueCommit){
       a.mode='flee';
       const dx=A.x-HN.x,dy=A.y-HN.y,l=Math.hypot(dx,dy)||1,side=a.turn||1;
@@ -1348,7 +1333,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     }else if(ciphersReady()){
       a.mode='gate';target=nearestGateTo(A);
     }else{
-      const choices=cps.filter(q=>!q.done).map(q=>({q,score:Math.hypot(A.x-q.x,A.y-q.y)+(Math.hypot(q.x-HN.x,q.y-HN.y)<360?150:0)+(q.p||0)*.4})).sort((u,v)=>u.score-v.score);
+      const choices=cps.filter(q=>!q.done).map(q=>{const teammateBusy=SURVIVORS().some(t=>t!==A&&!t.down&&!t.escaped&&d(t,q)<118);return{q,score:Math.hypot(A.x-q.x,A.y-q.y)+(Math.hypot(q.x-HN.x,q.y-HN.y)<360?150:0)+(teammateBusy?260:0)-(q.p||0)*.65};}).sort((u,v)=>u.score-v.score);
       target=choices.length?choices[0].q:null;a.mode='decode';
     }
     const beforeX=A.x,beforeY=A.y;
@@ -2397,14 +2382,14 @@ btn.addEventListener('click',action);
 releaseBtn.addEventListener('click',()=>{if(state!=='play'||playerRole!=='hunter'||!carried)return;const v=carried;carried=null;v.carried=false;const dx=HN.dirX||1,dy=HN.dirY||0;const p=findSafeSpawn({x:HN.x+dx*100-dy*22,y:HN.y+dy*100+dx*22});v.x=p.x;v.y=p.y;v.sx=p.x;v.sy=p.y;v.down=true;v.hp=0;v.selfHealing=false;v.beingHealed=false;v.healProgress=0;v.downSince=0;v.selfHealUsed=true;v.hitInvuln=0;v.struggleProgress=Math.min(STRUGGLE_FULL,struggleOf(v)+STRUGGLE_FULL*.15);say('サバイバーを離しました。もがき進度を15%進めました');});
 function tick(dt){if(state!=='play')return;if(carried){carried.x=HN.x+(HN.dirX||1)*24;carried.y=HN.y+(HN.dirY||0)*24;if(playerRole==='survivor'&&S.down&&Math.hypot(input.x,input.y)>.1)carried.struggleProgress=Math.min(STRUGGLE_FULL,struggleOf(carried)+dt*2.5);else if(playerRole==='hunter')carried.struggleProgress=Math.min(STRUGGLE_FULL,struggleOf(carried)+dt*1);if(struggleOf(carried)>=STRUGGLE_FULL){const v=carried;carried=null;v.carried=false;const dx=HN.dirX||1,dy=HN.dirY||0;const p=findSafeSpawn({x:HN.x+dx*105-dy*24,y:HN.y+dy*105+dx*24});v.x=p.x;v.y=p.y;v.sx=p.x;v.sy=p.y;v.down=false;v.hp=1;v.selfHealing=false;v.beingHealed=false;v.healProgress=0;v.hitInvuln=1.5;v.struggleProgress=0;HN.stun=Math.max(HN.stun||0,1.8);say('もがいて脱出！ HPが1回復し、ハンターがよろけました');}}
 for(const v of all()){if(!v.down)continue;v.downSince=(v.downSince||0)+dt;const ch=chairOf(v);if((v!==S||playerRole==='hunter')&&!v.selfHealUsed&&!v.selfHealing&&!v.beingHealed&&!v.carried&&v.downSince>=3){v.selfHealUsed=true;v.selfHealing=true;v.healProgress=0;}if(ch){v.chairProgress=(v.chairProgress||0)+dt;if(v.chairProgress>=60)out(v);continue;}if(v.selfHealing){v.healProgress+=dt;if(v.healProgress>=20){v.selfHealing=false;v.beingHealed=false;v.down=false;v.hp=1;v.downSince=0;v.healProgress=0;v.hitInvuln=1.5;say('自己治療完了！');}}if(v.beingHealed&&playerRole==='survivor'&&d(S,v)<110&&Math.hypot(input.x,input.y)<.1){v.healProgress+=dt;if(v.healProgress>=12){v.beingHealed=false;v.down=false;v.hp=1;v.healProgress=0;say('治療完了！');}}}
-for(const v of [ALLY2,ALLY3,ALLY4]){if(v.down||v.hp<=0||v.escaped)continue;const ch=near(v,chairs.filter(q=>q.occupant));if(ch&&d(v,ch)<105&&d(HN,v)>155){rescue(ch);continue;}const down=near(v,all().filter(q=>q!==v&&q.down&&!chairOf(q)&&!q.carried&&!q.selfHealing));if(down&&d(v,down)<88&&d(HN,v)>175){down.beingHealed=true;down.healProgress=(down.healProgress||0)+dt;if(down.healProgress>=12){down.beingHealed=false;down.down=false;down.hp=1;down.downSince=0;down.healProgress=0;say('仲間を治療しました');}}}
+for(const v of [ALLY2,ALLY3,ALLY4]){if(v.down||v.hp<=0||v.escaped)continue;const ch=near(v,chairs.filter(q=>q.occupant));if(ch&&d(v,ch)<105&&d(HN,v)>95&&v.hp>=1){rescue(ch);continue;}const down=near(v,all().filter(q=>q!==v&&q.down&&!chairOf(q)&&!q.carried&&!q.selfHealing));if(down&&d(v,down)<88&&d(HN,v)>175){down.beingHealed=true;down.healProgress=(down.healProgress||0)+dt;if(down.healProgress>=12){down.beingHealed=false;down.down=false;down.hp=1;down.downSince=0;down.healProgress=0;say('仲間を治療しました');}}}
 if(ciphersReady()&&gateWork&&!S.down&&Math.hypot(input.x,input.y)<.1){const g=near(S,gates);if(g&&d(S,g)<125){g.p=Math.min(16,g.p+dt);if(g.p>=16){g.open=true;gateWork=false;say('脱出ゲート開放！');}}}else if(!ciphersReady())gateWork=false;
 if(playerRole==='hunter'){const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q))),ch=near(HN,chairs.filter(q=>!q.occupant));btn.style.display=carried||v&&d(HN,v)<105?'block':'none';btn.textContent=carried?(ch&&d(HN,ch)<115?'ロケットチェアに座らせる':'運搬中'):'ダウンを掴む';releaseBtn.style.display=carried?'block':'none';}else{releaseBtn.style.display='none';const ch=near(S,chairs.filter(q=>q.occupant)),v=near(S,all().filter(q=>q!==S&&q.down&&!chairOf(q)&&!q.carried)),g=near(S,gates);btn.style.display=(S.down&&!chairOf(S)&&!S.selfHealUsed)||(ch&&d(S,ch)<120)||(v&&d(S,v)<105)||(ciphersReady()&&g&&d(S,g)<125)?'block':'none';btn.textContent=S.down?'自己治療':ch&&d(S,ch)<120?'仲間を救助':v&&d(S,v)<105?'仲間を治療':g&&g.open?'脱出する':gateWork?'ゲート解読中':'ゲート解読開始';}
 const countLabel=document.getElementById('ui31-survivors');if(countLabel)countLabel.textContent='サバイバー '+all().length+'/4人';hud.style.display=playerRole==='survivor'?'block':'none';if(playerRole==='survivor'){hud.innerHTML='<b>サバイバー '+all().length+'/4</b><br>'+all().map(v=>{const healing=v.beingHealed||v.selfHealing;const total=v.selfHealing?20:12;const progress=healing?Math.max(0,Math.min(100,(v.healProgress||0)/total*100)):0;const bar=healing?'<br><span style="color:#8ee0b4">治療進度 '+Math.floor(progress)+'%</span><div style="height:5px;background:#ffffff25;border-radius:5px;overflow:hidden"><i style="display:block;height:100%;width:'+progress+'%;background:#67d99a"></i></div>':'';return survivorName(v)+': '+(chairOf(v)?'椅子 '+Math.floor(v.chairProgress)+'秒/60秒':v.down?(v.selfHealing?'自己治療中':v.beingHealed?'治療中':'ダウン'):'HP '+v.hp+'/2')+bar;}).join('<br>')+'<br>暗号機 '+ciphersDoneCount()+'/5<br>'+gates.map(g=>'ゲート'+(g.id+1)+' '+(g.open?'開放':Math.floor(g.p/16*100)+'%')).join(' / ')+(carried?'<br>もがき '+Math.floor(struggleOf(carried)/STRUGGLE_FULL*100)+'%':'');}
 const oldUpdate=update;update=function(dt){if(Number(S.hp)<=0){S.hp=0;S.down=true;S.soul=false;S.selfHealing=false;S.doctorActive=false;S.decodeTarget=null;S.sx=S.x;S.sy=S.y;if(playerRole==='survivor'){input.x=0;input.y=0;}}if(S.down){S.soul=false;S.sx=S.x;S.sy=S.y;S.decodeTarget=null;}oldUpdate(dt);tick(dt);};
 const oldContext=updateContextButtons;updateContextButtons=function(){oldContext();const a=document.getElementById('interact');if(a)a.style.display='none';const g=document.getElementById('gate');if(g)g.style.display='none';};
 const oldDraw=draw;draw=function(){oldDraw();if(state!=='play')return;const cs=window.soulHuntCameraState;if(!cs)return;x.save();x.translate(W/2,H/2);x.scale(cs.zoom,cs.zoom);x.translate(-(cs.cx+W/cs.zoom/2),-(cs.cy+H/cs.zoom/2));chairs.forEach(ch=>{x.fillStyle=ch.occupant?'#8d4050':'#805c45';x.fillRect(ch.x-18,ch.y-26,36,52);x.fillStyle='#fff';x.font='12px sans-serif';x.fillText('ロケットチェア',ch.x-40,ch.y-34);if(ch.occupant){x.fillStyle='#e65d68';x.fillRect(ch.x-20,ch.y+30,40*ch.occupant.chairProgress/60,5);}});gates.forEach(g=>{x.fillStyle=g.open?'#36b978':'#347a8e';x.fillRect(g.x-26,g.y-34,52,68);x.fillStyle='#fff';x.font='12px sans-serif';x.fillText('ゲート'+(g.id+1),g.x-25,g.y-42);});[ALLY3,ALLY4].forEach((v,i)=>{if(!v.alive||v.escaped)return;const f=v.role==='gambler'?drawGamblerStanding:v.role==='doctor'?drawDoctorStanding:v.role==='mercenary'?drawMercenaryStanding:drawItakoStanding;f(v.x,v.y,.48,v.down?.45:1);x.fillStyle='#fff';x.font='12px sans-serif';x.fillText('仲間 '+(i+3)+(v.down?'・ダウン':''),v.x-28,v.y-52);x.fillStyle='#222';x.fillRect(v.x-22,v.y+38,44,6);x.fillStyle='#e86b73';x.fillRect(v.x-22,v.y+38,44*Math.max(0,Math.min(2,Number(v.hp)||0))/2,6);x.strokeStyle='#fff9';x.lineWidth=1;x.strokeRect(v.x-22,v.y+38,44,6);if(v.down){x.fillStyle='#fff';x.font='bold 10px sans-serif';x.fillText(v.selfHealing?'治療中':'ダウン',v.x-20,v.y+58);}});x.restore();};
-window.soulHuntTeamState={get survivors(){return all().map(v=>({id:v.id,hp:v.hp,down:!!v.down,chair:!!chairOf(v),chairProgress:v.chairProgress||0}));},get gates(){return gates.map(g=>({progress:g.p,open:g.open}));},getChairProgress(v){const c=chairOf(v);return c?Math.max(0,Math.min(60,Number(v.chairProgress)||0)):null;},getRescueTarget(v){const c=chairs.find(q=>q.occupant&&d(v,q)>95);if(!c)return null;return{x:c.x,y:c.y};},getHealTarget(v){const q=all().filter(t=>t!==v&&t.down&&!chairOf(t)&&!t.carried&&!t.selfHealing).sort((a,b)=>d(v,a)-d(v,b))[0];if(!q||d(HN,v)<175)return null;return{x:q.x,y:q.y};},getDownStatus(v){const c=chairOf(v);if(c)return{kind:'chair',progress:Math.max(0,Math.min(60,v.chairProgress||0)),remaining:Math.max(0,60-(v.chairProgress||0)),next:Math.max(0,30-(v.chairProgress||0))};if(v.down)return{kind:v.selfHealing?'self':v.beingHealed?'ally':'down',progress:v.selfHealing?v.healProgress||0:v.beingHealed?v.healProgress||0:0,remaining:v.selfHealing?Math.max(0,20-(v.healProgress||0)):v.beingHealed?Math.max(0,12-(v.healProgress||0)):20};return null;}};
+window.soulHuntTeamState={get survivors(){return all().map(v=>({id:v.id,hp:v.hp,down:!!v.down,chair:!!chairOf(v),chairProgress:v.chairProgress||0}));},get gates(){return gates.map(g=>({progress:g.p,open:g.open}));},getChairProgress(v){const c=chairOf(v);return c?Math.max(0,Math.min(60,Number(v.chairProgress)||0)):null;},getRescueTarget(v){const c=chairs.find(q=>q.occupant&&d(v,q)>35);if(!c)return null;return{x:c.x,y:c.y};},getHealTarget(v){const q=all().filter(t=>t!==v&&t.down&&!chairOf(t)&&!t.carried&&!t.selfHealing).sort((a,b)=>d(v,a)-d(v,b))[0];if(!q||d(HN,v)<175)return null;return{x:q.x,y:q.y};},getDownStatus(v){const c=chairOf(v);if(c)return{kind:'chair',progress:Math.max(0,Math.min(60,v.chairProgress||0)),remaining:Math.max(0,60-(v.chairProgress||0)),next:Math.max(0,30-(v.chairProgress||0))};if(v.down)return{kind:v.selfHealing?'self':v.beingHealed?'ally':'down',progress:v.selfHealing?v.healProgress||0:v.beingHealed?v.healProgress||0:0,remaining:v.selfHealing?Math.max(0,20-(v.healProgress||0)):v.beingHealed?Math.max(0,12-(v.healProgress||0)):20};return null;}};
 })();
 </script>
 <style id="soul-hunt-four-survivor-ui-v81">#ui31-survivors{font-size:11px!important}#sh-action:disabled{opacity:.5}</style>
