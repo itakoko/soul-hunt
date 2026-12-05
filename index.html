@@ -522,7 +522,7 @@ if(q){q.got=true;S.have.push(q.t);S.en=Math.max(0,S.en-7);say(q.t+'の霊を収�
 if(d({x:S.sx,y:S.sy},HN)<75){HN.stun=1.5;say('魂干渉！四魂師 フラバルーを妨害');}
 }else{
 let q=cps.find(q=>!q.done&&d(S,q)<75);
-if(q){q.p=(q.p||0)+7;if(q.p>=100){q.done=true;q.p=100;say('暗号機完成！')}else say('解読 '+Math.floor(q.p)+'%');}
+if(q){S.decodeTarget=q;say('解読開始：その場に留まると自動で進行します');}
 }
 }
 function interact(){
@@ -656,7 +656,15 @@ function playerIvyPossess(){
  if(d({x:HN.sx,y:HN.sy},{x:S.sx,y:S.sy})>110)return say('サバイバーの魂に近づいてください');
  ivyPossess(S);
 }
-function playerIvySoulDepend(){if(hunterVisual!=='ivy'||playerRole!=='hunter')return;if(!HN.soul)return say('魂状態で使用してください');if(!ivySoulDepend())say('対象の魂が範囲外です');}
+function playerIvySoulDepend(){
+ if(hunterVisual!=='ivy'||playerRole!=='hunter')return;
+ if(!HN.soul)return say('魂状態で使用してください');
+ if(HN.ivySoulDependCD>0)return say('魂依存：あと '+HN.ivySoulDependCD.toFixed(1)+'秒');
+ const candidates=SURVIVORS().filter(v=>v.soul).sort((a,b)=>d({x:HN.sx,y:HN.sy},{x:a.sx,y:a.sy})-d({x:HN.sx,y:HN.sy},{x:b.sx,y:b.sy}));
+ const target=candidates[0];
+ if(!target)return say('魂状態のサバイバーがいません');
+ if(!ivySoulDepend(target))say('サバイバーの魂に近づいてください（範囲200）');
+}
 function playerIvySoulStone(){if(hunterVisual!=='ivy'||playerRole!=='hunter')return;if(!ivySoulStone())say(presence<1?'存在感1が必要です':'石の妨害領域内にサバイバーがいません');}
 function playerIvyTransfer(){
  if(hunterVisual!=='ivy'||playerRole!=='hunter')return;
@@ -1095,6 +1103,17 @@ if(S.bindTimer>0){
   const dx=HN.x-S.x,dy=HN.y-S.y,l=Math.hypot(dx,dy)||1;
   moveSmart(S,dx/l,dy/l,95,dt);
   if(S.bindTimer<=0){S.curse=0;say('呪縛が解除された');}
+}
+// Identity V-style continuous cipher decoding: 100% takes about 81 seconds.
+if(playerRole==='survivor'&&S.decodeTarget){
+ const decoding=S.decodeTarget;
+ const movingForDecode=Math.hypot(input.x,input.y)>.08;
+ if(S.soul||movingForDecode||decoding.done||d(S,decoding)>=75){
+   S.decodeTarget=null;
+ }else{
+   decoding.p=Math.min(100,(Number(decoding.p)||0)+(100/81)*dt);
+   if(decoding.p>=100){decoding.p=100;decoding.done=true;S.decodeTarget=null;say('暗号機完成！');}
+ }
 }
 if(playerRole==='survivor'){
  if(S.soul){
