@@ -1142,12 +1142,10 @@ if(playerRole==='survivor'){
  }else if(S.bindTimer<=0){let base=(S.eq==='走者'&&S.cd>0?165:112.5);if(survivorVisual==='gambler'){base*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)base*=0.8;}if(hunterVisual==='flab'&&flabColorAt(S)==='red')base*=0.75;if(HN.possession>0||S.possessedByIvy)base*=0.8;let moving=Math.hypot(input.x,input.y)>.08;if(survivorVisual==='gambler'&&moving)S.en=Math.max(0,S.en-(S.gamblerFailure>0?5:1.5)*dt);if(survivorVisual==='gambler'&&S.en<=0){input.x=0;input.y=0;}else{moveSmart(S,input.x,input.y,base,dt);}}
 
 }else{
- // Player controls the hunter. Survivor soul state is independent and must never lock hunter movement.
- // Attack animation/cooldown is advanced separately from movement so the hunter can still reposition.
- const hunterStunned=HN.stun>0;
- if(hunterStunned) HN.stun=Math.max(0,HN.stun-dt);
- updateHunterAttack(dt);
- if(!hunterStunned){
+ // Player controls the hunter. Survivor uses a simple evasive/decode AI.
+  if(HN.stun>0){HN.stun-=dt;survivorKeepMovingDuringAttack(dt);}
+  else if(updateHunterAttack(dt)){survivorKeepMovingDuringAttack(dt);}
+ else {
   if(hunterVisual==='flab' && HN.fourControl){
     moveSelectedFlabSoul(dt);
   } else if(HN.soul){
@@ -1160,7 +1158,6 @@ if(playerRole==='survivor'){
     moveSmart(obj,input.x,input.y,HN.fourActive?207:(HN.boost>0?205:180),dt);
     HN.x=ox;HN.y=oy;
   }
- }
   S.soul=false;
   aiSurvivorDecision(dt);
   const t=aiSurvivorTarget();
@@ -1545,25 +1542,18 @@ if(hunterVisual==='ivy'){
   x.restore();
  });
 }
-if(playerRole==='hunter'&&(HN.soul||HN.fourControl)){
- // ハンターが魂状態の間は、全生存サバイバーの魂の所在を表示する。
- // サバイバーが魂を操作していない場合は、本体位置を「魂の所在」として表示する。
+if(playerRole==='hunter'){
  SURVIVORS().forEach((v,i)=>{
-  const soulX=v.soul&&Number.isFinite(v.sx)?v.sx:v.x;
-  const soulY=v.soul&&Number.isFinite(v.sy)?v.sy:v.y;
-  if(!Number.isFinite(soulX)||!Number.isFinite(soulY))return;
+  if(!v.soul||!Number.isFinite(v.sx)||!Number.isFinite(v.sy))return;
   x.save();x.globalAlpha=1;
-  if(v.soul){
-   x.setLineDash([9,6]);x.strokeStyle='#fff';x.lineWidth=8;
-   x.beginPath();x.moveTo(v.x,v.y);x.lineTo(soulX,soulY);x.stroke();
-   x.strokeStyle='#8b45dc';x.lineWidth=4;x.stroke();x.setLineDash([]);
-  }
-  x.beginPath();x.arc(soulX,soulY,36,0,Math.PI*2);x.fillStyle='rgba(125,65,220,.48)';x.fill();
-  x.beginPath();x.arc(soulX,soulY,24,0,Math.PI*2);x.fillStyle=v.soul?'#8d48ed':'#5f65b8';x.fill();x.strokeStyle='#fff';x.lineWidth=4;x.stroke();
-  x.beginPath();x.arc(soulX,soulY,30,0,Math.PI*2);x.strokeStyle='#f2dcff';x.lineWidth=3;x.stroke();
-  x.fillStyle='#fff';x.font='bold 16px sans-serif';x.textAlign='center';x.strokeStyle='#30204f';x.lineWidth=4;
-  const label=v.soul?'操作中の魂':'本体位置の魂';
-  x.strokeText(label,soulX,soulY-45);x.fillText(label,soulX,soulY-45);
+  x.setLineDash([9,6]);x.strokeStyle='#fff';x.lineWidth=8;
+  x.beginPath();x.moveTo(v.x,v.y);x.lineTo(v.sx,v.sy);x.stroke();
+  x.strokeStyle='#8b45dc';x.lineWidth=4;x.stroke();x.setLineDash([]);
+  x.beginPath();x.arc(v.sx,v.sy,34,0,Math.PI*2);x.fillStyle='rgba(125,65,220,.45)';x.fill();
+  x.beginPath();x.arc(v.sx,v.sy,23,0,Math.PI*2);x.fillStyle='#8d48ed';x.fill();x.strokeStyle='#fff';x.lineWidth=4;x.stroke();
+  x.beginPath();x.arc(v.sx,v.sy,29,0,Math.PI*2);x.strokeStyle='#f2dcff';x.lineWidth=3;x.stroke();
+  x.fillStyle='#fff';x.font='bold 16px sans-serif';x.textAlign='center';x.strokeStyle='#44205f';x.lineWidth=4;
+  x.strokeText('サバイバーの魂',v.sx,v.sy-43);x.fillText('サバイバーの魂',v.sx,v.sy-43);
   x.restore();
  });
 }
