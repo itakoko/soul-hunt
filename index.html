@@ -1473,7 +1473,17 @@ if(hunterVisual==='flab'){
  fs.forEach((p,i)=>{x.beginPath();x.arc(p.x,p.y,14,0,7);x.fillStyle=['#d94a55','#4e86d9','#4aa76a','#9b55c8'][i];x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();x.fillStyle='#fff';x.font='bold 10px sans-serif';x.fillText(String.fromCharCode(65+i),p.x-3,p.y+4);});
  x.lineWidth=1;
 }
-if(HN.attack>0){x.beginPath();x.arc(HN.x,HN.y,hunterVisual==='ivy'?63.5:58,0,7);x.strokeStyle='#ffb35c';x.lineWidth=5;x.stroke();x.lineWidth=1;}if(HN.attackRecovery>0){x.beginPath();x.arc(HN.x,HN.y,29,0,7);x.strokeStyle='#fff';x.setLineDash([3,4]);x.stroke();x.setLineDash([]);}
+if(HN.attack>0){
+ const a=HN.attackState||{},ox=Number.isFinite(a.originX)?a.originX:HN.x,oy=Number.isFinite(a.originY)?a.originY:HN.y;
+ const dx=Number.isFinite(a.dirX)?a.dirX:HN.dirX,dy=Number.isFinite(a.dirY)?a.dirY:HN.dirY;
+ const angle=Math.atan2(dy,dx),half=hunterAttackHalfAngle(),range=hunterNormalAttackRange();
+ // Attack telegraph exactly matches the forward-only hit cone: apex at the hunter, curved front edge.
+ x.save();x.beginPath();x.moveTo(ox,oy);x.arc(ox,oy,range,angle-half,angle+half);x.closePath();
+ x.fillStyle='rgba(255,150,70,.18)';x.fill();x.strokeStyle='#ffb35c';x.lineWidth=4;x.stroke();
+ x.beginPath();x.moveTo(ox,oy);x.lineTo(ox+Math.cos(angle)*range,oy+Math.sin(angle)*range);
+ x.strokeStyle='rgba(255,220,170,.9)';x.lineWidth=2;x.stroke();x.restore();
+}
+if(HN.attackRecovery>0){x.beginPath();x.arc(HN.x,HN.y,29,0,7);x.strokeStyle='#fff';x.setLineDash([3,4]);x.stroke();x.setLineDash([]);}
 x.fillStyle='#2d9d69';x.fillRect(3000,1710,140,140);x.fillStyle='#fff';x.font='bold 18px sans-serif';x.fillText('脱出ゲート',3010,1780);if(playerRole==='hunter'&&survivorVisual==='gambler'&&S.gamblerReveal>0){x.strokeStyle='#ffd54a';x.lineWidth=5;x.beginPath();x.arc(S.x,S.y,28,0,Math.PI*2);x.stroke();x.fillStyle='#ffd54a';x.font='bold 16px sans-serif';x.fillText('ギャンブラー位置',S.x-55,S.y-35);}x.restore();
 // Soul vision rewritten from scratch: only the currently controlled survivor's soul state changes the survivor's screen.
 function drawSoulVision(isSoul, worldX, worldY){
