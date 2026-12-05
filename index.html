@@ -1143,10 +1143,10 @@ function update(dt){
 if(state!=='play')return;
  updateSecondSurvivorAI(dt);updateSecondSurvivorAI(dt,ALLY3);updateSecondSurvivorAI(dt,ALLY4);if(playerRole==='hunter')updateSecondSurvivorAI(dt,S);else updateSurvivorSpecial(S,dt,true); time-=dt;
  survivorSoulReturnCD=Math.max(0,survivorSoulReturnCD-dt);hunterSoulReturnCD=Math.max(0,hunterSoulReturnCD-dt);
- SURVIVORS().forEach(v=>{v.hitInvuln=Math.max(0,(Number(v.hitInvuln)||0)-dt);v.hitFlash=Math.max(0,(Number(v.hitFlash)||0)-dt);v.hitStun=Math.max(0,(Number(v.hitStun)||0)-dt);v.hitBoost=Math.max(0,(Number(v.hitBoost)||0)-dt);}); S.cd=Math.max(0,S.cd-dt); S.gamblerCD=Math.max(0,S.gamblerCD-dt); S.gamblerFailure=Math.max(0,S.gamblerFailure-dt); S.gamblerReveal=Math.max(0,S.gamblerReveal-dt); let movingNow=playerRole==='survivor' && Math.hypot(input.x,input.y)>.08;let soulMovingNow=playerRole==='survivor'&&S.soul&&movingNow;let enRegen=5;if(survivorVisual==='gambler')enRegen*=1+0.015*S.gamblerStacks;if(!soulMovingNow&&!(survivorVisual==='gambler'&&movingNow))S.en=Math.min(100,S.en+enRegen*dt);
+ SURVIVORS().forEach(v=>{v.hitInvuln=Math.max(0,(Number(v.hitInvuln)||0)-dt);v.hitFlash=Math.max(0,(Number(v.hitFlash)||0)-dt);v.hitStun=Math.max(0,(Number(v.hitStun)||0)-dt);v.hitBoost=Math.max(0,(Number(v.hitBoost)||0)-dt);}); if(playerRole==='survivor'){S.cd=Math.max(0,S.cd-dt); S.gamblerCD=Math.max(0,S.gamblerCD-dt); S.gamblerFailure=Math.max(0,S.gamblerFailure-dt); S.gamblerReveal=Math.max(0,S.gamblerReveal-dt); let movingNow=Math.hypot(input.x,input.y)>.08;let soulMovingNow=S.soul&&movingNow;let enRegen=5;if(survivorVisual==='gambler')enRegen*=1+0.015*S.gamblerStacks;if(!soulMovingNow&&!(survivorVisual==='gambler'&&movingNow))S.en=Math.min(100,S.en+enRegen*dt);}
 // 呪縛中は3秒間、操作を無効化してアイヴィ本体へ持続的に引き寄せる。
 // 障害物は無視せず、壁や板があれば回り込みながら近づく。
-if(S.bindTimer>0){
+if(playerRole==='survivor'&&S.bindTimer>0){
   S.bindTimer=Math.max(0,S.bindTimer-dt);
   const dx=HN.x-S.x,dy=HN.y-S.y,l=Math.hypot(dx,dy)||1;
   moveSmart(S,dx/l,dy/l,95,dt);
@@ -1386,7 +1386,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
   if(A.decoy){A.decoy.x+=A.decoy.dx*100*dt;A.decoy.y+=A.decoy.dy*100*dt;A.decoy.ttl-=dt;if(A.decoy.ttl<=0)A.decoy=null;}
 }
 
-if(S.decoy){S.decoy.x+=S.decoy.dx*100*dt;S.decoy.y+=S.decoy.dy*100*dt;S.decoy.ttl-=dt;if(S.decoy.ttl<=0)S.decoy=null;}
+if(playerRole==='survivor'&&S.decoy){S.decoy.x+=S.decoy.dx*100*dt;S.decoy.y+=S.decoy.dy*100*dt;S.decoy.ttl-=dt;if(S.decoy.ttl<=0)S.decoy=null;}
 if(playerRole==='survivor'){
 // CPUハンターの処理だけをここで実行する。
 // プレイヤーがサバイバーを操作している場合、サバイバーAIは一切Sを動かさない。
