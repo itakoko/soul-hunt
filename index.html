@@ -2063,19 +2063,35 @@ body.ui-smartphone .ui78-meta{font-size:9px}
  setInterval(update,300);update();
 })();
 </script>
-<script id="soul-hunt-character-encyclopedia-v78">
+<style id="soul-hunt-encyclopedia-v79">
+#sh-encyclopedia .sh-book{width:min(960px,97vw);height:min(91dvh,820px);padding:18px}
+#sh-encyclopedia .sh-intro{line-height:1.65}
+#sh-encyclopedia .sh-char{padding:14px;background:linear-gradient(145deg,#1a2638,#111827);border-color:#ffffff30}
+#sh-encyclopedia .sh-char h3{font-size:19px;margin-bottom:8px}
+#sh-encyclopedia .sh-story{padding:11px 12px;border-left:3px solid #b79b69;background:#ffffff0a;border-radius:8px;color:#e7dfce!important}
+#sh-encyclopedia .sh-section{margin:13px 0 6px;padding-bottom:5px;border-bottom:1px solid #ffffff24;font-size:14px;font-weight:900;color:#e9c98b}
+#sh-encyclopedia .sh-skill{margin:8px 0;padding:10px;border:1px solid #ffffff1c;border-radius:9px;background:#00000020}
+#sh-encyclopedia .sh-skill b{display:block;color:#fff;font-size:13px;margin-bottom:5px}
+#sh-encyclopedia .sh-skill p{margin:3px 0;font-size:12px;line-height:1.7;color:#dce4f1}
+#sh-encyclopedia .sh-stat{display:inline-block;margin:3px 5px 3px 0;padding:5px 8px;border-radius:7px;background:#ffffff12;font-size:11px;color:#e7d6ad}
+#sh-encyclopedia .sh-note{font-size:11px;color:#aebbd0;line-height:1.6}
+#sh-encyclopedia .sh-tabs{flex-wrap:wrap}
+@media(max-width:560px){#sh-encyclopedia .sh-book{padding:11px}#sh-encyclopedia .sh-char h3{font-size:17px}}
+</style>
+<script id="soul-hunt-character-encyclopedia-v79">
 (function(){
  const panel=document.querySelector('#hunterSelect .panel');if(!panel)return;
- const open=document.createElement('button');open.id='sh-encyclopedia-open';open.type='button';open.textContent='📖 キャラクター能力図鑑';
- panel.appendChild(open);
+ let open=document.getElementById('sh-encyclopedia-open');
+ if(!open){open=document.createElement('button');open.id='sh-encyclopedia-open';open.type='button';open.textContent='📖 キャラクター能力図鑑';panel.appendChild(open);}
+ const previous=document.getElementById('sh-encyclopedia');if(previous)previous.remove();
  const overlay=document.createElement('div');overlay.id='sh-encyclopedia';
- overlay.innerHTML='<div class="sh-book"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>キャラクター能力図鑑</h2><button class="sh-close" type="button" id="sh-encyclopedia-close">閉じる</button></div><div class="sh-intro">各キャラクターの能力・発動条件・効果を確認できます。対戦中の操作方法もまとめています。</div><div class="sh-tabs"><button type="button" data-filter="all">すべて</button><button type="button" data-filter="survivor">サバイバー</button><button type="button" data-filter="hunter">ハンター</button></div><div class="sh-grid" id="sh-encyclopedia-grid"></div></div>';
+ overlay.innerHTML='<div class="sh-book"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>キャラクター能力図鑑</h2><button class="sh-close" type="button" id="sh-encyclopedia-close">閉じる</button></div><div class="sh-intro">キャラクターの記録・物語・能力仕様をまとめた図鑑です。数値は現在のゲーム内実装を基準にしています。今後の調整で変更される場合があります。</div><div class="sh-tabs"><button type="button" data-filter="all">すべて</button><button type="button" data-filter="survivor">サバイバー</button><button type="button" data-filter="hunter">ハンター</button></div><div class="sh-grid" id="sh-encyclopedia-grid"></div><p class="sh-note">※「物語」はSoul Hunt独自のキャラクター設定です。クールタイムの設定がない能力は「個別CDなし」と表記しています。通常攻撃の硬直など、共通仕様は各キャラクター欄に記載しています。</p></div>';
  document.body.appendChild(overlay);
  const chars=[
- {type:'survivor',name:'👻 いたこ',desc:'魂と本体を使い分け、霊を集めて状況に合った能力を選ぶサバイバー。',tags:['魂化','霊の収集','能力切替'],abilities:[['魂化・本体帰還','魂化ボタンで魂を操作し、もう一度押すと本体へ戻ります。魂の位置は帰還後もその場に残ります。'],['霊の収集','魂状態で霊に近づき、収集ボタンを使用して霊を集めます。'],['探索','選択中に能力ボタンを押すと、ハンターまでのおおよその距離を確認できます。'],['走者','本体で能力を使うと、短時間の高速移動状態になります。'],['癒し','HPが減っているとき、魂力20を消費してHPを回復します。'],['欺き','本体で能力を使うと、6秒間の偽物を生成してハンターを惑わせます。'],['霊の選択','集めた霊を順番に切り替え、探索・走者・癒し・欺きの能力を選びます。']]},
- {type:'survivor',name:'🎲 ギャンブラー',desc:'魂力を使った「一か八か」で強化を狙うサバイバー。',tags:['一か八か','永久強化','勝ち逃げ'],abilities:[['一か八か','能力ボタンで発動。魂力を消費し、成功率は50%。クールダウンは30秒です。'],['成功時','永久強化が最大3段階まで上昇し、魂力を50回復します。'],['失敗時','5秒間のデバフが発生します。'],['再挑戦コスト','通常の次回コストは45。結果保留中の再挑戦は30、勝ち逃げを放棄した後の次回は55です。'],['勝ち逃げ','再挑戦権があるとき、次回の一か八かを放棄できます。']]},
- {type:'hunter',name:'🟣 四魂師 フラバルー',desc:'4つの魂と4色の領域を配置し、サバイバーに色を重ねて追い詰めるハンター。',tags:['4つの魂','4色領域','色の付与'],abilities:[['四魂の操作','4つの魂を個別に選択して操作できます。'],['四魂の移動','移動先を指定して4つの魂をまとめて配置します。配置時間は通常10秒、条件を満たすと14秒。再使用まで18秒です。'],['フォーメーション','4つの魂の配置向きを90度単位で回転させます。'],['4色領域','赤・青・緑・紫の領域を作ります。サバイバーが領域内にいると、その領域の色が付与対象になります。'],['色の付与と攻撃','攻撃時に領域の色を付与。異なる3色がそろうと1ダメージが発生し、色の記録が更新されます。']]},
- {type:'hunter',name:'🌸 魂葬師 アイヴィ',desc:'魂憑依と感情の石を使い、サバイバーの位置や行動を制限するハンター。',tags:['魂憑依','魂石','感情転移'],abilities:[['魂化・魂操作','魂状態になって離れた場所を探索できます。魂状態中は通常攻撃できません。'],['魂憑依','魂状態でサバイバーの魂または本体に130以内まで近づいて発動。対象に憑依し、感情の石を生成します。'],['魂依存','魂状態で、対象サバイバーの魂が200以内にあると、その魂を自身の魂の位置へ移動させます。クールダウン15秒。'],['魂石','存在感条件を満たし、魂石の範囲内にサバイバーがいると共鳴。対象の呪いを40増加させます。クールダウン20秒。'],['感情転移','魂状態ではないとき、利用可能な感情の石へ瞬間移動します。'],['石の運搬','魂状態かつ条件を満たすと感情の石を運搬。最大10秒間運べます。']]},
+ {type:'survivor',name:'👻 いたこ',subtitle:'魂と現世の境界を歩く霊媒師',story:'幼いころから、誰もいない場所に立つ人影が見えていた。周囲の人々はそれを恐れ、彼女の言葉に耳を貸さなかった。やがて彼女は、声を失った霊たちの願いを聞き届けるため、古い鈴と小さな護符を手に取る。霊を呼び寄せる力は、逃げるためだけのものではない。仲間を救い、見えない危険を伝えるためにある。',profile:['役割：探索・支援・撹乱','得意：情報収集／状況対応','魂スタミナ：移動中に毎秒1.5消費（現行実装）'],passive:'魂と本体を別々に扱える。魂の位置を利用して探索や移動を行う一方、魂スタミナの管理が必要。',skills:[['魂化・本体帰還','魂化ボタンで魂を操作し、再度押すと本体へ戻る。魂操作中は魂の位置を移動させられる。','個別CD：なし／魂スタミナ：魂を移動中、毎秒1.5消費。移動していない間はこの移動消費なし。'],['霊の収集','魂で霊に近づき、収集ボタンで霊を集める。集めた霊は能力選択に使う。','発動条件：魂状態で霊の近く。個別CD：なし。'],['探索の霊','本体で能力を使用すると、ハンターまでのおおよその距離を表示する。','発動条件：本体状態で選択中。距離は概算表示。個別CD：なし。'],['走者の霊','能力を使用すると短時間の高速移動を得る。','現行実装：移動強化用タイマー5秒。'],['癒しの霊','負傷しているとき、魂力20を消費してHPを2まで回復する。','発動条件：HPが2未満、魂力20以上。本体状態。個別CD：なし。'],['欺きの霊','現在位置に偽物を作り、ハンターの判断を惑わせる。','効果時間：6秒。個別CD：なし。'],['魂鏡','魂状態で鏡に近づいて使用すると、魂を鏡の位置へ移動させる。','発動条件：魂状態かつ鏡から60以内。消費：魂力20。個別CD：なし。']]},
+ {type:'survivor',name:'🎲 ギャンブラー',subtitle:'運命に賭け続ける勝負師',story:'彼はいつも、人生を一度きりの賭けだと考えていた。大切なものを失った夜、古びたサイコロを握りしめて願った。「次の一投だけは、運命を変えてくれ」。その願いに応えるように、サイコロは不思議な力を宿した。しかし幸運には代償がある。勝てば次の勝負へ進めるが、負ければさらに大きな代償を求められる。',profile:['役割：自己強化・リスク管理','得意：長期戦／魂力回復','勝負成功率：50%'],passive:'一か八かの結果を積み重ねて自身を強化する。強化は最大3段階。連続して挑むか、勝ち逃げするかの判断が重要。',skills:[['一か八か','魂力を賭けて抽選を行う。発動時に成功率50%で判定する。','クールタイム：30秒。初回の消費：魂力45。再挑戦権が残っている場合の再挑戦消費：30。'],['成功','強化段階が最大3まで1上昇し、魂力を50回復する。','次回の基本消費：45。強化段階は3/3で上限。'],['失敗','5秒間の失敗デバフが発生し、次回の基本消費が55になる。再挑戦権は残る。','デバフ時間：5秒。次回消費：55。'],['勝ち逃げ','再挑戦権を放棄し、次回の一か八かを通常より重い条件で行う。','発動条件：再挑戦権あり。次回消費：魂力55。個別CDなし。']]},
+ {type:'hunter',name:'🟣 四魂師 フラバルー',subtitle:'四つの魂で領域を描く異形の演者',story:'かつて彼は、舞台の上で四つの仮面を使い分ける演者だった。観客は華やかな演目に熱狂したが、舞台裏では四つの仮面がそれぞれ別の声で彼に語りかけていた。やがて彼は、仮面の声を魂として呼び出す術を覚える。赤は追跡、青は誘導、緑は封じ、紫は侵食。四つの魂が舞台を囲んだとき、逃げ道は一つずつ消えていく。',profile:['役割：領域支配・追跡・継続圧力','得意：マップ制圧／色の蓄積','存在感：色3種成立の累計回数で上昇'],passive:'サバイバーのいる領域に応じた色を攻撃時に付与する。異なる3色を集めると1ダメージ。色付与の成立回数に応じて存在感が上がる。',skills:[['四魂の移動','画面をタップして移動先を指定し、4つの魂をまとめて配置する。もう一度ボタンを押すと指定をキャンセルできる。','配置時間：通常10秒／存在感1以上で14秒。クールタイム：18秒。'],['四魂の個別操作','4つの魂を選択し、選んだ魂を移動させる。','移動速度：毎秒180相当（ゲーム内座標）。四魂の一括配置中は個別操作不可。'],['フォーメーション回転','4つの魂の配置向きを90度回転させる。','回転角度：90度。個別クールタイム：コード上に独立設定なし。'],['色の付与','通常攻撃が命中したサバイバーの現在位置を判定し、赤・青・緑・紫のいずれかを付与する。同じ色は重複カウントしない。','通常攻撃射程：68。攻撃後硬直：0.78秒。色が付く領域に対象がいることが条件。'],['3色成立','異なる色が3種類そろうと1ダメージを与え、色の記録をリセットする。','存在感：3色成立2回で存在感1、5回で存在感2。'],['緑色領域','サバイバーのスキル使用を封じる。暗号機が緑領域内にある状態が7秒続くと進行度を7%減少させる。','効果条件：対象が緑領域内。暗号機妨害：7秒継続で-7%。'],['紫色領域','サバイバーが紫領域内に7秒とどまると0.5ダメージを与える。','効果条件：紫領域内に7秒継続。個別CDではなく滞在時間判定。']]},
+ {type:'hunter',name:'🌸 魂葬師 アイヴィ',subtitle:'感情の石に記憶を封じる魂の狩人',story:'彼女は、誰かの悲しみを見過ごすことができなかった。消えてしまった人の声も、忘れられた約束も、石に閉じ込めれば永遠に残せると信じていた。だが、感情を集めるほど彼女自身の心は遠ざかり、いつしか人の魂に触れて記憶を奪う存在となる。彼女が置く石は、ただの目印ではない。そこには誰かの感情が閉じ込められ、次の追跡のための道しるべとなっている。',profile:['役割：憑依・位置操作・範囲妨害','得意：魂への干渉／石を使った連携','存在感：通常攻撃の累計命中数で上昇'],passive:'魂と本体を切り替えて移動する。サバイバーへの憑依を通じて感情の石を生成し、石を使って呪い・転移・追跡を行う。',skills:[['魂化・魂帰還','魂を分離して遠隔探索する。魂操作中は通常攻撃できない。','通常攻撃不可：魂状態中。'],['魂憑依','魂状態でサバイバーの魂または本体へ130以内まで近づき、憑依する。憑依した対象ごとに感情の石を1個生成する。','発動距離：130以内。対象ごとの再使用待ち：憑依解除後35秒。1サバイバーにつき感情の石は最大3個。'],['感情の石','憑依成功時に対象の位置へ石を生成する。石は180秒で消滅する。','石の寿命：180秒。対象1人につき最大3個。'],['魂依存','魂状態で、サバイバーの魂が自身の魂から200以内にあると、その魂を自身の魂の位置へ移動させる。','発動距離：200以内。クールタイム：15秒。条件：双方が魂状態。'],['魂石','存在感1以上で使用可能。感情の石から半径200以内にいるサバイバーの呪いを40増加させる。','解放条件：存在感1（通常攻撃2回命中）。クールタイム：20秒。範囲：石から200以内。呪い増加：+40。'],['感情転移','本体状態で、使用可能な感情の石の位置へ瞬間移動する。使用した石は再使用待ちになる。','条件：本体状態／石が使用可能。石ごとのクールタイム：25秒。'],['追跡変更','存在感2以上で追跡霊の追跡先を本体と魂の間で切り替える。','解放条件：存在感2（通常攻撃5回命中）。個別クールタイム：コード上に独立設定なし。'],['石の運搬','存在感2以上かつ魂状態で、近くの感情の石をつかんで運ぶ。','解放条件：存在感2。運搬時間：最大10秒。クールタイム：25秒。']]},
  ];
  const grid=overlay.querySelector('#sh-encyclopedia-grid');
  function render(filter){
@@ -2083,9 +2099,14 @@ body.ui-smartphone .ui78-meta{font-size:9px}
   chars.filter(c=>filter==='all'||c.type===filter).forEach(c=>{
    const el=document.createElement('article');el.className='sh-char';
    const h=document.createElement('h3');h.textContent=c.name;el.appendChild(h);
-   const d=document.createElement('p');d.textContent=c.desc;el.appendChild(d);
-   c.tags.forEach(t=>{const b=document.createElement('span');b.className='sh-tag';b.textContent=t;el.appendChild(b);});
-   c.abilities.forEach(a=>{const p=document.createElement('p');p.innerHTML='<b>'+a[0]+'</b><br>'+a[1];el.appendChild(p);});
+   const sub=document.createElement('p');sub.textContent=c.subtitle;sub.style.color='#e9c98b';el.appendChild(sub);
+   const storyHead=document.createElement('div');storyHead.className='sh-section';storyHead.textContent='Ⅰ　背景ストーリー';el.appendChild(storyHead);
+   const story=document.createElement('p');story.className='sh-story';story.textContent=c.story;el.appendChild(story);
+   const prof=document.createElement('div');prof.className='sh-section';prof.textContent='Ⅱ　人物記録';el.appendChild(prof);
+   c.profile.forEach(t=>{const b=document.createElement('span');b.className='sh-stat';b.textContent=t;el.appendChild(b);});
+   const pas=document.createElement('p');pas.innerHTML='<b>特性：</b>'+c.passive;el.appendChild(pas);
+   const skillHead=document.createElement('div');skillHead.className='sh-section';skillHead.textContent='Ⅲ　能力詳細・数値データ';el.appendChild(skillHead);
+   c.skills.forEach((a,i)=>{const box=document.createElement('div');box.className='sh-skill';const b=document.createElement('b');b.textContent=(i+1)+'. '+a[0];const p=document.createElement('p');p.textContent=a[1];const stat=document.createElement('p');stat.textContent='数値・条件：'+a[2];box.append(b,p,stat);el.appendChild(box);});
    grid.appendChild(el);
   });
  }
