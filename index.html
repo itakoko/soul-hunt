@@ -1519,16 +1519,37 @@ if(HN.attack>0){
 }
 if(HN.attackRecovery>0){x.beginPath();x.arc(HN.x,HN.y,29,0,7);x.strokeStyle='#fff';x.setLineDash([3,4]);x.stroke();x.setLineDash([]);}
 x.fillStyle='#2d9d69';x.fillRect(3000,1710,140,140);x.fillStyle='#fff';x.font='bold 18px sans-serif';x.fillText('脱出ゲート',3010,1780);if(playerRole==='hunter'&&survivorVisual==='gambler'&&S.gamblerReveal>0){x.strokeStyle='#ffd54a';x.lineWidth=5;x.beginPath();x.arc(S.x,S.y,28,0,Math.PI*2);x.stroke();x.fillStyle='#ffd54a';x.font='bold 16px sans-serif';x.fillText('ギャンブラー位置',S.x-55,S.y-35);}
-// Draw souls last so hunters can always distinguish them from bodies and effects.
+// Final visibility pass: draw stones and separated survivor souls above all map objects.
+if(hunterVisual==='ivy'){
+ HN.stones.forEach((st,i)=>{
+  if(st.carried)return;
+  x.save();
+  x.globalAlpha=1;
+  // Large, high-contrast beacon so stones remain identifiable over floors and props.
+  x.beginPath();x.arc(st.x,st.y,31,0,Math.PI*2);
+  x.fillStyle='rgba(255,225,255,.22)';x.fill();
+  x.strokeStyle='#ffe3ff';x.lineWidth=4;x.stroke();
+  x.beginPath();x.arc(st.x,st.y,20,0,Math.PI*2);
+  x.fillStyle='#a832b8';x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();
+  x.beginPath();x.moveTo(st.x,st.y-13);x.lineTo(st.x+10,st.y);x.lineTo(st.x,st.y+13);x.lineTo(st.x-10,st.y);x.closePath();
+  x.fillStyle='#ffd8ff';x.fill();x.strokeStyle='#702080';x.lineWidth=2;x.stroke();
+  x.fillStyle='#fff';x.font='bold 14px sans-serif';x.textAlign='center';x.strokeStyle='#55205f';x.lineWidth=3;
+  x.strokeText('感情の石',st.x,st.y-39);x.fillText('感情の石',st.x,st.y-39);
+  x.restore();
+ });
+}
 if(playerRole==='hunter'){
  SURVIVORS().forEach((v,i)=>{
   if(!v.soul||!Number.isFinite(v.sx)||!Number.isFinite(v.sy))return;
-  x.save();x.setLineDash([8,5]);x.strokeStyle='rgba(213,190,255,.98)';x.lineWidth=4;
-  x.beginPath();x.moveTo(v.x,v.y);x.lineTo(v.sx,v.sy);x.stroke();x.setLineDash([]);
-  x.beginPath();x.arc(v.sx,v.sy,27,0,Math.PI*2);x.fillStyle='rgba(166,119,255,.28)';x.fill();
-  x.beginPath();x.arc(v.sx,v.sy,17,0,Math.PI*2);x.fillStyle='#a879ff';x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();
-  x.beginPath();x.arc(v.sx,v.sy,22,0,Math.PI*2);x.strokeStyle='#e5d7ff';x.lineWidth=2;x.stroke();
-  x.fillStyle='#fff';x.font='bold 15px sans-serif';x.textAlign='center';x.fillText('魂 '+(i+1),v.sx,v.sy-34);
+  x.save();x.globalAlpha=1;
+  x.setLineDash([9,6]);x.strokeStyle='#fff';x.lineWidth=8;
+  x.beginPath();x.moveTo(v.x,v.y);x.lineTo(v.sx,v.sy);x.stroke();
+  x.strokeStyle='#8b45dc';x.lineWidth=4;x.stroke();x.setLineDash([]);
+  x.beginPath();x.arc(v.sx,v.sy,34,0,Math.PI*2);x.fillStyle='rgba(125,65,220,.45)';x.fill();
+  x.beginPath();x.arc(v.sx,v.sy,23,0,Math.PI*2);x.fillStyle='#8d48ed';x.fill();x.strokeStyle='#fff';x.lineWidth=4;x.stroke();
+  x.beginPath();x.arc(v.sx,v.sy,29,0,Math.PI*2);x.strokeStyle='#f2dcff';x.lineWidth=3;x.stroke();
+  x.fillStyle='#fff';x.font='bold 16px sans-serif';x.textAlign='center';x.strokeStyle='#44205f';x.lineWidth=4;
+  x.strokeText('サバイバーの魂',v.sx,v.sy-43);x.fillText('サバイバーの魂',v.sx,v.sy-43);
   x.restore();
  });
 }
