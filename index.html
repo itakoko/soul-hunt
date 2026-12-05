@@ -454,9 +454,9 @@ function resetAlly2(){
   ALLY2.role=survivor2Visual;
   ALLY2.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:ALLY2.x,lastY:ALLY2.y,turn:1,avoid:null,escapeSide:1,soulTarget:null,autoSkillCD:0};
 }
-function survivorById(id){return id==='s1'?S:(id==='s2'?ALLY2:null);}
+function survivorById(id){return id==='s1'?S:(id==='s2'?ALLY2:(id==='s3'?ALLY3:(id==='s4'?ALLY4:null)));}
 function assertIndependentS2(){if(ALLY2===S)throw new Error('S2 shared S reference');if(!Number.isFinite(ALLY2.x)||!Number.isFinite(ALLY2.y)){ALLY2.x=ALLY2.spawnX;ALLY2.y=ALLY2.spawnY;}}
-function survivorId(v){return v===S?'s1':(v===ALLY2?'s2':null);}
+function survivorId(v){return v===S?'s1':(v===ALLY2?'s2':(v===ALLY3?'s3':(v===ALLY4?'s4':null)));}
 const HN={x:1600,y:900,sx:1600,sy:900,soul:false,soulTimer:0,soulInitialized:true,stun:0,mark:0,attack:0,attackHit:false,attackRecovery:0,attackTargetId:null,attackStartX:1600,attackStartY:900,attackState:{phase:'idle',targetId:null,elapsed:0,duration:0,recovery:0,originX:1600,originY:900},dirX:-1,dirY:0,curseRadius:200,curseDecayDistance:400,skillTimer:4,boost:0,possession:0,stones:[],teleportTimer:16,hitCount:0,trackingSpirit:{x:1600,y:900},trackingTarget:'body',soulStoneFx:null,ivySoulDependCD:0,ivyStoneCD:0,ivyCarryCD:0,ivyCarry:{stone:null,ttl:0},ivyTransferCDs:[],ivyTrackChanged:false,ivyStoneFx:null,ivyCurseFieldFx:[],fourSouls:[{x:1560,y:860},{x:1640,y:860},{x:1640,y:940},{x:1560,y:940}],fourActive:false,fourTimer:0,fourRotation:0,fourMoveCD:0,formationCD:0,colorMarks:[],lastFormation:0,flabAI:0,areaTimers:{green:0,purple:0,cipher:0},survivorSkillLocked:false,fourControl:false,selectedSoul:0,fourMoveArmed:false};let input={x:0,y:0},presence=0,time=420,state='select';
 let survivorSoulReturnCD=0,hunterSoulReturnCD=0;let hunterVisual='flab';let playerRole='survivor';let survivorVisual='itako';
 const SURVIVOR_ROLES=['itako','gambler','doctor','mercenary'];
@@ -1132,7 +1132,7 @@ function aiHunterDecision(dt){
 function update(dt){
  flabUpdateAreas(dt);
 if(state!=='play')return;
- updateSecondSurvivorAI(dt);if(ALLY3.hp>0&&!ALLY3.down)updateSecondSurvivorAI(dt,ALLY3);if(ALLY4.hp>0&&!ALLY4.down)updateSecondSurvivorAI(dt,ALLY4);updateSurvivorSpecial(S,dt,playerRole==='survivor'); time-=dt;
+ updateSecondSurvivorAI(dt);updateSecondSurvivorAI(dt,ALLY3);updateSecondSurvivorAI(dt,ALLY4);updateSurvivorSpecial(S,dt,playerRole==='survivor'); time-=dt;
  survivorSoulReturnCD=Math.max(0,survivorSoulReturnCD-dt);hunterSoulReturnCD=Math.max(0,hunterSoulReturnCD-dt);
  S.hitInvuln=Math.max(0,(Number(S.hitInvuln)||0)-dt); S.hitFlash=Math.max(0,(Number(S.hitFlash)||0)-dt); ALLY2.hitInvuln=Math.max(0,(Number(ALLY2.hitInvuln)||0)-dt); ALLY2.hitFlash=Math.max(0,(Number(ALLY2.hitFlash)||0)-dt); S.cd=Math.max(0,S.cd-dt); S.gamblerCD=Math.max(0,S.gamblerCD-dt); S.gamblerFailure=Math.max(0,S.gamblerFailure-dt); S.gamblerReveal=Math.max(0,S.gamblerReveal-dt); let movingNow=playerRole==='survivor' && Math.hypot(input.x,input.y)>.08;let soulMovingNow=playerRole==='survivor'&&S.soul&&movingNow;let enRegen=5;if(survivorVisual==='gambler')enRegen*=1+0.015*S.gamblerStacks;if(!soulMovingNow&&!(survivorVisual==='gambler'&&movingNow))S.en=Math.min(100,S.en+enRegen*dt);
 // 呪縛中は3秒間、操作を無効化してアイヴィ本体へ持続的に引き寄せる。
@@ -1221,8 +1221,8 @@ if(playerRole==='survivor'){
 }
 // ===== V71: Sを完全複製した状態構造のサバイバー2 AI =====
 // S2はSと同じ基本ルール（移動・魂・魂力・霊・ギャンブラー）を使うが、入力とカメラは共有しない。
-function ally2GamblerBet(){
-  const A=ALLY2;
+function allyGamblerBetFor(target=ALLY2){
+  const A=target;
   if(A.gamblerCD>0||A.en<A.gamblerNextCost)return false;
   const cost=A.gamblerPending?30:A.gamblerNextCost;
   if(A.en<cost)return false;
@@ -1239,11 +1239,11 @@ function ally2GamblerGiveUp(){
   if(!ALLY2.gamblerPending)return;
   ALLY2.gamblerPending=false; ALLY2.gamblerNextCost=55;
 }
-function ally2UseSpiritSkill(){
-  const A=ALLY2,a=A.ai,near=d(A,{x:HN.x,y:HN.y});
+function allyUseSpiritSkillFor(target=ALLY2){
+  const A=target,a=A.ai,near=d(A,{x:HN.x,y:HN.y});
   if(A.role==='doctor')return useDoctorSedative(A,false);
   if(A.role==='mercenary')return useMercenaryElbow(A,false);
-  if(A.role==='gambler')return ally2GamblerBet();
+  if(A.role==='gambler')return allyGamblerBetFor(A);
   if(A.soul||!A.eq)return false;
   if(hunterVisual==='flab'&&HN.survivorSkillLocked)return false;
   if(A.eq==='探索'){a.soulTarget={x:HN.x,y:HN.y};return true;}
@@ -1273,8 +1273,8 @@ function ally2SoulToggle(){
     A.soul=false;
   }
 }
-function ally2Act(){
-  const A=ALLY2;
+function allyActFor(target=ALLY2){
+  const A=target;
   if(A.soul){
     const q=spirits.find(q=>!q.got&&d({x:A.sx,y:A.sy},q)<55);
     if(q){q.got=true;A.have.push(q.t);A.en=Math.max(0,A.en-7);return true;}
@@ -1324,7 +1324,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     if(d({x:A.sx,y:A.sy},A)>A.range || A.en<=0){A.soul=false;}
     if(A.ai.decision<=0||a.decision<0){
       const spirit=spirits.find(q=>!q.got&&d({x:A.sx,y:A.sy},q)<60);
-      if(spirit)ally2Act();
+      if(spirit)allyActFor(A);
       if(bodyDist>390&&A.en>15)A.soul=false;
       a.decision=.2;
     }
@@ -1368,10 +1368,10 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     // Sと同じスキル系統を独立して使用。
     if(A.role==='gambler'){
       if(A.gamblerCD<=0&&A.en>=A.gamblerNextCost&&(threat||a.autoSkillCD<=0&&Math.random()<dt*.18)){
-        ally2GamblerBet();a.autoSkillCD=1.2;
+        allyGamblerBetFor(A);a.autoSkillCD=1.2;
       }
     }else if(a.autoSkillCD<=0&&threat){
-      if(ally2UseSpiritSkill())a.autoSkillCD=5;
+      if(allyUseSpiritSkillFor(A))a.autoSkillCD=5;
     }
 
     // 霊回収・解読・ゲート操作もSと同じルールで独立処理。
@@ -2236,44 +2236,57 @@ body.soul-hunt-in-match #msg{display:none!important}
 </style>
 <script id="soul-hunt-roster-v77-js">
 (function(){
- const host=document.getElementById('ui31-left');if(!host)return;
- const roster=document.createElement('div');roster.id='ui31-roster';
- const card=document.createElement('div');card.className='ui77-player';
- const head=document.createElement('div');head.className='ui77-head';
- const name=document.createElement('span');name.textContent='仲間';
- const hpText=document.createElement('span');hpText.textContent='2/2 HP';
- head.append(name,hpText);
- const track=document.createElement('div');track.className='ui77-hp';
- const fill=document.createElement('i');fill.className='ui77-hp-fill';track.appendChild(fill);
- const status=document.createElement('div');status.className='ui77-status';
- card.append(head,track,status);roster.appendChild(card);document.body.appendChild(roster);
+ const roster=document.createElement('div');roster.id='ui31-roster';document.body.appendChild(roster);
  const colorInfo={red:['赤','#d94a55'],blue:['青','#4e86d9'],green:['緑','#4aa76a'],purple:['紫','#9b55c8']};
- let lastState='';
+ function card(ally,index){
+  const hp=Math.max(0,Math.min(2,Number(ally.hp)||0));
+  const role=typeof survivorName==='function'?survivorName(ally):'仲間'+(index+2);
+  const status=ally.down?'ダウン中':ally.carried?'運搬中':ally.soul?'魂を操作中':ally.selfHealing?'自己治療中':ally.beingHealed?'治療中':'行動中';
+  let extra='';
+  if(typeof hunterVisual!=='undefined'&&hunterVisual==='ivy')extra='侵食 '+Math.round(Math.max(0,Math.min(100,Number(ally.curse)||0)))+'%';
+  else if(typeof hunterVisual!=='undefined'&&hunterVisual==='flab'){
+   const marks=Array.isArray(ally.flabColors)?ally.flabColors:[];
+   extra='付与色 '+(marks.length?marks.map(k=>colorInfo[k]?.[0]||k).join('・'):'なし');
+  }
+  return '<div class="ui77-player"><div class="ui77-head"><span>'+role+'</span><span>'+hp+'/2 HP</span></div><div class="ui77-hp"><i class="ui77-hp-fill" style="display:block;width:'+(hp/2*100)+'%"></i></div><div class="ui77-status">'+status+(extra?' ・ '+extra:'')+'</div></div>';
+ }
  function update(){
   try{
    const playing=typeof state!=='undefined'&&state==='play';
    const survivor=typeof playerRole!=='undefined'&&playerRole==='survivor';
    roster.style.display=playing&&survivor?'flex':'none';
    if(!playing||!survivor)return;
-   const ally=typeof ALLY2!=='undefined'?ALLY2:null;if(!ally)return;
-   const hp=Math.max(0,Math.min(2,Number(ally.hp)||0));
-   hpText.textContent=hp+'/2 HP';
-   fill.style.width=(hp/2*100)+'%';
-   let label='';
-   if(typeof hunterVisual!=='undefined'&&hunterVisual==='ivy'){
-     label='侵食度 '+Math.round(Math.max(0,Math.min(100,Number(ally.curse)||0)))+'%';
-   }else if(typeof hunterVisual!=='undefined'&&hunterVisual==='flab'){
-     const marks=Array.isArray(ally.flabColors)?ally.flabColors:[];
-     label='付与色 '+(marks.length?marks.map(k=>colorInfo[k]?.[0]||k).join('・'):'なし');
-     const dots=marks.map(k=>colorInfo[k]?'<i class="ui77-dot" style="background:'+colorInfo[k][1]+'"></i>':'').join('');
-     label+=' <span class="ui77-colors">'+dots+'</span>';
-   }else label=ally.soul?'魂を操作中':'通常状態';
-   if(status.innerHTML!==label)status.innerHTML=label;
+   const allies=typeof SURVIVORS==='function'?SURVIVORS().filter(v=>v!==S):[];
+   roster.innerHTML=allies.map(card).join('');
   }catch(e){}
  }
- setInterval(update,500);update();
+ setInterval(update,300);update();
 })();
 </script>
+
+<style id="soul-hunt-compact-team-hud-v82">
+/* Compact teammate status for survivor and hunter perspectives. */
+#ui31-roster{position:fixed!important;right:max(10px,env(safe-area-inset-right))!important;left:auto!important;top:max(10px,env(safe-area-inset-top))!important;display:none;flex-direction:column!important;align-items:stretch!important;gap:4px!important;width:min(178px,25vw)!important;max-width:none!important;max-height:66vh!important;overflow:auto!important}
+.ui77-player{width:100%!important;box-sizing:border-box!important;padding:5px 7px!important;border-radius:8px!important}
+.ui77-head{font-size:10px!important;gap:4px!important}
+.ui77-hp{height:5px!important;margin-top:4px!important}
+.ui77-status{font-size:9px!important;margin-top:3px!important;white-space:normal!important;line-height:1.2!important}
+#ui78-hunter-roster{right:max(10px,env(safe-area-inset-right))!important;top:max(10px,env(safe-area-inset-top))!important;width:min(205px,28vw)!important;max-height:65vh!important;gap:4px!important}
+.ui78-card{padding:5px 7px!important;border-radius:8px!important}
+.ui78-head{font-size:10px!important;gap:5px!important}
+.ui78-meta{font-size:9px!important;margin-top:3px!important;line-height:1.25!important}
+.ui78-bar{height:5px!important;margin-top:4px!important}
+.ui78-mark{margin:2px 3px 0 0;padding:2px 4px!important;font-size:9px!important}
+.ui78-dot{width:7px!important;height:7px!important}
+body.ui-smartphone #ui31-roster{right:5px!important;top:5px!important;width:min(132px,34vw)!important;gap:3px!important}
+body.ui-smartphone .ui77-player{padding:4px 5px!important}
+body.ui-smartphone .ui77-head{font-size:9px!important}
+body.ui-smartphone .ui77-status{font-size:8px!important}
+body.ui-smartphone #ui78-hunter-roster{right:5px!important;top:5px!important;width:min(150px,38vw)!important;gap:3px!important}
+body.ui-smartphone .ui78-card{padding:4px 5px!important}
+body.ui-smartphone .ui78-head{font-size:9px!important}
+body.ui-smartphone .ui78-meta{font-size:8px!important}
+</style>
 </body></html>
 <style id="soul-hunt-hunter-roster-v78">
 #ui78-hunter-roster{position:fixed;z-index:27;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:none;flex-direction:column;gap:7px;width:min(330px,42vw);max-height:72vh;overflow:auto;pointer-events:none}
@@ -2340,7 +2353,7 @@ const btn=document.createElement('button');btn.id='sh-action';btn.textContent='�
 const hud=document.createElement('div');hud.id='sh-team-hud';Object.assign(hud.style,{display:'none',position:'fixed',left:'12px',top:'58px',zIndex:20,padding:'8px 10px',borderRadius:'10px',background:'#101827e8',color:'#fff',fontSize:'11px',lineHeight:1.5,pointerEvents:'none'});document.body.appendChild(hud);
 const all=()=>[S,ALLY2,ALLY3,ALLY4].filter(v=>v.alive!==false&&!v.escaped);
 const roleAt=i=>SURVIVOR_ROLES[(SURVIVOR_ROLES.indexOf(survivorVisual)+i)%SURVIVOR_ROLES.length];
-function reset(){[ALLY3,ALLY4].forEach((v,i)=>{const p=i?{x:650,y:650}:{x:2050,y:1180};Object.assign(v,JSON.parse(JSON.stringify(S)));v.id=i?'s4':'s3';v.x=v.sx=p.x;v.y=v.sy=p.y;v.spawnX=p.x;v.spawnY=p.y;v.role=roleAt(i+2);v.alive=true;v.escaped=false;v.down=false;v.chairProgress=0;v.selfHealUsed=false;v.healProgress=0;v.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:p.x,lastY:p.y,turn:1,avoid:null,escapeSide:1,soulTarget:null,autoSkillCD:0};});[S,ALLY2,ALLY3,ALLY4].forEach(v=>{v.down=false;v.carried=false;v.chairProgress=0;v.selfHealUsed=false;v.healProgress=0;v.escaped=false;v.alive=true;if(v.hp<=0)v.hp=2;});chairs.forEach(c=>c.occupant=null);gates.forEach(g=>{g.p=0;g.open=false;});carried=null;struggle=0;gateWork=false;}
+function reset(){[ALLY3,ALLY4].forEach((v,i)=>{const p=i?{x:650,y:650}:{x:2050,y:1180};Object.assign(v,JSON.parse(JSON.stringify(S)));v.id=i?'s4':'s3';v.hp=2;v.x=v.sx=p.x;v.y=v.sy=p.y;v.spawnX=p.x;v.spawnY=p.y;v.role=roleAt(i+2);v.alive=true;v.escaped=false;v.down=false;v.chairProgress=0;v.selfHealUsed=false;v.healProgress=0;v.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:p.x,lastY:p.y,turn:1,avoid:null,escapeSide:1,soulTarget:null,autoSkillCD:0};});[S,ALLY2,ALLY3,ALLY4].forEach(v=>{v.down=false;v.carried=false;v.chairProgress=0;v.selfHealUsed=false;v.healProgress=0;v.escaped=false;v.alive=true;if(v.hp<=0)v.hp=2;});chairs.forEach(c=>c.occupant=null);gates.forEach(g=>{g.p=0;g.open=false;});carried=null;struggle=0;gateWork=false;}
 const oldStart=startMatch;startMatch=function(h){reset();oldStart(h);reset();};
 function near(o,arr){return arr.reduce((a,b)=>!a||d(o,b)<d(o,a)?b:a,null);}
 function chairOf(v){return chairs.find(c=>c.occupant===v);}
