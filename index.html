@@ -2118,3 +2118,73 @@ body.ui-smartphone .ui78-meta{font-size:9px}
  document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.style.display='none';});
 })();
 </script>
+
+<style id="soul-hunt-home-v80">
+/* The initial screen is a clean title menu; gameplay HUD exists only during a match. */
+#hunterSelect{display:none}
+body:not(.soul-hunt-in-match) #ui31,
+body:not(.soul-hunt-in-match) #ui78-hunter-roster,
+body:not(.soul-hunt-in-match) #ui31-roster,
+body:not(.soul-hunt-in-match) #curseUI,
+body:not(.soul-hunt-in-match) #hud,
+body:not(.soul-hunt-in-match) #role,
+body:not(.soul-hunt-in-match) #msg,
+body:not(.soul-hunt-in-match) #charPortrait,
+body:not(.soul-hunt-in-match) #survivorPortrait,
+body:not(.soul-hunt-in-match) #joy,
+body:not(.soul-hunt-in-match) #soul,
+body:not(.soul-hunt-in-match) #act,
+body:not(.soul-hunt-in-match) #skill,
+body:not(.soul-hunt-in-match) #spirit,
+body:not(.soul-hunt-in-match) #mirror,
+body:not(.soul-hunt-in-match) #gate,
+body:not(.soul-hunt-in-match) #interact,
+body:not(.soul-hunt-in-match) #stoneBreak,
+body:not(.soul-hunt-in-match) #gamblerGiveUp,
+body:not(.soul-hunt-in-match) #hunterSkills,
+body:not(.soul-hunt-in-match) #uiModeToggle,
+body:not(.soul-hunt-in-match) #cameraModeBadge{display:none!important}
+#sh-home-menu{position:fixed;inset:0;z-index:110;display:flex;align-items:center;justify-content:center;padding:18px;box-sizing:border-box;background:radial-gradient(ellipse at 50% 15%,#283b5d 0%,#111827 48%,#070b13 100%);color:#fff}
+#sh-home-menu .sh-home-panel{width:min(760px,96vw);padding:clamp(18px,4vw,34px);box-sizing:border-box;border:1px solid #ffffff2c;border-radius:24px;background:linear-gradient(145deg,#141f31ed,#0a101bed);box-shadow:0 24px 90px #000b;text-align:center}
+#sh-home-menu .sh-logo{font-size:clamp(30px,7vw,52px);font-weight:1000;letter-spacing:.16em;text-shadow:0 5px 24px #76a9ff55}
+#sh-home-menu .sh-sub{margin:5px 0 24px;color:#aebbd0;font-size:12px;letter-spacing:.18em}
+#sh-home-menu .sh-menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+#sh-home-menu .sh-menu-card{position:relative;min-height:116px;padding:16px 12px;border:1px solid #ffffff28;border-radius:16px;background:linear-gradient(145deg,#243650,#121c2c);color:#fff;text-align:left;display:flex;flex-direction:column;justify-content:center;gap:8px}
+#sh-home-menu .sh-menu-card strong{font-size:19px}
+#sh-home-menu .sh-menu-card span{font-size:12px;color:#c3cee0}
+#sh-home-menu .sh-menu-card em{position:absolute;right:10px;top:10px;padding:4px 8px;border-radius:99px;background:#2d8b70;color:#fff;font-size:10px;font-style:normal;font-weight:900}
+#sh-home-menu .sh-menu-card.is-locked{opacity:.58;filter:saturate(.55);cursor:not-allowed;background:linear-gradient(145deg,#242a35,#141820)}
+#sh-home-menu .sh-menu-card.is-locked em{background:#596171}
+#sh-home-menu .sh-home-foot{margin-top:18px;color:#8391a8;font-size:10px}
+#sh-demo-back{position:static!important;display:block!important;width:100%!important;min-height:42px!important;margin:14px 0 0!important;padding:9px!important;border-radius:10px!important;background:#34445e!important}
+@media(max-width:520px){#sh-home-menu{padding:10px}#sh-home-menu .sh-home-panel{padding:20px 14px}#sh-home-menu .sh-menu-grid{gap:9px}#sh-home-menu .sh-menu-card{min-height:105px;padding:12px 9px}#sh-home-menu .sh-menu-card strong{font-size:16px}#sh-home-menu .sh-menu-card span{font-size:10px}}
+</style>
+<script id="soul-hunt-home-v80">
+(function(){
+ const select=document.getElementById('hunterSelect');
+ const panel=select&&select.querySelector('.panel');
+ if(!select||!panel)return;
+ const home=document.createElement('main');
+ home.id='sh-home-menu';
+ home.innerHTML='<div class="sh-home-panel"><div class="sh-logo">SOUL HUNT</div><div class="sh-sub">THE SOULS ARE WAITING</div><div class="sh-menu-grid"><button type="button" class="sh-menu-card" id="sh-menu-match"><strong>⚔️ 試合</strong><span>オンライン・通常対戦など</span><em>制作中</em></button><button type="button" class="sh-menu-card" id="sh-menu-demo"><strong>🎮 体験版</strong><span>現在遊べるバージョン</span><em>解放</em></button><button type="button" class="sh-menu-card is-locked" id="sh-menu-shop" disabled><strong>🛍️ ショップ</strong><span>衣装・アイテムなど</span><em>制作中</em></button><button type="button" class="sh-menu-card" id="sh-menu-book"><strong>📖 図鑑</strong><span>キャラクターの物語と能力</span><em>解放</em></button></div><div class="sh-home-foot">SOUL HUNT　開発中プロトタイプ</div></div>';
+ document.body.appendChild(home);
+ const demoBack=document.createElement('button');
+ demoBack.id='sh-demo-back';demoBack.type='button';demoBack.textContent='← ホーム画面へ戻る';
+ panel.appendChild(demoBack);
+ document.getElementById('sh-menu-demo').addEventListener('click',()=>{
+   home.style.display='none';
+   select.style.display='flex';
+ });
+ demoBack.addEventListener('click',()=>{
+   select.style.display='none';
+   home.style.display='flex';
+ });
+ document.getElementById('sh-menu-book').addEventListener('click',()=>{
+   const bookButton=document.getElementById('sh-encyclopedia-open');
+   if(bookButton)bookButton.click();
+ });
+ document.getElementById('sh-menu-match').addEventListener('click',()=>{});
+ home.style.display='flex';
+ select.style.display='none';
+})();
+</script>
