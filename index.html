@@ -265,7 +265,7 @@ body.soul-hunt-in-match #cameraModeBadge,body.soul-hunt-in-match #uiModeToggle{d
 :root{--sh-control-size:72px;--sh-control-gap:10px;--sh-control-radius:19px}
 body.ui-smartphone{--sh-control-size:58px;--sh-control-gap:7px;--sh-control-radius:16px}
 body.soul-hunt-in-match button:not(#hunterSelect button):not(#uiModeSelect button){
- box-sizing:border-box;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+ box-sizing:border-box;touch-action:none;-webkit-tap-highlight-color:transparent;pointer-events:auto;
  border:1px solid rgba(255,255,255,.34);box-shadow:0 5px 14px rgba(0,0,0,.34);
  text-shadow:0 1px 2px #0009;backdrop-filter:blur(7px);
 }
@@ -1537,8 +1537,37 @@ window.addEventListener('pointerdown',e=>{if(state!=='play'||playerRole!=='hunte
 function placeFlabFour(tx,ty){const angle=HN.fourRotation*Math.PI/180;const rel=[[-97.5,-97.5],[97.5,-97.5],[97.5,97.5],[-97.5,97.5]];HN.fourSouls=rel.map(([rx,ry])=>({x:clamp(tx+rx*Math.cos(angle)-ry*Math.sin(angle),24,M.w-24),y:clamp(ty+rx*Math.sin(angle)+ry*Math.cos(angle),24,M.h-24)}));HN.fourActive=true;HN.fourTimer=presence>=1?14:10;HN.fourMoveCD=18;}
 onkeydown=e=>{if(e.key==='w'||e.key==='ArrowUp')input.y=-1;if(e.key==='s'||e.key==='ArrowDown')input.y=1;if(e.key==='a'||e.key==='ArrowLeft')input.x=-1;if(e.key==='d'||e.key==='ArrowRight')input.x=1;if(e.key===' ')soul();if(e.key==='e')act();if(e.key==='r')ability();if(e.key==='q')choose();if(e.key==='f')mirror();if(e.key==='g')gate();if(e.key==='x')interact();if(e.key==='z')hunterAttack();if(e.key==='1')playerIvyPossess();if(e.key==='2')playerIvySoulDepend();if(e.key==='3')playerIvySoulStone();if(e.key==='4')playerIvyTransfer();if(e.key==='5')playerIvyTrack();if(e.key==='6')playerIvyCarry();if(e.key==='c')hunterSoulToggle()};
 onkeyup=e=>{if(['w','ArrowUp','s','ArrowDown'].includes(e.key))input.y=0;if(['a','ArrowLeft','d','ArrowRight'].includes(e.key))input.x=0};
-let pid=null,j=document.getElementById('joy'),kn=document.getElementById('knob');function jm(e){let r=j.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,m=42,l=Math.hypot(dx,dy)||1;if(l>m){dx=dx/l*m;dy=dy/l*m}kn.style.transform='translate('+dx+'px,'+dy+'px)';input.x=dx/m;input.y=dy/m}
-j.onpointerdown=e=>{pid=e.pointerId;j.setPointerCapture(pid);jm(e)};j.onpointermove=e=>{if(e.pointerId===pid)jm(e)};j.onpointerup=()=>{pid=null;input.x=input.y=0;kn.style.transform='translate(0,0)'};
+let pid=null,j=document.getElementById('joy'),kn=document.getElementById('knob');
+function jm(e){let r=j.getBoundingClientRect(),dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2,m=42,l=Math.hypot(dx,dy)||1;if(l>m){dx=dx/l*m;dy=dy/l*m}kn.style.transform='translate('+dx+'px,'+dy+'px)';input.x=dx/m;input.y=dy/m}
+function endJoy(e){if(!e||e.pointerId===pid){pid=null;input.x=input.y=0;kn.style.transform='translate(0,0)';}}
+j.style.touchAction='none';
+j.addEventListener('pointerdown',e=>{if(pid!==null)return;e.preventDefault();pid=e.pointerId;try{j.setPointerCapture(pid)}catch(_){}jm(e)},{passive:false});
+j.addEventListener('pointermove',e=>{if(e.pointerId===pid){e.preventDefault();jm(e)}},{passive:false});
+j.addEventListener('pointerup',endJoy);j.addEventListener('pointercancel',endJoy);j.addEventListener('lostpointercapture',endJoy);
+// Touch devices: fire gameplay actions on pointerdown, independently of the movement pointer.
+// Prevent the delayed native click so each tap activates exactly once.
+(function bindMultiTouchActions(){
+ const ids=['soul','soulReturn','act','skill','spirit','mirror','gate','interact','stoneBreak','gamblerGiveUp',
+ 'hSoul','hSoulReturn','hSoulMove','hFormation','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];
+ document.querySelectorAll('.flabPick').forEach(el=>{if(el.id)ids.push(el.id);else el.dataset.shMultiTouch='1';});
+ const controls=ids.map(id=>document.getElementById(id)).filter(Boolean);
+ controls.push(...document.querySelectorAll('[data-sh-multitouch="1"]'));
+ controls.forEach(el=>{
+   el.addEventListener('pointerdown',e=>{
+     if(e.pointerType==='mouse'&&e.button!==0)return;
+     if(el.disabled||el.style.display==='none'||el.hidden)return;
+     e.preventDefault();e.stopPropagation();
+     el.click();
+   },{passive:false});
+   el.addEventListener('click',e=>{
+     if(e.detail===0)return;
+     // The pointerdown handler already dispatched the action.
+     if(e.isTrusted)e.preventDefault();
+   },{passive:false});
+   el.style.touchAction='none';
+   el.style.pointerEvents='auto';
+ });
+})();
 
 // v25 unified Ivy possession -> emotion stone fallback.
 // Used for both player and bot Ivy; never removes existing stones.
