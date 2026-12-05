@@ -804,6 +804,8 @@ function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
   if(!hunterAttackGeometry(target,originX,originY,dirX/facingLength,dirY/facingLength))return false;
   if(hunterVisual==='flab'){flabApplyColor(target);return true;}
   if(applyHunterDamage(target,1)){
+    // アイヴィの命中時だけ攻撃後硬直を延長し、救助・離脱の猶予を作る。フラバルーには適用しない。
+    if(hunterVisual!=='flab'&&HN.attackState)HN.attackState.recovery=1.05;
     if(target.role==='doctor'||(target===S&&survivorVisual==='doctor')){target.doctorProgress=0;target.doctorActive=false;if(target===S&&playerRole==='survivor')say('被弾！鎮静剤の治療進行がリセットされました');}
     target.hitBoost=Math.max(Number(target.hitBoost)||0,2.5);
     if(target.role==='mercenary'||(target===S&&survivorVisual==='mercenary'))target.adrenaline=2.5;
