@@ -1215,11 +1215,11 @@ function allyUseSpiritSkillFor(target=ALLY2){
   if(A.role==='gambler')return allyGamblerBetFor(A);
   if(A.soul||!A.eq)return false;
   if(hunterVisual==='flab'&&HN.survivorSkillLocked)return false;
-  if(A.eq==='探索'){a.soulTarget={x:HN.x,y:HN.y};return true;}
+  if(A.eq==='探索'){a.hunterInfo={x:HN.x,y:HN.y,distance:Math.round(d(A,HN)),ttl:6};return true;}
   if(A.eq==='走者'){A.cd=5;return true;}
   if(A.eq==='癒し'&&A.hp<2&&A.en>=20){A.hp=2;A.en-=20;return true;}
   if(A.eq==='欺き'){
-    const dx=A.x-HN.x,dy=A.y-HN.y,l=Math.hypot(dx,dy)||1;
+    const dx=A.x-hunterControlledPosition().x,dy=A.y-hunterControlledPosition().y,l=Math.hypot(dx,dy)||1;
     A.decoy={x:A.x,y:A.y,ttl:6,dx:dx/l,dy:dy/l};return true;
   }
   return false;
@@ -1271,11 +1271,13 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
   A.cd=Math.max(0,A.cd-dt); A.gamblerCD=Math.max(0,A.gamblerCD-dt); A.gamblerFailure=Math.max(0,A.gamblerFailure-dt); A.gamblerReveal=Math.max(0,A.gamblerReveal-dt);
 
   // S2の魂・本体はSと完全に別オブジェクト。ここではAIだけが操作する。
-  const hunterPoint={x:HN.x,y:HN.y};
+  const hunterPoint=hunterControlledPosition();
   const bodyDist=d(A,hunterPoint);
   const soulDist=A.soul?d({x:A.sx,y:A.sy},hunterPoint):bodyDist;
   const aiProfile=currentSoulHuntAIProfile();
-  const threat=bodyDist<aiProfile.awareness || HN.attack>0 || HN.attackRecovery>0 || A.bindTimer>0;
+  if(a.hunterInfo)a.hunterInfo.ttl=Math.max(0,a.hunterInfo.ttl-dt);
+  const rememberedThreat=a.hunterInfo&&a.hunterInfo.ttl>0&&d(A,a.hunterInfo)<460;
+  const threat=bodyDist<aiProfile.awareness || rememberedThreat || HN.attack>0 || HN.attackRecovery>0 || A.bindTimer>0;
 
   // 呪縛：Sと同じく本体をハンター方向へ引き寄せる。
   if(A.bindTimer>0){
@@ -1335,7 +1337,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     const rescueCommit=!!rescueTarget && A.hp>=1 && (d(A,rescueTarget)<360 || d(HN,A)<340);
     if(threat&&!rescueCommit){
       a.mode='flee';
-      const dx=A.x-HN.x,dy=A.y-HN.y,l=Math.hypot(dx,dy)||1,side=a.turn||1;
+      const dx=A.x-hunterPoint.x,dy=A.y-hunterPoint.y,l=Math.hypot(dx,dy)||1,side=a.turn||1;
       target={x:A.x+dx/l*300-dy/l*110*side,y:A.y+dy/l*300+dx/l*110*side};
     }else if(rescueTarget){
       a.mode='rescue';target=rescueTarget;
