@@ -882,9 +882,9 @@ function ivyClosedFields(){
  return [{pts,rate:2}];
 }
 function pointInPoly(px,py,poly){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const xi=poly[i].x,yi=poly[i].y,xj=poly[j].x,yj=poly[j].y;const hit=((yi>py)!==(yj>py))&&(px<(xj-xi)*(py-yi)/(yj-yi+1e-9)+xi);if(hit)inside=!inside;}return inside;}
-function ivySimpleCurse(dt){
+function ivySimpleCurse(dt,victim=S){
  const fields=ivyClosedFields();
- for(const f of fields){if(pointInPoly(S.x,S.y,f.pts))S.curse=Math.min(100,S.curse+2*dt);}
+ for(const f of fields){if(pointInPoly(victim.x,victim.y,f.pts))victim.curse=Math.min(100,(Number(victim.curse)||0)+2*dt);}
  return fields;
 }
 
@@ -1345,13 +1345,34 @@ if(hunterVisual==='ivy'){
  const dx=target.x-HN.trackingSpirit.x,dy=target.y-HN.trackingSpirit.y,l=Math.hypot(dx,dy)||1;
  const step=Math.min(l,260*dt); HN.trackingSpirit.x+=dx/l*step; HN.trackingSpirit.y+=dy/l*step;
 }
-// Ivy curse: tracking spirit and emotion stones use 200m radius; 400m from Ivy body is the decay threshold.
-if(hunterVisual==='ivy' && S.bindTimer<=0){
-  let inField=d(S,HN.trackingSpirit)<=HN.curseRadius || HN.stones.some(st=>!st.carried&&d(S,st)<=HN.curseRadius);
-  if(inField)S.curse=Math.min(100,S.curse+5*dt);
-  else if(d(S,HN)>=HN.curseDecayDistance)S.curse=Math.max(0,S.curse-2.5*dt);
-  ivySimpleCurse(dt);
-  if(S.curse>=100){S.curse=100;S.bindTimer=3;say('アイヴィ「呪縛」：100%！3秒間、アイヴィへ引き寄せられる');}
+// Ivy curse: survivors inside Ivy's body/soul aura, tracking-spirit aura, or an emotion-stone aura gain curse.
+if(hunterVisual==='ivy'){
+  const targets=SURVIVORS();
+  const ivyBody={x:HN.x,y:HN.y};
+  const ivySoul=HN.soul?{x:HN.sx,y:HN.sy}:null;
+  const fields=ivyClosedFields();
+  for(const victim of targets){
+    if(!victim||victim.alive===false||victim.escaped||victim.bindTimer>0)continue;
+    const bodyDistance=d(victim,ivyBody);
+    const soulDistance=ivySoul?d(victim,ivySoul):Infinity;
+    const spiritDistance=d(victim,HN.trackingSpirit);
+    const inStoneField=HN.stones.some(st=>!st.carried&&d(victim,st)<=HN.curseRadius);
+    const inField=bodyDistance<=HN.curseRadius||soulDistance<=HN.curseRadius||
+      spiritDistance<=HN.curseRadius||inStoneField;
+    if(inField){
+      victim.curse=Math.min(100,(Number(victim.curse)||0)+5*dt);
+    }else if(bodyDistance>=HN.curseDecayDistance&&spiritDistance>=HN.curseDecayDistance){
+      victim.curse=Math.max(0,(Number(victim.curse)||0)-2.5*dt);
+    }
+    for(const field of fields){
+      if(pointInPoly(victim.x,victim.y,field.pts))
+        victim.curse=Math.min(100,(Number(victim.curse)||0)+2*dt);
+    }
+    if(victim.curse>=100&&victim.bindTimer<=0){
+      victim.curse=100;victim.bindTimer=3;
+      say('アイヴィ「呪縛」：'+survivorName(victim)+'の侵食度100%！3秒間引き寄せる');
+    }
+  }
 }
 if(ciphersReady()&&S.gate>=100&&d(S,survivorGatePoint())<135)state='win';if(time<=0)state='lose';
 }
@@ -2021,7 +2042,7 @@ body.ui-smartphone .ui78-card{padding:5px 7px}
 body.ui-smartphone .ui78-head{font-size:10px}
 body.ui-smartphone .ui78-meta{font-size:9px}
 #sh-encyclopedia-open{position:static!important;display:none!important;width:100%!important;min-height:44px!important;margin:12px 0 0!important;padding:10px!important;border-radius:12px!important;background:linear-gradient(135deg,#354d79,#5b3f77)!important;font-size:14px!important}
-#sh-encyclopedia{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;background:#050811ed;backdrop-filter:blur(8px);pointer-events:auto}
+#sh-encyclopedia{position:fixed;inset:0;z-index:130;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;background:#050811ed;backdrop-filter:blur(8px);pointer-events:auto}
 #sh-encyclopedia .sh-book{width:min(900px,96vw);height:min(88dvh,760px);overflow:auto;padding:16px;box-sizing:border-box;border:1px solid #ffffff35;border-radius:18px;background:#111827;color:#fff}
 #sh-encyclopedia h2{margin:0 0 8px;font-size:22px}
 #sh-encyclopedia .sh-intro{color:#b9c5d8;font-size:12px;margin-bottom:12px}
@@ -2089,8 +2110,8 @@ body.ui-smartphone .ui78-meta{font-size:9px}
  document.body.appendChild(overlay);
  const chars=[
  {type:'survivor',name:'👻 いたこ',subtitle:'魂と現世の境界を歩く霊媒師',story:'幼いころから、誰もいない場所に立つ人影が見えていた。周囲の人々はそれを恐れ、彼女の言葉に耳を貸さなかった。やがて彼女は、声を失った霊たちの願いを聞き届けるため、古い鈴と小さな護符を手に取る。霊を呼び寄せる力は、逃げるためだけのものではない。仲間を救い、見えない危険を伝えるためにある。',profile:['役割：探索・支援・撹乱','得意：情報収集／状況対応','魂スタミナ：移動中に毎秒1.5消費（現行実装）'],passive:'魂と本体を別々に扱える。魂の位置を利用して探索や移動を行う一方、魂スタミナの管理が必要。',skills:[['魂化・本体帰還','魂化ボタンで魂を操作し、再度押すと本体へ戻る。魂操作中は魂の位置を移動させられる。','個別CD：なし／魂スタミナ：魂を移動中、毎秒1.5消費。'],['探索の霊','ハンターまでのおおよその距離を知り、危険を避けるための情報を得る。','索敵・情報収集用。距離は概算表示。'],['走者の霊','短時間の高速移動でチェイスや危険区域からの離脱を助ける。','現行実装：移動強化タイマー5秒。'],['癒しの霊','魂力20を消費して負傷した自身を回復し、HPを2まで戻す。','発動条件：HPが2未満、魂力20以上。本体状態。'],['欺きの霊','現在位置に偽物を作り、ハンターの判断を惑わせる。','効果時間：6秒。'],['魂鏡','魂状態で鏡に近づいて使用すると、魂を鏡の位置へ移動させる。','発動条件：魂状態かつ鏡から60以内。消費：魂力20。']]},
- {type:'survivor',name:'🎲 ギャンブラー',subtitle:'運命に賭け続ける勝負師',story:'彼はいつも、人生を一度きりの賭けだと考えていた。大切なものを失った夜、古びたサイコロを握りしめて願った。「次の一投だけは、運命を変えてくれ」。その願いに応えるように、サイコロは不思議な力を宿した。しかし幸運には代償がある。',profile:['役割：運試し・自己防衛・単独勝利','得意：結果の見極め／予想','サイコロ：6面'],passive:'出目の結果と会議ごとの予想を使い、運が味方するかどうかを見極める。',skills:[['サイコロ抽選','6面のサイコロを振り、出目に応じた効果を得る。','過去に決めた6種類の出目を使用。'],['JACKPOT（1）','一度だけ使用できるキル能力を獲得する。','使用可能回数：1回。'],['強運（2）','次に受ける攻撃を1回だけ防ぐ。','防御回数：1回。'],['運命の目（3）','ランダムに選ばれた生存者1人の陣営を知る。','対象：ランダムな生存者1人。'],['小当たり（4）','次の抽選までの待ち時間を短縮する。','次回抽選まで：5秒。'],['ハズレ（5）','追加効果は発生しない。','効果なし。'],['大凶（6）','大凶を引いた回数を累計する。','累計3回で脱落。'],['運命の予想','ゲーム開始時と会議終了後に、ゲーム内ボタンで「1〜3」または「4〜6」を予想する。次の会議までに出た目のグループを当てる。','正解2回でギャンブラーの単独勝利。'],['予想的中ボーナス','「4〜6」を予想して的中した場合、追加で1回分の加護を獲得する。','発動条件：「4〜6」予想の的中。'],['現在の抽選補助値','既存の抽選処理にある魂力消費・再挑戦・失敗時デバフも記録する。','既存処理：クールタイム30秒／初回消費45／再挑戦消費30／成功時魂力+50／失敗時5秒デバフ・次回コスト55。']]},
- {type:'hunter',name:'🟣 四魂師 フラバルー',subtitle:'四つの魂で領域を描く異形の演者',story:'かつて彼は、舞台の上で四つの仮面を使い分ける演者だった。やがて仮面の声を魂として呼び出す術を覚える。赤は追跡、青は妨害、緑は封じ、紫は侵食。',profile:['役割：領域支配・追跡・継続圧力','得意：マップ制圧／色の蓄積','4魂・4色の領域が同時に有効'],passive:'4つの魂A/B/C/Dが本体に追従し、赤・青・緑・紫の4領域を同時に形成する。魂は本体追従であり、遠隔索敵には使えない。',skills:[['赤の領域','領域内のサバイバーの移動速度を25%低下させる。','移動速度-25%。'],['青の領域','領域内のサバイバーの板操作速度を25%低下させる。','板操作速度-25%。'],['緑の領域','領域内では魂移動とスキル使用を封じる。暗号機が緑領域内に7秒間継続して存在すると、未完了暗号機の進行度を7%減少させる。','魂移動不可・スキル不可。暗号機妨害：7秒継続で-7%。完了済み暗号機には影響しない。'],['紫の領域','サバイバーが領域内に7秒間とどまると0.5ダメージを与える。','7秒継続滞在で0.5ダメージ。'],['通常攻撃・色付与','通常攻撃は素早く、攻撃硬直がなく、直接ダメージは与えない。攻撃した位置の領域色を対象に付与する。同じ色は重複カウントしない。','役割：色付与。直接ダメージなし。攻撃硬直なし。'],['3色コンボ','異なる3色が付与された対象に1ダメージを与え、色履歴をリセットする。','異なる3色が条件。同色は重複しない。'],['四魂の移動','4つの魂を前方最大250mへ移動・配置する。配置中も本体は移動でき、移動速度が15%上昇する。キャンセルすると魂は帰還する。','配置時間：通常10秒／存在感1で14秒。最大距離250m。配置中の移動速度+15%。'],['存在感1：功績降霊','四魂の移動の配置時間を10秒から14秒へ延長する。','解放：存在感1。'],['存在感2：ダブルフォーメーション','3色コンボでダメージを与えた際、未付与の4色目も自動で付与する。','解放：存在感2。']]},
+ {type:'survivor',name:'🎲 ギャンブラー',subtitle:'魂力を賭けて、自分自身を鍛え続ける勝負師',story:'彼は勝負に負けることを恐れない。恐れているのは、何も賭けずに終わることだった。危険な状況に追い込まれるほど、彼は自分の魂力を賭けて「一か八か」に挑む。成功すれば魂力を取り戻し、身体能力も高まっていく。失敗すれば一時的に弱体化し、次の勝負にはさらに大きな代償が必要になる。それでも彼は、勝負を続けるか、ここで手を引くかを自分で選ぶ。',profile:['役割：自己強化・リスク管理','得意：長期戦／魂力のやりくり','能力の核：一か八か・勝ち逃げ'],passive:'一か八かの成功を重ねるほど移動速度と魂力回復が強化される。最大3段階まで成長するが、失敗中は移動速度が下がり、魂力の消費も重くなる。',skills:[['一か八か','魂力を消費して成功率50%の勝負を行う。成功すれば強化段階が1上がり、魂力を50回復する。強化は最大3段階。','クールタイム：30秒。初回消費：魂力45。再挑戦時の消費：30。'],['成功の積み重ね','成功するたびに移動速度と魂力回復効率が上昇する。','移動速度：強化1段階ごとに+4%。魂力回復：強化1段階ごとに+1.5%。最大3段階。'],['失敗','失敗すると5秒間弱体化し、次回の一か八かに必要な魂力が55になる。','弱体化時間：5秒。次回消費：魂力55。移動速度：通常より20%低下。'],['勝ち逃げ','再挑戦の権利を持っているとき、次の勝負をあえて放棄できる。ただし次回の一か八かは魂力55を必要とする。','使用条件：成功または失敗後の再挑戦権があること。個別クールタイムなし。']]},
+ {type:'hunter',name:'🟣 四魂師 フラバルー',subtitle:'四つの魂と信頼で戦場を編み上げる四魂師',story:'フラバルーは、いつも四つの魂を従えている。四つの魂はただ命令に従うだけの存在ではない。長い時間をともに過ごした彼らはフラバルーを深く信頼し、フラバルーもまた一人ひとりの魂を仲間として大切にしている。彼が手を掲げると、四つの魂は呼吸を合わせるように動き出す。前へ進めと命じれば前方へ、守りを固めよと願えば本体の周囲へ。フラバルーは四つの魂の位置を自由に組み替え、戦場に四つの領域を描き出す。魂たちはその意図を理解し、互いの距離と向きを保ちながら、赤・青・緑・紫の境界を作る。敵を追い詰めるときも、仲間を守るように包囲するときも、四つの魂の連携こそが彼の力の源である。',profile:['役割：四魂操作・領域支配・色の連携','得意：陣形変更／移動経路の封鎖／色の蓄積','四つの魂：A・B・C・D'],passive:'四つの魂は通常、フラバルーの周囲に陣形を組んで追従する。フラバルーは陣形を回転させたり、四魂をまとめて別の場所へ移動させたり、個別に選んだ魂の位置を微調整したりできる。四つの魂と本体を結んだ内側には、それぞれ異なる色の領域が生まれる。',skills:[['四魂の追従','四つの魂はフラバルーを信頼し、彼の移動に合わせて決められた陣形を保ちながらついてくる。陣形の向きや魂同士の間隔は、フラバルーの操作で調整できる。','通常時：本体の周囲に4魂を配置。個別操作では選択した魂を基準位置から最大70まで動かせる。'],['四魂の移動','フラバルーが移動先を指定すると、四つの魂は一斉にその地点へ移動し、新しい陣形を作る。魂たちは離れた場所でも互いの位置関係を保ち、フラバルーの意図した領域を形作る。','操作：能力ボタンを押してから画面をタップ。再度ボタンを押すとキャンセル。配置時間：通常10秒／存在感1で14秒。クールタイム：18秒。'],['個別魂の位置調整','四つの魂のうち一つを選び、その魂だけを動かして陣形の形を整える。わずかな位置の違いで領域の境界が変わるため、敵の逃げ道を塞ぐように配置することが重要。','操作：A〜Dの魂を選択して移動。基準位置からの調整範囲：最大70。移動速度：180相当。'],['フォーメーション回転','四つの魂がフラバルーの合図で一斉に陣形を回転させる。敵の位置に合わせて領域の向きを変え、別の通路を封鎖したり、逃げ道を作らせないようにしたりできる。','1回の操作で90度回転。短時間に連続して回転させることも可能。'],['赤の領域','赤い魂が描く領域に入ったサバイバーは、足取りが重くなる。フラバルーは赤の境界を逃走経路に重ね、追跡を有利に進める。','現在の実装：移動速度25%低下。'],['青の領域','青い魂が描く領域は、サバイバーの行動を妨げるための境界として設計されている。領域の内外を意識させ、他の色の領域へ誘導する。','現在の実装では青色そのものによる追加デバフは未反映。色付与と3色コンボの対象になる。'],['緑の領域','緑の魂はサバイバーの霊的な力を封じる。領域内では魂の移動やスキルの使用ができなくなり、暗号機を緑の領域に閉じ込めれば解読の進行も妨害できる。','現在の実装：魂移動・スキル使用を封じる。未完了暗号機が7秒間領域内にあると進行度-7%。'],['紫の領域','紫の魂は領域にとどまる者の生命力を少しずつ奪う。すぐに大きな傷を与えるのではなく、逃げ遅れた相手に時間をかけて圧力をかける。','現在の実装：領域内に7秒継続すると0.5ダメージ。'],['色の付与と3色コンボ','通常攻撃が当たると、対象が立っている領域の色が付与される。同じ色を何度重ねても条件は進まない。異なる3色がそろった瞬間、四つの魂が連携して対象に1ダメージを与え、色の記録をリセットする。','通常攻撃射程：68。攻撃後硬直：0.78秒。3色成立：1ダメージ。'],['存在感による成長','四魂の連携で3色コンボを成立させるほど、フラバルーと四つの魂の結びつきが強くなる。存在感1では四魂の配置時間が延長され、存在感2では3色コンボ後に残る色の付与にも変化が生まれる。','存在感1：3色成立2回。存在感2：3色成立5回。存在感2では未付与の4色目を自動付与する仕様。']]},
  {type:'hunter',name:'🌸 魂葬師 アイヴィ',subtitle:'感情の石に記憶を封じる魂の狩人',story:'彼女は悲しみや忘れられた約束を石に閉じ込めれば永遠に残せると信じていた。感情を集めるほど心は遠ざかり、いつしか人の魂に触れて記憶を奪う存在となる。',profile:['役割：憑依・位置操作・範囲妨害','得意：魂への干渉／石を使った連携','存在感：通常攻撃の累計命中数で上昇'],passive:'魂と本体を切り替え、憑依で感情の石を生成し、石を使って呪い・転移・追跡を行う。',skills:[['追跡霊','追跡霊は基本的にアイヴィ本体へ追従し、近くのサバイバーに呪いを蓄積させる。','半径12m以内：毎秒呪い+5。30mを超えて離れると毎秒2.5ずつ減少。'],['妨害領域・憑依デバフ','憑依した対象の行動を妨害する。','移動速度-20%、操作速度-25%、解読速度-18%、治療速度-55%。'],['怪異の呪い','呪いが100%に達すると、対象は短時間操作不能になりアイヴィ側へ引き寄せられる。呪縛中も呪いは増加する。','100%到達：3秒間操作不能＋アイヴィ方向へ移動。'],['魂憑依','魂状態でサバイバーの魂または本体へ130以内まで近づき、憑依する。憑依した対象ごとに感情の石を1個生成する。','発動距離：130以内。対象ごとの再使用待ち：35秒。対象1人につき石は最大3個。'],['感情の石','憑依成功時に対象の位置へ石を生成する。生成後50秒間は破壊できず、180秒で自然消滅する。','破壊不可：50秒。寿命：180秒。対象1人につき最大3個。'],['魂依存','魂状態で、サバイバーの魂が自身の魂から200以内にあると、その魂を自身の魂の位置へ移動させる。','発動距離：200以内。クールタイム：15秒。双方が魂状態であること。'],['魂石','存在感1以上で使用可能。感情の石の領域内にいるサバイバーの呪いを40増加させる。','解放：存在感1。クールタイム：20秒。呪い+40。'],['感情転移','本体状態で使用可能な感情の石の位置へ瞬間移動する。石ごとに再使用待ちがある。','石ごとのクールタイム：25秒。'],['追跡変更','存在感2以上で追跡霊の追従先を本体からアイヴィの魂へ切り替える。','解放：存在感2。'],['石の運搬','存在感2以上かつ魂状態で、近くの感情の石をつかんで運ぶ。','解放：存在感2。運搬時間：最大10秒。クールタイム：25秒.']]},
  ];
  const grid=overlay.querySelector('#sh-encyclopedia-grid');
@@ -2181,7 +2202,7 @@ body:not(.soul-hunt-in-match) #cameraModeBadge{display:none!important}
  });
  document.getElementById('sh-menu-book').addEventListener('click',()=>{
    const book=document.getElementById('sh-encyclopedia');
-   if(book)book.style.display='flex';
+   if(book){book.style.display='flex';book.style.zIndex='130';}
  });
  document.getElementById('sh-menu-match').addEventListener('click',()=>{});
  home.style.display='flex';
