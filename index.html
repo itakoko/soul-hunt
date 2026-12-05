@@ -1168,7 +1168,7 @@ if(playerRole==='survivor'){
   if(d({x:S.sx,y:S.sy},S)>S.range){S.soul=false;S.en=Math.max(0,S.en-12);document.getElementById('soul').textContent='魂化';say('魂が離れすぎたため本体へ帰還！魂はその場に残ります');}
   if(S.en<=0){S.soul=false;document.getElementById('soul').textContent='魂化';say('魂力切れ！魂はその場に残ります');}
   }
- }else if(S.bindTimer<=0&&!S.down){if(survivorVisual==='doctor'&&S.doctorActive){/* 治療中は移動不可 */}else if(S.elbowDash>0){/* 肘当ての移動は専用処理 */}else{let base=(S.eq==='走者'&&S.cd>0?165:112.5);if(survivorVisual==='gambler'){base*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)base*=0.8;}if(survivorVisual==='doctor')base*=0.95;if(survivorVisual==='mercenary')base*=1+(S.adrenaline>0?0.18:0);if(hunterVisual==='flab'&&flabColorAt(S)==='red')base*=0.75;if(HN.possession>0||S.possessedByIvy)base*=0.8;let moving=Math.hypot(input.x,input.y)>.08;if(moving){S.faceX=input.x;S.faceY=input.y;}if(survivorVisual==='gambler'&&moving)S.en=Math.max(0,S.en-(S.gamblerFailure>0?5:1.5)*dt);if(survivorVisual==='gambler'&&S.en<=0){input.x=0;input.y=0;}else moveSmart(S,input.x,input.y,base,dt);}}
+ }else if(S.bindTimer<=0&&!S.down){if(survivorVisual==='doctor'&&S.doctorActive){/* 治療中は移動不可 */}else if(S.elbowDash>0){/* 肘当ての移動は専用処理 */}else{let base=(S.eq==='走者'&&S.cd>0?165:112.5);if((S.hitBoost||0)>0)base*=1.18;if(survivorVisual==='gambler'){base*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)base*=0.8;}if(survivorVisual==='doctor')base*=0.95;if(survivorVisual==='mercenary')base*=1+(S.adrenaline>0?0.18:0);if(hunterVisual==='flab'&&flabColorAt(S)==='red')base*=0.75;if(HN.possession>0||S.possessedByIvy)base*=0.8;let moving=Math.hypot(input.x,input.y)>.08;if(moving){S.faceX=input.x;S.faceY=input.y;}if(survivorVisual==='gambler'&&moving)S.en=Math.max(0,S.en-(S.gamblerFailure>0?5:1.5)*dt);if(survivorVisual==='gambler'&&S.en<=0){input.x=0;input.y=0;}else moveSmart(S,input.x,input.y,base,dt);}}
 
 }else{
  // Player controls the hunter. Keep real stun, but do not freeze hunter movement
@@ -1284,7 +1284,7 @@ function allyActFor(target=ALLY2){
   const A=target;
   if(A.soul){
     const q=spirits.find(q=>!q.got&&d({x:A.sx,y:A.sy},q)<55);
-    if(q){q.got=true;A.have.push(q.t);A.en=Math.max(0,A.en-7);return true;}
+    if(q){q.got=true;A.have.push(q.t);A.eq=q.t;A.en=Math.max(0,A.en-7);A.soul=false;A.soulTarget=null;return true;}
     return false;
   }
   const q=cps.find(q=>!q.done&&d(A,q)<75);
@@ -1397,7 +1397,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     // 霊回収・解読・ゲート操作もSと同じルールで独立処理。
     if(!threat){
       const spirit=spirits.find(q=>!q.got&&d({x:A.x,y:A.y},q)<55 && A.en>7);
-      if(spirit){spirit.got=true;A.have.push(spirit.t);A.en=Math.max(0,A.en-7);}
+      if(spirit){spirit.got=true;A.have.push(spirit.t);A.eq=spirit.t;A.en=Math.max(0,A.en-7);}
       const q=cps.filter(z=>!z.done).sort((u,v)=>Math.hypot(A.x-u.x,A.y-u.y)-Math.hypot(A.x-v.x,A.y-v.y))[0];
       if(q&&d(A,q)<82){const rate=A.role==='mercenary'?0.85:(A.role==='doctor'?1.05:1);q.p=Math.min(100,(q.p||0)+1.25*dt*rate);if(q.p>=100){q.p=100;q.done=true;}}
       if(ciphersReady()&&d(A,nearestGateTo(A))<120){A.gate=Math.min(100,A.gate+6.25*dt);if(A.gate>=100)A.escaped=true;}
