@@ -1527,7 +1527,7 @@ function updateSoulHuntUI31(){
     }
   }catch(e){}
 }
-setInterval(updateSoulHuntUI31,120);
+setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateSoulHuntUI31();},400);
 </script>
 
 <script id="flabaloo-ui-cleanup-js">
@@ -1547,7 +1547,7 @@ function updateFlabalooControlVisibility(){
     });
   }catch(e){}
 }
-setInterval(updateFlabalooControlVisibility,250);
+setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlabalooControlVisibility();},800);
 </script>
 
 <script id="v33-flab-color-ui-role-fix">
@@ -1560,7 +1560,7 @@ setInterval(updateFlabalooControlVisibility,250);
    if(el){el.style.display=show?"flex":"none"; if(!show)el.querySelectorAll(".ui31-color").forEach(x=>x.classList.remove("on"));}
   }catch(e){}
  }
- setInterval(syncFlabColorUI,100);
+ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;syncFlabColorUI();},400);
 })();
 </script>
 <style id="v35-role-select-fix">
@@ -1841,7 +1841,7 @@ setInterval(updateFlabalooControlVisibility,250);
     if(modeSelect){
       modeSelect.style.display=(typeof state!=='undefined' && state==='select')?'flex':'none';
     }
-  },200);
+  },500);
 })();
 </script>
 <script id="soul-hunt-camera-v40-js">
@@ -1908,7 +1908,7 @@ setInterval(updateFlabalooControlVisibility,250);
    if(st && playerRole==='survivor' && survivorVisual==='gambler') st.textContent='ギャンブラー　強化 '+S.gamblerStacks+'/3'+(S.gamblerFailure>0?'　失敗中':'');
   }catch(e){}
  }
- setInterval(syncGamblerUI,100);
+ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;syncGamblerUI();},350);
 })();
 </script>
 
@@ -1926,7 +1926,7 @@ setInterval(updateFlabalooControlVisibility,250);
   const oldHud=document.getElementById('hud');
   if(oldHud && playing)oldHud.setAttribute('aria-hidden','true');
  }
- setInterval(syncMatchUI,150);
+ setInterval(syncMatchUI,300);
  syncMatchUI();
 })();
 </script>
@@ -2003,7 +2003,7 @@ body.soul-hunt-in-match #msg{display:none!important}
    if(status.innerHTML!==label)status.innerHTML=label;
   }catch(e){}
  }
- setInterval(update,250);update();
+ setInterval(update,500);update();
 })();
 </script>
 </body></html>
@@ -2020,7 +2020,7 @@ body.ui-smartphone #ui78-hunter-roster{right:6px;top:6px;width:min(210px,46vw);m
 body.ui-smartphone .ui78-card{padding:5px 7px}
 body.ui-smartphone .ui78-head{font-size:10px}
 body.ui-smartphone .ui78-meta{font-size:9px}
-#sh-encyclopedia-open{position:static!important;display:block!important;width:100%!important;min-height:44px!important;margin:12px 0 0!important;padding:10px!important;border-radius:12px!important;background:linear-gradient(135deg,#354d79,#5b3f77)!important;font-size:14px!important}
+#sh-encyclopedia-open{position:static!important;display:none!important;width:100%!important;min-height:44px!important;margin:12px 0 0!important;padding:10px!important;border-radius:12px!important;background:linear-gradient(135deg,#354d79,#5b3f77)!important;font-size:14px!important}
 #sh-encyclopedia{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;background:#050811ed;backdrop-filter:blur(8px);pointer-events:auto}
 #sh-encyclopedia .sh-book{width:min(900px,96vw);height:min(88dvh,760px);overflow:auto;padding:16px;box-sizing:border-box;border:1px solid #ffffff35;border-radius:18px;background:#111827;color:#fff}
 #sh-encyclopedia h2{margin:0 0 8px;font-size:22px}
@@ -2060,7 +2060,7 @@ body.ui-smartphone .ui78-meta{font-size:9px}
    roster.innerHTML=list.map((v,i)=>card(v,'サバイバー '+(i+1))).join('')||'<section class="ui78-card">サバイバーはいません</section>';
   }catch(e){}
  }
- setInterval(update,300);update();
+ setInterval(update,600);update();
 })();
 </script>
 <style id="soul-hunt-encyclopedia-v79">
@@ -2085,13 +2085,13 @@ body.ui-smartphone .ui78-meta{font-size:9px}
  if(!open){open=document.createElement('button');open.id='sh-encyclopedia-open';open.type='button';open.textContent='📖 キャラクター能力図鑑';panel.appendChild(open);}
  const previous=document.getElementById('sh-encyclopedia');if(previous)previous.remove();
  const overlay=document.createElement('div');overlay.id='sh-encyclopedia';
- overlay.innerHTML='<div class="sh-book"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>キャラクター能力図鑑</h2><button class="sh-close" type="button" id="sh-encyclopedia-close">閉じる</button></div><div class="sh-intro">キャラクターの記録・物語・能力仕様をまとめた図鑑です。数値は現在のゲーム内実装を基準にしています。今後の調整で変更される場合があります。</div><div class="sh-tabs"><button type="button" data-filter="all">すべて</button><button type="button" data-filter="survivor">サバイバー</button><button type="button" data-filter="hunter">ハンター</button></div><div class="sh-grid" id="sh-encyclopedia-grid"></div><p class="sh-note">※「物語」はSoul Hunt独自のキャラクター設定です。クールタイムの設定がない能力は「個別CDなし」と表記しています。通常攻撃の硬直など、共通仕様は各キャラクター欄に記載しています。</p></div>';
+ overlay.innerHTML='<div class="sh-book"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>キャラクター能力図鑑</h2><button class="sh-close" type="button" id="sh-encyclopedia-close">閉じる</button></div><div class="sh-intro">キャラクターの物語と、これまで決めた能力設計をまとめた図鑑です。まだゲーム内に反映されていない設計も含むため、実際の試合での動作とは異なる場合があります。</div><div class="sh-tabs"><button type="button" data-filter="all">すべて</button><button type="button" data-filter="survivor">サバイバー</button><button type="button" data-filter="hunter">ハンター</button></div><div class="sh-grid" id="sh-encyclopedia-grid"></div><p class="sh-note">※「物語」はSoul Hunt独自のキャラクター設定です。クールタイムの設定がない能力は「個別CDなし」と表記しています。通常攻撃の硬直など、共通仕様は各キャラクター欄に記載しています。</p></div>';
  document.body.appendChild(overlay);
  const chars=[
- {type:'survivor',name:'👻 いたこ',subtitle:'魂と現世の境界を歩く霊媒師',story:'幼いころから、誰もいない場所に立つ人影が見えていた。周囲の人々はそれを恐れ、彼女の言葉に耳を貸さなかった。やがて彼女は、声を失った霊たちの願いを聞き届けるため、古い鈴と小さな護符を手に取る。霊を呼び寄せる力は、逃げるためだけのものではない。仲間を救い、見えない危険を伝えるためにある。',profile:['役割：探索・支援・撹乱','得意：情報収集／状況対応','魂スタミナ：移動中に毎秒1.5消費（現行実装）'],passive:'魂と本体を別々に扱える。魂の位置を利用して探索や移動を行う一方、魂スタミナの管理が必要。',skills:[['魂化・本体帰還','魂化ボタンで魂を操作し、再度押すと本体へ戻る。魂操作中は魂の位置を移動させられる。','個別CD：なし／魂スタミナ：魂を移動中、毎秒1.5消費。移動していない間はこの移動消費なし。'],['霊の収集','魂で霊に近づき、収集ボタンで霊を集める。集めた霊は能力選択に使う。','発動条件：魂状態で霊の近く。個別CD：なし。'],['探索の霊','本体で能力を使用すると、ハンターまでのおおよその距離を表示する。','発動条件：本体状態で選択中。距離は概算表示。個別CD：なし。'],['走者の霊','能力を使用すると短時間の高速移動を得る。','現行実装：移動強化用タイマー5秒。'],['癒しの霊','負傷しているとき、魂力20を消費してHPを2まで回復する。','発動条件：HPが2未満、魂力20以上。本体状態。個別CD：なし。'],['欺きの霊','現在位置に偽物を作り、ハンターの判断を惑わせる。','効果時間：6秒。個別CD：なし。'],['魂鏡','魂状態で鏡に近づいて使用すると、魂を鏡の位置へ移動させる。','発動条件：魂状態かつ鏡から60以内。消費：魂力20。個別CD：なし。']]},
- {type:'survivor',name:'🎲 ギャンブラー',subtitle:'運命に賭け続ける勝負師',story:'彼はいつも、人生を一度きりの賭けだと考えていた。大切なものを失った夜、古びたサイコロを握りしめて願った。「次の一投だけは、運命を変えてくれ」。その願いに応えるように、サイコロは不思議な力を宿した。しかし幸運には代償がある。勝てば次の勝負へ進めるが、負ければさらに大きな代償を求められる。',profile:['役割：自己強化・リスク管理','得意：長期戦／魂力回復','勝負成功率：50%'],passive:'一か八かの結果を積み重ねて自身を強化する。強化は最大3段階。連続して挑むか、勝ち逃げするかの判断が重要。',skills:[['サイコロ抽選','1〜6の目を出す抽選を行う。成功率50%の既存抽選処理とは別に、以前決めた6面の結果（JACKPOT〜大凶）を図鑑に記録する。','現在の抽選処理：クールタイム30秒／初回消費45／再挑戦消費30。'],['一か八か','抽選結果に応じて強化やデメリットを受け入れる。','成功率50%。成功時は魂力+50、強化最大3段階。失敗時は5秒デバフ、次回コスト55。'],['成功','強化段階が最大3まで1上昇し、魂力を50回復する。','次回の基本消費：45。強化段階は3/3で上限。'],['失敗','5秒間の失敗デバフが発生し、次回の基本消費が55になる。再挑戦権は残る。','デバフ時間：5秒。次回消費：55。'],['勝ち逃げ','再挑戦権を放棄し、次回の一か八かを通常より重い条件で行う。','発動条件：再挑戦権あり。次回消費：魂力55。個別CDなし。']]},
- {type:'hunter',name:'🟣 四魂師 フラバルー',subtitle:'四つの魂で領域を描く異形の演者',story:'かつて彼は、舞台の上で四つの仮面を使い分ける演者だった。観客は華やかな演目に熱狂したが、舞台裏では四つの仮面がそれぞれ別の声で彼に語りかけていた。やがて彼は、仮面の声を魂として呼び出す術を覚える。赤は追跡、青は誘導、緑は封じ、紫は侵食。四つの魂が舞台を囲んだとき、逃げ道は一つずつ消えていく。',profile:['役割：領域支配・追跡・継続圧力','得意：マップ制圧／色の蓄積','存在感：色3種成立の累計回数で上昇'],passive:'サバイバーのいる領域に応じた色を攻撃時に付与する。異なる3色を集めると1ダメージ。色付与の成立回数に応じて存在感が上がる。',skills:[['四魂の移動','画面をタップして移動先を指定し、4つの魂をまとめて配置する。もう一度ボタンを押すと指定をキャンセルできる。','配置時間：通常10秒／存在感1以上で14秒。クールタイム：18秒。'],['四魂の個別操作','4つの魂を選択し、選んだ魂を移動させる。','移動速度：毎秒180相当（ゲーム内座標）。四魂の一括配置中は個別操作不可。'],['フォーメーション回転','4つの魂の配置向きを90度回転させる。','回転角度：90度。個別クールタイム：コード上に独立設定なし。'],['色の付与','通常攻撃が命中したサバイバーの現在位置を判定し、赤・青・緑・紫のいずれかを付与する。同じ色は重複カウントしない。','通常攻撃射程：68。攻撃後硬直：0.78秒。色が付く領域に対象がいることが条件。'],['3色成立','異なる色が3種類そろうと1ダメージを与え、色の記録をリセットする。','存在感：3色成立2回で存在感1、5回で存在感2。'],['緑色領域','サバイバーのスキル使用を封じる。暗号機が緑領域内にある状態が7秒続くと進行度を7%減少させる。','効果条件：対象が緑領域内。暗号機妨害：7秒継続で-7%。'],['紫色領域','サバイバーが紫領域内に7秒とどまると0.5ダメージを与える。','効果条件：紫領域内に7秒継続。個別CDではなく滞在時間判定。']]},
- {type:'hunter',name:'🌸 魂葬師 アイヴィ',subtitle:'感情の石に記憶を封じる魂の狩人',story:'彼女は、誰かの悲しみを見過ごすことができなかった。消えてしまった人の声も、忘れられた約束も、石に閉じ込めれば永遠に残せると信じていた。だが、感情を集めるほど彼女自身の心は遠ざかり、いつしか人の魂に触れて記憶を奪う存在となる。彼女が置く石は、ただの目印ではない。そこには誰かの感情が閉じ込められ、次の追跡のための道しるべとなっている。',profile:['役割：憑依・位置操作・範囲妨害','得意：魂への干渉／石を使った連携','存在感：通常攻撃の累計命中数で上昇'],passive:'魂と本体を切り替えて移動する。サバイバーへの憑依を通じて感情の石を生成し、石を使って呪い・転移・追跡を行う。',skills:[['魂化・魂帰還','魂を分離して遠隔探索する。魂操作中は通常攻撃できない。','通常攻撃不可：魂状態中。'],['魂憑依','魂状態でサバイバーの魂または本体へ130以内まで近づき、憑依する。憑依した対象ごとに感情の石を1個生成する。','発動距離：130以内。対象ごとの再使用待ち：憑依解除後35秒。1サバイバーにつき感情の石は最大3個。'],['感情の石','憑依成功時に対象の位置へ石を生成する。石は180秒で消滅する。','石の寿命：180秒。対象1人につき最大3個。'],['魂依存','魂状態で、サバイバーの魂が自身の魂から200以内にあると、その魂を自身の魂の位置へ移動させる。','発動距離：200以内。クールタイム：15秒。条件：双方が魂状態。'],['魂石','存在感1以上で使用可能。感情の石から半径200以内にいるサバイバーの呪いを40増加させる。','解放条件：存在感1（通常攻撃2回命中）。クールタイム：20秒。範囲：石から200以内。呪い増加：+40。'],['感情転移','本体状態で、使用可能な感情の石の位置へ瞬間移動する。使用した石は再使用待ちになる。','条件：本体状態／石が使用可能。石ごとのクールタイム：25秒。'],['追跡変更','存在感2以上で追跡霊の追跡先を本体と魂の間で切り替える。','解放条件：存在感2（通常攻撃5回命中）。個別クールタイム：コード上に独立設定なし。'],['石の運搬','存在感2以上かつ魂状態で、近くの感情の石をつかんで運ぶ。','解放条件：存在感2。運搬時間：最大10秒。クールタイム：25秒。']]},
+ {type:'survivor',name:'👻 いたこ',subtitle:'魂と現世の境界を歩く霊媒師',story:'幼いころから、誰もいない場所に立つ人影が見えていた。周囲の人々はそれを恐れ、彼女の言葉に耳を貸さなかった。やがて彼女は、声を失った霊たちの願いを聞き届けるため、古い鈴と小さな護符を手に取る。霊を呼び寄せる力は、逃げるためだけのものではない。仲間を救い、見えない危険を伝えるためにある。',profile:['役割：探索・支援・撹乱','得意：情報収集／状況対応','魂スタミナ：移動中に毎秒1.5消費（現行実装）'],passive:'魂と本体を別々に扱える。魂の位置を利用して探索や移動を行う一方、魂スタミナの管理が必要。',skills:[['魂化・本体帰還','魂化ボタンで魂を操作し、再度押すと本体へ戻る。魂操作中は魂の位置を移動させられる。','個別CD：なし／魂スタミナ：魂を移動中、毎秒1.5消費。'],['探索の霊','ハンターまでのおおよその距離を知り、危険を避けるための情報を得る。','索敵・情報収集用。距離は概算表示。'],['走者の霊','短時間の高速移動でチェイスや危険区域からの離脱を助ける。','現行実装：移動強化タイマー5秒。'],['癒しの霊','魂力20を消費して負傷した自身を回復し、HPを2まで戻す。','発動条件：HPが2未満、魂力20以上。本体状態。'],['欺きの霊','現在位置に偽物を作り、ハンターの判断を惑わせる。','効果時間：6秒。'],['魂鏡','魂状態で鏡に近づいて使用すると、魂を鏡の位置へ移動させる。','発動条件：魂状態かつ鏡から60以内。消費：魂力20。']]},
+ {type:'survivor',name:'🎲 ギャンブラー',subtitle:'運命に賭け続ける勝負師',story:'彼はいつも、人生を一度きりの賭けだと考えていた。大切なものを失った夜、古びたサイコロを握りしめて願った。「次の一投だけは、運命を変えてくれ」。その願いに応えるように、サイコロは不思議な力を宿した。しかし幸運には代償がある。',profile:['役割：運試し・自己防衛・単独勝利','得意：結果の見極め／予想','サイコロ：6面'],passive:'出目の結果と会議ごとの予想を使い、運が味方するかどうかを見極める。',skills:[['サイコロ抽選','6面のサイコロを振り、出目に応じた効果を得る。','過去に決めた6種類の出目を使用。'],['JACKPOT（1）','一度だけ使用できるキル能力を獲得する。','使用可能回数：1回。'],['強運（2）','次に受ける攻撃を1回だけ防ぐ。','防御回数：1回。'],['運命の目（3）','ランダムに選ばれた生存者1人の陣営を知る。','対象：ランダムな生存者1人。'],['小当たり（4）','次の抽選までの待ち時間を短縮する。','次回抽選まで：5秒。'],['ハズレ（5）','追加効果は発生しない。','効果なし。'],['大凶（6）','大凶を引いた回数を累計する。','累計3回で脱落。'],['運命の予想','ゲーム開始時と会議終了後に、ゲーム内ボタンで「1〜3」または「4〜6」を予想する。次の会議までに出た目のグループを当てる。','正解2回でギャンブラーの単独勝利。'],['予想的中ボーナス','「4〜6」を予想して的中した場合、追加で1回分の加護を獲得する。','発動条件：「4〜6」予想の的中。'],['現在の抽選補助値','既存の抽選処理にある魂力消費・再挑戦・失敗時デバフも記録する。','既存処理：クールタイム30秒／初回消費45／再挑戦消費30／成功時魂力+50／失敗時5秒デバフ・次回コスト55。']]},
+ {type:'hunter',name:'🟣 四魂師 フラバルー',subtitle:'四つの魂で領域を描く異形の演者',story:'かつて彼は、舞台の上で四つの仮面を使い分ける演者だった。やがて仮面の声を魂として呼び出す術を覚える。赤は追跡、青は妨害、緑は封じ、紫は侵食。',profile:['役割：領域支配・追跡・継続圧力','得意：マップ制圧／色の蓄積','4魂・4色の領域が同時に有効'],passive:'4つの魂A/B/C/Dが本体に追従し、赤・青・緑・紫の4領域を同時に形成する。魂は本体追従であり、遠隔索敵には使えない。',skills:[['赤の領域','領域内のサバイバーの移動速度を25%低下させる。','移動速度-25%。'],['青の領域','領域内のサバイバーの板操作速度を25%低下させる。','板操作速度-25%。'],['緑の領域','領域内では魂移動とスキル使用を封じる。暗号機が緑領域内に7秒間継続して存在すると、未完了暗号機の進行度を7%減少させる。','魂移動不可・スキル不可。暗号機妨害：7秒継続で-7%。完了済み暗号機には影響しない。'],['紫の領域','サバイバーが領域内に7秒間とどまると0.5ダメージを与える。','7秒継続滞在で0.5ダメージ。'],['通常攻撃・色付与','通常攻撃は素早く、攻撃硬直がなく、直接ダメージは与えない。攻撃した位置の領域色を対象に付与する。同じ色は重複カウントしない。','役割：色付与。直接ダメージなし。攻撃硬直なし。'],['3色コンボ','異なる3色が付与された対象に1ダメージを与え、色履歴をリセットする。','異なる3色が条件。同色は重複しない。'],['四魂の移動','4つの魂を前方最大250mへ移動・配置する。配置中も本体は移動でき、移動速度が15%上昇する。キャンセルすると魂は帰還する。','配置時間：通常10秒／存在感1で14秒。最大距離250m。配置中の移動速度+15%。'],['存在感1：功績降霊','四魂の移動の配置時間を10秒から14秒へ延長する。','解放：存在感1。'],['存在感2：ダブルフォーメーション','3色コンボでダメージを与えた際、未付与の4色目も自動で付与する。','解放：存在感2。']]},
+ {type:'hunter',name:'🌸 魂葬師 アイヴィ',subtitle:'感情の石に記憶を封じる魂の狩人',story:'彼女は悲しみや忘れられた約束を石に閉じ込めれば永遠に残せると信じていた。感情を集めるほど心は遠ざかり、いつしか人の魂に触れて記憶を奪う存在となる。',profile:['役割：憑依・位置操作・範囲妨害','得意：魂への干渉／石を使った連携','存在感：通常攻撃の累計命中数で上昇'],passive:'魂と本体を切り替え、憑依で感情の石を生成し、石を使って呪い・転移・追跡を行う。',skills:[['追跡霊','追跡霊は基本的にアイヴィ本体へ追従し、近くのサバイバーに呪いを蓄積させる。','半径12m以内：毎秒呪い+5。30mを超えて離れると毎秒2.5ずつ減少。'],['妨害領域・憑依デバフ','憑依した対象の行動を妨害する。','移動速度-20%、操作速度-25%、解読速度-18%、治療速度-55%。'],['怪異の呪い','呪いが100%に達すると、対象は短時間操作不能になりアイヴィ側へ引き寄せられる。呪縛中も呪いは増加する。','100%到達：3秒間操作不能＋アイヴィ方向へ移動。'],['魂憑依','魂状態でサバイバーの魂または本体へ130以内まで近づき、憑依する。憑依した対象ごとに感情の石を1個生成する。','発動距離：130以内。対象ごとの再使用待ち：35秒。対象1人につき石は最大3個。'],['感情の石','憑依成功時に対象の位置へ石を生成する。生成後50秒間は破壊できず、180秒で自然消滅する。','破壊不可：50秒。寿命：180秒。対象1人につき最大3個。'],['魂依存','魂状態で、サバイバーの魂が自身の魂から200以内にあると、その魂を自身の魂の位置へ移動させる。','発動距離：200以内。クールタイム：15秒。双方が魂状態であること。'],['魂石','存在感1以上で使用可能。感情の石の領域内にいるサバイバーの呪いを40増加させる。','解放：存在感1。クールタイム：20秒。呪い+40。'],['感情転移','本体状態で使用可能な感情の石の位置へ瞬間移動する。石ごとに再使用待ちがある。','石ごとのクールタイム：25秒。'],['追跡変更','存在感2以上で追跡霊の追従先を本体からアイヴィの魂へ切り替える。','解放：存在感2。'],['石の運搬','存在感2以上かつ魂状態で、近くの感情の石をつかんで運ぶ。','解放：存在感2。運搬時間：最大10秒。クールタイム：25秒.']]},
  ];
  const grid=overlay.querySelector('#sh-encyclopedia-grid');
  function render(filter){
@@ -2180,8 +2180,8 @@ body:not(.soul-hunt-in-match) #cameraModeBadge{display:none!important}
    home.style.display='flex';
  });
  document.getElementById('sh-menu-book').addEventListener('click',()=>{
-   const bookButton=document.getElementById('sh-encyclopedia-open');
-   if(bookButton)bookButton.click();
+   const book=document.getElementById('sh-encyclopedia');
+   if(book)book.style.display='flex';
  });
  document.getElementById('sh-menu-match').addEventListener('click',()=>{});
  home.style.display='flex';
