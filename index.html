@@ -511,7 +511,7 @@ function block(a,b){return walls.some(o=>hit(a,b,o))}
 function mv(o,dx,dy,s){let nx=o.x+dx*s,ny=o.y+dy*s;if(nx>20&&nx<M.w-20&&!block(nx,o.y))o.x=nx;if(ny>20&&ny<M.h-20&&!block(o.x,ny))o.y=ny}
 function say(t){msg.textContent=t;clearTimeout(window.z);window.z=setTimeout(()=>msg.textContent='魂と本体を使ってチェイス！',1500)}
 function soul(){
-if(state!=='play') return;
+if(state!=='play'||playerRole!=='survivor') return;
 if(playerRole==='survivor'&&survivorVisual==='doctor'&&S.doctorActive){say('鎮静剤の使用中は魂化できません');return;}
 if(S.cd>0){say('帰還後の待機中です');return}
 if(!S.soul){
@@ -538,6 +538,7 @@ say('本体へ帰還。魂はその場所に留まります');
 }
 }
 function act(){
+if(playerRole!=='survivor')return;
 if(S.soul){
 let q=spirits.find(q=>!q.got&&d({x:S.sx,y:S.sy},q)<55);
 if(q){q.got=true;S.have.push(q.t);S.en=Math.max(0,S.en-7);say(q.t+'の霊を収集！');return}
@@ -548,12 +549,12 @@ if(q){S.decodeTarget=q;say('解読開始：その場に留まると自動で進�
 }
 }
 function interact(){
-if(S.soul)return;
+if(playerRole!=='survivor'||S.soul)return;
 let b=boards.find(q=>!q.down&&!q.broken&&d(S,{x:q.x+q.w/2,y:q.y+q.h/2})<75);
 if(b){b.down=true;b.used=true;HN.stun=1.15;say('板を倒して四魂師 フラバルーを妨害！');return}
 }
 
-function choose(){if(!S.have.length)return say('霊を集めてください');let a=['探索','走者','癒し','欺き'],i=S.eq?a.indexOf(S.eq)+1:0;for(let k=0;k<a.length;k++){let q=a[(i+k)%a.length];if(S.have.includes(q)){S.eq=q;return say('降ろす霊：'+q)}}}
+function choose(){if(playerRole!=='survivor')return;if(!S.have.length)return say('霊を集めてください');let a=['探索','走者','癒し','欺き'],i=S.eq?a.indexOf(S.eq)+1:0;for(let k=0;k<a.length;k++){let q=a[(i+k)%a.length];if(S.have.includes(q)){S.eq=q;return say('降ろす霊：'+q)}}}
 function gamblerBet(){
  if(state!=='play'||playerRole!=='survivor'||survivorVisual!=='gambler')return;
  if(S.gamblerCD>0)return say('一か八か：あと '+S.gamblerCD.toFixed(1)+'秒');
@@ -579,8 +580,9 @@ function gamblerGiveUp(){
  if(!S.gamblerPending)return say('勝ち逃げの使用権はありません');
  S.gamblerPending=false;S.gamblerNextCost=55;say('勝ち逃げを放棄：次回の一か八かは魂力55');
 }
-function ability(){if(survivorVisual==='doctor')return useDoctorSedative(S,true);if(survivorVisual==='mercenary')return useMercenaryElbow(S,true);if(survivorVisual==='gambler')return gamblerBet();if(S.soul||!S.eq)return say('本体で霊を選択してください');if(hunterVisual==='flab'&&S.survivorSkillLocked)return say('緑色領域：スキル使用不可');if(S.eq==='探索')return say('探索：四魂師 フラバルーまで '+Math.round(d(S,HN))+'m');if(S.eq==='走者'){S.cd=5;return say('走者：高速移動')};if(S.eq==='癒し'&&S.hp<2&&S.en>=20){S.hp=2;S.en-=20;return say('癒しで回復！')};if(S.eq==='欺き'){S.decoy={x:S.x,y:S.y,ttl:6,dx:input.x,dy:input.y};say('欺き：偽物を生成！')}}
+function ability(){if(playerRole!=='survivor')return;if(survivorVisual==='doctor')return useDoctorSedative(S,true);if(survivorVisual==='mercenary')return useMercenaryElbow(S,true);if(survivorVisual==='gambler')return gamblerBet();if(S.soul||!S.eq)return say('本体で霊を選択してください');if(hunterVisual==='flab'&&S.survivorSkillLocked)return say('緑色領域：スキル使用不可');if(S.eq==='探索')return say('探索：四魂師 フラバルーまで '+Math.round(d(S,HN))+'m');if(S.eq==='走者'){S.cd=5;return say('走者：高速移動')};if(S.eq==='癒し'&&S.hp<2&&S.en>=20){S.hp=2;S.en-=20;return say('癒しで回復！')};if(S.eq==='欺き'){S.decoy={x:S.x,y:S.y,ttl:6,dx:input.x,dy:input.y};say('欺き：偽物を生成！')}}
 function mirror(){
+if(playerRole!=='survivor')return;
 if(!S.soul||S.en<20)return say('魂状態＋魂力20%が必要');
 let m=mirrors.find(q=>d({x:S.sx,y:S.sy},q)<60);
 if(!m)return say('魂鏡の近くで使用');
@@ -590,7 +592,7 @@ S.sy=m.y;
 S.en-=20;
 say('魂鏡ワープ！');
 }
-function gate(){if(S.soul)return say('魂状態では操作できません');if(!ciphersReady())return say('暗号機を5台完成させてください');if(d(S,survivorGatePoint())<120){S.gate=Math.min(100,S.gate+5);say('ゲート '+Math.floor(S.gate)+'%')}else say('ゲートへ移動してください')}
+function gate(){if(playerRole!=='survivor')return;if(S.soul)return say('魂状態では操作できません');if(!ciphersReady())return say('暗号機を5台完成させてください');if(d(S,survivorGatePoint())<120){S.gate=Math.min(100,S.gate+5);say('ゲート '+Math.floor(S.gate)+'%')}else say('ゲートへ移動してください')}
 function returnSurvivorSoulToBody(){
  if(playerRole!=='survivor'||state!=='play')return;
  if(survivorSoulReturnCD>0)return say('魂の帰還：あと '+Math.ceil(survivorSoulReturnCD)+'秒');
