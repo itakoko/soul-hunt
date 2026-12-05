@@ -695,7 +695,8 @@ function hunterControlledPosition(){
   return {x:Number.isFinite(hx)?hx:1600,y:Number.isFinite(hy)?hy:900};
 }
 function hunterAttack(){
-  if(state!=='play'||HN.stun>0)return false;
+  // ハンターの魂操作中（アイヴィ）および四魂操作中（フラバルー）は通常攻撃不可。
+  if(state!=='play'||HN.stun>0||HN.soul||HN.fourControl)return false;
   const a=HN.attackState;
   if(a.phase!=='idle')return false;
   const victim=nearestSurvivorToHunter();
@@ -716,6 +717,7 @@ function hunterAttack(){
   return true;
 }
 function resolveHunterAttack(targetId,originX,originY){
+  if(HN.soul||HN.fourControl)return false;
   const target=survivorById(targetId);
   if(!target||target.alive===false||target.escaped)return false;
   const dd=Math.hypot(target.x-originX,target.y-originY);
@@ -1929,53 +1931,79 @@ setInterval(updateFlabalooControlVisibility,250);
 })();
 </script>
 
-<style id="soul-hunt-roster-v76">
-/* Identity-V-style survivor status roster */
-#ui31-roster{display:flex;flex-direction:column;gap:6px;max-height:48vh;overflow:auto;pointer-events:none}
-.ui76-player{padding:7px 9px;border-radius:11px;background:linear-gradient(145deg,rgba(18,23,33,.96),rgba(7,10,17,.91));border:1px solid #ffffff30;box-shadow:0 4px 14px #0006;min-width:150px}
-.ui76-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:800}
-.ui76-hp{height:7px;border-radius:99px;background:#ffffff20;overflow:hidden;margin-top:5px}
-.ui76-hp>i{display:block;height:100%;background:linear-gradient(90deg,#b92f48,#ff6877);transition:width .12s}
-.ui76-status{font-size:10px;color:#dbe4f4;margin-top:5px;line-height:1.35}
-.ui76-colors{display:inline-flex;gap:4px;vertical-align:middle;margin-left:4px}
-.ui76-dot{width:10px;height:10px;border:1px solid #fff9;border-radius:50%;display:inline-block}
-body.ui-smartphone #ui31-left{width:142px!important}
-body.ui-smartphone .ui76-player{min-width:116px;padding:5px 7px}
-body.ui-smartphone .ui76-head{font-size:10px}
-body.ui-smartphone .ui76-status{font-size:9px}
+<style id="soul-hunt-roster-v77">
+/* Stable Identity-V-style HUD: own vitals left, ally roster right. */
+#ui31-left{
+  left:max(12px,env(safe-area-inset-left))!important;
+  right:auto!important;top:max(12px,env(safe-area-inset-top))!important;
+  width:178px!important;gap:7px!important;
+}
+#ui31-hp,#ui31-soul{display:block}
+#ui31-curse,#ui31-survivors,#ui31-state{display:none!important}
+#ui31-roster{
+  position:fixed;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));
+  display:flex;flex-direction:row;align-items:flex-start;justify-content:flex-end;gap:8px;
+  max-width:48vw;max-height:none;overflow:visible;pointer-events:none;z-index:26;
+}
+.ui77-player{
+  box-sizing:border-box;width:174px;min-width:0;padding:8px 10px;
+  border-radius:11px;background:linear-gradient(145deg,rgba(18,23,33,.96),rgba(7,10,17,.91));
+  border:1px solid #ffffff38;box-shadow:0 4px 14px #0006;
+}
+.ui77-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px;font-weight:800;white-space:nowrap}
+.ui77-hp{height:7px;border-radius:99px;background:#ffffff20;overflow:hidden;margin-top:6px}
+.ui77-hp-fill{display:block;height:100%;width:100%;background:linear-gradient(90deg,#b92f48,#ff6877)}
+.ui77-status{font-size:10px;color:#dbe4f4;margin-top:6px;line-height:1.35;white-space:nowrap}
+.ui77-colors{display:inline-flex;gap:4px;vertical-align:middle;margin-left:5px}
+.ui77-dot{width:10px;height:10px;border:1px solid #fff9;border-radius:50%;display:inline-block}
+body.ui-smartphone #ui31-left{left:max(7px,env(safe-area-inset-left))!important;right:auto!important;width:132px!important}
+body.ui-smartphone #ui31-roster{right:max(7px,env(safe-area-inset-right));max-width:48vw}
+body.ui-smartphone .ui77-player{width:clamp(112px,34vw,150px);padding:5px 7px}
+body.ui-smartphone .ui77-head{font-size:9px}
+body.ui-smartphone .ui77-status{font-size:9px}
+body.ui-smartphone #ui31-hp .ui31-number,body.ui-smartphone #ui31-soul .ui31-number{font-size:13px}
+body.ui-smartphone #ui31-hp .ui31-title,body.ui-smartphone #ui31-soul .ui31-title{font-size:10px}
+body.ui-smartphone #ui31-hp .ui31-track,body.ui-smartphone #ui31-soul .ui31-track{height:7px}
 body.soul-hunt-in-match #msg{display:none!important}
 </style>
-<script id="soul-hunt-roster-v76-js">
+<script id="soul-hunt-roster-v77-js">
 (function(){
- const host=document.getElementById('ui31-left');
- if(!host)return;
- const roster=document.createElement('div');roster.id='ui31-roster';host.appendChild(roster);
- const names=['いたこ','仲間'];
+ const host=document.getElementById('ui31-left');if(!host)return;
+ const roster=document.createElement('div');roster.id='ui31-roster';
+ const card=document.createElement('div');card.className='ui77-player';
+ const head=document.createElement('div');head.className='ui77-head';
+ const name=document.createElement('span');name.textContent='仲間';
+ const hpText=document.createElement('span');hpText.textContent='2/2 HP';
+ head.append(name,hpText);
+ const track=document.createElement('div');track.className='ui77-hp';
+ const fill=document.createElement('i');fill.className='ui77-hp-fill';track.appendChild(fill);
+ const status=document.createElement('div');status.className='ui77-status';
+ card.append(head,track,status);roster.appendChild(card);document.body.appendChild(roster);
  const colorInfo={red:['赤','#d94a55'],blue:['青','#4e86d9'],green:['緑','#4aa76a'],purple:['紫','#9b55c8']};
- function playerCard(p,index){
-   const hp=Math.max(0,Math.min(2,Number(p.hp)||0));
-   const isIvy=typeof hunterVisual!=='undefined'&&hunterVisual==='ivy';
-   const isFlab=typeof hunterVisual!=='undefined'&&hunterVisual==='flab';
-   let status='';
-   if(isIvy){const c=Math.max(0,Math.min(100,Number(p.curse)||0));status='侵食度 '+Math.round(c)+'%';}
-   else if(isFlab){const marks=Array.isArray(p.flabColors)?p.flabColors:[];status='付与色 '+(marks.length?marks.map(k=>colorInfo[k]?.[0]||k).join('・'):'なし');}
-   else status=p.soul?'魂を操作中':'通常状態';
-   const dots=isFlab&&Array.isArray(p.flabColors)?'<span class="ui76-colors">'+p.flabColors.map(k=>colorInfo[k]?'<i class="ui76-dot" style="background:'+colorInfo[k][1]+'"></i>':'').join('')+'</span>':'';
-   return '<div class="ui76-player"><div class="ui76-head"><span>'+(index===0?'● ':'○ ')+names[index]+'</span><span>'+hp+'/2 HP</span></div><div class="ui76-hp"><i style="width:'+(hp/2*100)+'%"></i></div><div class="ui76-status">'+status+dots+'</div></div>';
- }
+ let lastState='';
  function update(){
-   try{
-     const playing=typeof state!=='undefined'&&state==='play';
-     const survivor=typeof playerRole!=='undefined'&&playerRole==='survivor';
-     roster.style.display=playing&&survivor?'flex':'none';
-     if(!playing||!survivor)return;
-     const list=[typeof S!=='undefined'?S:null,typeof ALLY2!=='undefined'?ALLY2:null].filter(Boolean);
-     roster.innerHTML=list.map(playerCard).join('');
-     const own=document.getElementById('ui31-hp');if(own)own.style.display='none';
-     const allyCurse=document.getElementById('ui31-curse');if(allyCurse)allyCurse.style.display='none';
-   }catch(e){}
+  try{
+   const playing=typeof state!=='undefined'&&state==='play';
+   const survivor=typeof playerRole!=='undefined'&&playerRole==='survivor';
+   roster.style.display=playing&&survivor?'flex':'none';
+   if(!playing||!survivor)return;
+   const ally=typeof ALLY2!=='undefined'?ALLY2:null;if(!ally)return;
+   const hp=Math.max(0,Math.min(2,Number(ally.hp)||0));
+   hpText.textContent=hp+'/2 HP';
+   fill.style.width=(hp/2*100)+'%';
+   let label='';
+   if(typeof hunterVisual!=='undefined'&&hunterVisual==='ivy'){
+     label='侵食度 '+Math.round(Math.max(0,Math.min(100,Number(ally.curse)||0)))+'%';
+   }else if(typeof hunterVisual!=='undefined'&&hunterVisual==='flab'){
+     const marks=Array.isArray(ally.flabColors)?ally.flabColors:[];
+     label='付与色 '+(marks.length?marks.map(k=>colorInfo[k]?.[0]||k).join('・'):'なし');
+     const dots=marks.map(k=>colorInfo[k]?'<i class="ui77-dot" style="background:'+colorInfo[k][1]+'"></i>':'').join('');
+     label+=' <span class="ui77-colors">'+dots+'</span>';
+   }else label=ally.soul?'魂を操作中':'通常状態';
+   if(status.innerHTML!==label)status.innerHTML=label;
+  }catch(e){}
  }
- setInterval(update,120);update();
+ setInterval(update,250);update();
 })();
 </script>
 </body></html>
