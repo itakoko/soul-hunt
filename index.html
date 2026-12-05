@@ -1362,7 +1362,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     let target;
     const rescueTarget=window.soulHuntTeamState?.getRescueTarget?.(A)||null;
     const healTarget=window.soulHuntTeamState?.getHealTarget?.(A)||null;
-    const rescueCommit=!!rescueTarget && (d(A,rescueTarget)<260 || d(HN,A)<300);
+    const rescueCommit=!!rescueTarget;
     if(threat&&!rescueCommit){
       a.mode='flee';
       const dx=A.x-HN.x,dy=A.y-HN.y,l=Math.hypot(dx,dy)||1,side=a.turn||1;
@@ -1374,13 +1374,21 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     }else if(ciphersReady()){
       a.mode='gate';target=nearestGateTo(A);
     }else{
-      const choices=cps.filter(q=>!q.done).map(q=>({q,score:Math.hypot(A.x-q.x,A.y-q.y)+(Math.hypot(q.x-HN.x,q.y-HN.y)<360?150:0)+(q.p||0)*.4})).sort((u,v)=>u.score-v.score);
+      const choices=cps.filter(q=>!q.done).map(q=>({q,score:Math.hypot(A.x-q.x,A.y-q.y)+(Math.hypot(q.x-HN.x,q.y-HN.y)<360?150:0)+-(q.p||0)*.35+(SURVIVORS().some(v=>v!==A&&!v.down&&!v.escaped&&d(v,q)<190)?220:0)})).sort((u,v)=>u.score-v.score);
       target=choices.length?choices[0].q:null;a.mode='decode';
     }
     const beforeX=A.x,beforeY=A.y;
     if(target){
-      if(A.role==='doctor'&&A.hp<2&&A.doctorCharges<4&&!A.doctorActive&&bodyDist>430&&Math.random()<dt*0.35)useDoctorSedative(A,false);
-      if(A.role==='mercenary'){const fl=Math.hypot(target.x-A.x,target.y-A.y)||1;A.faceX=(target.x-A.x)/fl;A.faceY=(target.y-A.y)/fl;if(A.elbowCharges>0&&A.elbowCooldown<=0&&isNearWall(A,42)&&threat&&Math.random()<dt*0.45)useMercenaryElbow(A,false);}
+      if(A.role==='doctor'&&A.hp<2&&A.doctorCharges<4&&!A.doctorActive&&bodyDist>430)useDoctorSedative(A,false);
+      if(A.role==='mercenary'){
+        const fl=Math.hypot(target.x-A.x,target.y-A.y)||1;
+        A.faceX=(target.x-A.x)/fl;A.faceY=(target.y-A.y)/fl;
+        if(A.elbowCharges>0&&A.elbowCooldown<=0&&isNearWall(A,48)&&bodyDist<240&&threat){
+          const away=Math.hypot(A.x-HN.x,A.y-HN.y)||1;
+          A.faceX=(A.x-HN.x)/away;A.faceY=(A.y-HN.y)/away;
+          useMercenaryElbow(A,false);
+        }
+      }
       if(A.elbowDash>0){/* updateSurvivorSpecialがダッシュを処理 */}else aiMoveSmart(A,target,speed,dt,a);
       const moved=Math.hypot(A.x-beforeX,A.y-beforeY);
       A._moving=moved>.15;
