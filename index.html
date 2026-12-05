@@ -1254,7 +1254,7 @@ function allyActFor(target=ALLY2){
   return false;
 }
 // AI難易度の共通設定。将来の設定画面からこの関数を呼び出せるように分離。
-const SOUL_HUNT_AI_PRESETS={easy:{speed:.9,awareness:245,think:.22},normal:{speed:1,awareness:300,think:.12},hard:{speed:1.07,awareness:355,think:.075}};
+const SOUL_HUNT_AI_PRESETS={easy:{awareness:245,think:.22},normal:{awareness:300,think:.12},hard:{awareness:355,think:.075}};
 let soulHuntAIDifficulty='normal';
 function setSoulHuntAIDifficulty(level){
   if(!Object.prototype.hasOwnProperty.call(SOUL_HUNT_AI_PRESETS,level))return false;
@@ -1317,7 +1317,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     const unclaimedSpirit=spirits.filter(q=>!q.got).sort((p,q)=>d(A,p)-d(A,q))[0];
     if(A.role==='itako'&&unclaimedSpirit&&d(A,unclaimedSpirit)<520&&A.en>18&&a.autoSkillCD<=0){A.sx=A.x;A.sy=A.y;A.soulInitialized=true;A.soul=true;A.soulTarget={x:unclaimedSpirit.x,y:unclaimedSpirit.y};a.autoSkillCD=8;}
     // 通常本体：Sと同じ移動速度基準を独立適用。
-    let speed=112.5*aiProfile.speed;
+    let speed=112.5; // 難易度による移動速度差は設けない。
     if((A.hitBoost||0)>0)speed*=1.18;
     if(A.role==='doctor'&&A.doctorActive)return;
     if(A.role==='doctor')speed*=0.95;
