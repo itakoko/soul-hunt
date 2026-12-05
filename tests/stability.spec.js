@@ -9,6 +9,7 @@ test('hunter match initializes four independent survivors without runtime errors
     playerRole = 'hunter';
     startMatch('flab');
   });
+  await page.waitForFunction(() => !!window.soulHuntTeamState);
   await page.waitForTimeout(300);
   const result = await page.evaluate(() => ({
     ids: window.soulHuntTeamState.survivors.map(v => v.id),
@@ -32,13 +33,13 @@ test('hunter can grab a downed third or fourth survivor and show release control
     HN.y = ALLY3.y;
     ALLY3.hp = 0;
     ALLY3.down = true;
-    tick(0.016);
   });
+  await page.waitForFunction(() => document.querySelector('#sh-action')?.style.display === 'block');
   const grab = page.locator('#sh-action');
   await expect(grab).toBeVisible();
   await expect(grab).toHaveText('ダウンを掴む');
   await grab.click();
-  await page.evaluate(() => tick(0.016));
+  await page.waitForFunction(() => document.querySelector('#sh-release')?.style.display === 'block');
   await expect(page.locator('#sh-release')).toBeVisible();
   const carried = await page.evaluate(() => ALLY3.carried);
   expect(carried).toBeTruthy();
