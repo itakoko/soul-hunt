@@ -438,6 +438,8 @@ const ALLY2=(()=>{
     soulTarget:null,autoSkillCD:0};
   return q;
 })();
+const makeExtraSurvivor=(id,px,py)=>{const q=JSON.parse(JSON.stringify(S));q.id=id;q.x=px;q.y=py;q.sx=px;q.sy=py;q.spawnX=px;q.spawnY=py;q.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:px,lastY:py,turn:1,avoid:null,escapeSide:1,soulTarget:null,autoSkillCD:0};q.alive=true;q.escaped=false;q.down=false;q.chairProgress=0;q.selfHealUsed=false;q.healProgress=0;return q;};
+const ALLY3=makeExtraSurvivor('s3',2050,1180),ALLY4=makeExtraSurvivor('s4',650,650);
 function survivorName(v){if(v===ALLY2)return (SURVIVOR_INFO[survivor2Visual]||SURVIVOR_INFO.itako).name+'（仲間）';return (SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name;}
 function syncSurvivorPair(){survivor2Visual=SURVIVOR_ROLES[(SURVIVOR_ROLES.indexOf(survivorVisual)+1)%SURVIVOR_ROLES.length];ALLY2.role=survivor2Visual;}
 function resetAlly2(){
@@ -495,7 +497,7 @@ function updateCameraAuthority(){
   CAMERA_AUTH.y=clamp(py,20,M.h-20);
 }
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), d=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const SURVIVORS=()=>[S,ALLY2].filter(q=>q&&q.hp>0&&q.alive!==false&&!q.escaped);
+const SURVIVORS=()=>[S,ALLY2,ALLY3,ALLY4].filter(q=>q&&q.alive!==false&&!q.escaped);
 function nearestSurvivorToHunter(){const arr=SURVIVORS();return arr.length?arr.reduce((a,b)=>d(HN,a)<=d(HN,b)?a:b):null;}
 const GATES=[{x:70,y:1000},{x:3050,y:1760}]; function survivorGatePoint(){let best=GATES[0];for(const g of GATES)if(d(S,g)<d(S,best))best=g;return best;} function nearestGateTo(o){let best=GATES[0];for(const g of GATES)if(d(o,g)<d(o,best))best=g;return best;}
 function ciphersDoneCount(){return cps.filter(q=>q.done).length;}
@@ -730,18 +732,18 @@ function survivorKeepMovingDuringAttack(dt){
 function applyHunterDamage(victim,amount=1){
  // Damage is applied only to a registered survivor; never let malformed values
  // or a stale AI reference corrupt survivor state or the render loop.
- if(victim!==S&&victim!==ALLY2)return false;
- if(victim.alive===false||victim.escaped)return false;
+ if(victim!==S&&victim!==ALLY2&&victim!==ALLY3&&victim!==ALLY4)return false;
+ if(victim.alive===false||victim.escaped||victim.down)return false;
  const damage=Number(amount);
  if(!Number.isFinite(damage)||damage<=0)return false;
  const invuln=Number(victim.hitInvuln)||0;
  if(invuln>0)return false;
  const hp=Number(victim.hp);
- if(!Number.isFinite(hp)||hp<=0){victim.hp=0;victim.alive=false;return false;}
+ if(!Number.isFinite(hp)||hp<=0){victim.hp=0;victim.down=true;return false;}
  victim.hp=Math.max(0,Math.min(2,hp)-Math.min(2,damage));
  victim.hitInvuln=.55;
  victim.hitFlash=.22;
- if(victim.hp<=0){victim.hp=0;victim.alive=false;victim.soul=false;}
+ if(victim.hp<=0){victim.hp=0;victim.down=true;victim.soul=false;victim.doctorActive=false;victim.healProgress=0;}
  return true;
 }
 function hunterNormalAttackRange(){return hunterVisual==='ivy'?86:76;}
@@ -776,7 +778,7 @@ function hunterAttack(){
     }
   }
   const facing=hunterFacing();
-  const candidates=SURVIVORS().filter(v=>hunterAttackGeometry(v,origin.x,origin.y,facing.x,facing.y));
+  const candidates=SURVIVORS().filter(v=>!v.down&&v.hp>0&&hunterAttackGeometry(v,origin.x,origin.y,facing.x,facing.y));
   const victim=candidates.sort((a,b)=>d(origin,a)-d(origin,b))[0]||null;
   const id=victim?survivorId(victim):null;
   // 対象がいなくても空振りの攻撃モーションを開始。命中対象は開始時点の正面扇形内の1人だけ。
@@ -1130,7 +1132,7 @@ function aiHunterDecision(dt){
 function update(dt){
  flabUpdateAreas(dt);
 if(state!=='play')return;
- updateSecondSurvivorAI(dt);updateSurvivorSpecial(S,dt,playerRole==='survivor'); time-=dt;
+ updateSecondSurvivorAI(dt);if(ALLY3.hp>0&&!ALLY3.down)updateSecondSurvivorAI(dt,ALLY3);if(ALLY4.hp>0&&!ALLY4.down)updateSecondSurvivorAI(dt,ALLY4);updateSurvivorSpecial(S,dt,playerRole==='survivor'); time-=dt;
  survivorSoulReturnCD=Math.max(0,survivorSoulReturnCD-dt);hunterSoulReturnCD=Math.max(0,hunterSoulReturnCD-dt);
  S.hitInvuln=Math.max(0,(Number(S.hitInvuln)||0)-dt); S.hitFlash=Math.max(0,(Number(S.hitFlash)||0)-dt); ALLY2.hitInvuln=Math.max(0,(Number(ALLY2.hitInvuln)||0)-dt); ALLY2.hitFlash=Math.max(0,(Number(ALLY2.hitFlash)||0)-dt); S.cd=Math.max(0,S.cd-dt); S.gamblerCD=Math.max(0,S.gamblerCD-dt); S.gamblerFailure=Math.max(0,S.gamblerFailure-dt); S.gamblerReveal=Math.max(0,S.gamblerReveal-dt); let movingNow=playerRole==='survivor' && Math.hypot(input.x,input.y)>.08;let soulMovingNow=playerRole==='survivor'&&S.soul&&movingNow;let enRegen=5;if(survivorVisual==='gambler')enRegen*=1+0.015*S.gamblerStacks;if(!soulMovingNow&&!(survivorVisual==='gambler'&&movingNow))S.en=Math.min(100,S.en+enRegen*dt);
 // 呪縛中は3秒間、操作を無効化してアイヴィ本体へ持続的に引き寄せる。
@@ -1159,7 +1161,7 @@ if(playerRole==='survivor'){
   if(d({x:S.sx,y:S.sy},S)>S.range){S.soul=false;S.en=Math.max(0,S.en-12);document.getElementById('soul').textContent='魂化';say('魂が離れすぎたため本体へ帰還！魂はその場に残ります');}
   if(S.en<=0){S.soul=false;document.getElementById('soul').textContent='魂化';say('魂力切れ！魂はその場に残ります');}
   }
- }else if(S.bindTimer<=0){if(survivorVisual==='doctor'&&S.doctorActive){/* 治療中は移動不可 */}else if(S.elbowDash>0){/* 肘当ての移動は専用処理 */}else{let base=(S.eq==='走者'&&S.cd>0?165:112.5);if(survivorVisual==='gambler'){base*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)base*=0.8;}if(survivorVisual==='doctor')base*=0.95;if(survivorVisual==='mercenary')base*=1+(S.adrenaline>0?0.18:0);if(hunterVisual==='flab'&&flabColorAt(S)==='red')base*=0.75;if(HN.possession>0||S.possessedByIvy)base*=0.8;let moving=Math.hypot(input.x,input.y)>.08;if(moving){S.faceX=input.x;S.faceY=input.y;}if(survivorVisual==='gambler'&&moving)S.en=Math.max(0,S.en-(S.gamblerFailure>0?5:1.5)*dt);if(survivorVisual==='gambler'&&S.en<=0){input.x=0;input.y=0;}else moveSmart(S,input.x,input.y,base,dt);}}
+ }else if(S.bindTimer<=0&&!S.down){if(survivorVisual==='doctor'&&S.doctorActive){/* 治療中は移動不可 */}else if(S.elbowDash>0){/* 肘当ての移動は専用処理 */}else{let base=(S.eq==='走者'&&S.cd>0?165:112.5);if(survivorVisual==='gambler'){base*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)base*=0.8;}if(survivorVisual==='doctor')base*=0.95;if(survivorVisual==='mercenary')base*=1+(S.adrenaline>0?0.18:0);if(hunterVisual==='flab'&&flabColorAt(S)==='red')base*=0.75;if(HN.possession>0||S.possessedByIvy)base*=0.8;let moving=Math.hypot(input.x,input.y)>.08;if(moving){S.faceX=input.x;S.faceY=input.y;}if(survivorVisual==='gambler'&&moving)S.en=Math.max(0,S.en-(S.gamblerFailure>0?5:1.5)*dt);if(survivorVisual==='gambler'&&S.en<=0){input.x=0;input.y=0;}else moveSmart(S,input.x,input.y,base,dt);}}
 
 }else{
  // Player controls the hunter. Keep real stun, but do not freeze hunter movement
@@ -1282,8 +1284,8 @@ function ally2Act(){
   if(q){q.p=(q.p||0)+7;if(q.p>=100){q.done=true;q.p=100;}return true;}
   return false;
 }
-function updateSecondSurvivorAI(dt){
-  const A=ALLY2,a=A.ai;
+function updateSecondSurvivorAI(dt,target=ALLY2){
+  const A=target,a=A.ai;
   if(state!=='play'||!A.alive||A.hp<=0||A.escaped)return;
   updateSurvivorSpecial(A,dt,false);
   a.decision-=dt; a.skillCD=Math.max(0,a.skillCD-dt); a.autoSkillCD=Math.max(0,a.autoSkillCD-dt);
@@ -1378,7 +1380,7 @@ function updateSecondSurvivorAI(dt){
       if(spirit){spirit.got=true;A.have.push(spirit.t);A.en=Math.max(0,A.en-7);}
       const q=cps.filter(z=>!z.done).sort((u,v)=>Math.hypot(A.x-u.x,A.y-u.y)-Math.hypot(A.x-v.x,A.y-v.y))[0];
       if(q&&d(A,q)<82){const rate=A.role==='mercenary'?0.85:(A.role==='doctor'?1.05:1);q.p=Math.min(100,(q.p||0)+1.25*dt*rate);if(q.p>=100){q.p=100;q.done=true;}}
-      if(ciphersReady()&&d(A,nearestGateTo(A))<120){A.gate=Math.min(100,A.gate+24*dt);if(A.gate>=100)A.escaped=true;}
+      if(ciphersReady()&&d(A,nearestGateTo(A))<120){A.gate=Math.min(100,A.gate+6.25*dt);if(A.gate>=100)A.escaped=true;}
     }
   }
 
