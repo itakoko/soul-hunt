@@ -742,6 +742,16 @@ function hunterAttack(){
   const a=HN.attackState;
   if(a.phase!=='idle')return false;
   const origin=hunterControlledPosition();
+  // CPU hunter must face its current target at the moment of the swing.
+  // Its initial direction is not a meaningful aim direction and used to stay pointed left.
+  if(playerRole!=='hunter'){
+    const targets=SURVIVORS().filter(v=>!v.soul);
+    const target=targets.length?targets.reduce((best,v)=>d(origin,v)<d(origin,best)?v:best,targets[0]):null;
+    if(target){
+      const dx=target.x-origin.x,dy=target.y-origin.y,l=Math.hypot(dx,dy)||1;
+      HN.dirX=dx/l;HN.dirY=dy/l;
+    }
+  }
   const facing=hunterFacing();
   const candidates=SURVIVORS().filter(v=>hunterAttackGeometry(v,origin.x,origin.y,facing.x,facing.y));
   const victim=candidates.sort((a,b)=>d(origin,a)-d(origin,b))[0]||null;
@@ -1481,6 +1491,18 @@ if(S.soul){x.beginPath();x.arc(S.x,S.y,S.range,0,7);x.strokeStyle='#987bff44';x.
 (survivorVisual==='gambler'?drawGamblerStanding:drawItakoStanding)(S.x,S.y,0.52);
 if(hunterVisual==='flab'&&HN.colorMarks.length){const labels={red:'赤',blue:'青',green:'緑',purple:'紫'};HN.colorMarks.forEach((m,i)=>{x.beginPath();x.arc(S.x-18+i*18,S.y+28,7,0,7);x.fillStyle={red:'#d94a55',blue:'#4e86d9',green:'#4aa76a',purple:'#9b55c8'}[m];x.fill();x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.font='9px sans-serif';x.fillText(labels[m],S.x-22+i*18,S.y+48);});}
 if(S.decoy){x.beginPath();x.arc(S.decoy.x,S.decoy.y,18,0,7);x.fillStyle='#d487ef88';x.fill()}
+// Hunter-side soul sight: reveal every survivor's separated soul so Ivy can approach and use Soul Depend.
+if(playerRole==='hunter'){
+ SURVIVORS().forEach((v,i)=>{
+  if(!v.soul)return;
+  x.save();x.setLineDash([6,5]);x.strokeStyle='rgba(185,160,255,.8)';x.lineWidth=2;
+  x.beginPath();x.moveTo(v.x,v.y);x.lineTo(v.sx,v.sy);x.stroke();x.setLineDash([]);
+  x.beginPath();x.arc(v.sx,v.sy,19,0,Math.PI*2);x.fillStyle='rgba(150,120,255,.30)';x.fill();
+  x.beginPath();x.arc(v.sx,v.sy,11,0,Math.PI*2);x.fillStyle='#a58cff';x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();
+  x.fillStyle='#fff';x.font='bold 11px sans-serif';x.textAlign='center';x.fillText('魂',v.sx,v.sy-25);
+  x.restore();
+ });
+}
 if(hunterVisual==='ivy'&&HN.soul){x.beginPath();x.arc(HN.sx,HN.sy,16,0,7);x.fillStyle='#6e72e8';x.fill();x.strokeStyle='#fff';x.stroke();x.setLineDash([5,5]);x.beginPath();x.arc(HN.sx,HN.sy,45,0,7);x.strokeStyle='#888cff';x.stroke();x.setLineDash([]);}
 (hunterVisual==='ivy'?drawIvyStanding:drawFlabStanding)(HN.x,HN.y,0.52);
 if(hunterVisual==='flab'){
@@ -1543,6 +1565,11 @@ function updateHunterSkillLabels(){
 function startMatch(h){hunterVisual=h;state='play';survivorSoulReturnCD=0;hunterSoulReturnCD=0;syncSurvivorPair();document.body.classList.toggle('hunter-player',playerRole==='hunter');document.body.classList.toggle('survivor-player',playerRole==='survivor');flabInitSoulOffsets();HN.fourActive=false;HN.fourTimer=0;HN.fourRotation=0;HN.colorMarks=[];HN.areaTimers={green:0,purple:0,cipher:0};HN.survivorSkillLocked=false;HN.fourControl=false;HN.selectedSoul=0;HN.soul=false;HN.attack=0;HN.attackHit=false;HN.attackRecovery=0;HN.attackTargetId=null;HN.attackStartX=HN.x;HN.attackStartY=HN.y;HN.attackState={phase:'idle',targetId:null,elapsed:0,duration:0,recovery:0,originX:HN.x,originY:HN.y};S.gamblerStacks=0;S.gamblerCD=0;S.gamblerPending=false;S.gamblerNextCost=45;S.gamblerFailure=0;S.gamblerReveal=0;AI.survivor={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:S.x,lastY:S.y};resetAlly2();const cameraStart=playerRole==='hunter'?hunterControlledPosition():S;CAMERA_AUTH.x=Number.isFinite(cameraStart.x)?cameraStart.x:HN.x;CAMERA_AUTH.y=Number.isFinite(cameraStart.y)?cameraStart.y:HN.y;CAMERA_AUTH.owner=playerRole==='hunter'?'hunter':'s1';AI.hunter={mode:'approach',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,lastX:HN.x,lastY:HN.y};document.getElementById('hunterSelect').style.display='none';c.style.display='block';document.getElementById('role').textContent='操作：'+(playerRole==='hunter'?(h==='ivy'?'魂葬師 アイヴィ':'四魂師 フラバルー'):(survivorVisual==='gambler'?'ギャンブラー':'いたこ'));document.getElementById('survivorPortraitLabel').textContent=(survivorVisual==='gambler'?'🎲 ギャンブラー':'👻 いたこ')+(playerRole==='survivor'?' ＋ 仲間AI':'');document.getElementById('hunterPortraitLabel').textContent=(h==='ivy'?'🌸 魂葬師 アイヴィ':'🟣 四魂師 フラバルー');document.getElementById('hunterSkills').style.display=playerRole==='hunter'?'grid':'none';document.getElementById('hSoul').style.display=playerRole==='hunter'?'block':'none';document.getElementById('soul').style.display=playerRole==='survivor'?'block':'none';document.getElementById('soul').textContent='魂化';document.getElementById('act').style.display='none';document.getElementById('interact').style.display='none';document.getElementById('gate').style.display='none';document.getElementById('mirror').style.display='none';document.getElementById('stoneBreak').style.display='none';document.getElementById('curseUI').style.display=h==='ivy'?'block':'none';if(playerRole==='hunter'){for(const id of ['hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'])document.getElementById(id).style.display=h==='ivy'?'block':'none';document.getElementById('hSoulMove').style.display=h==='flab'?'block':'none';document.getElementById('hFormation').style.display=h==='flab'?'block':'none';}say((h==='ivy'?'魂葬師 アイヴィ':'四魂師 フラバルー')+(playerRole==='hunter'?'を操作します':'が対戦相手です'));}
 for(const id of ['miniFlab','miniIvy']){const el=document.getElementById(id);if(el){el.style.display='flex';el.style.alignItems='center';el.style.justifyContent='center';el.style.fontSize='24px';el.style.letterSpacing='0.12em';el.style.color=id==='miniFlab'?'#d7b4e8':'#ead7d2';}}
 document.getElementById('pickItako').addEventListener('click',()=>{survivorVisual='itako';syncSurvivorPair();document.getElementById('pickItako').style.outline='2px solid #fff';document.getElementById('pickGambler').style.outline='none';});document.getElementById('pickGambler').addEventListener('click',()=>{survivorVisual='gambler';syncSurvivorPair();document.getElementById('pickGambler').style.outline='2px solid #fff';document.getElementById('pickItako').style.outline='none';});document.getElementById('gamblerGiveUp').addEventListener('click',gamblerGiveUp);document.getElementById('pickFlab').addEventListener('click',()=>startMatch('flab'));document.getElementById('pickIvy').addEventListener('click',()=>startMatch('ivy'));document.getElementById('hSoulMove').addEventListener('click',playerFlabMoveSouls);document.querySelectorAll('.flabPick').forEach(b=>b.addEventListener('click',()=>selectFlabSoul(+b.dataset.soul)));document.getElementById('hFormation').addEventListener('click',playerFlabFormation);document.getElementById('hSoul').addEventListener('click',hunterSoulToggle);document.getElementById('hSoulReturn').addEventListener('click',returnHunterSoulToBody);document.getElementById('soulReturn').addEventListener('click',returnSurvivorSoulToBody);document.getElementById('hAttack').addEventListener('click',hunterAttack);document.getElementById('hPossess').addEventListener('click',playerIvyPossess);document.getElementById('hSoulDepend').addEventListener('click',playerIvySoulDepend);document.getElementById('hSoulStone').addEventListener('click',playerIvySoulStone);document.getElementById('hTransfer').addEventListener('click',playerIvyTransfer);document.getElementById('hTrack').addEventListener('click',playerIvyTrack);document.getElementById('hCarry').addEventListener('click',playerIvyCarry);
+(function removeDuplicateSoulDependButtons(){
+ const matches=[...document.querySelectorAll('button')].filter(b=>(b.textContent||'').trim().replace(/\\s*\\[[^\\]]*\\]\\s*$/,'')==='魂依存');
+ const keep=document.getElementById('hSoulDepend')||matches[0];
+ matches.forEach(b=>{if(b!==keep)b.remove();});
+})();
 let last=performance.now();function loop(t){
  try{let dt=Math.min(.04,Math.max(0,(t-last)/1000));last=t;sanitizeRuntimeState();update(dt);updateContextButtons();updateGamblerUI();updateHunterSkillLabels();const cp=Math.max(0,Math.min(100,Number(S.curse)||0));const a=document.getElementById('cursePct'),b=document.getElementById('curseFill');if(a)a.textContent=Math.floor(cp)+'%';if(b)b.style.width=cp+'%';}
  catch(err){window.__soulHuntLastError=String(err&&err.stack||err&&err.message||err);}
