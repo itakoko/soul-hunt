@@ -614,7 +614,7 @@ function flabApplyColor(){if(hunterVisual!=='flab')return;
   // 「サバイバーが現在いる領域」の色を攻撃時に付与する。
   const victim=arguments[0]||nearestSurvivorToHunter(); const col=flabColorAt(victim);if(!col)return;
   say('四魂師：'+({red:'赤',blue:'青',green:'緑',purple:'紫'}[col])+'領域の色を付与！');
-  let marks=HN.colorMarks;if(!marks.includes(col))marks.push(col);
+  let marks=HN.colorMarks;if(!Array.isArray(victim.flabColors))victim.flabColors=[];if(!victim.flabColors.includes(col))victim.flabColors.push(col);if(!marks.includes(col))marks.push(col);
   if(marks.length>=3){if(applyHunterDamage(victim,1))HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say('四魂師：3色成立！1ダメージ！');let missing=['red','blue','green','purple'].find(c=>!marks.includes(c));HN.colorMarks=[];if(presence>=2&&missing)HN.colorMarks.push(missing);if(!SURVIVORS().length)state=playerRole==='hunter'?'win':'lose';}}
 function flabUpdateAreas(dt){if(hunterVisual!=='flab')return;flabSyncSoulFollow();if(HN.fourActive){HN.fourTimer-=dt;if(HN.fourTimer<=0){HN.fourActive=false;HN.fourTimer=0;flabInitSoulOffsets();say('四魂の配置時間が終了しました。4魂が本体へ戻りました');}}if(HN.fourMoveCD>0)HN.fourMoveCD=Math.max(0,HN.fourMoveCD-dt);
 const col=flabColorAt(S); if(col==='green')HN.areaTimers.green+=dt;else HN.areaTimers.green=0;
@@ -1052,7 +1052,7 @@ function aiHunterDecision(dt){
 function update(dt){
  flabUpdateAreas(dt);
 if(state!=='play')return;
- updateSecondSurvivorAI(dt); time-=dt; S.hitInvuln=Math.max(0,(Number(S.hitInvuln)||0)-dt); S.hitFlash=Math.max(0,(Number(S.hitFlash)||0)-dt); ALLY2.hitInvuln=Math.max(0,(Number(ALLY2.hitInvuln)||0)-dt); ALLY2.hitFlash=Math.max(0,(Number(ALLY2.hitFlash)||0)-dt); S.cd=Math.max(0,S.cd-dt); S.gamblerCD=Math.max(0,S.gamblerCD-dt); S.gamblerFailure=Math.max(0,S.gamblerFailure-dt); S.gamblerReveal=Math.max(0,S.gamblerReveal-dt); let movingNow=playerRole==='survivor' && Math.hypot(input.x,input.y)>.08;let enRegen=5;if(survivorVisual==='gambler')enRegen*=1+0.015*S.gamblerStacks;if(!(survivorVisual==='gambler'&&movingNow))S.en=Math.min(100,S.en+enRegen*dt);
+ updateSecondSurvivorAI(dt); time-=dt; S.hitInvuln=Math.max(0,(Number(S.hitInvuln)||0)-dt); S.hitFlash=Math.max(0,(Number(S.hitFlash)||0)-dt); ALLY2.hitInvuln=Math.max(0,(Number(ALLY2.hitInvuln)||0)-dt); ALLY2.hitFlash=Math.max(0,(Number(ALLY2.hitFlash)||0)-dt); S.cd=Math.max(0,S.cd-dt); S.gamblerCD=Math.max(0,S.gamblerCD-dt); S.gamblerFailure=Math.max(0,S.gamblerFailure-dt); S.gamblerReveal=Math.max(0,S.gamblerReveal-dt); let movingNow=playerRole==='survivor' && Math.hypot(input.x,input.y)>.08;let soulMovingNow=playerRole==='survivor'&&S.soul&&movingNow;let enRegen=5;if(survivorVisual==='gambler')enRegen*=1+0.015*S.gamblerStacks;if(!soulMovingNow&&!(survivorVisual==='gambler'&&movingNow))S.en=Math.min(100,S.en+enRegen*dt);
 // 呪縛中は3秒間、操作を無効化してアイヴィ本体へ持続的に引き寄せる。
 // 障害物は無視せず、壁や板があれば回り込みながら近づく。
 if(S.bindTimer>0){
@@ -1064,7 +1064,7 @@ if(S.bindTimer>0){
 if(playerRole==='survivor'){
  if(S.soul){
   if(S.bindTimer>0) { /* 呪縛中は魂操作不可 */ } else {
-  let l=Math.hypot(input.x,input.y)||1; if(survivorVisual==='gambler'&&Math.hypot(input.x,input.y)>.08)S.en=Math.max(0,S.en-(S.gamblerFailure>0?5:1.5)*dt); if(survivorVisual==='gambler'&&S.en<=0){input.x=0;input.y=0;} else {S.sx=clamp(S.sx+input.x/l*185*dt,20,M.w-20); S.sy=clamp(S.sy+input.y/l*185*dt,20,M.h-20);}
+  let l=Math.hypot(input.x,input.y)||1; const soulMoving=Math.hypot(input.x,input.y)>.08; if(soulMoving)S.en=Math.max(0,S.en-(survivorVisual==='gambler'?(S.gamblerFailure>0?5:1.5):1.5)*dt); if(S.en<=0&&soulMoving){input.x=0;input.y=0;} else {S.sx=clamp(S.sx+input.x/l*185*dt,20,M.w-20); S.sy=clamp(S.sy+input.y/l*185*dt,20,M.h-20);}
   if(d({x:S.sx,y:S.sy},S)>S.range){S.soul=false;S.en=Math.max(0,S.en-12);document.getElementById('soul').textContent='魂化';say('魂が離れすぎたため本体へ帰還！魂はその場に残ります');}
   if(S.en<=0){S.soul=false;document.getElementById('soul').textContent='魂化';say('魂力切れ！魂はその場に残ります');}
   }
@@ -1926,6 +1926,56 @@ setInterval(updateFlabalooControlVisibility,250);
  }
  setInterval(syncMatchUI,150);
  syncMatchUI();
+})();
+</script>
+
+<style id="soul-hunt-roster-v76">
+/* Identity-V-style survivor status roster */
+#ui31-roster{display:flex;flex-direction:column;gap:6px;max-height:48vh;overflow:auto;pointer-events:none}
+.ui76-player{padding:7px 9px;border-radius:11px;background:linear-gradient(145deg,rgba(18,23,33,.96),rgba(7,10,17,.91));border:1px solid #ffffff30;box-shadow:0 4px 14px #0006;min-width:150px}
+.ui76-head{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:800}
+.ui76-hp{height:7px;border-radius:99px;background:#ffffff20;overflow:hidden;margin-top:5px}
+.ui76-hp>i{display:block;height:100%;background:linear-gradient(90deg,#b92f48,#ff6877);transition:width .12s}
+.ui76-status{font-size:10px;color:#dbe4f4;margin-top:5px;line-height:1.35}
+.ui76-colors{display:inline-flex;gap:4px;vertical-align:middle;margin-left:4px}
+.ui76-dot{width:10px;height:10px;border:1px solid #fff9;border-radius:50%;display:inline-block}
+body.ui-smartphone #ui31-left{width:142px!important}
+body.ui-smartphone .ui76-player{min-width:116px;padding:5px 7px}
+body.ui-smartphone .ui76-head{font-size:10px}
+body.ui-smartphone .ui76-status{font-size:9px}
+body.soul-hunt-in-match #msg{display:none!important}
+</style>
+<script id="soul-hunt-roster-v76-js">
+(function(){
+ const host=document.getElementById('ui31-left');
+ if(!host)return;
+ const roster=document.createElement('div');roster.id='ui31-roster';host.appendChild(roster);
+ const names=['いたこ','仲間'];
+ const colorInfo={red:['赤','#d94a55'],blue:['青','#4e86d9'],green:['緑','#4aa76a'],purple:['紫','#9b55c8']};
+ function playerCard(p,index){
+   const hp=Math.max(0,Math.min(2,Number(p.hp)||0));
+   const isIvy=typeof hunterVisual!=='undefined'&&hunterVisual==='ivy';
+   const isFlab=typeof hunterVisual!=='undefined'&&hunterVisual==='flab';
+   let status='';
+   if(isIvy){const c=Math.max(0,Math.min(100,Number(p.curse)||0));status='侵食度 '+Math.round(c)+'%';}
+   else if(isFlab){const marks=Array.isArray(p.flabColors)?p.flabColors:[];status='付与色 '+(marks.length?marks.map(k=>colorInfo[k]?.[0]||k).join('・'):'なし');}
+   else status=p.soul?'魂を操作中':'通常状態';
+   const dots=isFlab&&Array.isArray(p.flabColors)?'<span class="ui76-colors">'+p.flabColors.map(k=>colorInfo[k]?'<i class="ui76-dot" style="background:'+colorInfo[k][1]+'"></i>':'').join('')+'</span>':'';
+   return '<div class="ui76-player"><div class="ui76-head"><span>'+(index===0?'● ':'○ ')+names[index]+'</span><span>'+hp+'/2 HP</span></div><div class="ui76-hp"><i style="width:'+(hp/2*100)+'%"></i></div><div class="ui76-status">'+status+dots+'</div></div>';
+ }
+ function update(){
+   try{
+     const playing=typeof state!=='undefined'&&state==='play';
+     const survivor=typeof playerRole!=='undefined'&&playerRole==='survivor';
+     roster.style.display=playing&&survivor?'flex':'none';
+     if(!playing||!survivor)return;
+     const list=[typeof S!=='undefined'?S:null,typeof ALLY2!=='undefined'?ALLY2:null].filter(Boolean);
+     roster.innerHTML=list.map(playerCard).join('');
+     const own=document.getElementById('ui31-hp');if(own)own.style.display='none';
+     const allyCurse=document.getElementById('ui31-curse');if(allyCurse)allyCurse.style.display='none';
+   }catch(e){}
+ }
+ setInterval(update,120);update();
 })();
 </script>
 </body></html>
