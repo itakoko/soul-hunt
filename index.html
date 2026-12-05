@@ -1253,6 +1253,16 @@ function allyActFor(target=ALLY2){
   if(q){q.p=(q.p||0)+7;if(q.p>=100){q.done=true;q.p=100;}return true;}
   return false;
 }
+// AI難易度の共通設定。将来の設定画面からこの関数を呼び出せるように分離。
+const SOUL_HUNT_AI_PRESETS={easy:{speed:.9,awareness:245,think:.22},normal:{speed:1,awareness:300,think:.12},hard:{speed:1.07,awareness:355,think:.075}};
+let soulHuntAIDifficulty='normal';
+function setSoulHuntAIDifficulty(level){
+  if(!Object.prototype.hasOwnProperty.call(SOUL_HUNT_AI_PRESETS,level))return false;
+  soulHuntAIDifficulty=level;
+  return true;
+}
+window.setSoulHuntAIDifficulty=setSoulHuntAIDifficulty;
+function currentSoulHuntAIProfile(){return SOUL_HUNT_AI_PRESETS[soulHuntAIDifficulty]||SOUL_HUNT_AI_PRESETS.normal;}
 function updateSecondSurvivorAI(dt,target=ALLY2){
   const A=target,a=A.ai;
   if(state!=='play'||!A.alive||A.hp<=0||A.down||A.escaped)return;
@@ -1264,7 +1274,8 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
   const hunterPoint={x:HN.x,y:HN.y};
   const bodyDist=d(A,hunterPoint);
   const soulDist=A.soul?d({x:A.sx,y:A.sy},hunterPoint):bodyDist;
-  const threat=bodyDist<300 || HN.attack>0 || HN.attackRecovery>0 || A.bindTimer>0;
+  const aiProfile=currentSoulHuntAIProfile();
+  const threat=bodyDist<aiProfile.awareness || HN.attack>0 || HN.attackRecovery>0 || A.bindTimer>0;
 
   // 呪縛：Sと同じく本体をハンター方向へ引き寄せる。
   if(A.bindTimer>0){
@@ -1304,7 +1315,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     const unclaimedSpirit=spirits.filter(q=>!q.got).sort((p,q)=>d(A,p)-d(A,q))[0];
     if(A.role==='itako'&&unclaimedSpirit&&d(A,unclaimedSpirit)<520&&A.en>18&&a.autoSkillCD<=0){A.sx=A.x;A.sy=A.y;A.soulInitialized=true;A.soul=true;A.soulTarget={x:unclaimedSpirit.x,y:unclaimedSpirit.y};a.autoSkillCD=8;}
     // 通常本体：Sと同じ移動速度基準を独立適用。
-    let speed=112.5;
+    let speed=112.5*aiProfile.speed;
     if((A.hitBoost||0)>0)speed*=1.18;
     if(A.role==='doctor'&&A.doctorActive)return;
     if(A.role==='doctor')speed*=0.95;
@@ -1352,8 +1363,9 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
       if(A.gamblerCD<=0&&A.en>=A.gamblerNextCost&&(threat||a.autoSkillCD<=0&&Math.random()<dt*.18)){
         allyGamblerBetFor(A);a.autoSkillCD=1.2;
       }
-    }else if(a.autoSkillCD<=0&&threat){
-      if(allyUseSpiritSkillFor(A))a.autoSkillCD=5;
+    }else{
+      const itemUseful=(A.eq==='癒し'&&A.hp<2&&A.en>=20)||(threat&&['探索','走者','欺き'].includes(A.eq));
+      if(a.autoSkillCD<=0&&itemUseful&&allyUseSpiritSkillFor(A))a.autoSkillCD=5;
     }
 
     // 霊回収・解読・ゲート操作もSと同じルールで独立処理。
@@ -1370,7 +1382,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     const moved=Math.hypot(A.x-(a.lastX??A.x),A.y-(a.lastY??A.y));
     if(moved<2)a.stuck=(a.stuck||0)+.15;else a.stuck=0;
     if(a.stuck>.6){a.stuck=0;a.waypoint=null;a.sideUntil=0;a.turn=-(a.turn||1);a.avoid={x:A.x,y:A.y};}
-    a.lastX=A.x;a.lastY=A.y;a.decision=.12;
+    a.lastX=A.x;a.lastY=A.y;a.decision=currentSoulHuntAIProfile().think;
   }
   A.prevX=A.x;A.prevY=A.y;
   if(A.decoy){A.decoy.x+=A.decoy.dx*100*dt;A.decoy.y+=A.decoy.dy*100*dt;A.decoy.ttl-=dt;if(A.decoy.ttl<=0)A.decoy=null;}
