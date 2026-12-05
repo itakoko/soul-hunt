@@ -655,13 +655,13 @@ function flabTriangles(){
  ];
 }
 function flabColorAt(p){for(const t of flabTriangles()){if(inTri(p,t.pts[0],t.pts[1],t.pts[2]))return t.name;}return null;}
-function flabApplyColor(){if(hunterVisual!=='flab')return;
+function flabApplyColor(){if(hunterVisual!=='flab')return false;
   // 四魂の移動先にサバイバーがいる場合は、通常攻撃の射程外でも
   // 「サバイバーが現在いる領域」の色を攻撃時に付与する。
-  const victim=arguments[0]||nearestSurvivorToHunter(); const col=flabColorAt(victim);if(!col)return;
+  const victim=arguments[0]||nearestSurvivorToHunter(); const col=flabColorAt(victim);if(!col)return false;
   say('四魂師：'+({red:'赤',blue:'青',green:'緑',purple:'紫'}[col])+'領域の色を付与！');
   let marks=HN.colorMarks;if(!Array.isArray(victim.flabColors))victim.flabColors=[];if(!victim.flabColors.includes(col))victim.flabColors.push(col);if(!marks.includes(col))marks.push(col);
-  if(marks.length>=3){if(applyHunterDamage(victim,1))HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say('四魂師：3色成立！1ダメージ！');let missing=['red','blue','green','purple'].find(c=>!marks.includes(c));HN.colorMarks=[];if(presence>=2&&missing)HN.colorMarks.push(missing);if(!SURVIVORS().length)state=playerRole==='hunter'?'win':'lose';}}
+  if(marks.length>=3){if(applyHunterDamage(victim,1))HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say('四魂師：3色成立！1ダメージ！');let missing=['red','blue','green','purple'].find(c=>!marks.includes(c));HN.colorMarks=[];if(presence>=2&&missing)HN.colorMarks.push(missing);if(!SURVIVORS().length)state=playerRole==='hunter'?'win':'lose';}return true;}
 function flabUpdateAreas(dt){if(hunterVisual!=='flab')return;flabSyncSoulFollow();if(HN.fourActive){HN.fourTimer-=dt;if(HN.fourTimer<=0){HN.fourActive=false;HN.fourTimer=0;flabInitSoulOffsets();say('四魂の配置時間が終了しました。4魂が本体へ戻りました');}}if(HN.fourMoveCD>0)HN.fourMoveCD=Math.max(0,HN.fourMoveCD-dt);
 const col=flabColorAt(S); if(col==='green')HN.areaTimers.green+=dt;else HN.areaTimers.green=0;
 if(col==='purple')HN.areaTimers.purple+=dt;else HN.areaTimers.purple=0;
@@ -802,7 +802,7 @@ function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
   if(!target||target.alive===false||target.escaped)return false;
   const facingLength=Math.hypot(dirX,dirY)||1;
   if(!hunterAttackGeometry(target,originX,originY,dirX/facingLength,dirY/facingLength))return false;
-  if(hunterVisual==='flab'){flabApplyColor(target);return true;}
+  if(hunterVisual==='flab')return flabApplyColor(target)===true;
   if(applyHunterDamage(target,1)){
     // アイヴィの命中時だけ攻撃後硬直を延長し、救助・離脱の猶予を作る。フラバルーには適用しない。
     if(hunterVisual!=='flab'&&HN.attackState)HN.attackState.recovery=1.05;
