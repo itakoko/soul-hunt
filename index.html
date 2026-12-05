@@ -1552,24 +1552,15 @@ if(hunterVisual==='ivy'){
  });
 }
 if(playerRole==='hunter'&&(HN.soul||HN.fourControl)){
- // ハンターが魂状態の間は、全生存サバイバーの魂の所在を落ち着いた従来デザインで表示。
- // 操作中でないサバイバーは本体位置を魂の所在として表示する。
+ // ハンター視点の魂表示は、サバイバー自身が魂化した際と同じシンプルな紫色の魂に統一。
+ // 操作中かどうかに関係なく、保存された魂座標を使い、本体の移動には追従させない。
  SURVIVORS().forEach((v)=>{
-  const soulX=v.soul&&Number.isFinite(v.sx)?v.sx:v.x;
-  const soulY=v.soul&&Number.isFinite(v.sy)?v.sy:v.y;
+  const soulX=Number.isFinite(v.sx)?v.sx:v.x;
+  const soulY=Number.isFinite(v.sy)?v.sy:v.y;
   if(!Number.isFinite(soulX)||!Number.isFinite(soulY))return;
   x.save();x.globalAlpha=1;
-  if(v.soul){
-   x.setLineDash([9,6]);x.strokeStyle='#fff';x.lineWidth=8;
-   x.beginPath();x.moveTo(v.x,v.y);x.lineTo(soulX,soulY);x.stroke();
-   x.strokeStyle='#8b45dc';x.lineWidth=4;x.stroke();x.setLineDash([]);
-  }
-  x.beginPath();x.arc(soulX,soulY,36,0,Math.PI*2);x.fillStyle='rgba(125,65,220,.48)';x.fill();
-  x.beginPath();x.arc(soulX,soulY,24,0,Math.PI*2);x.fillStyle=v.soul?'#8d48ed':'#5f65b8';x.fill();x.strokeStyle='#fff';x.lineWidth=4;x.stroke();
-  x.beginPath();x.arc(soulX,soulY,30,0,Math.PI*2);x.strokeStyle='#f2dcff';x.lineWidth=3;x.stroke();
-  x.fillStyle='#fff';x.font='bold 16px sans-serif';x.textAlign='center';x.strokeStyle='#30204f';x.lineWidth=4;
-  const label=v.soul?'操作中の魂':'本体位置の魂';
-  x.strokeText(label,soulX,soulY-45);x.fillText(label,soulX,soulY-45);
+  x.beginPath();x.arc(soulX,soulY,15,0,Math.PI*2);
+  x.fillStyle='#987bff';x.fill();
   x.restore();
  });
 }
