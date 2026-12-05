@@ -2007,3 +2007,93 @@ body.soul-hunt-in-match #msg{display:none!important}
 })();
 </script>
 </body></html>
+<style id="soul-hunt-hunter-roster-v78">
+#ui78-hunter-roster{position:fixed;z-index:27;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:none;flex-direction:column;gap:7px;width:min(330px,42vw);max-height:72vh;overflow:auto;pointer-events:none}
+.ui78-card{padding:8px 10px;border-radius:12px;background:linear-gradient(145deg,rgba(18,23,33,.97),rgba(7,10,17,.94));border:1px solid #ffffff45;box-shadow:0 4px 16px #0008}
+.ui78-head{display:flex;justify-content:space-between;gap:8px;font-weight:900;font-size:12px}
+.ui78-meta{font-size:10px;color:#d9e1ee;margin-top:5px;line-height:1.5}
+.ui78-bar{height:7px;border-radius:99px;background:#ffffff20;overflow:hidden;margin-top:6px}
+.ui78-fill{height:100%;background:linear-gradient(90deg,#b92f48,#ff6877)}
+.ui78-mark{display:inline-flex;align-items:center;gap:4px;margin:4px 4px 0 0;padding:3px 6px;border-radius:6px;background:#ffffff12;font-size:10px}
+.ui78-dot{display:inline-block;width:10px;height:10px;border-radius:50%;border:1px solid #fff}
+body.ui-smartphone #ui78-hunter-roster{right:6px;top:6px;width:min(210px,46vw);max-height:65vh}
+body.ui-smartphone .ui78-card{padding:5px 7px}
+body.ui-smartphone .ui78-head{font-size:10px}
+body.ui-smartphone .ui78-meta{font-size:9px}
+#sh-encyclopedia-open{position:static!important;display:block!important;width:100%!important;min-height:44px!important;margin:12px 0 0!important;padding:10px!important;border-radius:12px!important;background:linear-gradient(135deg,#354d79,#5b3f77)!important;font-size:14px!important}
+#sh-encyclopedia{position:fixed;inset:0;z-index:90;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;background:#050811ed;backdrop-filter:blur(8px);pointer-events:auto}
+#sh-encyclopedia .sh-book{width:min(900px,96vw);height:min(88dvh,760px);overflow:auto;padding:16px;box-sizing:border-box;border:1px solid #ffffff35;border-radius:18px;background:#111827;color:#fff}
+#sh-encyclopedia h2{margin:0 0 8px;font-size:22px}
+#sh-encyclopedia .sh-intro{color:#b9c5d8;font-size:12px;margin-bottom:12px}
+#sh-encyclopedia .sh-tabs{display:flex;gap:8px;position:sticky;top:-16px;padding:10px 0;background:#111827;z-index:2}
+#sh-encyclopedia .sh-tabs button,#sh-encyclopedia .sh-close{position:static!important;min-height:38px!important;width:auto!important;padding:8px 12px!important;border-radius:9px!important}
+#sh-encyclopedia .sh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.sh-char{border:1px solid #ffffff26;border-radius:13px;padding:12px;background:#ffffff08}
+.sh-char h3{margin:0 0 5px;font-size:16px}
+.sh-char p{font-size:12px;line-height:1.65;color:#e0e6f0;margin:6px 0}
+.sh-char .sh-tag{display:inline-block;margin:2px 4px 2px 0;padding:3px 7px;border-radius:99px;background:#ffffff16;color:#cbd5e1;font-size:10px}
+@media(max-width:560px){#sh-encyclopedia .sh-book{padding:12px}#sh-encyclopedia .sh-grid{grid-template-columns:1fr}#sh-encyclopedia h2{font-size:19px}}
+</style>
+<script id="soul-hunt-hunter-roster-v78">
+(function(){
+ const roster=document.createElement('div');roster.id='ui78-hunter-roster';document.body.appendChild(roster);
+ const names={red:['赤','#d94a55'],blue:['青','#4e86d9'],green:['緑','#4aa76a'],purple:['紫','#9b55c8']};
+ function card(v,label){
+  const hp=Math.max(0,Math.min(2,Number(v.hp)||0));
+  const colors=Array.isArray(v.flabColors)?v.flabColors:[];
+  const marks=colors.length?colors.map(k=>{const c=names[k];return '<span class="ui78-mark"><i class="ui78-dot" style="background:'+(c?c[1]:'#777')+'"></i>'+(c?c[0]:String(k))+'</span>';}).join(''):'<span class="ui78-mark">色なし</span>';
+  const mode=v.soul?'魂を操作中':'本体';
+  const curse=Math.round(Math.max(0,Math.min(100,Number(v.curse)||0)));
+  const role=typeof survivorName==='function'?survivorName(v):(v===S?'サバイバー1':'サバイバー2');
+  return '<section class="ui78-card"><div class="ui78-head"><span>'+role+'</span><span>'+hp+'/2 HP</span></div><div class="ui78-bar"><i class="ui78-fill" style="display:block;width:'+(hp/2*100)+'%"></i></div><div class="ui78-meta">状態：'+mode+(v.possessedByIvy?'・魂憑依中':'')+'</div>'+
+   (hunterVisual==='flab'?'<div class="ui78-meta">フラバルーの付与色</div>'+marks:
+   hunterVisual==='ivy'?'<div class="ui78-meta">アイヴィの侵食度：'+curse+'%</div>':'')+
+   '</section>';
+ }
+ function update(){
+  try{
+   const playing=typeof state!=='undefined'&&state==='play';
+   const hunter=typeof playerRole!=='undefined'&&playerRole==='hunter';
+   roster.style.display=playing&&hunter?'flex':'none';
+   if(!playing||!hunter){return;}
+   const list=typeof SURVIVORS==='function'?SURVIVORS():[];
+   roster.innerHTML=list.map((v,i)=>card(v,'サバイバー '+(i+1))).join('')||'<section class="ui78-card">サバイバーはいません</section>';
+  }catch(e){}
+ }
+ setInterval(update,300);update();
+})();
+</script>
+<script id="soul-hunt-character-encyclopedia-v78">
+(function(){
+ const panel=document.querySelector('#hunterSelect .panel');if(!panel)return;
+ const open=document.createElement('button');open.id='sh-encyclopedia-open';open.type='button';open.textContent='📖 キャラクター能力図鑑';
+ panel.appendChild(open);
+ const overlay=document.createElement('div');overlay.id='sh-encyclopedia';
+ overlay.innerHTML='<div class="sh-book"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>キャラクター能力図鑑</h2><button class="sh-close" type="button" id="sh-encyclopedia-close">閉じる</button></div><div class="sh-intro">各キャラクターの能力・発動条件・効果を確認できます。対戦中の操作方法もまとめています。</div><div class="sh-tabs"><button type="button" data-filter="all">すべて</button><button type="button" data-filter="survivor">サバイバー</button><button type="button" data-filter="hunter">ハンター</button></div><div class="sh-grid" id="sh-encyclopedia-grid"></div></div>';
+ document.body.appendChild(overlay);
+ const chars=[
+ {type:'survivor',name:'👻 いたこ',desc:'魂と本体を使い分け、霊を集めて状況に合った能力を選ぶサバイバー。',tags:['魂化','霊の収集','能力切替'],abilities:[['魂化・本体帰還','魂化ボタンで魂を操作し、もう一度押すと本体へ戻ります。魂の位置は帰還後もその場に残ります。'],['霊の収集','魂状態で霊に近づき、収集ボタンを使用して霊を集めます。'],['探索','選択中に能力ボタンを押すと、ハンターまでのおおよその距離を確認できます。'],['走者','本体で能力を使うと、短時間の高速移動状態になります。'],['癒し','HPが減っているとき、魂力20を消費してHPを回復します。'],['欺き','本体で能力を使うと、6秒間の偽物を生成してハンターを惑わせます。'],['霊の選択','集めた霊を順番に切り替え、探索・走者・癒し・欺きの能力を選びます。']]},
+ {type:'survivor',name:'🎲 ギャンブラー',desc:'魂力を使った「一か八か」で強化を狙うサバイバー。',tags:['一か八か','永久強化','勝ち逃げ'],abilities:[['一か八か','能力ボタンで発動。魂力を消費し、成功率は50%。クールダウンは30秒です。'],['成功時','永久強化が最大3段階まで上昇し、魂力を50回復します。'],['失敗時','5秒間のデバフが発生します。'],['再挑戦コスト','通常の次回コストは45。結果保留中の再挑戦は30、勝ち逃げを放棄した後の次回は55です。'],['勝ち逃げ','再挑戦権があるとき、次回の一か八かを放棄できます。']]},
+ {type:'hunter',name:'🟣 四魂師 フラバルー',desc:'4つの魂と4色の領域を配置し、サバイバーに色を重ねて追い詰めるハンター。',tags:['4つの魂','4色領域','色の付与'],abilities:[['四魂の操作','4つの魂を個別に選択して操作できます。'],['四魂の移動','移動先を指定して4つの魂をまとめて配置します。配置時間は通常10秒、条件を満たすと14秒。再使用まで18秒です。'],['フォーメーション','4つの魂の配置向きを90度単位で回転させます。'],['4色領域','赤・青・緑・紫の領域を作ります。サバイバーが領域内にいると、その領域の色が付与対象になります。'],['色の付与と攻撃','攻撃時に領域の色を付与。異なる3色がそろうと1ダメージが発生し、色の記録が更新されます。']]},
+ {type:'hunter',name:'🌸 魂葬師 アイヴィ',desc:'魂憑依と感情の石を使い、サバイバーの位置や行動を制限するハンター。',tags:['魂憑依','魂石','感情転移'],abilities:[['魂化・魂操作','魂状態になって離れた場所を探索できます。魂状態中は通常攻撃できません。'],['魂憑依','魂状態でサバイバーの魂または本体に130以内まで近づいて発動。対象に憑依し、感情の石を生成します。'],['魂依存','魂状態で、対象サバイバーの魂が200以内にあると、その魂を自身の魂の位置へ移動させます。クールダウン15秒。'],['魂石','存在感条件を満たし、魂石の範囲内にサバイバーがいると共鳴。対象の呪いを40増加させます。クールダウン20秒。'],['感情転移','魂状態ではないとき、利用可能な感情の石へ瞬間移動します。'],['石の運搬','魂状態かつ条件を満たすと感情の石を運搬。最大10秒間運べます。']]},
+ ];
+ const grid=overlay.querySelector('#sh-encyclopedia-grid');
+ function render(filter){
+  grid.innerHTML='';
+  chars.filter(c=>filter==='all'||c.type===filter).forEach(c=>{
+   const el=document.createElement('article');el.className='sh-char';
+   const h=document.createElement('h3');h.textContent=c.name;el.appendChild(h);
+   const d=document.createElement('p');d.textContent=c.desc;el.appendChild(d);
+   c.tags.forEach(t=>{const b=document.createElement('span');b.className='sh-tag';b.textContent=t;el.appendChild(b);});
+   c.abilities.forEach(a=>{const p=document.createElement('p');p.innerHTML='<b>'+a[0]+'</b><br>'+a[1];el.appendChild(p);});
+   grid.appendChild(el);
+  });
+ }
+ render('all');
+ open.addEventListener('click',()=>{overlay.style.display='flex';render('all');});
+ overlay.querySelector('#sh-encyclopedia-close').addEventListener('click',()=>overlay.style.display='none');
+ overlay.addEventListener('click',e=>{if(e.target===overlay)overlay.style.display='none';});
+ overlay.querySelectorAll('[data-filter]').forEach(b=>b.addEventListener('click',()=>render(b.dataset.filter)));
+ document.addEventListener('keydown',e=>{if(e.key==='Escape')overlay.style.display='none';});
+})();
+</script>
