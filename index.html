@@ -1012,7 +1012,9 @@ function aiPickWaypoint(a,from,target,speed=1){
       const pathPenalty=aiLineBlocked(pt,target)?110:0;
       const clear=aiClearance(pt.x,pt.y,16);
       // 直進性を保ちつつ、壁の少し内側・出口の広い場所を優先。
-      let score=remain+pathPenalty-clear*22+Math.abs(ad)*28;
+      const reachable=!aiLineBlocked(from,pt);
+      if(!reachable)continue;
+      let score=remain+pathPenalty*2-clear*24+Math.abs(ad)*28+mul*.08;
       if(a.avoid && Math.hypot(pt.x-a.avoid.x,pt.y-a.avoid.y)<70)score+=90;
       candidates.push({pt,score});
     }
@@ -1020,6 +1022,30 @@ function aiPickWaypoint(a,from,target,speed=1){
   candidates.sort((u,v)=>u.score-v.score);
   a.waypoint=candidates[0]?.pt||{x:target.x,y:target.y};
   a.sideUntil=performance.now()/1000+0.65;
+}
+function aiStepToward(o,point,speed,dt){
+  const dx=point.x-o.x,dy=point.y-o.y,len=Math.hypot(dx,dy);
+  if(len<1)return;
+  const step=Math.min(len,speed*dt),ux=dx/len,uy=dy/len;
+  const nx=o.x+ux*step,ny=o.y+uy*step;
+  if(!circleBlocked(nx,ny,16)){o.x=clamp(nx,20,M.w-20);o.y=clamp(ny,20,M.h-20);return;}
+  // 壁に当たったら軸ごとに滑らせる。プレイヤーSの座標は参照しない。
+  let moved=false;
+  if(!circleBlocked(nx,o.y,16)){o.x=clamp(nx,20,M.w-20);moved=true;}
+  if(!circleBlocked(o.x,ny,16)){o.y=clamp(ny,20,M.h-20);moved=true;}
+  if(moved)return;
+  // 両軸が塞がれた角では、目標へ近づく方向だけを小さく試す。
+  let best=null,bestScore=Infinity;
+  for(const angle of [-1.15,-.78,-.4,.4,.78,1.15,Math.PI]){
+    const c=Math.cos(angle),sn=Math.sin(angle);
+    const tx=o.x+(ux*c-uy*sn)*step*.8,ty=o.y+(ux*sn+uy*c)*step*.8;
+    if(circleBlocked(tx,ty,16))continue;
+    const progress=Math.hypot(point.x-tx,point.y-ty);
+    const reverse=(ux*(tx-o.x)+uy*(ty-o.y))<0?500:0;
+    const score=progress+reverse-aiClearance(tx,ty,16)*2;
+    if(score<bestScore){bestScore=score;best={x:tx,y:ty};}
+  }
+  if(best){o.x=clamp(best.x,20,M.w-20);o.y=clamp(best.y,20,M.h-20);}
 }
 function aiSteerAround(o,target,speed,dt,a){
   const now=performance.now()/1000;
@@ -1058,7 +1084,7 @@ function aiSteerAround(o,target,speed,dt,a){
   let dx=a.waypoint.x-o.x,dy=a.waypoint.y-o.y,wl=Math.hypot(dx,dy);
   if(wl<16){a.waypoint=null;return;}
   const bx=o.x,by=o.y;
-  moveSmart(o,dx,dy,speed,dt);
+  aiStepToward(o,a.waypoint,speed,dt);
   const moved=Math.hypot(o.x-bx,o.y-by),expected=speed*dt;
   if(moved<Math.max(1.2,expected*.22))a.stuck=(a.stuck||0)+dt;else a.stuck=Math.max(0,(a.stuck||0)-dt*2);
   // ほぼ停止が続いたら現在位置を捨て、左右反対側から再探索。
