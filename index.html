@@ -238,7 +238,70 @@ body.ui-smartphone #cameraModeBadge{font-size:9px;padding:3px 8px}
 </style><style id="soul-hunt-camera-v41">
 html,body{width:100%;height:100%;min-width:0;min-height:0}
 #c{display:block;width:100vw;height:100dvh;max-width:none;max-height:none}
-</style><style id="v45-decode-button-css">#act{z-index:8!important;font-weight:900!important;box-shadow:0 0 14px rgba(80,190,255,.22)}body.ui-smartphone #act{font-size:12px!important}</style></head><body>
+</style><style id="v45-decode-button-css">#act{z-index:8!important;font-weight:900!important;box-shadow:0 0 14px rgba(80,190,255,.22)}body.ui-smartphone #act{font-size:12px!important}</style>
+<style id="soul-hunt-ui-v52">
+/* New match HUD: survivor vitals at upper-right, with safe-area support. */
+#ui31-left{left:auto!important;right:max(12px,env(safe-area-inset-right))!important;top:max(12px,env(safe-area-inset-top))!important;width:178px!important;gap:7px!important}
+#ui31-hp,#ui31-soul{display:block}
+#ui31-hp,#ui31-soul,#ui31-curse,#ui31-state,#ui31-survivors{background:linear-gradient(145deg,rgba(18,23,33,.94),rgba(7,10,17,.88));border:1px solid rgba(255,255,255,.22);border-radius:12px;box-shadow:0 5px 18px #0006}
+#ui31-hp .ui31-title{color:#ffb4b9;font-size:11px;opacity:1}
+#ui31-soul .ui31-title{color:#9edcff;font-size:11px;opacity:1}
+#ui31-hp .ui31-number,#ui31-soul .ui31-number{font-size:16px;letter-spacing:.03em}
+#ui31-hp .ui31-track,#ui31-soul .ui31-track{height:9px;background:#ffffff20}
+#ui31-hp-fill{background:linear-gradient(90deg,#b92f48,#ff6877)}
+#ui31-soul-fill{background:linear-gradient(90deg,#287fc0,#70d7ff)}
+#ui31-curse,#ui31-state,#ui31-survivors{font-size:11px;padding:6px 9px}
+body.ui-smartphone #ui31-left{right:max(7px,env(safe-area-inset-right))!important;left:auto!important;top:max(7px,env(safe-area-inset-top))!important;width:132px!important;transform:none!important}
+body.ui-smartphone #ui31-hp .ui31-number,body.ui-smartphone #ui31-soul .ui31-number{font-size:13px}
+body.ui-smartphone #ui31-hp .ui31-title,body.ui-smartphone #ui31-soul .ui31-title{font-size:10px}
+body.ui-smartphone #ui31-hp .ui31-track,body.ui-smartphone #ui31-soul .ui31-track{height:7px}
+/* Retire old corner overlays; the message banner remains for gameplay feedback. */
+body.soul-hunt-in-match #hud,body.soul-hunt-in-match #role,
+body.soul-hunt-in-match #survivorPortrait,body.soul-hunt-in-match #charPortrait,
+body.soul-hunt-in-match #cameraModeBadge,body.soul-hunt-in-match #uiModeToggle{display:none!important}
+/* Consistent touch targets. Positions are CSS variables so a future layout editor
+   can update each control without changing game logic or event handlers. */
+:root{--sh-control-size:72px;--sh-control-gap:10px;--sh-control-radius:19px}
+body.ui-smartphone{--sh-control-size:58px;--sh-control-gap:7px;--sh-control-radius:16px}
+body.soul-hunt-in-match button:not(#hunterSelect button):not(#uiModeSelect button){
+ box-sizing:border-box;touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+ border:1px solid rgba(255,255,255,.34);box-shadow:0 5px 14px rgba(0,0,0,.34);
+ text-shadow:0 1px 2px #0009;backdrop-filter:blur(7px);
+}
+body.soul-hunt-in-match #soul,body.soul-hunt-in-match #act,
+body.soul-hunt-in-match #skill,body.soul-hunt-in-match #spirit,
+body.soul-hunt-in-match #mirror,body.soul-hunt-in-match #gate,
+body.soul-hunt-in-match #interact,body.soul-hunt-in-match #stoneBreak,
+body.soul-hunt-in-match #gamblerGiveUp{
+ width:var(--sh-control-size)!important;height:var(--sh-control-size)!important;
+ min-width:0!important;min-height:0!important;padding:5px!important;
+ border-radius:var(--sh-control-radius)!important;font-size:11px!important;
+ font-weight:800;line-height:1.15;white-space:normal;
+}
+body.soul-hunt-in-match #soul{right:calc(env(safe-area-inset-right) + 16px)!important;bottom:calc(env(safe-area-inset-bottom) + 18px)!important;background:linear-gradient(145deg,#6552bd,#40338a)!important}
+body.soul-hunt-in-match #skill{right:calc(env(safe-area-inset-right) + 16px + var(--sh-control-size) + var(--sh-control-gap))!important;bottom:calc(env(safe-area-inset-bottom) + 18px)!important;background:linear-gradient(145deg,#b84b60,#7d263e)!important}
+body.soul-hunt-in-match #act{right:calc(env(safe-area-inset-right) + 16px)!important;bottom:calc(env(safe-area-inset-bottom) + 18px + var(--sh-control-size) + var(--sh-control-gap))!important;background:linear-gradient(145deg,#238fbb,#17617f)!important}
+body.soul-hunt-in-match #spirit{right:calc(env(safe-area-inset-right) + 16px + var(--sh-control-size) + var(--sh-control-gap))!important;bottom:calc(env(safe-area-inset-bottom) + 18px + var(--sh-control-size) + var(--sh-control-gap))!important}
+body.soul-hunt-in-match #mirror{right:calc(env(safe-area-inset-right) + 16px + 2*(var(--sh-control-size) + var(--sh-control-gap)))!important;bottom:calc(env(safe-area-inset-bottom) + 18px)!important}
+body.soul-hunt-in-match #gate{right:calc(env(safe-area-inset-right) + 16px + 2*(var(--sh-control-size) + var(--sh-control-gap)))!important;bottom:calc(env(safe-area-inset-bottom) + 18px + var(--sh-control-size) + var(--sh-control-gap))!important}
+body.soul-hunt-in-match #interact{right:calc(env(safe-area-inset-right) + 16px)!important;bottom:calc(env(safe-area-inset-bottom) + 18px + 2*(var(--sh-control-size) + var(--sh-control-gap)))!important}
+body.soul-hunt-in-match #stoneBreak{right:calc(env(safe-area-inset-right) + 16px + var(--sh-control-size) + var(--sh-control-gap))!important;bottom:calc(env(safe-area-inset-bottom) + 18px + 2*(var(--sh-control-size) + var(--sh-control-gap)))!important}
+body.soul-hunt-in-match #gamblerGiveUp{right:calc(env(safe-area-inset-right) + 16px + 2*(var(--sh-control-size) + var(--sh-control-gap)))!important;bottom:calc(env(safe-area-inset-bottom) + 18px + 2*(var(--sh-control-size) + var(--sh-control-gap)))!important}
+body.soul-hunt-in-match #hunterSkills{right:max(12px,env(safe-area-inset-right))!important;bottom:max(12px,env(safe-area-inset-bottom))!important;width:min(310px,43vw)!important;gap:8px!important;padding:9px;border:1px solid #ffffff28;border-radius:17px;background:rgba(9,13,22,.76);backdrop-filter:blur(9px);box-shadow:0 8px 24px #0006}
+body.soul-hunt-in-match #hunterSkills button{min-height:44px!important;border-radius:12px!important;font-size:11px!important;padding:6px!important}
+body.ui-smartphone.soul-hunt-in-match #hunterSkills{width:min(230px,52vw)!important;gap:5px!important;padding:6px}
+body.ui-smartphone.soul-hunt-in-match #hunterSkills button{min-height:38px!important;font-size:10px!important}
+body.soul-hunt-in-match #joy{border:2px solid #ffffff55;background:radial-gradient(circle,#ffffff12,#0a101c66);box-shadow:0 5px 20px #0005}
+body.soul-hunt-in-match #knob{background:linear-gradient(145deg,#ffffffed,#aeb9c9cc);box-shadow:0 3px 10px #0007}
+@media(max-width:420px){
+ body.soul-hunt-in-match #soul,body.soul-hunt-in-match #act,
+ body.soul-hunt-in-match #skill,body.soul-hunt-in-match #spirit,
+ body.soul-hunt-in-match #mirror,body.soul-hunt-in-match #gate,
+ body.soul-hunt-in-match #interact,body.soul-hunt-in-match #stoneBreak,
+ body.soul-hunt-in-match #gamblerGiveUp{font-size:9px!important}
+}
+</style>
+</head><body>
 <div id="ui31">
   <div id="ui31-left">
     <div id="ui31-hp" class="ui31-box ui31-stat">
@@ -1844,6 +1907,25 @@ setInterval(updateFlabalooControlVisibility,250);
   }catch(e){}
  }
  setInterval(syncGamblerUI,100);
+})();
+</script>
+
+<script id="soul-hunt-ui-v52-js">
+(function(){
+ const controlIds=['soul','act','skill','spirit','mirror','gate','interact','stoneBreak','gamblerGiveUp','hSoul','hSoulMove','hFormation','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];
+ controlIds.forEach((id,index)=>{const el=document.getElementById(id);if(el){el.dataset.shControl=id;el.style.setProperty('--sh-control-index',String(index));}});
+ function syncMatchUI(){
+  const playing=(typeof state!=='undefined'&&state==='play');
+  document.body.classList.toggle('soul-hunt-in-match',playing);
+  const hp=document.getElementById('ui31-hp'), stamina=document.getElementById('ui31-soul');
+  const isSurvivor=(typeof playerRole!=='undefined'&&playerRole==='survivor');
+  if(hp)hp.style.display=playing&&isSurvivor?'block':'none';
+  if(stamina)stamina.style.display=playing&&isSurvivor?'block':'none';
+  const oldHud=document.getElementById('hud');
+  if(oldHud && playing)oldHud.setAttribute('aria-hidden','true');
+ }
+ setInterval(syncMatchUI,150);
+ syncMatchUI();
 })();
 </script>
 </body></html>
