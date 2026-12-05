@@ -467,7 +467,7 @@ const SURVIVOR_INFO={
 function updateSurvivorSelection(){const el=document.getElementById('survivorLore'),q=SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako;if(el)el.innerHTML='<b>'+q.name+'</b><br>'+q.lore+'<br><span style="color:#8ee0b4">長所：</span>'+q.buff+'<br><span style="color:#f0b4a8">短所：</span>'+q.debuff;SURVIVOR_ROLES.forEach(r=>{const id={itako:'pickItako',gambler:'pickGambler',doctor:'pickDoctor',mercenary:'pickMercenary'}[r],b=document.getElementById(id);if(b)b.style.outline=survivorVisual===r?'2px solid #fff':'none';});}
 function isNearWall(o,range=48){return walls.some(w=>{const px=clamp(o.x,w.x,w.x+w.w),py=clamp(o.y,w.y,w.y+w.h);return Math.hypot(o.x-px,o.y-py)<=range;});}
 function useMercenaryElbow(v,player=false){if(!v||v.elbowCharges<=0||v.elbowCooldown>0||v.elbowDash>0)return player?say('肘当ては使用できません'):false;if(v.soul||v.doctorActive||!isNearWall(v,52))return player?say('壁に沿っているときだけ肘当てを使えます'):false;let dx=player&&Math.hypot(input.x,input.y)>.08?input.x:(v.faceX||1),dy=player&&Math.hypot(input.x,input.y)>.08?input.y:(v.faceY||0),len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;if(circleBlocked(v.x+dx*20,v.y+dy*20)){const w=walls.reduce((best,q)=>{const px=clamp(v.x,q.x,q.x+q.w),py=clamp(v.y,q.y,q.y+q.h),dist=Math.hypot(v.x-px,v.y-py);return !best||dist<best.dist?{q,dist}:best;},null);if(!w||w.dist>52)return player?say('壁沿いの進行方向を向いてください'):false;if(w.q.w>=w.q.h){dx=1;dy=0;}else{dx=0;dy=1;}}v.faceX=dx;v.faceY=dy;v.elbowDash=.42;v.elbowCooldown=1.2;v.elbowCharges--;if(player)say('肘当て！残り '+v.elbowCharges+' 回');return true;}
-function useDoctorSedative(v,player=false){if(!v||v.hp>=2)return player?say('負傷していないため鎮静剤は使えません'):false;if(v.doctorCharges>=4)return player?say('鎮静剤は壊れています'):false;if(v.doctorActive)return false;if(v.soul||v.bindTimer>0)return player?say('この状態では鎮静剤を使えません'):false;v.doctorActive=true;v.doctorProgress=0;if(player)say('鎮静剤を使用開始。17秒間その場で治療します');return true;}
+function useDoctorSedative(v,player=false){if(!v||v.hp>=2)return player?say('負傷していないため鎮静剤は使えません'):false;if(v.doctorCharges>=4)return player?say('鎮静剤は壊れています'):false;if(v.doctorActive)return false;if(v.soul||v.bindTimer>0)return player?say('この状態では鎮静剤を使えません'):false;v.doctorActive=true;v.doctorProgress=0;v.decodeTarget=null;if(player)say('鎮静剤を使用開始。17秒間その場で治療します');return true;}
 function updateSurvivorSpecial(v,dt,player=false){if(!v)return;v.elbowCooldown=Math.max(0,(v.elbowCooldown||0)-dt);v.adrenaline=Math.max(0,(v.adrenaline||0)-dt);if(v.elbowDash>0){v.elbowDash=Math.max(0,v.elbowDash-dt);const nx=v.x+(v.faceX||1)*620*dt,ny=v.y+(v.faceY||0)*620*dt;if(!circleBlocked(nx,ny)){v.x=clamp(nx,20,M.w-20);v.y=clamp(ny,20,M.h-20);}else v.elbowDash=0;}if(v.doctorActive){if(v.hp>=2){v.doctorActive=false;v.doctorProgress=0;return;}v.doctorProgress=Math.min(17,(v.doctorProgress||0)+dt);if(v.doctorProgress>=17){v.hp=Math.min(2,v.hp+0.5);v.doctorCharges++;v.doctorProgress=0;v.doctorActive=false;if(player)say('鎮静剤で0.5 HP回復！ '+v.doctorCharges+'/4回'+(v.doctorCharges>=4?'・鎮静剤が壊れました':''));}}}
 
 // V75 camera authority: only the locally controlled avatar can determine the camera target.
@@ -506,6 +506,7 @@ function mv(o,dx,dy,s){let nx=o.x+dx*s,ny=o.y+dy*s;if(nx>20&&nx<M.w-20&&!block(n
 function say(t){msg.textContent=t;clearTimeout(window.z);window.z=setTimeout(()=>msg.textContent='魂と本体を使ってチェイス！',1500)}
 function soul(){
 if(state!=='play') return;
+if(playerRole==='survivor'&&survivorVisual==='doctor'&&S.doctorActive){say('鎮静剤の使用中は魂化できません');return;}
 if(S.cd>0){say('帰還後の待機中です');return}
 if(!S.soul){
 /* 初回だけ本体位置から魂を出す。
@@ -698,6 +699,8 @@ function playerIvyCarry(){if(hunterVisual!=='ivy'||playerRole!=='hunter')return;
 
 function survivorKeepMovingDuringAttack(dt){
   if(S.bindTimer>0)return;
+  if(survivorVisual==='doctor'&&S.doctorActive)return;
+  if(S.elbowDash>0)return;
   if(playerRole==='survivor')return; // Player movement is handled only by the player-survivor branch.
   // プレイヤーサバイバー：攻撃中も本人の入力をそのまま受け付ける。
   if(playerRole==='survivor'){
