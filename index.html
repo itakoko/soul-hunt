@@ -2510,7 +2510,7 @@ body:not(.soul-hunt-in-match) #cameraModeBadge{display:none!important}
  if(!select||!panel)return;
  const home=document.createElement('main');
  home.id='sh-home-menu';
- home.innerHTML='<div class="sh-home-panel"><div class="sh-logo">SOUL HUNT</div><div class="sh-sub">THE SOULS ARE WAITING</div><div class="sh-menu-grid"><button type="button" class="sh-menu-card" id="sh-menu-match"><strong>⚔️ 試合</strong><span>オンライン・通常対戦など</span><em>制作中</em></button><button type="button" class="sh-menu-card" id="sh-menu-demo"><strong>🎮 体験版</strong><span>現在遊べるバージョン</span><em>解放</em></button><button type="button" class="sh-menu-card is-locked" id="sh-menu-shop" disabled><strong>🛍️ ショップ</strong><span>衣装・アイテムなど</span><em>制作中</em></button><button type="button" class="sh-menu-card" id="sh-menu-book"><strong>📖 図鑑</strong><span>キャラクターの物語と能力</span><em>解放</em></button></div><div class="sh-home-foot">SOUL HUNT　開発中プロトタイプ</div></div>';
+ home.innerHTML='<div class="sh-home-panel"><div class="sh-logo">SOUL HUNT</div><div class="sh-sub">THE SOULS ARE WAITING</div><div class="sh-menu-grid"><button type="button" class="sh-menu-card" id="sh-menu-match"><strong>⚔️ 試合</strong><span>オンライン・通常対戦など</span><em>制作中</em></button><button type="button" class="sh-menu-card" id="sh-menu-demo"><strong>🎮 体験版</strong><span>現在遊べるバージョン</span><em>解放</em></button><button type="button" class="sh-menu-card is-locked" id="sh-menu-shop" disabled><strong>🛍️ ショップ</strong><span>衣装・アイテムなど</span><em>制作中</em></button><button type="button" class="sh-menu-card" id="sh-menu-book"><strong>📖 図鑑</strong><span>キャラクターの物語と能力</span><em>解放</em></button><button type="button" class="sh-menu-card" id="sh-menu-updates"><strong>📢 アップデートログ</strong><span>更新内容・修正履歴を確認</span><em>NEW</em></button></div><div class="sh-home-foot">SOUL HUNT　開発中プロトタイプ</div></div>';
  document.body.appendChild(home);
  const demoBack=document.createElement('button');
  demoBack.id='sh-demo-back';demoBack.type='button';demoBack.textContent='← ホーム画面へ戻る';
@@ -2620,4 +2620,20 @@ body.ui-smartphone .sh84-status{font-size:8px}
   `;
   document.head.appendChild(style);
 })();
+</script>
+
+<style id="soul-hunt-update-log-v1">
+#sh-update-log{position:fixed;inset:0;z-index:150;display:none;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;background:#050912df;color:#fff}
+#sh-update-log .sh-update-panel{width:min(720px,96vw);max-height:min(84vh,760px);overflow:auto;box-sizing:border-box;padding:clamp(16px,4vw,28px);border:1px solid #ffffff30;border-radius:20px;background:linear-gradient(145deg,#18263b,#0b1220);box-shadow:0 20px 70px #000b}
+#sh-update-log h2{margin:0 0 5px;font-size:clamp(22px,5vw,30px)}
+#sh-update-log .sh-update-lead{margin:0 0 18px;color:#aebbd0;font-size:13px}
+#sh-update-log .sh-update-entry{margin:12px 0;padding:14px;border:1px solid #ffffff20;border-radius:13px;background:#ffffff08}
+#sh-update-log .sh-update-entry h3{margin:0 0 8px;font-size:16px;color:#bcd7ff}
+#sh-update-log .sh-update-entry ul{margin:0;padding-left:20px;color:#e2e9f4;font-size:13px;line-height:1.75}
+#sh-update-log .sh-update-back{width:100%;min-height:44px;margin-top:12px;border:0;border-radius:11px;background:#344d70;color:#fff;font-weight:800;font-size:15px}
+@media(max-width:520px){#sh-update-log{padding:8px}#sh-update-log .sh-update-panel{max-height:90vh;padding:16px}#sh-update-log .sh-update-entry{padding:11px}}
+</style>
+<div id="sh-update-log" role="dialog" aria-modal="true" aria-label="アップデートログ"><div class="sh-update-panel"><h2>📢 アップデートログ</h2><p class="sh-update-lead">SOUL HUNT の更新内容・修正履歴</p><section class="sh-update-entry"><h3>最新修正｜2026年12月5日</h3><ul><li>ハンター操作中、AIサバイバー1がダウンした際にハンターの移動入力まで停止する問題を修正。</li><li>サバイバー1のダウン時に入力をリセットする処理を、サバイバーを操作している場合だけ実行するよう変更。</li></ul></section><section class="sh-update-entry"><h3>V73｜攻撃・カメラ関連の修正</h3><ul><li>攻撃状態の管理を整理。</li><li>サバイバー2の状態がサバイバー1のカメラ制御へ干渉しにくいよう分離。</li></ul></section><section class="sh-update-entry"><h3>今後の更新について</h3><ul><li>攻撃ヒット時の硬直・攻撃後の操作復帰を調整。</li><li>サバイバーを降ろした後のもがき処理を確認・改善。</li><li>AIサバイバーの行動とハンター操作の安定性を継続改善。</li></ul></section><button type="button" class="sh-update-back" id="sh-update-back">← ホーム画面へ戻る</button></div></div>
+<script id="soul-hunt-update-log-v1">
+(function(){const open=document.getElementById('sh-menu-updates'),log=document.getElementById('sh-update-log'),back=document.getElementById('sh-update-back');if(!open||!log||!back)return;open.addEventListener('click',()=>{log.style.display='flex';});back.addEventListener('click',()=>{log.style.display='none';});log.addEventListener('click',e=>{if(e.target===log)log.style.display='none';});})();
 </script>
