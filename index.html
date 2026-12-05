@@ -1149,11 +1149,12 @@ if(playerRole==='survivor'){
     survivorKeepMovingDuringAttack(dt);
   }else{
     const attackBusy=updateHunterAttack(dt);
-    if(attackBusy){
-      // Attack wind-up and recovery keep the hunter stationary as before.
-      survivorKeepMovingDuringAttack(dt);
+    // 攻撃の振りかぶり中だけ移動を止める。攻撃後の硬直中はハンターを操作できる。
+    // サバイバーAIの魂操作はハンターの入力・移動処理と分離する。
+    if(attackBusy)survivorKeepMovingDuringAttack(dt);
+    if(attackBusy && HN.attackState.phase==='windup'){
+      // 攻撃判定が出る瞬間までは位置を固定する。
     }else{
-      // Survivor soul operation does not itself stun or immobilize the hunter.
       if(hunterVisual==='flab' && HN.fourControl){
         moveSelectedFlabSoul(dt);
       } else if(HN.soul){
@@ -1166,13 +1167,14 @@ if(playerRole==='survivor'){
         moveSmart(obj,input.x,input.y,HN.fourActive?207:(HN.boost>0?205:180),dt);
         HN.x=ox;HN.y=oy;
       }
-      S.soul=false;
-      aiSurvivorDecision(dt);
-      const t=aiSurvivorTarget();
-      let aiBase=(S.eq==='走者'&&S.cd>0?165:112.5);if(survivorVisual==='gambler'){aiBase*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)aiBase*=0.8;S.en=Math.max(0,S.en-(Math.hypot(t.x-S.x,t.y-S.y)>5?(S.gamblerFailure>0?5:1.5)*dt:0));}aiMoveSmart(S,t,aiBase,dt,AI.survivor);if(survivorVisual==='gambler'&&AI.survivor.skillCD<=0&&S.gamblerCD<=0&&S.en>45){gamblerBet();AI.survivor.skillCD=6;}
-      if(AI.survivor.mode==='gate' && ciphersReady() && d(S,survivorGatePoint())<120){S.gate=Math.min(100,S.gate+24*dt);}
-      // v38: CPU survivor is body-only outside its soul-operation window.
-      if(playerRole==='survivor'){}else{S.soul=false;S.aiSoulTimer=999;}
+      if(!attackBusy){
+        S.soul=false;
+        aiSurvivorDecision(dt);
+        const t=aiSurvivorTarget();
+        let aiBase=(S.eq==='走者'&&S.cd>0?165:112.5);if(survivorVisual==='gambler'){aiBase*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)aiBase*=0.8;S.en=Math.max(0,S.en-(Math.hypot(t.x-S.x,t.y-S.y)>5?(S.gamblerFailure>0?5:1.5)*dt:0));}aiMoveSmart(S,t,aiBase,dt,AI.survivor);if(survivorVisual==='gambler'&&AI.survivor.skillCD<=0&&S.gamblerCD<=0&&S.en>45){gamblerBet();AI.survivor.skillCD=6;}
+        if(AI.survivor.mode==='gate' && ciphersReady() && d(S,survivorGatePoint())<120){S.gate=Math.min(100,S.gate+24*dt);}
+        if(playerRole==='survivor'){}else{S.soul=false;S.aiSoulTimer=999;}
+      }
     }
   }
 }
