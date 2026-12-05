@@ -347,7 +347,7 @@ body.soul-hunt-in-match #knob{background:linear-gradient(145deg,#ffffffed,#aeb9c
 <div class="hunterChoices"><button class="hunterChoice" id="pickFlab"><div class="mini" id="miniFlab">四魂師</div><strong>四魂師 フラバルー</strong><span>4つの魂・4色領域・フォーメーション</span></button><button class="hunterChoice" id="pickIvy"><div class="mini" id="miniIvy"></div><strong>魂葬師 アイヴィ</strong><span>魂憑依・魂石・感情転移で戦場を支配</span></button></div></div></div><canvas id="c"></canvas><div id="hud"></div><div id="role">操作：サバイバー</div><div id="curseUI"><div>呪い <span id="cursePct">0%</span></div><div id="curseTrack"><div id="curseFill"></div></div></div><div id="charPortrait"><span id="hunterPortraitLabel">💀 四魂師 フラバルー</span></div><div id="survivorPortrait"><span id="survivorPortraitLabel">👻 いたこ</span></div><div id="msg">SOUL HUNT Prototype 1</div>
 <div id="joy"><div id="knob"></div></div>
 <button id="soul" type="button" style="display:block">魂化</button><button id="soulReturn" type="button" style="display:none">魂を本体へ戻す</button><button id="act" style="display:none">収集</button><button id="skill">能力</button><button id="gamblerGiveUp" style="display:none;right:135px;bottom:70px;width:120px;height:42px;border-radius:10px">勝ち逃げを放棄</button>
-<button id="spirit">霊選択</button><button id="mirror" style="display:none">魂鏡</button><button id="gate" style="display:none">脱出</button><button id="interact" style="display:none;right:135px;bottom:185px;width:80px;height:55px;border-radius:12px;background:#7b633e">操作</button><button id="stoneBreak" style="display:none;right:135px;bottom:255px;width:80px;height:48px;border-radius:12px;background:#66446f">石を破壊</button><div id="hunterSkills" style="display:none;position:fixed;right:8px;bottom:12px;z-index:6;width:min(260px,46vw);grid-template-columns:1fr 1fr;gap:6px"><button id="hSoul" style="position:static;width:auto;height:42px;border-radius:10px">4魂を操作</button><button id="hSoulReturn" style="position:static;width:auto;height:42px;border-radius:10px;background:#315f86">魂を本体へ戻す</button><div id="flabSoulSelect" style="display:none;grid-column:1/3;grid-template-columns:repeat(4,1fr);gap:5px"><button class="flabPick" data-soul="0" style="position:static;width:auto;height:36px;border-radius:9px">A</button><button class="flabPick" data-soul="1" style="position:static;width:auto;height:36px;border-radius:9px">B</button><button class="flabPick" data-soul="2" style="position:static;width:auto;height:36px;border-radius:9px">C</button><button class="flabPick" data-soul="3" style="position:static;width:auto;height:36px;border-radius:9px">D</button></div><button id="hSoulMove" style="position:static;width:auto;height:42px;border-radius:10px">四魂の移動</button><button id="hFormation" style="position:static;width:auto;height:42px;border-radius:10px">フォーメーション</button><button id="hAttack" style="position:static;width:auto;height:42px;border-radius:10px;background:#9e3845">攻撃</button><button id="hPossess" style="position:static;width:auto;height:42px;border-radius:10px;background:#6f4b72">魂憑依</button><button id="hSoulDepend" style="position:static;width:auto;height:42px;border-radius:10px">魂依存</button><button id="hSoulStone" style="position:static;width:auto;height:42px;border-radius:10px">魂石</button><button id="hTransfer" style="position:static;width:auto;height:42px;border-radius:10px">感情転移</button><button id="hTrack" style="position:static;width:auto;height:42px;border-radius:10px">追跡変更</button><button id="hCarry" style="position:static;width:auto;height:42px;border-radius:10px">石の運搬</button></div>
+<button id="spirit">霊選択</button><button id="mirror" style="display:none">魂鏡</button><button id="gate" style="display:none">脱出</button><button id="interact" style="display:none;right:135px;bottom:185px;width:80px;height:55px;border-radius:12px;background:#7b633e">操作</button><button id="stoneBreak" style="display:none;right:135px;bottom:255px;width:80px;height:48px;border-radius:12px;background:#66446f">石を破壊</button><div id="hunterSkills" style="display:none;position:fixed;right:8px;bottom:12px;z-index:6;width:min(260px,46vw);grid-template-columns:1fr 1fr;gap:6px"><button id="hSoul" style="position:static;width:auto;height:42px;border-radius:10px">4魂を操作</button><button id="hSoulReturn" style="position:static;width:auto;height:42px;border-radius:10px;background:#315f86">魂を本体へ戻す</button><div id="flabSoulSelect" style="display:none;grid-column:1/3;grid-template-columns:repeat(4,1fr);gap:5px"><button class="flabPick" data-soul="0" style="position:static;width:auto;height:36px;border-radius:9px">A</button><button class="flabPick" data-soul="1" style="position:static;width:auto;height:36px;border-radius:9px">B</button><button class="flabPick" data-soul="2" style="position:static;width:auto;height:36px;border-radius:9px">C</button><button class="flabPick" data-soul="3" style="position:static;width:auto;height:36px;border-radius:9px">D</button></div><button id="hSoulMove" style="position:static;width:auto;height:42px;border-radius:10px">四魂の移動</button><button id="hFormation" style="position:static;width:auto;height:42px;border-radius:10px">フォーメーション</button><button id="hAttack" style="position:static;width:auto;height:42px;border-radius:10px;background:#9e3845">攻撃</button><button id="hPossess" style="position:static;width:auto;height:42px;border-radius:10px;background:#6f4b72">魂憑依</button><button id="hSoulDepend" style="position:static;width:auto;height:42px;border-radius:10px">魂依存（範囲450）</button><button id="hSoulStone" style="position:static;width:auto;height:42px;border-radius:10px">魂石</button><button id="hTransfer" style="position:static;width:auto;height:42px;border-radius:10px">感情転移</button><button id="hTrack" style="position:static;width:auto;height:42px;border-radius:10px">追跡変更</button><button id="hCarry" style="position:static;width:auto;height:42px;border-radius:10px">石の運搬</button></div>
 <script>
 const c=document.getElementById('c'),x=c.getContext('2d');let W,H;
 // キャラクター立ち絵は外部画像ファイルを使わず、ゲーム内Canvasでベクター描画します。
@@ -658,12 +658,13 @@ function playerIvyPossess(){
 }
 function playerIvySoulDepend(){
  if(hunterVisual!=='ivy'||playerRole!=='hunter')return;
- if(!HN.soul)return say('魂状態で使用してください');
+ if(!HN.soul)return say('先に「魂化」を押してアイヴィの魂を操作してください');
  if(HN.ivySoulDependCD>0)return say('魂依存：あと '+HN.ivySoulDependCD.toFixed(1)+'秒');
- const candidates=SURVIVORS().filter(v=>v.soul).sort((a,b)=>d({x:HN.sx,y:HN.sy},{x:a.sx,y:a.sy})-d({x:HN.sx,y:HN.sy},{x:b.sx,y:b.sy}));
+ const candidates=SURVIVORS().filter(v=>v.soul&&Number.isFinite(v.sx)&&Number.isFinite(v.sy))
+  .map(v=>({v,dist:d({x:HN.sx,y:HN.sy},{x:v.sx,y:v.sy})})).sort((a,b)=>a.dist-b.dist);
  const target=candidates[0];
- if(!target)return say('魂状態のサバイバーがいません');
- if(!ivySoulDepend(target))say('サバイバーの魂に近づいてください（範囲200）');
+ if(!target)return say('近くに操作中のサバイバーの魂がいません');
+ if(!ivySoulDepend(target.v))say('魂依存の範囲外です。紫色の魂マーカーに近づいてください（範囲450）');
 }
 function playerIvySoulStone(){if(hunterVisual!=='ivy'||playerRole!=='hunter')return;if(!ivySoulStone())say(presence<1?'存在感1が必要です':'石の妨害領域内にサバイバーがいません');}
 function playerIvyTransfer(){
@@ -875,7 +876,7 @@ function ivyReleasePossession(target=S){
 function ivySoulDepend(victim=S){
  if(HN.ivySoulDependCD>0||!HN.soul||!victim||!victim.soul)return false;
  const target={x:victim.sx,y:victim.sy};
- if(d({x:HN.sx,y:HN.sy},target)>200)return false;
+ if(d({x:HN.sx,y:HN.sy},target)>450)return false;
  victim.sx=HN.sx;victim.sy=HN.sy;HN.ivySoulDependCD=15;
  HN.ivySoulStoneFx={x:HN.sx,y:HN.sy,ttl:1.0};
  say('アイヴィ「魂依存」：サバイバーの魂を強制移動！');return true;
@@ -1312,7 +1313,7 @@ function updateSecondSurvivorAI(dt){
       const spirit=spirits.find(q=>!q.got&&d({x:A.x,y:A.y},q)<55 && A.en>7);
       if(spirit){spirit.got=true;A.have.push(spirit.t);A.en=Math.max(0,A.en-7);}
       const q=cps.filter(z=>!z.done).sort((u,v)=>Math.hypot(A.x-u.x,A.y-u.y)-Math.hypot(A.x-v.x,A.y-v.y))[0];
-      if(q&&d(A,q)<82){q.p=Math.min(100,(q.p||0)+24*dt);if(q.p>=100){q.p=100;q.done=true;}}
+      if(q&&d(A,q)<82){q.p=Math.min(100,(q.p||0)+1.25*dt);if(q.p>=100){q.p=100;q.done=true;}}
       if(ciphersReady()&&d(A,nearestGateTo(A))<120){A.gate=Math.min(100,A.gate+24*dt);if(A.gate>=100)A.escaped=true;}
     }
   }
@@ -1491,18 +1492,8 @@ if(S.soul){x.beginPath();x.arc(S.x,S.y,S.range,0,7);x.strokeStyle='#987bff44';x.
 (survivorVisual==='gambler'?drawGamblerStanding:drawItakoStanding)(S.x,S.y,0.52);
 if(hunterVisual==='flab'&&HN.colorMarks.length){const labels={red:'赤',blue:'青',green:'緑',purple:'紫'};HN.colorMarks.forEach((m,i)=>{x.beginPath();x.arc(S.x-18+i*18,S.y+28,7,0,7);x.fillStyle={red:'#d94a55',blue:'#4e86d9',green:'#4aa76a',purple:'#9b55c8'}[m];x.fill();x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.font='9px sans-serif';x.fillText(labels[m],S.x-22+i*18,S.y+48);});}
 if(S.decoy){x.beginPath();x.arc(S.decoy.x,S.decoy.y,18,0,7);x.fillStyle='#d487ef88';x.fill()}
-// Hunter-side soul sight: reveal every survivor's separated soul so Ivy can approach and use Soul Depend.
-if(playerRole==='hunter'){
- SURVIVORS().forEach((v,i)=>{
-  if(!v.soul)return;
-  x.save();x.setLineDash([6,5]);x.strokeStyle='rgba(185,160,255,.8)';x.lineWidth=2;
-  x.beginPath();x.moveTo(v.x,v.y);x.lineTo(v.sx,v.sy);x.stroke();x.setLineDash([]);
-  x.beginPath();x.arc(v.sx,v.sy,19,0,Math.PI*2);x.fillStyle='rgba(150,120,255,.30)';x.fill();
-  x.beginPath();x.arc(v.sx,v.sy,11,0,Math.PI*2);x.fillStyle='#a58cff';x.fill();x.strokeStyle='#fff';x.lineWidth=2;x.stroke();
-  x.fillStyle='#fff';x.font='bold 11px sans-serif';x.textAlign='center';x.fillText('魂',v.sx,v.sy-25);
-  x.restore();
- });
-}
+// Hunter-side soul sight: strong, unmistakable markers are drawn over every living survivor soul.
+
 if(hunterVisual==='ivy'&&HN.soul){x.beginPath();x.arc(HN.sx,HN.sy,16,0,7);x.fillStyle='#6e72e8';x.fill();x.strokeStyle='#fff';x.stroke();x.setLineDash([5,5]);x.beginPath();x.arc(HN.sx,HN.sy,45,0,7);x.strokeStyle='#888cff';x.stroke();x.setLineDash([]);}
 (hunterVisual==='ivy'?drawIvyStanding:drawFlabStanding)(HN.x,HN.y,0.52);
 if(hunterVisual==='flab'){
@@ -1525,7 +1516,21 @@ if(HN.attack>0){
  x.strokeStyle='rgba(255,220,170,.9)';x.lineWidth=2;x.stroke();x.restore();
 }
 if(HN.attackRecovery>0){x.beginPath();x.arc(HN.x,HN.y,29,0,7);x.strokeStyle='#fff';x.setLineDash([3,4]);x.stroke();x.setLineDash([]);}
-x.fillStyle='#2d9d69';x.fillRect(3000,1710,140,140);x.fillStyle='#fff';x.font='bold 18px sans-serif';x.fillText('脱出ゲート',3010,1780);if(playerRole==='hunter'&&survivorVisual==='gambler'&&S.gamblerReveal>0){x.strokeStyle='#ffd54a';x.lineWidth=5;x.beginPath();x.arc(S.x,S.y,28,0,Math.PI*2);x.stroke();x.fillStyle='#ffd54a';x.font='bold 16px sans-serif';x.fillText('ギャンブラー位置',S.x-55,S.y-35);}x.restore();
+x.fillStyle='#2d9d69';x.fillRect(3000,1710,140,140);x.fillStyle='#fff';x.font='bold 18px sans-serif';x.fillText('脱出ゲート',3010,1780);if(playerRole==='hunter'&&survivorVisual==='gambler'&&S.gamblerReveal>0){x.strokeStyle='#ffd54a';x.lineWidth=5;x.beginPath();x.arc(S.x,S.y,28,0,Math.PI*2);x.stroke();x.fillStyle='#ffd54a';x.font='bold 16px sans-serif';x.fillText('ギャンブラー位置',S.x-55,S.y-35);}
+// Draw souls last so hunters can always distinguish them from bodies and effects.
+if(playerRole==='hunter'){
+ SURVIVORS().forEach((v,i)=>{
+  if(!v.soul||!Number.isFinite(v.sx)||!Number.isFinite(v.sy))return;
+  x.save();x.setLineDash([8,5]);x.strokeStyle='rgba(213,190,255,.98)';x.lineWidth=4;
+  x.beginPath();x.moveTo(v.x,v.y);x.lineTo(v.sx,v.sy);x.stroke();x.setLineDash([]);
+  x.beginPath();x.arc(v.sx,v.sy,27,0,Math.PI*2);x.fillStyle='rgba(166,119,255,.28)';x.fill();
+  x.beginPath();x.arc(v.sx,v.sy,17,0,Math.PI*2);x.fillStyle='#a879ff';x.fill();x.strokeStyle='#fff';x.lineWidth=3;x.stroke();
+  x.beginPath();x.arc(v.sx,v.sy,22,0,Math.PI*2);x.strokeStyle='#e5d7ff';x.lineWidth=2;x.stroke();
+  x.fillStyle='#fff';x.font='bold 15px sans-serif';x.textAlign='center';x.fillText('魂 '+(i+1),v.sx,v.sy-34);
+  x.restore();
+ });
+}
+x.restore();
 // Soul vision rewritten from scratch: only the currently controlled survivor's soul state changes the survivor's screen.
 function drawSoulVision(isSoul, worldX, worldY){
   if(!isSoul)return;
@@ -1550,7 +1555,7 @@ function updateHunterSkillLabels(){
  if(playerRole!=='hunter')return;
  const set=(id,label,cd)=>{const b=document.getElementById(id);if(!b)return; b.textContent=cd>0?label+' ['+cd.toFixed(1)+'s]':label; b.disabled=cd>0;};
  set('hAttack','攻撃',HN.attack>0||HN.attackRecovery>0?Math.max(HN.attack,HN.attackRecovery):0);
- set('hSoulDepend','魂依存',HN.ivySoulDependCD||0);
+ set('hSoulDepend','魂依存（範囲450）',HN.ivySoulDependCD||0);
  set('hSoulStone','魂石',HN.ivyStoneCD||0);
  set('hCarry','石の運搬',HN.ivyCarryCD||0);
  const transferCD=HN.stones.length?Math.min(...HN.stones.map(st=>st.cd||0)):0;
@@ -1565,10 +1570,16 @@ function updateHunterSkillLabels(){
 function startMatch(h){hunterVisual=h;state='play';survivorSoulReturnCD=0;hunterSoulReturnCD=0;syncSurvivorPair();document.body.classList.toggle('hunter-player',playerRole==='hunter');document.body.classList.toggle('survivor-player',playerRole==='survivor');flabInitSoulOffsets();HN.fourActive=false;HN.fourTimer=0;HN.fourRotation=0;HN.colorMarks=[];HN.areaTimers={green:0,purple:0,cipher:0};HN.survivorSkillLocked=false;HN.fourControl=false;HN.selectedSoul=0;HN.soul=false;HN.attack=0;HN.attackHit=false;HN.attackRecovery=0;HN.attackTargetId=null;HN.attackStartX=HN.x;HN.attackStartY=HN.y;HN.attackState={phase:'idle',targetId:null,elapsed:0,duration:0,recovery:0,originX:HN.x,originY:HN.y};S.gamblerStacks=0;S.gamblerCD=0;S.gamblerPending=false;S.gamblerNextCost=45;S.gamblerFailure=0;S.gamblerReveal=0;AI.survivor={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:S.x,lastY:S.y};resetAlly2();const cameraStart=playerRole==='hunter'?hunterControlledPosition():S;CAMERA_AUTH.x=Number.isFinite(cameraStart.x)?cameraStart.x:HN.x;CAMERA_AUTH.y=Number.isFinite(cameraStart.y)?cameraStart.y:HN.y;CAMERA_AUTH.owner=playerRole==='hunter'?'hunter':'s1';AI.hunter={mode:'approach',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,lastX:HN.x,lastY:HN.y};document.getElementById('hunterSelect').style.display='none';c.style.display='block';document.getElementById('role').textContent='操作：'+(playerRole==='hunter'?(h==='ivy'?'魂葬師 アイヴィ':'四魂師 フラバルー'):(survivorVisual==='gambler'?'ギャンブラー':'いたこ'));document.getElementById('survivorPortraitLabel').textContent=(survivorVisual==='gambler'?'🎲 ギャンブラー':'👻 いたこ')+(playerRole==='survivor'?' ＋ 仲間AI':'');document.getElementById('hunterPortraitLabel').textContent=(h==='ivy'?'🌸 魂葬師 アイヴィ':'🟣 四魂師 フラバルー');document.getElementById('hunterSkills').style.display=playerRole==='hunter'?'grid':'none';document.getElementById('hSoul').style.display=playerRole==='hunter'?'block':'none';document.getElementById('soul').style.display=playerRole==='survivor'?'block':'none';document.getElementById('soul').textContent='魂化';document.getElementById('act').style.display='none';document.getElementById('interact').style.display='none';document.getElementById('gate').style.display='none';document.getElementById('mirror').style.display='none';document.getElementById('stoneBreak').style.display='none';document.getElementById('curseUI').style.display=h==='ivy'?'block':'none';if(playerRole==='hunter'){for(const id of ['hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'])document.getElementById(id).style.display=h==='ivy'?'block':'none';document.getElementById('hSoulMove').style.display=h==='flab'?'block':'none';document.getElementById('hFormation').style.display=h==='flab'?'block':'none';}say((h==='ivy'?'魂葬師 アイヴィ':'四魂師 フラバルー')+(playerRole==='hunter'?'を操作します':'が対戦相手です'));}
 for(const id of ['miniFlab','miniIvy']){const el=document.getElementById(id);if(el){el.style.display='flex';el.style.alignItems='center';el.style.justifyContent='center';el.style.fontSize='24px';el.style.letterSpacing='0.12em';el.style.color=id==='miniFlab'?'#d7b4e8':'#ead7d2';}}
 document.getElementById('pickItako').addEventListener('click',()=>{survivorVisual='itako';syncSurvivorPair();document.getElementById('pickItako').style.outline='2px solid #fff';document.getElementById('pickGambler').style.outline='none';});document.getElementById('pickGambler').addEventListener('click',()=>{survivorVisual='gambler';syncSurvivorPair();document.getElementById('pickGambler').style.outline='2px solid #fff';document.getElementById('pickItako').style.outline='none';});document.getElementById('gamblerGiveUp').addEventListener('click',gamblerGiveUp);document.getElementById('pickFlab').addEventListener('click',()=>startMatch('flab'));document.getElementById('pickIvy').addEventListener('click',()=>startMatch('ivy'));document.getElementById('hSoulMove').addEventListener('click',playerFlabMoveSouls);document.querySelectorAll('.flabPick').forEach(b=>b.addEventListener('click',()=>selectFlabSoul(+b.dataset.soul)));document.getElementById('hFormation').addEventListener('click',playerFlabFormation);document.getElementById('hSoul').addEventListener('click',hunterSoulToggle);document.getElementById('hSoulReturn').addEventListener('click',returnHunterSoulToBody);document.getElementById('soulReturn').addEventListener('click',returnSurvivorSoulToBody);document.getElementById('hAttack').addEventListener('click',hunterAttack);document.getElementById('hPossess').addEventListener('click',playerIvyPossess);document.getElementById('hSoulDepend').addEventListener('click',playerIvySoulDepend);document.getElementById('hSoulStone').addEventListener('click',playerIvySoulStone);document.getElementById('hTransfer').addEventListener('click',playerIvyTransfer);document.getElementById('hTrack').addEventListener('click',playerIvyTrack);document.getElementById('hCarry').addEventListener('click',playerIvyCarry);
-(function removeDuplicateSoulDependButtons(){
- const matches=[...document.querySelectorAll('button')].filter(b=>(b.textContent||'').trim().replace(/\\s*\\[[^\\]]*\\]\\s*$/,'')==='魂依存');
- const keep=document.getElementById('hSoulDepend')||matches[0];
- matches.forEach(b=>{if(b!==keep)b.remove();});
+(function keepExactlyOneSoulDependButton(){
+ const clean=()=>{
+  const matches=[...document.querySelectorAll('button')].filter(b=>/^魂依存(?:（範囲450）)?(?:\\s*\\[[^\\]]*\\])?$/.test((b.textContent||'').trim()));
+  const keep=document.querySelector('#hunterSkills #hSoulDepend')||document.getElementById('hSoulDepend')||matches[0];
+  matches.forEach(b=>{if(b!==keep)b.remove();});
+  if(keep){keep.id='hSoulDepend';keep.textContent=keep.disabled?'魂依存（範囲450） [待機中]':'魂依存（範囲450）';}
+ };
+ clean();
+ const observer=new MutationObserver(()=>clean());
+ observer.observe(document.body,{childList:true,subtree:true});
 })();
 let last=performance.now();function loop(t){
  try{let dt=Math.min(.04,Math.max(0,(t-last)/1000));last=t;sanitizeRuntimeState();update(dt);updateContextButtons();updateGamblerUI();updateHunterSkillLabels();const cp=Math.max(0,Math.min(100,Number(S.curse)||0));const a=document.getElementById('cursePct'),b=document.getElementById('curseFill');if(a)a.textContent=Math.floor(cp)+'%';if(b)b.style.width=cp+'%';}
@@ -1867,18 +1878,31 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
     // Automatic decode while the CPU body is in range. This keeps AI from just standing at machines.
     if(!threat){
       const q=cps.filter(z=>!z.done).sort((u,v)=>Math.hypot(S.x-u.x,S.y-u.y)-Math.hypot(S.x-v.x,S.y-v.y))[0];
-      if(q && Math.hypot(S.x-q.x,S.y-q.y)<82){q.p=(q.p||0)+24*dt;if(q.p>=100){q.p=100;q.done=true;say('AIサバイバー：暗号機完成！');}}
+      if(q && Math.hypot(S.x-q.x,S.y-q.y)<82){q.p=(q.p||0)+1.25*dt;if(q.p>=100){q.p=100;q.done=true;say('AIサバイバー：暗号機完成！');}}
     }
     if(ciphersReady()&&d(S,survivorGatePoint())<110){S.gate=Math.min(100,S.gate+24*dt);}
   };
 
   window.survivorKeepMovingDuringAttack=function(dt){
     if(S.bindTimer>0)return;
-    // This function is ONLY for CPU survivor during a player-controlled hunter match.
+    // CPU survivor can separate its soul when the hunter closes in, making Soul Depend a real target.
     if(playerRole!=='hunter')return;
-    if(S.soul)S.soul=false;
+    const bodyDistance=d(S,{x:HN.x,y:HN.y});
+    if(!S.soul&&bodyDistance<255&&S.en>30&&HN.attack<=0&&HN.attackRecovery<=0){
+      S.sx=S.x;S.sy=S.y;S.soul=true;S.soulInitialized=true;AI.survivor.mode='soulFlee';
+    }
+    if(S.soul){
+      const dx=S.sx-HN.x,dy=S.sy-HN.y,l=Math.hypot(dx,dy)||1;
+      S.sx=clamp(S.sx+dx/l*185*dt,20,M.w-20);
+      S.sy=clamp(S.sy+dy/l*185*dt,20,M.h-20);
+      S.en=Math.max(0,S.en-1.5*dt);
+      if(d({x:S.sx,y:S.sy},{x:HN.x,y:HN.y})>420||S.en<=0){
+        S.soul=false;AI.survivor.mode='flee';
+      }
+      return;
+    }
     const target=aiSurvivorTarget();
-    aiMoveSmart(S,target, S.eq==='走者'&&S.cd>0?165:112.5,dt,AI.survivor);
+    aiMoveSmart(S,target,S.eq==='走者'&&S.cd>0?165:112.5,dt,AI.survivor);
     aiSurvivorDecision(dt);
   };
 
@@ -2248,7 +2272,7 @@ body.ui-smartphone .ui78-meta{font-size:9px}
  {type:'survivor',name:'👻 いたこ',subtitle:'魂と現世の境界を歩く霊媒師',story:'幼いころから、彼女には人のそばに寄り添う小さな影が見えていた。周囲の人々はそれを恐れ、彼女の話を信じようとしなかったが、影たちは彼女にだけ、伝えられなかった言葉や最後の願いを語ってくれた。彼女は霊たちを無理に従わせるのではなく、願いを聞き、互いに助け合う関係を築いていく。魂を本体から離す術も、危険を遠くから確かめるために磨いたものだ。走者の霊は逃げ道を切り開き、癒しの霊は仲間を守る力を貸し、欺きの霊は追っ手の目をそらす。彼女が霊を呼ぶのは、自分一人では届かない場所へ、誰かの思いを届けるためである。',profile:['役割：探索・支援・撹乱','得意：情報収集／状況対応','魂スタミナ：移動中に毎秒1.5消費（現行実装）'],passive:'魂と本体を別々に扱える。魂の位置を利用して探索や移動を行う一方、魂スタミナの管理が必要。',skills:[['魂化・本体帰還','魂化ボタンで魂を操作し、再度押すと本体へ戻る。魂操作中は魂の位置を移動させられる。','個別CD：なし／魂スタミナ：魂を移動中、毎秒1.5消費。'],['探索の霊','ハンターまでのおおよその距離を知り、危険を避けるための情報を得る。','索敵・情報収集用。距離は概算表示。'],['走者の霊','短時間の高速移動でチェイスや危険区域からの離脱を助ける。','現行実装：移動強化タイマー5秒。'],['癒しの霊','魂力20を消費して負傷した自身を回復し、HPを2まで戻す。','発動条件：HPが2未満、魂力20以上。本体状態。'],['欺きの霊','現在位置に偽物を作り、ハンターの判断を惑わせる。','効果時間：6秒。'],['魂鏡','魂状態で鏡に近づいて使用すると、魂を鏡の位置へ移動させる。','発動条件：魂状態かつ鏡から60以内。消費：魂力20。']]},
  {type:'survivor',name:'🎲 ギャンブラー',subtitle:'魂力を賭けて、自分自身を鍛え続ける勝負師',story:'彼はかつて、どんな選択にも正解があると信じていた。けれど、何度も大切な場面で決断を先延ばしにした結果、守れたはずの約束を失ってしまう。それ以来、彼は迷いを断ち切るため、自分の魂力を賭ける勝負を始めた。勝てば力を得て、負ければ代償を受け入れる。彼の賭けは運任せに見えるが、本当は「結果を引き受ける覚悟」を試す儀式でもある。成功を重ねるほど身体と魂は研ぎ澄まされる一方、欲張って勝負を続ければ失敗の重みも増していく。だから彼には、勝負を続ける勇気だけでなく、利益を手にした瞬間に降りる「勝ち逃げ」の判断も必要なのだ。',profile:['役割：自己強化・リスク管理','得意：長期戦／魂力のやりくり','能力の核：一か八か・勝ち逃げ'],passive:'一か八かの成功を重ねるほど移動速度と魂力回復が強化される。最大3段階まで成長するが、失敗中は移動速度が下がり、魂力の消費も重くなる。',skills:[['一か八か','魂力を消費して成功率50%の勝負を行う。成功すれば強化段階が1上がり、魂力を50回復する。強化は最大3段階。','クールタイム：30秒。初回消費：魂力45。再挑戦時の消費：30。'],['成功の積み重ね','成功するたびに移動速度と魂力回復効率が上昇する。','移動速度：強化1段階ごとに+4%。魂力回復：強化1段階ごとに+1.5%。最大3段階。'],['失敗','失敗すると5秒間弱体化し、次回の一か八かに必要な魂力が55になる。','弱体化時間：5秒。次回消費：魂力55。移動速度：通常より20%低下。'],['勝ち逃げ','再挑戦の権利を持っているとき、次の勝負をあえて放棄できる。ただし次回の一か八かは魂力55を必要とする。','使用条件：成功または失敗後の再挑戦権があること。個別クールタイムなし。']]},
  {type:'hunter',name:'🟣 四魂師 フラバルー',subtitle:'四つの魂と信頼で戦場を編み上げる四魂師',story:'フラバルーは、いつも四つの魂を従えている。四つの魂はただ命令に従うだけの存在ではない。長い時間をともに過ごした彼らはフラバルーを深く信頼し、フラバルーもまた一人ひとりの魂を仲間として大切にしている。彼が手を掲げると、四つの魂は呼吸を合わせるように動き出す。前へ進めと命じれば前方へ、守りを固めよと願えば本体の周囲へ。フラバルーは四つの魂の位置を自由に組み替え、戦場に四つの領域を描き出す。魂たちはその意図を理解し、互いの距離と向きを保ちながら、赤・青・緑・紫の境界を作る。敵を追い詰めるときも、仲間を守るように包囲するときも、四つの魂の連携こそが彼の力の源である。',profile:['役割：四魂操作・領域支配・色の連携','得意：陣形変更／移動経路の封鎖／色の蓄積','四つの魂：A・B・C・D','通常攻撃：前方約65度・最大射程76'],passive:'四つの魂は通常、フラバルーの周囲に陣形を組んで追従する。フラバルーは陣形を回転させたり、四魂をまとめて別の場所へ移動させたり、個別に選んだ魂の位置を微調整したりできる。四つの魂と本体を結んだ内側には、それぞれ異なる色の領域が生まれる。',skills:[['四魂の追従','四つの魂はフラバルーを信頼し、彼の移動に合わせて決められた陣形を保ちながらついてくる。陣形の向きや魂同士の間隔は、フラバルーの操作で調整できる。','通常時：本体の周囲に4魂を配置。個別操作では選択した魂を基準位置から最大70まで動かせる。'],['四魂の移動','フラバルーが移動先を指定すると、四つの魂は一斉にその地点へ移動し、新しい陣形を作る。魂たちは離れた場所でも互いの位置関係を保ち、フラバルーの意図した領域を形作る。','操作：能力ボタンを押してから画面をタップ。再度ボタンを押すとキャンセル。配置時間：通常10秒／存在感1で14秒。クールタイム：18秒。'],['個別魂の位置調整','四つの魂のうち一つを選び、その魂だけを動かして陣形の形を整える。わずかな位置の違いで領域の境界が変わるため、敵の逃げ道を塞ぐように配置することが重要。','操作：A〜Dの魂を選択して移動。基準位置からの調整範囲：最大70。移動速度：180相当。'],['フォーメーション回転','四つの魂がフラバルーの合図で一斉に陣形を回転させる。敵の位置に合わせて領域の向きを変え、別の通路を封鎖したり、逃げ道を作らせないようにしたりできる。','1回の操作で90度回転。短時間に連続して回転させることも可能。'],['赤の領域','赤い魂が描く領域に入ったサバイバーは、足取りが重くなる。フラバルーは赤の境界を逃走経路に重ね、追跡を有利に進める。','現在の実装：移動速度25%低下。'],['青の領域','青い魂が描く領域は、サバイバーの行動を妨げるための境界として設計されている。領域の内外を意識させ、他の色の領域へ誘導する。','現在の実装では青色そのものによる追加デバフは未反映。色付与と3色コンボの対象になる。'],['緑の領域','緑の魂はサバイバーの霊的な力を封じる。領域内では魂の移動やスキルの使用ができなくなり、暗号機を緑の領域に閉じ込めれば解読の進行も妨害できる。','現在の実装：魂移動・スキル使用を封じる。未完了暗号機が7秒間領域内にあると進行度-7%。'],['紫の領域','紫の魂は領域にとどまる者の生命力を少しずつ奪う。すぐに大きな傷を与えるのではなく、逃げ遅れた相手に時間をかけて圧力をかける。','現在の実装：領域内に7秒継続すると0.5ダメージ。'],['色の付与と3色コンボ','通常攻撃が当たると、対象が立っている領域の色が付与される。同じ色を何度重ねても条件は進まない。異なる3色がそろった瞬間、四つの魂が連携して対象に1ダメージを与え、色の記録をリセットする。','通常攻撃：前方約65度・最大射程76。攻撃後硬直：0.78秒。3色成立：1ダメージ。'],['存在感による成長','四魂の連携で3色コンボを成立させるほど、フラバルーと四つの魂の結びつきが強くなる。存在感1では四魂の配置時間が延長され、存在感2では3色コンボ後に残る色の付与にも変化が生まれる。','存在感1：3色成立2回。存在感2：3色成立5回。存在感2では未付与の4色目を自動付与する仕様。']]},
- {type:'hunter',name:'🌸 魂葬師 アイヴィ',subtitle:'感情の石に記憶を封じる魂の狩人',story:'かつてアイヴィは、人の心に残った悲しみや後悔を、誰にも踏みにじられない形で守りたいと願っていた。彼女は人々の感情に耳を傾け、その一片を小さな石へ封じる術を身につける。しかし、感情を石に移すたびに、持ち主の記憶は薄れ、彼女自身も他人の痛みに共感しにくくなっていった。やがて彼女は、感情の石を道しるべとして魂を追い、相手の心に呪いを刻む魂葬師となる。追跡霊は彼女の代わりに周囲を見張り、石は彼女が触れた人々の記憶をつなぐ。アイヴィにとって狩りとは、失われた感情を集め直す儀式なのかもしれない。',profile:['役割：憑依・位置操作・範囲妨害','得意：魂への干渉／石を使った連携','存在感：通常攻撃の累計命中数で上昇','通常攻撃：前方約51度・最大射程86'],passive:'魂と本体を切り替え、憑依で感情の石を生成し、石を使って呪い・転移・追跡を行う。',skills:[['追跡霊','追跡霊は基本的にアイヴィ本体へ追従し、近くのサバイバーに呪いを蓄積させる。','半径12m以内：毎秒呪い+5。30mを超えて離れると毎秒2.5ずつ減少。'],['妨害領域・憑依デバフ','憑依した対象の行動を妨害する。','移動速度-20%、操作速度-25%、解読速度-18%、治療速度-55%。'],['怪異の呪い','呪いが100%に達すると、対象は短時間操作不能になりアイヴィ側へ引き寄せられる。呪縛中も呪いは増加する。','100%到達：3秒間操作不能＋アイヴィ方向へ移動。'],['魂憑依','魂状態でサバイバーの魂または本体へ130以内まで近づき、憑依する。憑依した対象ごとに感情の石を1個生成する。','発動距離：130以内。対象ごとの再使用待ち：35秒。対象1人につき石は最大3個。'],['感情の石','憑依成功時に対象の位置へ石を生成する。生成後50秒間は破壊できず、180秒で自然消滅する。','破壊不可：50秒。寿命：180秒。対象1人につき最大3個。'],['魂依存','魂状態で、サバイバーの魂が自身の魂から200以内にあると、その魂を自身の魂の位置へ移動させる。','発動距離：200以内。クールタイム：15秒。双方が魂状態であること。'],['魂石','存在感1以上で使用可能。感情の石の領域内にいるサバイバーの呪いを40増加させる。','解放：存在感1。クールタイム：20秒。呪い+40。'],['感情転移','本体状態で使用可能な感情の石の位置へ瞬間移動する。石ごとに再使用待ちがある。','石ごとのクールタイム：25秒。'],['追跡変更','存在感2以上で追跡霊の追従先を本体からアイヴィの魂へ切り替える。','解放：存在感2。'],['石の運搬','存在感2以上かつ魂状態で、近くの感情の石をつかんで運ぶ。','解放：存在感2。運搬時間：最大10秒。クールタイム：25秒.']]},
+ {type:'hunter',name:'🌸 魂葬師 アイヴィ',subtitle:'感情の石に記憶を封じる魂の狩人',story:'かつてアイヴィは、人の心に残った悲しみや後悔を、誰にも踏みにじられない形で守りたいと願っていた。彼女は人々の感情に耳を傾け、その一片を小さな石へ封じる術を身につける。しかし、感情を石に移すたびに、持ち主の記憶は薄れ、彼女自身も他人の痛みに共感しにくくなっていった。やがて彼女は、感情の石を道しるべとして魂を追い、相手の心に呪いを刻む魂葬師となる。追跡霊は彼女の代わりに周囲を見張り、石は彼女が触れた人々の記憶をつなぐ。アイヴィにとって狩りとは、失われた感情を集め直す儀式なのかもしれない。',profile:['役割：憑依・位置操作・範囲妨害','得意：魂への干渉／石を使った連携','存在感：通常攻撃の累計命中数で上昇','通常攻撃：前方約51度・最大射程86'],passive:'魂と本体を切り替え、憑依で感情の石を生成し、石を使って呪い・転移・追跡を行う。',skills:[['追跡霊','追跡霊は基本的にアイヴィ本体へ追従し、近くのサバイバーに呪いを蓄積させる。','半径12m以内：毎秒呪い+5。30mを超えて離れると毎秒2.5ずつ減少。'],['妨害領域・憑依デバフ','憑依した対象の行動を妨害する。','移動速度-20%、操作速度-25%、解読速度-18%、治療速度-55%。'],['怪異の呪い','呪いが100%に達すると、対象は短時間操作不能になりアイヴィ側へ引き寄せられる。呪縛中も呪いは増加する。','100%到達：3秒間操作不能＋アイヴィ方向へ移動。'],['魂憑依','魂状態でサバイバーの魂または本体へ130以内まで近づき、憑依する。憑依した対象ごとに感情の石を1個生成する。','発動距離：130以内。対象ごとの再使用待ち：35秒。対象1人につき石は最大3個。'],['感情の石','憑依成功時に対象の位置へ石を生成する。生成後50秒間は破壊できず、180秒で自然消滅する。','破壊不可：50秒。寿命：180秒。対象1人につき最大3個。'],['魂依存','魂状態で、近くのサバイバーの魂を自身の魂の位置へ移動させる。最も近い魂が自動選択される。','発動距離：450以内。クールタイム：15秒。双方が魂状態であること。'],['魂石','存在感1以上で使用可能。感情の石の領域内にいるサバイバーの呪いを40増加させる。','解放：存在感1。クールタイム：20秒。呪い+40。'],['感情転移','本体状態で使用可能な感情の石の位置へ瞬間移動する。石ごとに再使用待ちがある。','石ごとのクールタイム：25秒。'],['追跡変更','存在感2以上で追跡霊の追従先を本体からアイヴィの魂へ切り替える。','解放：存在感2。'],['石の運搬','存在感2以上かつ魂状態で、近くの感情の石をつかんで運ぶ。','解放：存在感2。運搬時間：最大10秒。クールタイム：25秒.']]},
  ];
  const grid=overlay.querySelector('#sh-encyclopedia-grid');
  function render(filter){
