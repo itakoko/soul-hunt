@@ -550,7 +550,7 @@ if(q){S.decodeTarget=q;say('解読開始：その場に留まると自動で進�
 }
 function interact(){
 if(playerRole!=='survivor'||S.soul)return;
-let b=boards.find(q=>!q.down&&!q.broken&&d(S,{x:q.x+q.w/2,y:q.y+q.h/2})<75);
+let b=boards.find(q=>{if(q.down||q.broken)return false;const px=clamp(S.x,q.x,q.x+q.w),py=clamp(S.y,q.y,q.y+q.h);return Math.hypot(S.x-px,S.y-py)<58||d(S,{x:q.x+q.w/2,y:q.y+q.h/2})<105;});
 if(b){b.down=true;b.used=true;HN.stun=1.15;say('板を倒して四魂師 フラバルーを妨害！');return}
 }
 
