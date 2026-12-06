@@ -3383,11 +3383,16 @@ function navMove(o,target,speed,dt,a){
  const now=performance.now()/1000,nav=a.nav||(a.nav={});
  const targetMoved=!nav.target||dist(nav.target,target)>72;
  const stuck=(a.stuck||0)>.48;
- if(!nav.path||targetMoved||now>(nav.replanAt||0)||stuck){
+ // 先に直線経路を判定する。直線で到達できる近距離ではA*探索を実行しない。
+ // 旧処理は毎回A*探索した後で直線経路に置き換えており、救助地点付近で無駄な探索が発生していた。
+ const direct=dist(o,target)<330&&lineClear(o,target);
+ if(direct){
+  nav.path=[{x:target.x,y:target.y}];nav.index=0;
+  nav.target={x:target.x,y:target.y};nav.replanAt=now+.48;a.stuck=0;
+ }else if(!nav.path||targetMoved||now>(nav.replanAt||0)||stuck){
   nav.path=findPath(o,target);nav.index=0;nav.target={x:target.x,y:target.y};nav.replanAt=now+.48;
   a.stuck=0;
  }
- if(lineClear(o,target)&&dist(o,target)<330){nav.path=[{x:target.x,y:target.y}];nav.index=0;}
  let path=nav.path;
  if(!path||!path.length){
   const dx=target.x-o.x,dy=target.y-o.y,bx=o.x,by=o.y;moveSolid(o,dx,dy,speed,dt);
