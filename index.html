@@ -663,7 +663,7 @@ function flabApplyColor(){if(hunterVisual!=='flab')return false;
   const victim=arguments[0]||nearestSurvivorToHunter(); const col=flabColorAt(victim);if(!col)return false;
   say('四魂師：'+({red:'赤',blue:'青',green:'緑',purple:'紫'}[col])+'領域の色を付与！');
   let marks=HN.colorMarks;if(!Array.isArray(victim.flabColors))victim.flabColors=[];if(!victim.flabColors.includes(col))victim.flabColors.push(col);if(!marks.includes(col))marks.push(col);
-  if(marks.length>=3){if(applyHunterDamage(victim,1))HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say('四魂師：3色成立！1ダメージ！');let missing=['red','blue','green','purple'].find(c=>!marks.includes(c));HN.colorMarks=[];if(presence>=2&&missing)HN.colorMarks.push(missing);if(!SURVIVORS().length)state=playerRole==='hunter'?'win':'lose';}return true;}
+  if(marks.length>=3){const damageApplied=applyHunterDamage(victim,1);if(damageApplied){HN.hitCount++;victim.flabColors=[];}presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say('四魂師：3色成立！1ダメージ！');let missing=['red','blue','green','purple'].find(c=>!marks.includes(c));HN.colorMarks=[];if(presence>=2&&missing)HN.colorMarks.push(missing);if(!SURVIVORS().length)state=playerRole==='hunter'?'win':'lose';}return true;}
 function flabUpdateAreas(dt){if(hunterVisual!=='flab')return;flabSyncSoulFollow();if(HN.fourActive){HN.fourTimer-=dt;if(HN.fourTimer<=0){HN.fourActive=false;HN.fourTimer=0;flabInitSoulOffsets();say('四魂の配置時間が終了しました。4魂が本体へ戻りました');}}if(HN.fourMoveCD>0)HN.fourMoveCD=Math.max(0,HN.fourMoveCD-dt);
 const col=flabColorAt(S); if(col==='green')HN.areaTimers.green+=dt;else HN.areaTimers.green=0;
 if(col==='purple')HN.areaTimers.purple+=dt;else HN.areaTimers.purple=0;
