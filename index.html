@@ -3173,10 +3173,10 @@ if(typeof oldNearest==='function'){
   if(state==='play'&&playerRole==='survivor'){
    const t=TEAM();
    if(t&&t.isHunterCarrying())return t.getHunterChairTarget()||oldNearest();
-   const living=SURVIVORS().filter(v=>!v.down&&v.hp>0);
-   if(living.length)return living.reduce((best,v)=>dist(HN,v)<dist(HN,best)?v:best,living[0]);
    const objective=t&&t.getHunterObjective();
    if(objective&&objective.target)return objective.target;
+   const living=SURVIVORS().filter(v=>!v.down&&v.hp>0);
+   if(living.length)return living.reduce((best,v)=>dist(HN,v)<dist(HN,best)?v:best,living[0]);
   }
   return oldNearest();
  };
@@ -3187,6 +3187,8 @@ if(typeof oldHunterDecision==='function'){
   const t=TEAM();
   if(state==='play'&&playerRole==='survivor'&&t){
    if(t.isHunterCarrying()){t.tryHunterSeat();return;}
+   const objective=t.getHunterObjective();
+   if(objective&&objective.target){t.tryHunterPickup();return;}
    const living=SURVIVORS().filter(v=>!v.down&&v.hp>0);
    if(!living.length){t.tryHunterPickup();return;}
   }
