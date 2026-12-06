@@ -2877,8 +2877,8 @@ body.soul-hunt-in-match #sh-audio-open{opacity:.82}
   flabColor(){[523.25,659.25,783.99].forEach((f,i)=>setTimeout(()=>tone(f,.20,'sine',.10,.01,.15),i*55));}
  };
  function currentMode(){try{return typeof state!=='undefined'&&state==='play'?'match':'menu';}catch(e){return 'menu';}}
- const menuNotes=[220,261.63,329.63,392,329.63,261.63,293.66,392,246.94,293.66,369.99,440,369.99,293.66,329.63,440];
- const matchNotes=[110,0,164.81,0,146.83,0,196,0,130.81,0,174.61,0,123.47,0,164.81,0];
+ const menuNotes=[261.63,329.63,392,523.25,493.88,392,440,523.25,349.23,392,493.88,587.33,523.25,440,392,329.63];
+ const matchNotes=[196,0,261.63,0,293.66,0,329.63,0,261.63,0,349.23,0,392,0,329.63,0];
  function musicBeat(){
   if(!ctx||ctx.state!=='running'||muted||bgmVolume<=.001)return;
   const notes=musicMode==='match'?matchNotes:menuNotes,n=notes[musicStep%notes.length];
@@ -2920,21 +2920,7 @@ body.soul-hunt-in-match #sh-audio-open{opacity:.82}
  function messageSound(t){
   if(!t||t==='魂と本体を使ってチェイス！')return;
   const now=Date.now();if(now-lastSfxAt<130)return;lastSfxAt=now;
-  if(/魂状態：前回の魂の位置から再開|本体へ帰還|魂化/.test(t)){sfx.itakoSoul();return;}
-  if(/霊を収集/.test(t)){sfx.spiritCollect();return;}
-  if(/一か八か：成功/.test(t)){sfx.gamblerWin();return;}
-  if(/一か八か：失敗/.test(t)){sfx.gamblerLose();return;}
-  if(/鎮静剤を使用開始|自己治療完了|治療完了/.test(t)){sfx.doctorHeal();return;}
-  if(/肘当て！/.test(t)){sfx.mercDash();return;}
-  if(/魂憑依/.test(t)){sfx.ivyPossess();return;}
-  if(/魂依存/.test(t)){sfx.ivyDepend();return;}
-  if(/感情の石を生成|感情の石を破壊/.test(t)){sfx.ivyStone();return;}
-  if(/感情の石へ転移/.test(t)){sfx.ivyTransfer();return;}
-  if(/追跡変更/.test(t)){sfx.ivyTrack();return;}
-  if(/石を運搬|感情の石を運搬/.test(t)){sfx.ivyCarry();return;}
-  if(/フォーメーション/.test(t)){sfx.flabFormation();return;}
-  if(/四魂の移動/.test(t)){sfx.flabMove();return;}
-  if(/色を付与|3色成立/.test(t)){sfx.flabColor();return;}
+
   if(/攻撃準備/.test(t)){sfx.attack();return;}
   if(/攻撃が命中|被弾/.test(t)){sfx.hit();return;}
   if(/ダウン|倒れ/.test(t)){sfx.down();return;}
