@@ -482,7 +482,7 @@ function updateSurvivorSelection(){
   doctor:{buff:'解読速度+5%（通常比）。負傷時、鎮静剤で最大4回・各0.5 HPを自己回復。',debuff:'通常移動速度-5%。鎮静剤の治療中に移動すると進行がリセットされる。'},
   mercenary:{buff:'被弾後2.5秒間、移動速度+18%。肘当てで短距離ダッシュ可能。',debuff:'解読速度-15%。肘当ては1試合3回まで。'}
  }[survivorVisual]||{buff:q.buff,debuff:q.debuff};
- if(el)el.innerHTML='<b>'+q.name+'</b><br>'+q.lore+'<br><span style="color:#8ee0b4">長所：</span>'+details.buff+'<br><span style="color:#f0b4a8">短所：</span>'+details.debuff+'<br><small>通常移動速度：'+b.baseMove+' units/s（補正前）</small>';
+ if(el)el.innerHTML='<b>'+q.name+'</b><br>'+q.lore+'<br><span style="color:#8ee0b4">長所：</span>'+details.buff+'<br><span style="color:#f0b4a8">短所：</span>'+details.debuff+'<br><small>通常移動速度：'+(survivorVisual==='doctor'?b.baseMove*b.doctorMove:b.baseMove)+' units/s（通常時）</small>';
  SURVIVOR_ROLES.forEach(r=>{const id={itako:'pickItako',gambler:'pickGambler',doctor:'pickDoctor',mercenary:'pickMercenary'}[r],btn=document.getElementById(id);if(btn)btn.style.outline=survivorVisual===r?'2px solid #fff':'none';});
 }
 function isNearWall(o,range=48){return walls.some(w=>{const px=clamp(o.x,w.x,w.x+w.w),py=clamp(o.y,w.y,w.y+w.h);return Math.hypot(o.x-px,o.y-py)<=range;});}
@@ -2717,14 +2717,16 @@ window.soulHuntTeamState={
    const prof=document.createElement('div');prof.className='sh-section';prof.textContent='Ⅱ　人物記録';el.appendChild(prof);
    c.profile.forEach(t=>{const b=document.createElement('span');b.className='sh-stat';b.textContent=t;el.appendChild(b);});
    const statHead=document.createElement('div');statHead.className='sh-section';statHead.textContent='Ⅲ　試合パラメーター（現行実装値）';el.appendChild(statHead);
+   const sb=window.SOUL_HUNT_BALANCE.survivor,hb=window.SOUL_HUNT_BALANCE.hunter;
+   const sec=(rate)=>Math.round(sb.decodeBaseSeconds/rate*10)/10;
    const stats=c.type==='survivor'?({
-    '👻 いたこ':['通常移動：112.5 units/s','魂移動：185 units/s','解読：通常速度（100%まで約74秒）','魂力：移動中 毎秒1.5消費'],
-    '🎲 ギャンブラー':['通常移動：112.5 units/s','成功強化：1段階ごと+4%（最大+12%）','失敗中：移動速度-20%（5秒）','解読：通常速度（約74秒）'],
-    '🩺 医師':['通常移動：106.875 units/s（-5%）','解読：+5%（100%まで約70.5秒）','鎮静剤：最大4回・各0.5 HP回復'],
-    '傭兵':['通常移動：112.5 units/s','被弾後：+18%（2.5秒）','解読：-15%（100%まで約87.1秒）','肘当て：1試合3回']
+    '👻 いたこ':['通常移動：'+sb.baseMove+' units/s','魂移動：'+sb.soulMove+' units/s','解読：通常速度（100%まで約'+sec(sb.decodeRate.itako)+'秒）','魂力：移動中 毎秒'+sb.soulDrainPerSecond+'消費'],
+    '🎲 ギャンブラー':['通常移動：'+sb.baseMove+' units/s','成功強化：1段階ごと+'+(sb.gamblerStackMove*100)+'%（最大'+sb.gamblerMaxStacks+'段階・最大+'+(sb.gamblerStackMove*sb.gamblerMaxStacks*100)+'%）','失敗中：移動速度-'+((1-sb.gamblerFailureMove)*100)+'%','解読：通常速度（約'+sec(sb.decodeRate.gambler)+'秒）'],
+    '🩺 医師':['通常移動：'+(sb.baseMove*sb.doctorMove)+' units/s（-'+((1-sb.doctorMove)*100)+'%）','解読：+'+((sb.decodeRate.doctor-1)*100)+'%（100%まで約'+sec(sb.decodeRate.doctor)+'秒）','鎮静剤：最大4回・各0.5 HP回復'],
+    '傭兵':['通常移動：'+sb.baseMove+' units/s','被弾後：+'+((sb.mercenaryHitMove-1)*100)+'%（'+sb.mercenaryHitSeconds+'秒）','解読：-'+((1-sb.decodeRate.mercenary)*100)+'%（100%まで約'+sec(sb.decodeRate.mercenary)+'秒）','肘当て：1試合'+sb.mercenaryElbowCharges+'回']
    }[c.name]||[]):({
-    '🟣 四魂師 フラバルー':['通常移動：165 units/s','強化移動：190 units/s','通常攻撃：射程76／正面扇形 約65.5°','至近距離：34以内は向きに関係なく命中判定','攻撃準備：0.05秒／攻撃後硬直：1.00秒'],
-    '🌸 魂葬師 アイヴィ':['通常移動：165 units/s','強化移動：190 units/s','魂移動：180 units/s（強化時205）','通常攻撃：射程86／正面扇形 約51.4°','至近距離：34以内は向きに関係なく命中判定','攻撃準備：0.20秒／通常硬直1.00秒・命中時1.15秒']
+    '🟣 四魂師 フラバルー':['通常移動：'+hb.baseMove+' units/s','強化移動：'+hb.boostMove+' units/s','通常攻撃：射程'+hb.flabRange+'／正面扇形 約'+hb.flabFullAngle.toFixed(1)+'°','至近距離：'+hb.closeAttackRadius+'以内は向きに関係なく命中判定','攻撃準備：'+hb.flabWindup.toFixed(2)+'秒／攻撃後硬直：'+hb.recovery.toFixed(2)+'秒'],
+    '🌸 魂葬師 アイヴィ':['通常移動：'+hb.baseMove+' units/s','強化移動：'+hb.boostMove+' units/s','魂移動：'+hb.soulMove+' units/s（強化時'+hb.soulBoostMove+'）','通常攻撃：射程'+hb.ivyRange+'／正面扇形 約'+hb.ivyFullAngle.toFixed(1)+'°','至近距離：'+hb.closeAttackRadius+'以内は向きに関係なく命中判定','攻撃準備：'+hb.ivyWindup.toFixed(2)+'秒／通常硬直'+hb.recovery.toFixed(2)+'秒・命中時'+hb.ivyHitRecovery.toFixed(2)+'秒']
    }[c.name]||[]);
    stats.forEach(t=>{const b=document.createElement('span');b.className='sh-stat';b.textContent=t;el.appendChild(b);});
    const pas=document.createElement('p');pas.innerHTML='<b>特性：</b>'+c.passive;el.appendChild(pas);
