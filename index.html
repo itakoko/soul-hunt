@@ -3360,7 +3360,7 @@ if(typeof oldHunterDecision==='function'){
  window.aiHunterDecision=function(dt){
   const t=TEAM();
   if(state==='play'&&playerRole==='survivor'&&t){
-   if(t.isHunterCarrying()){if(AI.hunter){AI.hunter.waypoint=null;AI.hunter.sideUntil=0;AI.hunter.stuck=0;}t.tryHunterSeat();return;}
+   if(t.isHunterCarrying()){if(AI.hunter&&!AI.hunter.carryingRoute){AI.hunter.waypoint=null;AI.hunter.sideUntil=0;AI.hunter.stuck=0;AI.hunter.carryingRoute=true;}t.tryHunterSeat();return;}if(AI.hunter)AI.hunter.carryingRoute=false;
    const objective=t.getHunterObjective();
    if(objective&&objective.target){t.tryHunterPickup();return;}
    const living=SURVIVORS().filter(v=>!v.down&&v.hp>0);
