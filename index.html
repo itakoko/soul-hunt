@@ -628,9 +628,9 @@ function hunterSoulToggle(){
  else{const sp=findSoulSpawn(HN.sx??HN.x,HN.sy??HN.y);HN.sx=sp.x;HN.sy=sp.y;HN.soul=true;HN.soulTimer=999;say('アイヴィ：魂を分離');}
 }
 function flabInitSoulOffsets(){const r=97.5;HN.fourOffsets=[{x:-r,y:-r},{x:r,y:-r},{x:r,y:r},{x:-r,y:r}].map(o=>({...o,baseX:o.x,baseY:o.y}));HN.fourSouls=HN.fourOffsets.map(o=>({x:HN.x+o.x,y:HN.y+o.y}));HN.fourAreaRadius=r;}
-function flabSyncSoulFollow(){if(hunterVisual!=='flab'||HN.fourActive||!HN.fourOffsets)return;HN.fourSouls=HN.fourOffsets.map(o=>({x:HN.x+o.x,y:HN.y+o.y}));}
+function flabSyncSoulFollow(){if(hunterVisual!=='flab'||HN.fourActive||HN.fourMoveTargets||!HN.fourOffsets)return;HN.fourSouls=HN.fourOffsets.map(o=>({x:HN.x+o.x,y:HN.y+o.y}));}
 function flabResetSouls(){flabInitSoulOffsets();HN.fourMoveTargets=null;HN.fourActive=false;HN.fourTimer=0;}
-function flabRotateSouls(){if(!HN.fourOffsets)flabInitSoulOffsets();const ang=Math.PI/2;HN.fourOffsets=HN.fourOffsets.map(o=>{const x=o.x*Math.cos(ang)-o.y*Math.sin(ang),y=o.x*Math.sin(ang)+o.y*Math.cos(ang);return {x,y,baseX:x,baseY:y};});HN.fourSouls=HN.fourOffsets.map(o=>({x:HN.x+o.x,y:HN.y+o.y}));HN.fourRotation=(HN.fourRotation+90)%360;}
+function flabRotateSouls(){if(!HN.fourOffsets)flabInitSoulOffsets();const ang=Math.PI/2;HN.fourOffsets=HN.fourOffsets.map(o=>{const x=o.x*Math.cos(ang)-o.y*Math.sin(ang),y=o.x*Math.sin(ang)+o.y*Math.cos(ang);return {x,y,baseX:x,baseY:y};});HN.fourMoveTargets=HN.fourOffsets.map(o=>({x:HN.x+o.x,y:HN.y+o.y}));HN.fourRotation=(HN.fourRotation+90)%360;}
 function playerFlabAIMove(victim=nearestSurvivorToHunter()){const t=victim||S;const vx=t.x-(t.prevX??t.x),vy=t.y-(t.prevY??t.y),tx=clamp(t.x+vx*8,30,M.w-30),ty=clamp(t.y+vy*8,30,M.h-30),a=HN.fourRotation*Math.PI/180,rel=[[-97.5,-97.5],[97.5,-97.5],[97.5,97.5],[-97.5,97.5]],targets=rel.map(([rx,ry])=>({x:clamp(tx+rx*Math.cos(a)-ry*Math.sin(a),24,M.w-24),y:clamp(ty+rx*Math.sin(a)+ry*Math.cos(a),24,M.h-24)}));if(!HN.fourSouls||HN.fourSouls.length!==4)HN.fourSouls=targets.map(p=>({...p}));HN.fourMoveTargets=targets;HN.fourActive=true;HN.fourTimer=presence>=1?14:10;HN.fourMoveCD=18;}
 function playerFlabMoveSouls(){if(hunterVisual!=='flab'||playerRole!=='hunter')return;
   if(HN.fourMoveArmed){HN.fourMoveArmed=false;return say('四魂の移動をキャンセルしました');}
@@ -678,7 +678,7 @@ function flabApplyColor(){if(hunterVisual!=='flab')return false;
 function flabUpdateAreas(dt){
  if(hunterVisual!=='flab')return;
  flabSyncSoulFollow();
- if(HN.fourActive&&Array.isArray(HN.fourMoveTargets)&&HN.fourMoveTargets.length===4){
+ if(Array.isArray(HN.fourMoveTargets)&&HN.fourMoveTargets.length===4){
   const k=1-Math.exp(-Math.max(0,dt)*3.2);
   HN.fourSouls=HN.fourSouls.map((p,i)=>({x:p.x+(HN.fourMoveTargets[i].x-p.x)*k,y:p.y+(HN.fourMoveTargets[i].y-p.y)*k}));
   if(HN.fourSouls.every((p,i)=>Math.hypot(p.x-HN.fourMoveTargets[i].x,p.y-HN.fourMoveTargets[i].y)<2))HN.fourMoveTargets=null;
@@ -1628,11 +1628,11 @@ let nearSpirit=S.soul&&spirits.some(q=>!q.got&&d({x:px,y:py},q)<55);
 let nearMirror=S.soul&&mirrors.some(q=>d({x:px,y:py},q)<60);
 let nearCipher=!S.soul&&cps.some(q=>!q.done&&d(S,q)<75);
 let nearGate=!S.soul&&ciphersReady()&&d(S,survivorGatePoint())<140;
-let nearBoard=!S.soul&&boards.some(q=>!q.down&&!q.broken&&d(S,{x:q.x+q.w/2,y:q.y+q.h/2})<75);
+let nearBoard=!S.soul&&boards.some(q=>{if(q.down||q.broken)return false;const px=clamp(S.x,q.x,q.x+q.w),py=clamp(S.y,q.y,q.y+q.h);return Math.hypot(S.x-px,S.y-py)<58||d(S,{x:q.x+q.w/2,y:q.y+q.h/2})<105;});
 let nearHunter=!S.soul&&d(HN,S)<=hunterNormalAttackRange()&&HN.stun<=0&&HN.attack<=0&&HN.attackRecovery<=0;let nearStone=!S.soul&&HN.stones.some(q=>q.age>=50&&d(S,q)<70);
 if(playerRole!=='survivor'){act.style.display='none';mir.style.display='none';gate.style.display='none';inter.style.display='none';sb.style.display=nearStone?'block':'none';return;}
 if(nearSpirit){act.style.display='block';act.textContent='収集';}else if(nearCipher&&playerRole==='survivor'){act.style.display='block';act.textContent='解読';}else{act.style.display='none';}
-mir.style.display=nearMirror?'block':'none';gate.style.display=nearGate?'block':'none';inter.style.display=nearBoard?'block':'none';inter.textContent='板を倒す';sb.style.display=nearStone?'block':'none';
+mir.style.display=nearMirror?'block':'none';gate.style.display=nearGate?'block':'none';inter.style.display=nearBoard?'block':'none';inter.textContent='板を倒す';inter.disabled=!nearBoard;sb.style.display=nearStone?'block':'none';
 }
 
 function draw(){
@@ -2108,8 +2108,29 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
 
     const nearBody=Math.hypot(HN.x-victim.x,HN.y-victim.y);
     const targetSoul=victim.soul?{x:victim.sx,y:victim.sy}:victim;
+    if(hunterVisual==='flab'&&!victim.soul&&nearBody<52&&(AI.hunter.flabBackstepCD||0)<=0){
+      const awayX=HN.x-victim.x,awayY=HN.y-victim.y,len=Math.hypot(awayX,awayY)||1;
+      const back={x:HN.x+awayX/len*54,y:HN.y+awayY/len*54};
+      const sideA={x:HN.x-awayY/len*48,y:HN.y+awayX/len*48},sideB={x:HN.x+awayY/len*48,y:HN.y-awayX/len*48};
+      const options=[back,sideA,sideB].filter(p=>p.x>24&&p.x<M.w-24&&p.y>24&&p.y<M.h-24&&!circleBlocked(p.x,p.y));
+      if(options.length){options.sort((p,q)=>Math.hypot(q.x-victim.x,q.y-victim.y)-Math.hypot(p.x-victim.x,p.y-victim.y));moveSolid(HN,options[0].x-HN.x,options[0].y-HN.y,105,dt);AI.hunter.flabBackstepCD=1.0;a.mode='reposition';return;}
+    }
     const nearSoul=Math.hypot((HN.sx??HN.x)-targetSoul.x,(HN.sy??HN.y)-targetSoul.y);
 
+    // Flabaloo can only apply a color while the target is inside one of the four regions.
+    // Avoid repeated empty swings when the target has escaped the formation.
+    if(hunterVisual==='flab'&&!victim.soul){
+      const inAnyRegion=!!flabColorAt(victim);
+      const anyoneInRegion=SURVIVORS().some(v=>!v.soul&&!!flabColorAt(v));
+      if(!anyoneInRegion&&HN.fourActive){
+        HN._flabNoTargetTimer=(HN._flabNoTargetTimer||0)+Math.max(0,dt);
+        if(HN._flabNoTargetTimer>=1.15){
+          HN.fourActive=false;HN.fourTimer=0;HN.fourMoveTargets=null;flabInitSoulOffsets();
+          HN._flabNoTargetTimer=0;a.mode='reposition';
+        }
+      }else HN._flabNoTargetTimer=0;
+      if(!inAnyRegion)return;
+    }
     // Never swing early: attack only when it will actually connect.
     if(!victim.soul && nearBody<=hunterNormalAttackRange()-6 && a.attackCD<=0){hunterAttack();a.attackCD=.95;return;}
 
