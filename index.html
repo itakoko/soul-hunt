@@ -774,9 +774,15 @@ function hunterFacing(){let x=Number(HN.dirX),y=Number(HN.dirY),l=Math.hypot(x,y
 function hunterAttackGeometry(target,originX,originY,dirX,dirY){
   if(!target)return false;
   const dx=target.x-originX,dy=target.y-originY;
+  const distance=Math.hypot(dx,dy);
+  if(!Number.isFinite(distance))return false;
+  // 密着・座標重複時は向きに関係なく至近距離攻撃を許可する。
+  // 角や障害物際でサバイバーがハンターの懐に入り、扇形の背面側へ回り込んでも
+  // 通常攻撃が当たらなくなる状態を防ぐ。候補選択と命中確定の両方で共通使用。
+  if(distance<=34)return true;
   const forward=dx*dirX+dy*dirY,side=Math.abs(dx*dirY-dy*dirX);
   if(!Number.isFinite(forward)||!Number.isFinite(side)||forward<0)return false;
-  // 円形判定を廃止。正面を頂点とする扇形（三角形）のみを有効にする。
+  // 通常距離では従来どおり正面の扇形（三角形）判定を維持する。
   return forward<=hunterNormalAttackRange() && side<=Math.max(5,forward*Math.tan(hunterAttackHalfAngle()));
 }
 function hunterControlledPosition(){
