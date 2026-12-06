@@ -2703,7 +2703,7 @@ body.ui-smartphone .ui78-chair-label,body.ui-smartphone .ui78-condition{font-siz
  if(!roster)return;
  const palette={red:['赤','#d94a55'],blue:['青','#4e86d9'],green:['緑','#4aa76a'],purple:['紫','#9b55c8']};
  function renderCard(v,i,hunter){
-  const hp=Math.max(0,Math.min(2,Number(v.hp)||0));
+  const rawHp=Number(v.hp);const hp=Math.max(0,Math.min(2,Number.isFinite(rawHp)?rawHp:(v===S?2:0)));
   const name=typeof survivorName==='function'?survivorName(v):'サバイバー'+(i+1);
   let chair=null;
   try{chair=window.soulHuntTeamState?.getChairProgress?.(v);}catch(e){}
@@ -2729,7 +2729,7 @@ body.ui-smartphone .ui78-chair-label,body.ui-smartphone .ui78-condition{font-siz
    treatmentUI='<div class="ui78-treatment"><div class="ui78-treatment-label">治療進度 '+pct+'% ・ 残り '+Math.ceil(max-progress)+'秒</div><div class="ui78-treatment-track"><div class="ui78-treatment-fill" style="width:'+pct+'%"></div></div></div>';
   }
   const chairUI=isChair?'<div class="ui78-chair-wrap"><div class="ui78-chair-label">椅子耐久 '+Math.round(chair/60*100)+'% ・ 脱落まで '+Math.ceil(Math.max(0,60-chair))+'秒</div><div class="ui78-chair-track"><div class="ui78-chair-fill" style="width:'+Math.max(0,Math.min(100,chair/60*100))+'%"></div></div></div>':'';
-  return '<section class="ui78-card"><div class="ui78-head"><span>'+name+'</span><span>'+hp+'/2 HP</span></div><div class="ui78-bar"><i class="ui78-fill" style="display:block;width:'+(hp/2*100)+'%"></i></div><div class="ui78-meta">状態：'+status+'</div>'+details+treatmentUI+chairUI+'</section>';
+  return '<section class="ui78-card"><div class="ui78-head"><span>'+name+'</span><span>'+hp+'/2 HP</span></div><div aria-label="HP '+hp+' / 2" style="display:block!important;visibility:visible!important;width:100%!important;height:7px!important;min-height:7px!important;margin-top:5px!important;border-radius:99px!important;background:rgba(255,255,255,.22)!important;overflow:hidden!important"><i style="display:block!important;visibility:visible!important;height:7px!important;min-height:7px!important;width:'+(hp/2*100)+'%!important;background:linear-gradient(90deg,#b92f48,#ff6877)!important;border-radius:99px!important"></i></div><div class="ui78-meta">状態：'+status+'</div>'+details+treatmentUI+chairUI+'</section>';
  }
  let lastMarkup='';
  function update(){
@@ -2750,7 +2750,7 @@ body.ui-smartphone .ui78-chair-label,body.ui-smartphone .ui78-condition{font-siz
  }
  setInterval(update,250);update();
 })();
-</script>
+
 
 <style id="soul-hunt-hide-duplicate-hp-roster-v88">
 /* Hunter mode uses the combined right-side roster; hide the legacy HP-only roster. */
