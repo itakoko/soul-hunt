@@ -2461,14 +2461,19 @@ body.ui-smartphone .ui77-chair b{font-size:7px}
 if(window.__shControlEditorV2)return;window.__shControlEditorV2=true;
 const KEY='soul-hunt-control-layout-v2';
 const legacyKey='soul-hunt-control-layout-v1';
-const survivorIds=['soul','soulReturn','act','skill','spirit','mirror','gate','interact','stoneBreak','gamblerGiveUp','sh-action','sh-release'];
+const survivorCommonIds=['soul','soulReturn','act','skill','mirror','gate','interact','stoneBreak'];
+const survivorIds=[...survivorCommonIds,'spirit','gamblerGiveUp'];
+const itakoIds=[...survivorCommonIds,'spirit'];
+const gamblerIds=[...survivorCommonIds,'gamblerGiveUp'];
+const doctorIds=[...survivorCommonIds];
+const mercenaryIds=[...survivorCommonIds];
 const flabIds=['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack','flabPick0','flabPick1','flabPick2','flabPick3'];
 const ivyIds=['hSoul','hSoulReturn','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];
 const profiles={
- 'survivor:itako':{label:'サバイバー：いたこ',ids:survivorIds},
- 'survivor:gambler':{label:'サバイバー：ギャンブラー',ids:survivorIds},
- 'survivor:doctor':{label:'サバイバー：医師',ids:survivorIds},
- 'survivor:mercenary':{label:'サバイバー：傭兵',ids:survivorIds},
+ 'survivor:itako':{label:'サバイバー：いたこ',ids:itakoIds},
+ 'survivor:gambler':{label:'サバイバー：ギャンブラー',ids:gamblerIds},
+ 'survivor:doctor':{label:'サバイバー：医師',ids:doctorIds},
+ 'survivor:mercenary':{label:'サバイバー：傭兵',ids:mercenaryIds},
  'hunter:flab':{label:'ハンター：四魂師 フラバルー',ids:flabIds},
  'hunter:ivy':{label:'ハンター：魂葬師 アイヴィ',ids:ivyIds}
 };
