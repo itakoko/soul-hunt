@@ -2747,7 +2747,7 @@ window.soulHuntTeamState={
  isHunterCarrying(){return !!carried;},
  tryHunterPickup(){if(state!=='play'||playerRole!=='survivor'||HN.soul||carried)return false;const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q)));if(!v||d(HN,v)>=105)return false;carried=v;v.carried=true;v.struggleProgress=struggleOf(v);say(survivorName(v)+'を掴みました');return true;},
  tryHunterSeat(){if(state!=='play'||playerRole!=='survivor'||!carried)return false;const ch=near(HN,chairs.filter(q=>!q.occupant));if(!ch||d(HN,ch)>=115)return false;const v=carried;seatOnChair(v,ch);carried=null;return true;},
- tryRescue(v){if(state!=='play'||!v||v.down||v.carried)return false;const ch=near(v,chairs.filter(q=>q.occupant));if(!ch||ch.occupant===v||d(v,ch)>=120)return false;const recovery=Number(HN.attackRecovery)||0;const hunterDist=d(HN,v);return rescue(ch,v);},
+ tryRescue(v){if(state!=='play'||!v||v.down||v.carried)return false;const ch=near(v,chairs.filter(q=>q.occupant));if(!ch||ch.occupant===v||d(v,ch)>=120)return false;return rescue(ch,v);},
  getDownTarget(v){const q=near(v,all().filter(t=>t!==v&&t.down&&!chairOf(t)&&!t.carried&&!t.selfHealing));return q?{x:q.x,y:q.y,target:q}:null;}
 };
 })();
