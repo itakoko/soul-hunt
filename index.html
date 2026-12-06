@@ -1814,7 +1814,7 @@ SURVIVORS().forEach(v=>{if(!v.vaulting)return;const arc=Number(v.vaulting.arc)||
 // Hunter-side soul sight: strong, unmistakable markers are drawn over every living survivor soul.
 
 if(hunterVisual==='ivy'&&HN.soul){x.beginPath();x.arc(HN.sx,HN.sy,16,0,7);x.fillStyle='#6e72e8';x.fill();x.strokeStyle='#fff';x.stroke();x.setLineDash([5,5]);x.beginPath();x.arc(HN.sx,HN.sy,45,0,7);x.strokeStyle='#888cff';x.stroke();x.setLineDash([]);}
-(hunterVisual==='ivy'?drawIvyStanding:drawFlabStanding)(HN.x,HN.y,0.52);
+(hunterVisual==='ivy'?drawIvyStanding:drawFlabStanding)(HN.x,HN.y-(HN.hunterVaulting?HN.hunterVaulting.arc:0),0.52);
 if(hunterVisual==='flab'){
  const fs=HN.fourSouls;
  flabTriangles().forEach(t=>{
@@ -3651,6 +3651,6 @@ function animateBoardNearPlayer(){
 }
 const boardAction=$('sh-board-action'),legacyBoard=$('interact');
 [boardAction,legacyBoard].forEach(el=>{if(el)el.addEventListener('click',animateBoardNearPlayer,true);});
-boards.forEach(b=>{b.fallElapsed=b.down?.42:0;b.falling=false;});
+boards.forEach(b=>{b.fallElapsed=b.down ? .42 : 0;b.falling=false;});
 })();
 </script>
