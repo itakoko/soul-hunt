@@ -2934,8 +2934,8 @@ body.soul-hunt-in-match #sh-audio-open{opacity:.82}
   if(/収集/.test(t)){playUnique('collect');return;}
   if(/解読|暗号機/.test(t)){playUnique('task');return;}
   if(/ゲート/.test(t)){playUnique('gate');return;}
-  if(/魂状態|魂を自身|本体へ帰還|魂を本体/.test(t)){playUnique('soul');return;}
-  if(/石を破壊|感情の石を破壊/.test(t)){playUnique('stone');return;}
+  if(/魂状態|魂を自身|本体へ帰還|魂を本体/.test(t)){playUnique('itakoSoul');return;}
+  if(/石を破壊|感情の石を破壊/.test(t)){playUnique('ivyStone');return;}
   if(/もがいて脱出/.test(t)){playUnique('struggle');return;}
   if(/足りません|できません|待機中/.test(t)){playUnique('error');return;}
  }
@@ -2956,7 +2956,7 @@ body.soul-hunt-in-match #sh-audio-open{opacity:.82}
  };
  Object.keys(actionSounds).forEach(fn=>{
   const original=window[fn];if(typeof original!=='function'||original.__shAudioWrapped)return;
-  const wrapped=function(){const before=($('msg')||{}).textContent||'';const result=original.apply(this,arguments);const after=($('msg')||{}).textContent||'';const fresh=after.slice(0,after.length);const failed=/できません|使用できません|必要です|範囲外|近づいてください|待機中|あと [0-9]|足りません|発動できません|失敗/.test(fresh);if(fn==='gamblerBet'){if(/一か八か：成功/.test(fresh))playUnique('gamblerWin',220);else if(/一か八か：失敗/.test(fresh))playUnique('gamblerLose',220);}else if(result!==false&&!failed&&after!==before)playUnique(actionSounds[fn],220);wrapped.__shAudioWrapped=true;return result;};
+  const wrapped=function(){const before=($('msg')||{}).textContent||'';const result=original.apply(this,arguments);const after=($('msg')||{}).textContent||'';const fresh=after.slice(0,after.length);const failed=/できません|使用できません|必要です|範囲外|近づいてください|待機中|待機|あと [0-9]|足りません|発動できません|失敗|クールタイム|対象がいません|使用権/.test(fresh);if(fn==='gamblerBet'){if(/一か八か：成功/.test(fresh))playUnique('gamblerWin',220);else if(/一か八か：失敗/.test(fresh))playUnique('gamblerLose',220);}else if(result!==false&&!failed&&(after!==before||fn==='hunterAttack'))playUnique(actionSounds[fn],220);wrapped.__shAudioWrapped=true;return result;};
   wrapped.__shAudioWrapped=true;window[fn]=wrapped;
  });
 })();
