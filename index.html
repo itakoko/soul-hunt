@@ -2661,7 +2661,47 @@ window.updateSoulHuntPalletVaulting=function(dt){for(const actor of SURVIVORS())
 const btn=document.createElement('button');btn.id='sh-survivor-pallet-vault';btn.type='button';btn.textContent='板を乗り越える';Object.assign(btn.style,{display:'none',position:'fixed',left:'50%',bottom:'calc(178px + env(safe-area-inset-bottom))',transform:'translateX(-50%)',zIndex:47,width:'138px',height:'48px',borderRadius:'12px',background:'linear-gradient(145deg,#b77b42,#704326)',border:'2px solid #ffe1a8',color:'#fff',fontWeight:900,textShadow:'0 1px 3px #000',boxShadow:'0 4px 16px #0008',pointerEvents:'auto'});document.body.appendChild(btn);btn.addEventListener('click',()=>{if(!beginPalletVault(S)&&typeof say==='function')say('板の正面近くに移動してください');});setInterval(()=>{const info=palletVaultInfo(S);btn.style.display=playerRole==='survivor'&&info?'block':'none';if(info)btn.textContent=info.label;if(S&&S.palletVaulting)btn.style.display='none';},120);
 })();
 </script>
-</body></html>
+</body>
+<script id="soul-hunt-ai-hunter-pallet-break-v1">
+(function(){
+'use strict';
+if(window.__soulHuntAIHunterPalletBreakV1)return;
+window.__soulHuntAIHunterPalletBreakV1=true;
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function boardBlockingChaseTarget(target){
+ if(!HN||!target||!Array.isArray(boards))return null;
+ const dx=target.x-HN.x,dy=target.y-HN.y,len2=dx*dx+dy*dy;
+ if(len2<1)return null;
+ let best=null,bestScore=Infinity;
+ for(const b of boards){
+  if(!b.down||b.broken||b.falling||b.breaking)continue;
+  const c={x:b.x+b.w/2,y:b.y+b.h/2};
+  const t=((c.x-HN.x)*dx+(c.y-HN.y)*dy)/len2;
+  if(t<0||t>1)continue;
+  const px=HN.x+dx*t,py=HN.y+dy*t,side=Math.hypot(c.x-px,c.y-py);
+  const near=distance(HN,c);
+  if(side<27&&near<125&&near<bestScore){best=b;bestScore=near;}
+ }
+ return best;
+}
+const previous=window.aiHunterDecision;
+if(typeof previous==='function')window.aiHunterDecision=function(dt){
+ if(state==='play'&&playerRole==='survivor'&&HN&&!HN.palletBreaking&&!HN.hunterVaulting&&HN.stun<=0&&HN.attack<=0&&HN.attackRecovery<=0){
+  const target=window.nearestSurvivorToHunter?window.nearestSurvivorToHunter():null;
+  const b=boardBlockingChaseTarget(target);
+  if(b){
+   b.breaking=true;b.breakElapsed=0;HN.palletBreaking=b;
+   if(HN.attackState){HN.attackState.phase='idle';HN.attackState.elapsed=0;HN.attackState.targetId=null;}
+   if(AI&&AI.hunter){AI.hunter.waypoint=null;AI.hunter.stuck=0;}
+   return;
+  }
+ }
+ return previous.apply(this,arguments);
+};
+})();
+</script>
+
+</html>
 <script id="soul-hunt-control-layout-v1">
 (function(){
 'use strict';
