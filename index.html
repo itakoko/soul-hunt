@@ -781,7 +781,7 @@ function hunterAttack(){
   // CPU hunter must face its current target at the moment of the swing.
   // Its initial direction is not a meaningful aim direction and used to stay pointed left.
   if(playerRole!=='hunter'){
-    const targets=SURVIVORS().filter(v=>!v.soul);
+    const targets=SURVIVORS().filter(v=>!v.soul&&!v.down&&v.hp>0);
     const target=targets.length?targets.reduce((best,v)=>d(origin,v)<d(origin,best)?v:best,targets[0]):null;
     if(target){
       const dx=target.x-origin.x,dy=target.y-origin.y,l=Math.hypot(dx,dy)||1;
