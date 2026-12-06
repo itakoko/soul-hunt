@@ -2477,12 +2477,20 @@ body.ui-smartphone .ui77-chair b{font-size:7px}
  const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
  const toggle=document.createElement('button');toggle.id='sh-layout-toggle';toggle.type='button';toggle.textContent='ボタン配置';
  const panel=document.createElement('div');panel.id='sh-layout-panel';
- panel.innerHTML='<b>操作ボタンのカスタマイズ</b><label>対象 <select id="sh-layout-target"></select></label><label>横位置 <input id="sh-layout-x" type="range" min="0" max="100" value="85"></label><label>縦位置 <input id="sh-layout-y" type="range" min="0" max="100" value="80"></label><label>大きさ <input id="sh-layout-size" type="range" min="55" max="165" value="100"></label><div class="sh-layout-row"><button id="sh-layout-copy">同じボタンを追加</button><button id="sh-layout-reset">配置をリセット</button><button id="sh-layout-close">編集終了</button></div><small>編集画面ではボタンを直接ドラッグして移動できます。複製ボタンも同じ能力を発動します。</small>';
+ panel.innerHTML='<b>操作ボタンのカスタマイズ</b><label>対象 <select id="sh-layout-target"></select></label><label>横位置 <input id="sh-layout-x" type="range" min="0" max="100" value="85"></label><label>縦位置 <input id="sh-layout-y" type="range" min="0" max="100" value="80"></label><label>大きさ <input id="sh-layout-size" type="range" min="35" max="220" value="100"></label><div class="sh-layout-row"><button id="sh-layout-copy">同じボタンを追加</button><button id="sh-layout-reset">配置をリセット</button><button id="sh-layout-close">編集終了</button></div><small>編集画面ではボタンを直接ドラッグして移動できます。複製ボタンも同じ能力を発動します。</small>';
  document.body.append(toggle,panel);
  const $=id=>document.getElementById(id),target=$('sh-layout-target');
  function save(){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}}
  function getItem(id,el){
-  if(!data.items[id]){const r=el.getBoundingClientRect(),cs=getComputedStyle(el),w=r.width||parseFloat(cs.width)||68,h=r.height||parseFloat(cs.height)||58;data.items[id]={x:r.width?r.left+r.width/2:innerWidth*.84,y:r.height?r.top+r.height/2:innerHeight*.78,w,h,scale:1};}
+  if(!data.items[id]){
+   const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
+   const w=r.width||parseFloat(cs.width)||68,h=r.height||parseFloat(cs.height)||58;
+   const n=v=>Number.parseFloat(v);
+   const left=n(cs.left),right=n(cs.right),top=n(cs.top),bottom=n(cs.bottom);
+   const x=r.width?r.left+r.width/2:Number.isFinite(left)?left+w/2:Number.isFinite(right)?innerWidth-right-w/2:innerWidth*.84;
+   const y=r.height?r.top+r.height/2:Number.isFinite(top)?top+h/2:Number.isFinite(bottom)?innerHeight-bottom-h/2:innerHeight*.78;
+   data.items[id]={x,y,w,h,scale:1};
+  }
   return data.items[id];
  }
  function apply(el,item){
@@ -2524,11 +2532,11 @@ body.ui-smartphone .ui77-chair b{font-size:7px}
  $('sh-layout-copy').addEventListener('click',()=>{const it=currentItem(),source=selected.startsWith('copy-')?it.source:selected,src=getEl(source);if(!src||!it)return;const c={source,x:Math.min(innerWidth-35,it.x+42),y:Math.max(35,it.y-42),w:it.w,h:it.h,scale:it.scale||1,key:'copy-'+(++copyCount)};data.copies.push(c);createCopy(c);selected=c.key;syncPanel();save();});
  $('sh-layout-reset').addEventListener('click',()=>{if(!confirm('すべてのボタン配置と複製を初期状態に戻しますか？'))return;data={items:{},copies:[]};document.querySelectorAll('.sh-layout-copy').forEach(e=>e.remove());ids.forEach(id=>{const el=getEl(id);if(el){['left','top','right','bottom','width','height','transform','position','transform-origin'].forEach(k=>el.style.removeProperty(k));}});syncTargets();selected='skill';syncPanel();save();});
  $('sh-layout-close').addEventListener('click',()=>setEditing(false));
- window.addEventListener('pointermove',e=>{if(!drag||!editing)return;const it=drag.copy||getItem(drag.id,drag.el);it.x=Math.max(24,Math.min(innerWidth-24,e.clientX-drag.dx));it.y=Math.max(24,Math.min(innerHeight-24,e.clientY-drag.dy));apply(drag.el,it);if(drag.id===selected)syncPanel();});
+ window.addEventListener('pointermove',e=>{if(!drag||!editing)return;const it=drag.copy||getItem(drag.id,drag.el);it.x=Math.max(0,Math.min(innerWidth,e.clientX-drag.dx));it.y=Math.max(0,Math.min(innerHeight,e.clientY-drag.dy));apply(drag.el,it);if(drag.id===selected)syncPanel();});
  window.addEventListener('pointerup',()=>{if(drag){save();drag=null;}});
  window.addEventListener('resize',()=>{ids.forEach(id=>{const el=getEl(id),it=data.items[id];if(el&&it)apply(el,it);});document.querySelectorAll('[data-sh-copy-key]').forEach(el=>{const it=data.copies.find(c=>c.key===el.dataset.shCopyKey);if(it)apply(el,it);});if(editing)syncPanel();});
  const observer=new MutationObserver(syncTargets);observer.observe(document.body,{childList:true,subtree:true});
- syncTargets();setInterval(()=>{toggle.style.display=(typeof state!=='undefined'&&state==='play')?'block':'none';syncTargets();},1000);
+ syncTargets();setInterval(()=>{toggle.style.display='block';syncTargets();},1000);
 })();
 </script>
 <style id="soul-hunt-hunter-roster-v78">
