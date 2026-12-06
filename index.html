@@ -416,7 +416,17 @@ const M={w:3200,h:2000}, walls=[
 {x:2160,y:1390,w:620,h:44},{x:2160,y:1390,w:44,h:300},{x:2736,y:1390,w:44,h:300},{x:2280,y:1646,w:220,h:44},{x:2520,y:1646,w:260,h:44},{x:1460,y:1540,w:360,h:44},{x:1460,y:1540,w:44,h:230},{x:1776,y:1540,w:44,h:230},{x:1540,y:1726,w:160,h:44},
 {x:820,y:430,w:44,h:170},{x:820,y:430,w:190,h:44},{x:820,y:920,w:44,h:180},{x:820,y:1056,w:180,h:44},{x:1980,y:420,w:44,h:190},{x:1980,y:566,w:190,h:44},{x:2020,y:920,w:44,h:190},{x:2020,y:920,w:190,h:44},{x:860,y:1540,w:44,h:190},{x:860,y:1540,w:190,h:44},{x:1960,y:1540,w:44,h:190},{x:1810,y:1540,w:194,h:44}];
 const boards=[{x:870,y:310,w:24,h:140},{x:1010,y:700,w:140,h:24},{x:1320,y:210,w:24,h:140},{x:1500,y:860,w:140,h:24},{x:300,y:680,w:24,h:140},{x:500,y:760,w:140,h:24},{x:700,y:1080,w:24,h:140},{x:520,y:1160,w:140,h:24},{x:2050,y:260,w:24,h:140},{x:2180,y:560,w:140,h:24},{x:2740,y:520,w:24,h:140},{x:2860,y:620,w:140,h:24},{x:2280,y:820,w:24,h:140},{x:2460,y:1120,w:140,h:24},{x:930,y:1260,w:24,h:140},{x:1060,y:1400,w:140,h:24},{x:1360,y:1080,w:24,h:140},{x:1440,y:1320,w:140,h:24},{x:300,y:1400,w:24,h:140},{x:500,y:1510,w:140,h:24},{x:1880,y:1460,w:24,h:140},{x:1740,y:1770,w:140,h:24},{x:2180,y:1250,w:24,h:140},{x:2320,y:1320,w:140,h:24}];
-const wins=[{x:430,y:300,w:90,h:18},{x:736,y:500,w:18,h:90},{x:1180,y:520,w:90,h:18},{x:1756,y:620,w:18,h:90},{x:1410,y:806,w:90,h:18},{x:260,y:560,w:90,h:18},{x:396,y:960,w:18,h:90},{x:2160,y:430,w:90,h:18},{x:2636,y:390,w:18,h:90},{x:2780,y:840,w:90,h:18},{x:2996,y:900,w:18,h:90},{x:2360,y:970,w:90,h:18},{x:2676,y:970,w:18,h:90},{x:940,y:1180,w:90,h:18},{x:1316,y:1200,w:18,h:90},{x:1480,y:1090,w:90,h:18},{x:1856,y:1140,w:18,h:90},{x:220,y:1420,w:90,h:18},{x:696,y:1420,w:18,h:90},{x:2160,y:1510,w:90,h:18},{x:2736,y:1500,w:18,h:90},{x:860,y:1590,w:90,h:18},{x:1960,y:1600,w:18,h:90}];
+// 窓はすべて実際の壁面に合わせて配置。w/hは壁の厚み44pxを含む開口部。
+const wins=[
+{x:430,y:300,w:90,h:44},{x:736,y:390,w:44,h:90},{x:1180,y:484,w:44,h:90},
+{x:1756,y:620,w:44,h:90},{x:1340,y:806,w:90,h:44},{x:260,y:524,w:44,h:90},
+{x:396,y:960,w:44,h:90},{x:2160,y:394,w:44,h:90},{x:2636,y:390,w:44,h:90},
+{x:2780,y:804,w:44,h:90},{x:2996,y:900,w:44,h:90},{x:2360,y:934,w:44,h:90},
+{x:2676,y:970,w:44,h:90},{x:940,y:1144,w:44,h:90},{x:1316,y:1200,w:44,h:90},
+{x:1480,y:1054,w:44,h:90},{x:1856,y:1140,w:44,h:90},{x:220,y:1384,w:44,h:90},
+{x:696,y:1420,w:44,h:90},{x:2160,y:1474,w:44,h:90},{x:2736,y:1500,w:44,h:90},
+{x:860,y:1554,w:44,h:90},{x:1960,y:1600,w:44,h:90}
+];
 const cps=[{x:420,y:430},{x:1020,y:300},{x:1450,y:500},{x:2320,y:360},{x:2880,y:430},{x:180,y:920},{x:620,y:980},{x:1120,y:980},{x:1740,y:900},{x:2500,y:760},{x:900,y:1500},{x:1280,y:1500},{x:1700,y:1450},{x:2320,y:1250},{x:2920,y:1510}];
 const REQUIRED_CIPHERS=5;
 const spirits=[{x:520,y:520,t:'探索'},{x:1080,y:760,t:'走者'},{x:1840,y:1440,t:'癒し'},{x:620,y:1540,t:'欺き'}];
@@ -806,22 +816,26 @@ function applyHunterDamage(victim,amount=1){
  return true;
 }
 // 窓乗り越え：開始・移動・着地を時間をかけて行う。途中で攻撃されると恐怖の一撃になる。
+function windowVaultInfo(v){
+ if(!v||v.down||v.soul||v.carried||v.vaulting)return null;
+ let best=null,bestScore=Infinity,side=0,along=0,horizontal=false;
+ for(const w of wins){
+  const h=w.w>w.h,cx=w.x+w.w/2,cy=w.y+w.h/2;
+  const sd=h?v.y-cy:v.x-cx,ad=h?v.x-cx:v.y-cy;
+  const score=Math.hypot(sd,ad);
+  if(Math.abs(ad)<=43&&Math.abs(sd)>=22&&Math.abs(sd)<=94&&score<bestScore){
+   best=w;bestScore=score;side=sd;along=ad;horizontal=h;
+  }
+ }
+ if(!best)return null;
+ const dest=horizontal?{x:v.x,y:best.y+best.h/2-Math.sign(side)*78}:{x:best.x+best.w/2-Math.sign(side)*78,y:v.y};
+ if(dest.x<24||dest.x>M.w-24||dest.y<24||dest.y>M.h-24||block(dest.x,dest.y))return null;
+ return {window:best,side,along,horizontal,dest,label:horizontal?(side<0?'窓を乗り越える ↓':'窓を乗り越える ↑'):(side<0?'窓を乗り越える →':'窓を乗り越える ←')};
+}
 function beginWindowVault(v){
  if(state!=='play'||!v||v.down||v.soul||v.carried||v.vaulting)return false;
- let best=null,bd=Infinity;
- for(const w of wins){
-  const px=clamp(v.x,w.x,w.x+w.w),py=clamp(v.y,w.y,w.y+w.h);
-  const gap=Math.hypot(v.x-px,v.y-py);
-  if(gap<bd){bd=gap;best=w;}
- }
- if(!best||bd>82)return false;
- const horizontal=best.w>=best.h;
- const center=horizontal?best.y+best.h/2:best.x+best.w/2;
- const current=horizontal?v.y:v.x;
- const sign=current<center?-1:1;
- const end=horizontal?{x:v.x,y:center+sign*78}:{x:center+sign*78,y:v.y};
- if(end.x<24||end.x>M.w-24||end.y<24||end.y>M.h-24)return false;
- v.vaulting={sx:v.x,sy:v.y,ex:end.x,ey:end.y,elapsed:0,duration:.82,arc:0};
+ const info=windowVaultInfo(v);if(!info)return false;
+ v.vaulting={sx:v.x,sy:v.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration:.82,arc:0,window:info.window};
  v.decodeTarget=null;v.beingHealed=false;v.selfHealing=false;
  return true;
 }
@@ -1728,7 +1742,7 @@ function isSurvivorNearBoard(q){
  if(!q||q.down||q.broken||S.soul||playerRole!=='survivor')return false;
  const px=clamp(S.x,q.x,q.x+q.w),py=clamp(S.y,q.y,q.y+q.h);
  // Board interaction uses a generous world-space approach radius around its actual rectangle.
- return Math.hypot(S.x-px,S.y-py)<=92||d(S,{x:q.x+q.w/2,y:q.y+q.h/2})<=160;
+ return Math.hypot(S.x-px,S.y-py)<=62;
 }
 
 function updateContextButtons(){
@@ -1739,11 +1753,11 @@ let nearMirror=S.soul&&mirrors.some(q=>d({x:px,y:py},q)<60);
 let nearCipher=!S.soul&&cps.some(q=>!q.done&&d(S,q)<75);
 let nearGate=!S.soul&&ciphersReady()&&d(S,survivorGatePoint())<140;
 let nearBoard=boards.some(isSurvivorNearBoard);
-let nearWindow=!S.soul&&!S.down&&!S.vaulting&&wins.some(w=>{const px=clamp(S.x,w.x,w.x+w.w),py=clamp(S.y,w.y,w.y+w.h);return Math.hypot(S.x-px,S.y-py)<82;});
+const vaultInfo=!S.soul&&!S.down?windowVaultInfo(S):null;let nearWindow=!!vaultInfo;
 let nearHunter=!S.soul&&d(HN,S)<=hunterNormalAttackRange()&&HN.stun<=0&&HN.attack<=0&&HN.attackRecovery<=0;let nearStone=!S.soul&&HN.stones.some(q=>q.age>=50&&d(S,q)<70);
 if(playerRole!=='survivor'){act.style.display='none';mir.style.display='none';gate.style.display='none';inter.style.display='none';sb.style.display=nearStone?'block':'none';return;}
 if(nearSpirit){act.style.display='block';act.textContent='収集';}else if(nearCipher&&playerRole==='survivor'){act.style.display='block';act.textContent='解読';}else{act.style.display='none';}
-mir.style.display=nearMirror?'block':'none';gate.style.display=nearGate?'block':'none';inter.style.display=nearBoard&&!nearWindow?'block':'none';const vaultBtn=document.getElementById('sh-vault-action');if(vaultBtn)vaultBtn.style.display=nearWindow?'block':'none';inter.textContent='板を倒す';inter.disabled=!nearBoard;inter.style.zIndex='40';inter.style.pointerEvents='auto';sb.style.display=nearStone?'block':'none';
+mir.style.display=nearMirror?'block':'none';gate.style.display=nearGate?'block':'none';inter.style.display=nearBoard&&!nearWindow?'block':'none';const vaultBtn=document.getElementById('sh-vault-action');if(vaultBtn){vaultBtn.style.display=nearWindow?'block':'none';if(vaultInfo)vaultBtn.textContent=vaultInfo.label;}inter.textContent='板を倒す';inter.disabled=!nearBoard;inter.style.zIndex='40';inter.style.pointerEvents='auto';sb.style.display=nearStone?'block':'none';
 }
 
 function draw(){
@@ -1754,8 +1768,19 @@ function draw(){
  focus.y=clamp(Number.isFinite(focus.y)?focus.y:1540,20,M.h-20);
  let zoom=(typeof soulHuntCameraZoom==='function'?soulHuntCameraZoom():1);if(!Number.isFinite(zoom))zoom=1;zoom=clamp(zoom,0.65,1.25);
  let viewW=W/zoom,viewH=H/zoom;let cx=clamp(focus.x-viewW/2,0,Math.max(0,M.w-viewW)),cy=clamp(focus.y-viewH/2,0,Math.max(0,M.h-viewH));window.soulHuntCameraState={cx:cx,cy:cy,zoom:zoom,focusX:focus.x,focusY:focus.y,cameraOwner:playerRole==='hunter'?'hunter':'s1'};x.save();x.translate(W/2,H/2);x.scale(zoom,zoom);x.translate(-(cx+viewW/2),-(cy+viewH/2));x.fillStyle='#202735';x.fillRect(0,0,M.w,M.h);x.fillStyle='rgba(255,255,255,.035)';for(let gx=0;gx<M.w;gx+=160)x.fillRect(gx,0,1,M.h);for(let gy=0;gy<M.h;gy+=160)x.fillRect(0,gy,M.w,1);x.fillStyle='#d9d2c6';x.font='bold 28px sans-serif';[['廃工場跡',300,220],['中央工場',1240,300],['北東小屋',2200,220],['東倉庫',2780,650],['中央交差点',1450,920],['西廃材エリア',120,720],['南西森林',180,1280],['南中央廃墟',960,1060],['南東倉庫',2180,1340]].forEach(z=>x.fillText(z[0],z[1],z[2]));
-walls.forEach(o=>{x.fillStyle='#525c6c';x.fillRect(o.x,o.y,o.w,o.h)});wins.forEach(w=>{x.fillStyle='#c9d8df';x.fillRect(w.x,w.y,w.w,w.h);x.fillStyle='#27343e';x.fillRect(w.x+3,w.y+3,Math.max(1,w.w-6),Math.max(1,w.h-6));});
-boards.forEach(o=>{if(o.broken)return;x.save();x.translate(o.x+o.w/2,o.y+o.h/2);x.fillStyle='#a8733e';if(o.down){x.fillRect(-o.w/2,-o.h/2,o.w,o.h)}else{x.rotate(0);x.fillRect(-8,-65,16,130)}x.restore();});
+walls.forEach(o=>{x.fillStyle='#525c6c';x.fillRect(o.x,o.y,o.w,o.h)});
+wins.forEach(w=>{
+ const h=w.w>w.h;x.save();
+ x.fillStyle='#101a26';x.fillRect(w.x,w.y,w.w,w.h);
+ x.fillStyle='#c9d8df';
+ if(h){x.fillRect(w.x,w.y,w.w,5);x.fillRect(w.x,w.y+w.h-5,w.w,5);x.fillRect(w.x,w.y,5,w.h);x.fillRect(w.x+w.w-5,w.y,5,w.h);}
+ else{x.fillRect(w.x,w.y,5,w.h);x.fillRect(w.x+w.w-5,w.y,5,w.h);x.fillRect(w.x,w.y,w.w,5);x.fillRect(w.x,w.y+w.h-5,w.w,5);}
+ x.strokeStyle='#8bd8ff';x.lineWidth=2;x.beginPath();
+ if(h){x.moveTo(w.x+w.w/2,w.y+9);x.lineTo(w.x+w.w/2,w.y+w.h-9);x.moveTo(w.x+w.w/2-5,w.y+15);x.lineTo(w.x+w.w/2,w.y+9);x.lineTo(w.x+w.w/2+5,w.y+15);x.moveTo(w.x+w.w/2-5,w.y+w.h-15);x.lineTo(w.x+w.w/2,w.y+w.h-9);x.lineTo(w.x+w.w/2+5,w.y+w.h-15);}
+ else{x.moveTo(w.x+9,w.y+w.h/2);x.lineTo(w.x+w.w-9,w.y+w.h/2);x.moveTo(w.x+15,w.y+w.h/2-5);x.lineTo(w.x+9,w.y+w.h/2);x.lineTo(w.x+15,w.y+w.h/2+5);x.moveTo(w.x+w.w-15,w.y+w.h/2-5);x.lineTo(w.x+w.w-9,w.y+w.h/2);x.lineTo(w.x+w.w-15,w.y+w.h/2+5);}
+ x.stroke();x.restore();
+});
+boards.forEach(o=>{if(o.broken)return;x.save();x.translate(o.x+o.w/2,o.y+o.h/2);x.fillStyle='#a8733e';x.strokeStyle='#f0c58a';x.lineWidth=3;if(o.down){x.fillRect(-o.w/2,-o.h/2,o.w,o.h);}else if(o.w>=o.h){x.fillRect(-65,-8,130,16);x.strokeRect(-65,-8,130,16);}else{x.fillRect(-8,-65,16,130);x.strokeRect(-8,-65,16,130);}x.restore();});
 cps.forEach(q=>{x.fillStyle=q.done?'#58c986':'#4d9ccc';x.fillRect(q.x-17,q.y-17,34,34);if(q.p&&!q.done){x.fillStyle='#fff';x.fillRect(q.x-25,q.y-30,50,5);x.fillStyle='#19c777';x.fillRect(q.x-25,q.y-30,50*q.p/100,5)}});if(S.hitFlash>0){x.save();x.globalAlpha=S.hitFlash/.22;x.strokeStyle='#ff6464';x.lineWidth=8;x.beginPath();x.arc(S.x,S.y,32,0,Math.PI*2);x.stroke();x.restore();}if(ALLY2.hitFlash>0){x.save();try{x.globalAlpha=Math.max(0,Math.min(1,ALLY2.hitFlash/.22));x.strokeStyle='#ff6464';x.lineWidth=8;x.beginPath();x.arc(ALLY2.x,ALLY2.y,32,0,Math.PI*2);x.stroke();}finally{x.restore();}}
 spirits.forEach(q=>{if(!q.got){x.beginPath();x.arc(q.x,q.y,17,0,7);x.fillStyle='#a883ef';x.fill();x.fillStyle='#fff';x.font='12px sans-serif';x.fillText(q.t,q.x-18,q.y-25)}});if(hunterVisual==='ivy'){
  x.beginPath();x.arc(HN.trackingSpirit.x,HN.trackingSpirit.y,200,0,7);x.fillStyle='rgba(165,85,210,.045)';x.fill(); if(HN.soulStoneFx){x.save();x.globalAlpha=Math.max(0,HN.soulStoneFx.ttl/1.6);x.beginPath();x.arc(HN.soulStoneFx.x,HN.soulStoneFx.y,200+Math.sin((1.6-HN.soulStoneFx.ttl)*12)*12,0,7);x.strokeStyle='#f0a0ff';x.lineWidth=8;x.stroke();x.beginPath();x.arc(HN.soulStoneFx.x,HN.soulStoneFx.y,170,0,7);x.strokeStyle='#ffffff';x.lineWidth=3;x.stroke();x.restore();}
