@@ -470,6 +470,10 @@ const SURVIVOR_INFO={
  doctor:{name:'医師',lore:'閉鎖された研究棟で負傷者を治療していた医師。最後の鎮静剤を自分のために使う決断をした。',buff:'負傷中に鎮静剤で最大4回、0.5 HPずつ自己回復。解読速度+5%。',debuff:'治療中も移動できるが、移動すると治療が中断され進行がリセット。移動速度-5%。'},
  mercenary:{name:'傭兵',lore:'崩壊した施設の警備を担っていた元傭兵。壁際を利用した短距離機動で追跡を振り切る。',buff:'壁沿いで肘当てを使い前方へ高速ダッシュ。被弾後2.5秒は移動速度+18%。',debuff:'肘当ては3回限り。暗号解読速度-15%。'}
 };
+window.SOUL_HUNT_BALANCE={
+ survivor:{baseMove:112.5,decodeBaseSeconds:74,decodeRate:{itako:1,gambler:1,doctor:1.05,mercenary:.85},doctorMove:.95,gamblerStackMove:.04,gamblerMaxStacks:3,gamblerFailureMove:.8,hitMove:1.22,soulMove:185,soulDrainPerSecond:1.5},
+ hunter:{baseMove:165,boostMove:190,soulMove:180,soulBoostMove:205,flabRange:76,ivyRange:86,flabFullAngle:360/5.5,ivyFullAngle:360/7,closeAttackRadius:34,flabWindup:.05,ivyWindup:.2,recovery:1,ivyHitRecovery:1.15}
+};
 function updateSurvivorSelection(){const el=document.getElementById('survivorLore'),q=SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako;if(el)el.innerHTML='<b>'+q.name+'</b><br>'+q.lore+'<br><span style="color:#8ee0b4">長所：</span>'+q.buff+'<br><span style="color:#f0b4a8">短所：</span>'+q.debuff;SURVIVOR_ROLES.forEach(r=>{const id={itako:'pickItako',gambler:'pickGambler',doctor:'pickDoctor',mercenary:'pickMercenary'}[r],b=document.getElementById(id);if(b)b.style.outline=survivorVisual===r?'2px solid #fff':'none';});}
 function isNearWall(o,range=48){return walls.some(w=>{const px=clamp(o.x,w.x,w.x+w.w),py=clamp(o.y,w.y,w.y+w.h);return Math.hypot(o.x-px,o.y-py)<=range;});}
 function useMercenaryElbow(v,player=false){if(!v||v.elbowCharges<=0||v.elbowCooldown>0||v.elbowDash>0)return player?say('肘当ては使用できません'):false;if(v.soul||v.doctorActive)return player?say('この状態では肘当てを使えません'):false;let dx=Number(v.faceX)||0,dy=Number(v.faceY)||0,len=Math.hypot(dx,dy);if(len<0.08){dx=1;dy=0;len=1;}dx/=len;dy/=len;v.faceX=dx;v.faceY=dy;v.elbowDash=.68;v.elbowCooldown=.55;v.elbowCharges--;if(player)say('肘当て！残り '+v.elbowCharges+' 回');return true;}
@@ -789,8 +793,8 @@ function applyHunterDamage(victim,amount=1){
  if(victim.hp<=0){victim.hp=0;victim.down=true;victim.soul=false;victim.doctorActive=false;victim.healProgress=0;}
  return true;
 }
-function hunterNormalAttackRange(){return hunterVisual==='ivy'?86:76;}
-function hunterAttackHalfAngle(){return hunterVisual==='ivy'?Math.PI/7:Math.PI/5.5;}
+function hunterNormalAttackRange(){const b=window.SOUL_HUNT_BALANCE.hunter;return hunterVisual==='ivy'?b.ivyRange:b.flabRange;}
+function hunterAttackHalfAngle(){const b=window.SOUL_HUNT_BALANCE.hunter;return (hunterVisual==='ivy'?b.ivyFullAngle:b.flabFullAngle)*Math.PI/360;}
 function hunterFacing(){let x=Number(HN.dirX),y=Number(HN.dirY),l=Math.hypot(x,y);if(!Number.isFinite(l)||l<.001)return{x:1,y:0};return{x:x/l,y:y/l};}
 function hunterAttackGeometry(target,originX,originY,dirX,dirY){
   if(!target)return false;
@@ -800,7 +804,7 @@ function hunterAttackGeometry(target,originX,originY,dirX,dirY){
   // 密着・座標重複時は向きに関係なく至近距離攻撃を許可する。
   // 角や障害物際でサバイバーがハンターの懐に入り、扇形の背面側へ回り込んでも
   // 通常攻撃が当たらなくなる状態を防ぐ。候補選択と命中確定の両方で共通使用。
-  if(distance<=34)return true;
+  if(distance<=window.SOUL_HUNT_BALANCE.hunter.closeAttackRadius)return true;
   const forward=dx*dirX+dy*dirY,side=Math.abs(dx*dirY-dy*dirX);
   if(!Number.isFinite(forward)||!Number.isFinite(side)||forward<0)return false;
   // 通常距離では従来どおり正面の扇形（三角形）判定を維持する。
@@ -832,7 +836,7 @@ function hunterAttack(){
   const id=victim?survivorId(victim):null;
   // 対象がいなくても空振りの攻撃モーションを開始。命中対象は開始時点の正面扇形内の1人だけ。
   a.phase='windup'; a.targetId=id; a.elapsed=0; a.hitConfirmed=false;
-  a.duration=hunterVisual==='flab'?0.05:0.2; a.recovery=1.0;
+  a.duration=hunterVisual==='flab'?window.SOUL_HUNT_BALANCE.hunter.flabWindup:window.SOUL_HUNT_BALANCE.hunter.ivyWindup; a.recovery=window.SOUL_HUNT_BALANCE.hunter.recovery;
   a.originX=origin.x; a.originY=origin.y; a.dirX=facing.x; a.dirY=facing.y;
   HN.attackTargetId=id; HN.attackStartX=origin.x; HN.attackStartY=origin.y;
   HN.attack=a.duration; HN.attackHit=false;
@@ -848,7 +852,7 @@ function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
   if(hunterVisual==='flab'){const marked=flabApplyColor(target)===true;if(marked)target.hitBoost=Math.max(Number(target.hitBoost)||0,3);return marked;}
   if(applyHunterDamage(target,1)){
     // アイヴィの命中時だけ攻撃後硬直を延長し、救助・離脱の猶予を作る。フラバルーには適用しない。
-    if(HN.attackState)HN.attackState.recovery=1.15;
+    if(HN.attackState)HN.attackState.recovery=window.SOUL_HUNT_BALANCE.hunter.ivyHitRecovery;
     if(target.role==='doctor'||(target===S&&survivorVisual==='doctor')){target.doctorProgress=0;target.doctorActive=false;if(target===S&&playerRole==='survivor')say('被弾！鎮静剤の治療進行がリセットされました');}
     target.hitBoost=Math.max(Number(target.hitBoost)||0,2.5);
     if(target.role==='mercenary'||(target===S&&survivorVisual==='mercenary'))target.adrenaline=2.5;
@@ -1256,7 +1260,7 @@ if(playerRole==='survivor'&&S.decodeTarget){
  if(S.soul||movingForDecode||decoding.done||d(S,decoding)>=75){
    S.decodeTarget=null;
  }else{
-   const decodeRate=survivorVisual==='mercenary'?0.85:(survivorVisual==='doctor'?1.05:1);decoding.p=Math.min(100,(Number(decoding.p)||0)+(100/74)*decodeRate*dt);
+   const bal=window.SOUL_HUNT_BALANCE.survivor;const decodeRate=bal.decodeRate[survivorVisual]||1;decoding.p=Math.min(100,(Number(decoding.p)||0)+(100/bal.decodeBaseSeconds)*decodeRate*dt);
    if(decoding.p>=100){decoding.p=100;decoding.done=true;S.decodeTarget=null;say('暗号機完成！');}
  }
 }
@@ -1284,13 +1288,13 @@ if(playerRole==='survivor'){
     }else if(hunterVisual==='flab' && HN.fourControl){
       moveSelectedFlabSoul(dt);
     }else if(HN.soul){
-      moveHunterSoul(input.x,input.y,HN.boost>0?205:180,dt);
+      moveHunterSoul(input.x,input.y,HN.boost>0?window.SOUL_HUNT_BALANCE.hunter.soulBoostMove:window.SOUL_HUNT_BALANCE.hunter.soulMove,dt);
       if(d({x:HN.sx,y:HN.sy},HN)>HN.range){HN.soul=false;HN.sx=HN.x;HN.sy=HN.y;say('魂が離れすぎたため帰還');}
     }else{
       if(Math.hypot(input.x,input.y)>.08){const fl=Math.hypot(input.x,input.y);HN.dirX=input.x/fl;HN.dirY=input.y/fl;}
       let ox=HN.x,oy=HN.y;
       let obj={get x(){return ox},set x(v){ox=v},get y(){return oy},set y(v){oy=v}};
-      moveSmart(obj,input.x,input.y,HN.fourActive?190:(HN.boost>0?190:165),dt);
+      moveSmart(obj,input.x,input.y,HN.fourActive?window.SOUL_HUNT_BALANCE.hunter.boostMove:(HN.boost>0?window.SOUL_HUNT_BALANCE.hunter.boostMove:window.SOUL_HUNT_BALANCE.hunter.baseMove),dt);
       HN.x=ox;HN.y=oy;
     }
   }
@@ -1478,7 +1482,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
       const spirit=spirits.find(q=>!q.got&&d({x:A.x,y:A.y},q)<55 && A.en>7);
       if(spirit){spirit.got=true;A.have.push(spirit.t);A.eq=spirit.t;A.en=Math.max(0,A.en-7);}
       const q=cps.filter(z=>!z.done).sort((u,v)=>Math.hypot(A.x-u.x,A.y-u.y)-Math.hypot(A.x-v.x,A.y-v.y))[0];
-      if(q&&d(A,q)<82){const rate=A.role==='mercenary'?0.85:(A.role==='doctor'?1.05:1);q.p=Math.min(100,(q.p||0)+(100/74)*dt*rate);if(q.p>=100){q.p=100;q.done=true;}}
+      if(q&&d(A,q)<82){const bal=window.SOUL_HUNT_BALANCE.survivor;const rate=bal.decodeRate[A.role]||1;q.p=Math.min(100,(q.p||0)+(100/bal.decodeBaseSeconds)*dt*rate);if(q.p>=100){q.p=100;q.done=true;}}
       if(ciphersReady()&&d(A,nearestGateTo(A))<120){A.gate=Math.min(100,A.gate+6.25*dt);if(A.gate>=100)A.escaped=true;}
     }
   }
