@@ -1499,9 +1499,10 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
       const stationaryForHeal=a.mode==='heal'&&d(A,target)<88;
       const stationaryForGate=a.mode==='gate'&&d(A,target)<120;
       if(A.elbowDash>0){/* updateSurvivorSpecialがダッシュを処理 */}else if(!stationaryForDecode&&!stationaryForRescue&&!stationaryForHeal&&!stationaryForGate)aiMoveSmart(A,target,speed,dt,a);
-      if(a.mode==='rescue'&&d(A,target)<125){
-        const chair=chairs.find(ch=>ch.occupant&&d(ch,target)<24);
-        if(chair&&!A.rescueProgress)rescue(chair,A);
+      // chairs/rescue are private to the team-systems IIFE. Use its public API
+      // instead of referencing those out-of-scope bindings from the AI script.
+      if(a.mode==='rescue'&&d(A,target)<125&&!A.rescueProgress){
+        window.soulHuntTeamState?.tryRescue?.(A);
       }
       const moved=Math.hypot(A.x-beforeX,A.y-beforeY);
       A._moving=moved>.15;
