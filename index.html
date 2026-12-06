@@ -1478,7 +1478,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
       const spirit=spirits.find(q=>!q.got&&d({x:A.x,y:A.y},q)<55 && A.en>7);
       if(spirit){spirit.got=true;A.have.push(spirit.t);A.eq=spirit.t;A.en=Math.max(0,A.en-7);}
       const q=cps.filter(z=>!z.done).sort((u,v)=>Math.hypot(A.x-u.x,A.y-u.y)-Math.hypot(A.x-v.x,A.y-v.y))[0];
-      if(q&&d(A,q)<82){const rate=A.role==='mercenary'?0.85:(A.role==='doctor'?1.05:1);q.p=Math.min(100,(q.p||0)+1.25*dt*rate);if(q.p>=100){q.p=100;q.done=true;}}
+      if(q&&d(A,q)<82){const rate=A.role==='mercenary'?0.85:(A.role==='doctor'?1.05:1);q.p=Math.min(100,(q.p||0)+(100/74)*dt*rate);if(q.p>=100){q.p=100;q.done=true;}}
       if(ciphersReady()&&d(A,nearestGateTo(A))<120){A.gate=Math.min(100,A.gate+6.25*dt);if(A.gate>=100)A.escaped=true;}
     }
   }
