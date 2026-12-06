@@ -1211,7 +1211,7 @@ function aiSurvivorDecision(dt){
 }
 function aiHunterDecision(dt){
   const a=AI.hunter;
-  a.decision-=dt;a.skillCD=Math.max(0,a.skillCD-dt);a.attackCD=Math.max(0,a.attackCD-dt);
+  a.decision-=dt;a.skillCD=Math.max(0,a.skillCD-dt);a.attackCD=Math.max(0,a.attackCD-dt);a.ivyTransferCD=Math.max(0,(a.ivyTransferCD||0)-dt);
   if(a.decision>0)return;
   a.decision=0.2;
   const controlled=hunterControlledPosition();
@@ -1258,7 +1258,7 @@ function aiHunterDecision(dt){
         if(ivyPossess(target)){a.skillCD=3;return;}
       }
     }else{
-      if(near>300&&HN.stones.length&&a.skillCD<=0&&ivyTransfer()){a.skillCD=5;return;}
+      if(near>300&&HN.stones.length&&a.skillCD<=0&&a.ivyTransferCD<=0&&ivyTransfer()){a.ivyTransferCD=25;a.skillCD=25;return;}
       if(near>280&&HN.soulTimer<=0){HN.soul=true;HN.sx=HN.x;HN.sy=HN.y;HN.soulTimer=12;return;}
     }
   }
