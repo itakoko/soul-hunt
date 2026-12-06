@@ -782,7 +782,7 @@ function applyHunterDamage(victim,amount=1){
  victim.hitInvuln=.55;
  victim.hitFlash=.22;
  victim.hitStun=.16;
- victim.hitBoost=2.5;
+ victim.hitBoost=3;
  // 被弾したAIの治療動作・古い経路状態を解除し、停止状態を持ち越さない。
  if(victim.role==='doctor'||(victim===S&&survivorVisual==='doctor')){victim.doctorActive=false;victim.doctorProgress=0;}
  if(victim.ai){victim.ai.mode='flee';victim.ai.waypoint=null;victim.ai.stuck=0;victim.ai.sideUntil=0;victim.ai.decision=0;victim.ai.lastX=victim.x;victim.ai.lastY=victim.y;}
@@ -832,7 +832,7 @@ function hunterAttack(){
   const id=victim?survivorId(victim):null;
   // 対象がいなくても空振りの攻撃モーションを開始。命中対象は開始時点の正面扇形内の1人だけ。
   a.phase='windup'; a.targetId=id; a.elapsed=0; a.hitConfirmed=false;
-  a.duration=hunterVisual==='flab'?0.05:0.2; a.recovery=0.78;
+  a.duration=hunterVisual==='flab'?0.05:0.2; a.recovery=1.0;
   a.originX=origin.x; a.originY=origin.y; a.dirX=facing.x; a.dirY=facing.y;
   HN.attackTargetId=id; HN.attackStartX=origin.x; HN.attackStartY=origin.y;
   HN.attack=a.duration; HN.attackHit=false;
@@ -845,10 +845,10 @@ function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
   if(!target||target.alive===false||target.escaped)return false;
   const facingLength=Math.hypot(dirX,dirY)||1;
   if(!hunterAttackGeometry(target,originX,originY,dirX/facingLength,dirY/facingLength))return false;
-  if(hunterVisual==='flab')return flabApplyColor(target)===true;
+  if(hunterVisual==='flab'){const marked=flabApplyColor(target)===true;if(marked)target.hitBoost=Math.max(Number(target.hitBoost)||0,3);return marked;}
   if(applyHunterDamage(target,1)){
     // アイヴィの命中時だけ攻撃後硬直を延長し、救助・離脱の猶予を作る。フラバルーには適用しない。
-    if(hunterVisual!=='flab'&&HN.attackState)HN.attackState.recovery=1.05;
+    if(HN.attackState)HN.attackState.recovery=1.15;
     if(target.role==='doctor'||(target===S&&survivorVisual==='doctor')){target.doctorProgress=0;target.doctorActive=false;if(target===S&&playerRole==='survivor')say('被弾！鎮静剤の治療進行がリセットされました');}
     target.hitBoost=Math.max(Number(target.hitBoost)||0,2.5);
     if(target.role==='mercenary'||(target===S&&survivorVisual==='mercenary'))target.adrenaline=2.5;
@@ -870,6 +870,7 @@ function updateHunterAttack(dt){
       a.phase='recovery'; a.elapsed=0;
       HN.attackHit=true;
       if(a.targetId)a.hitConfirmed=!!resolveHunterAttack(a.targetId,a.originX,a.originY,a.dirX,a.dirY);
+      if(!a.hitConfirmed&&!a.targetId){const evader=SURVIVORS().filter(v=>!v.down&&d({x:a.originX,y:a.originY},v)<155).sort((u,v)=>d({x:a.originX,y:a.originY},u)-d({x:a.originX,y:a.originY},v))[0];if(evader)evader.hitBoost=Math.max(Number(evader.hitBoost)||0,1.5);}
       HN.attackTargetId=null;
       HN.attackRecovery=a.recovery;
     }
@@ -1255,7 +1256,7 @@ if(playerRole==='survivor'&&S.decodeTarget){
  if(S.soul||movingForDecode||decoding.done||d(S,decoding)>=75){
    S.decodeTarget=null;
  }else{
-   const decodeRate=survivorVisual==='mercenary'?0.85:(survivorVisual==='doctor'?1.05:1);decoding.p=Math.min(100,(Number(decoding.p)||0)+(100/81)*decodeRate*dt);
+   const decodeRate=survivorVisual==='mercenary'?0.85:(survivorVisual==='doctor'?1.05:1);decoding.p=Math.min(100,(Number(decoding.p)||0)+(100/74)*decodeRate*dt);
    if(decoding.p>=100){decoding.p=100;decoding.done=true;S.decodeTarget=null;say('暗号機完成！');}
  }
 }
@@ -1266,7 +1267,7 @@ if(playerRole==='survivor'){
   if(d({x:S.sx,y:S.sy},S)>S.range){S.soul=false;S.en=Math.max(0,S.en-12);document.getElementById('soul').textContent='魂化';say('魂が離れすぎたため本体へ帰還！魂はその場に残ります');}
   if(S.en<=0){S.soul=false;document.getElementById('soul').textContent='魂化';say('魂力切れ！魂はその場に残ります');}
   }
- }else if(S.bindTimer<=0&&!S.down){if(S.elbowDash>0){/* 肘当ての移動は専用処理 */}else{let base=(S.eq==='走者'&&S.cd>0?165:112.5);if((S.hitBoost||0)>0)base*=1.18;if(survivorVisual==='gambler'){base*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)base*=0.8;}if(survivorVisual==='doctor')base*=0.95;if(survivorVisual==='mercenary')base*=1+(S.adrenaline>0?0.18:0);if(hunterVisual==='flab'&&flabColorAt(S)==='red')base*=0.75;if(HN.possession>0||S.possessedByIvy)base*=0.8;let moving=Math.hypot(input.x,input.y)>.08;if(moving){S.faceX=input.x;S.faceY=input.y;}if(survivorVisual==='gambler'&&moving)S.en=Math.max(0,S.en-(S.gamblerFailure>0?5:1.5)*dt);if(survivorVisual==='gambler'&&S.en<=0){input.x=0;input.y=0;}else moveSmart(S,input.x,input.y,base,dt);}}
+ }else if(S.bindTimer<=0&&!S.down){if(S.elbowDash>0){/* 肘当ての移動は専用処理 */}else{let base=(S.eq==='走者'&&S.cd>0?165:112.5);if((S.hitBoost||0)>0)base*=1.22;if(survivorVisual==='gambler'){base*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)base*=0.8;}if(survivorVisual==='doctor')base*=0.95;if(survivorVisual==='mercenary')base*=1+(S.adrenaline>0?0.18:0);if(hunterVisual==='flab'&&flabColorAt(S)==='red')base*=0.75;if(HN.possession>0||S.possessedByIvy)base*=0.8;let moving=Math.hypot(input.x,input.y)>.08;if(moving){S.faceX=input.x;S.faceY=input.y;}if(survivorVisual==='gambler'&&moving)S.en=Math.max(0,S.en-(S.gamblerFailure>0?5:1.5)*dt);if(survivorVisual==='gambler'&&S.en<=0){input.x=0;input.y=0;}else moveSmart(S,input.x,input.y,base,dt);}}
 
 }else{
   // S1 is not player-controlled in hunter matches. Its AI is advanced once
@@ -1289,7 +1290,7 @@ if(playerRole==='survivor'){
       if(Math.hypot(input.x,input.y)>.08){const fl=Math.hypot(input.x,input.y);HN.dirX=input.x/fl;HN.dirY=input.y/fl;}
       let ox=HN.x,oy=HN.y;
       let obj={get x(){return ox},set x(v){ox=v},get y(){return oy},set y(v){oy=v}};
-      moveSmart(obj,input.x,input.y,HN.fourActive?207:(HN.boost>0?205:180),dt);
+      moveSmart(obj,input.x,input.y,HN.fourActive?190:(HN.boost>0?190:165),dt);
       HN.x=ox;HN.y=oy;
     }
   }
@@ -1415,7 +1416,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     if(A.role==='itako'&&unclaimedSpirit&&d(A,unclaimedSpirit)<520&&A.en>18&&a.autoSkillCD<=0){A.sx=A.x;A.sy=A.y;A.soulInitialized=true;A.soul=true;A.soulTarget={x:unclaimedSpirit.x,y:unclaimedSpirit.y};a.autoSkillCD=8;}
     // 通常本体：Sと同じ移動速度基準を独立適用。
     let speed=112.5;
-    if((A.hitBoost||0)>0)speed*=1.18;
+    if((A.hitBoost||0)>0)speed*=1.22;
     if(A.role==='doctor'&&A.doctorActive)return;
     if(A.role==='doctor')speed*=0.95;
     if(A.role==='mercenary')speed*=1+(A.adrenaline>0?0.18:0);
@@ -1545,7 +1546,7 @@ if(HN.skillTimer<=0 && !HN.soul){
    aiHunterDecision(dt);
    if(HN.attack<=0 && HN.attackRecovery<=0 && HN.stun<=0){
      const victim=nearestSurvivorToHunter(); if(!victim)return; const target={x:victim.x,y:victim.y};
-     aiMoveSmart(HN,target,HN.fourActive?207:(HN.boost>0?205:180),dt,AI.hunter);
+     aiMoveSmart(HN,target,HN.fourActive?190:(HN.boost>0?190:165),dt,AI.hunter);
    }
  }
 }
