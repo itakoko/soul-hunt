@@ -2773,3 +2773,158 @@ body.ui-smartphone #ui78-hunter-roster{width:min(158px,40vw)!important}
 .ui78-treatment-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#58b8df,#70d6a1)}
 body.ui-smartphone .ui78-treatment-label{font-size:8px}
 </style>
+
+
+<!-- SOUL HUNT AUDIO SYSTEM v1 -->
+<style id="sh-audio-ui-v1">
+#sh-audio-open{position:fixed!important;z-index:190!important;left:max(10px,env(safe-area-inset-left))!important;top:max(10px,env(safe-area-inset-top))!important;width:42px!important;height:42px!important;min-width:42px!important;min-height:42px!important;padding:0!important;border:1px solid #ffffff55!important;border-radius:13px!important;background:rgba(8,13,23,.88)!important;color:#fff!important;font-size:19px!important;box-shadow:0 4px 16px #0008!important;backdrop-filter:blur(8px)}
+#sh-audio-panel{position:fixed;inset:0;z-index:210;display:none;align-items:center;justify-content:center;padding:14px;box-sizing:border-box;background:#030711d9;color:#fff;font-family:system-ui,sans-serif}
+#sh-audio-panel .sh-audio-card{width:min(420px,94vw);padding:20px;border:1px solid #ffffff35;border-radius:18px;background:linear-gradient(145deg,#1b2940,#0b111d);box-shadow:0 18px 60px #000b}
+#sh-audio-panel h2{margin:0 0 5px;font-size:20px}
+#sh-audio-panel p{margin:0 0 16px;color:#aebbd0;font-size:12px;line-height:1.5}
+#sh-audio-panel .sh-audio-row{display:grid;grid-template-columns:92px 1fr 42px;align-items:center;gap:10px;margin:15px 0;font-size:13px}
+#sh-audio-panel input[type=range]{width:100%;accent-color:#82b9e8}
+#sh-audio-panel .sh-audio-actions{display:flex;gap:8px;margin-top:18px}
+#sh-audio-panel button{position:static!important;flex:1;min-width:0!important;min-height:42px!important;border-radius:10px!important;background:#344d70!important;color:white!important;font-size:13px!important}
+#sh-audio-panel #sh-audio-mute{background:#4a3d61!important}
+#sh-audio-panel .sh-audio-note{margin-top:12px;color:#8495ad;font-size:10px}
+body.ui-smartphone #sh-audio-open{width:36px!important;height:36px!important;min-width:36px!important;min-height:36px!important;font-size:16px!important}
+body.soul-hunt-in-match #sh-audio-open{opacity:.82}
+</style>
+<button type="button" id="sh-audio-open" aria-label="音量・サウンド設定" title="音量・サウンド設定">♫</button>
+<div id="sh-audio-panel" role="dialog" aria-modal="true" aria-label="サウンド設定">
+ <div class="sh-audio-card">
+  <h2>サウンド設定</h2>
+  <p>SOUL HUNT のBGMと効果音を個別に調整できます。</p>
+  <div class="sh-audio-row"><label for="sh-bgm-volume">BGM</label><input id="sh-bgm-volume" type="range" min="0" max="100" value="28"><output id="sh-bgm-value">28%</output></div>
+  <div class="sh-audio-row"><label for="sh-sfx-volume">効果音</label><input id="sh-sfx-volume" type="range" min="0" max="100" value="65"><output id="sh-sfx-value">65%</output></div>
+  <div class="sh-audio-actions"><button type="button" id="sh-audio-mute">サウンド：ON</button><button type="button" id="sh-audio-close">閉じる</button></div>
+  <div class="sh-audio-note">音声は端末内で生成します。外部音源のダウンロードや追加通信はありません。</div>
+ </div>
+</div>
+<script id="sh-audio-engine-v1">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const panel=$('sh-audio-panel'),open=$('sh-audio-open'),close=$('sh-audio-close');
+ if(!panel||!open||!close||window.__shAudioV1)return;
+ window.__shAudioV1=true;
+ let ctx=null,master=null,bgmGain=null,sfxGain=null,musicTimer=0,musicMode='',musicStep=0,lastMessage='',lastSfxAt=0;
+ let muted=false,bgmVolume=.28,sfxVolume=.65,unlocked=false;
+ try{bgmVolume=Number(localStorage.getItem('sh_bgm_volume')??.28);sfxVolume=Number(localStorage.getItem('sh_sfx_volume')??.65);muted=localStorage.getItem('sh_audio_muted')==='1';}catch(e){}
+ bgmVolume=Math.max(0,Math.min(1,Number.isFinite(bgmVolume)?bgmVolume:.28));
+ sfxVolume=Math.max(0,Math.min(1,Number.isFinite(sfxVolume)?sfxVolume:.65));
+ function syncGains(){if(!ctx)return;const t=ctx.currentTime;master.gain.setTargetAtTime(muted?0:1,t,.035);bgmGain.gain.setTargetAtTime(bgmVolume,t,.05);sfxGain.gain.setTargetAtTime(sfxVolume,t,.025);}
+ function ensureAudio(){
+  if(!ctx){
+   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
+   try{ctx=new AC();master=ctx.createGain();bgmGain=ctx.createGain();sfxGain=ctx.createGain();bgmGain.connect(master);sfxGain.connect(master);master.connect(ctx.destination);syncGains();}catch(e){ctx=null;return false;}
+  }
+  if(ctx.state==='suspended')ctx.resume().then(()=>{unlocked=true;syncGains();startMusic(currentMode());}).catch(()=>{});
+  else if(ctx.state==='running'){unlocked=true;startMusic(currentMode());}
+  return true;
+ }
+ function tone(freq,duration,wave,volume,attack,release,detune,dest){
+  if(!ctx||ctx.state!=='running'||muted)return;
+  const now=ctx.currentTime,osc=ctx.createOscillator(),gain=ctx.createGain();
+  osc.type=wave||'sine';osc.frequency.setValueAtTime(Math.max(25,freq),now);
+  if(detune)osc.detune.setValueAtTime(detune,now);
+  const peak=Math.max(.0001,volume||.05);
+  const a=Math.max(.004,attack||.012),r=Math.max(.025,release||.08),end=now+Math.max(.04,duration||.12);
+  gain.gain.setValueAtTime(.0001,now);gain.gain.exponentialRampToValueAtTime(peak,now+a);gain.gain.setValueAtTime(peak,end-r);gain.gain.exponentialRampToValueAtTime(.0001,end);
+  osc.connect(gain);gain.connect(dest||sfxGain);osc.start(now);osc.stop(end+.02);
+ }
+ function noise(duration,volume,cutoff){
+  if(!ctx||ctx.state!=='running'||muted)return;
+  const len=Math.max(1,Math.floor(ctx.sampleRate*Math.max(.04,duration))),buf=ctx.createBuffer(1,len,ctx.sampleRate),data=buf.getChannelData(0);
+  for(let i=0;i<len;i++)data[i]=Math.random()*2-1;
+  const src=ctx.createBufferSource(),filter=ctx.createBiquadFilter(),gain=ctx.createGain(),now=ctx.currentTime;
+  src.buffer=buf;filter.type='lowpass';filter.frequency.setValueAtTime(cutoff||1200,now);
+  gain.gain.setValueAtTime(Math.max(.0001,volume||.04),now);gain.gain.exponentialRampToValueAtTime(.0001,now+duration);
+  src.connect(filter);filter.connect(gain);gain.connect(sfxGain);src.start(now);src.stop(now+duration+.01);
+ }
+ const sfx={
+  ui(){tone(620,.075,'sine',.045,.006,.045);},
+  select(){tone(440,.09,'triangle',.07,.008,.055);tone(660,.12,'sine',.045,.012,.07);},
+  start(){tone(196,.24,'triangle',.10,.02,.16);tone(293.66,.30,'sine',.08,.03,.20);tone(392,.38,'sine',.055,.04,.26);},
+  attack(){noise(.20,.075,950);tone(115,.24,'sawtooth',.055,.012,.18);},
+  hit(){noise(.16,.13,700);tone(72,.24,'triangle',.11,.004,.19);},
+  down(){tone(180,.35,'triangle',.08,.01,.25);tone(110,.46,'sine',.075,.04,.32);},
+  rescue(){tone(392,.13,'sine',.07,.01,.09);tone(523.25,.16,'sine',.08,.01,.12);tone(659.25,.22,'triangle',.075,.015,.16);},
+  escape(){[392,493.88,587.33,783.99].forEach((f,i)=>setTimeout(()=>tone(f,.28,'sine',.075,.015,.20),i*95));},
+  chair(){noise(.24,.11,420);tone(95,.34,'triangle',.095,.008,.27);},
+  collect(){tone(740,.10,'sine',.065,.006,.07);tone(988,.16,'sine',.055,.012,.12);},
+  task(){tone(523.25,.14,'triangle',.06,.012,.10);tone(659.25,.18,'sine',.06,.012,.14);},
+  gate(){tone(330,.16,'triangle',.055,.015,.12);tone(440,.2,'sine',.06,.02,.15);},
+  soul(){tone(260,.22,'sine',.055,.03,.16);tone(390,.27,'triangle',.045,.04,.20);},
+  stone(){noise(.18,.10,1100);tone(245,.2,'triangle',.055,.008,.15);},
+  struggle(){tone(150,.12,'square',.045,.006,.09);tone(220,.12,'triangle',.04,.008,.09);},
+  error(){tone(180,.16,'square',.045,.006,.12);tone(140,.18,'square',.04,.006,.14);}
+ };
+ function currentMode(){try{return typeof state!=='undefined'&&state==='play'?'match':'menu';}catch(e){return 'menu';}}
+ const menuNotes=[220,261.63,329.63,392,329.63,261.63,293.66,392,246.94,293.66,369.99,440,369.99,293.66,329.63,440];
+ const matchNotes=[110,0,164.81,0,146.83,0,196,0,130.81,0,174.61,0,123.47,0,164.81,0];
+ function musicBeat(){
+  if(!ctx||ctx.state!=='running'||muted||bgmVolume<=.001)return;
+  const notes=musicMode==='match'?matchNotes:menuNotes,n=notes[musicStep%notes.length];
+  if(n>0){
+   if(musicMode==='match'){
+    tone(n,.48,'triangle',.035,.08,.28,0,bgmGain);
+    if(musicStep%4===0)tone(n/2,.72,'sine',.045,.12,.48,0,bgmGain);
+    if(musicStep%8===0)tone(n*2,.30,'sine',.018,.04,.22,3,bgmGain);
+   }else{
+    tone(n,.52,'sine',.027,.07,.36,0,bgmGain);
+    if(musicStep%4===0){tone(n/2,.78,'triangle',.022,.10,.55,0,bgmGain);tone(n*1.5,.38,'sine',.012,.08,.25,-4,bgmGain);}
+   }
+  }
+  musicStep++;
+ }
+ function startMusic(mode){
+  if(!ctx||ctx.state!=='running'||muted||bgmVolume<=.001)return;
+  if(musicMode===mode&&musicTimer)return;
+  if(musicTimer)clearInterval(musicTimer);
+  musicMode=mode;musicStep=0;musicBeat();musicTimer=setInterval(musicBeat,520);
+ }
+ function stopMusic(){if(musicTimer)clearInterval(musicTimer);musicTimer=0;}
+ function setMode(mode){if(mode!==musicMode){stopMusic();musicMode='';}if(ctx&&ctx.state==='running'&&!muted)startMusic(mode);}
+ function save(){try{localStorage.setItem('sh_bgm_volume',String(bgmVolume));localStorage.setItem('sh_sfx_volume',String(sfxVolume));localStorage.setItem('sh_audio_muted',muted?'1':'0');}catch(e){}}
+ const bgm=$('sh-bgm-volume'),sfxVol=$('sh-sfx-volume'),bgmOut=$('sh-bgm-value'),sfxOut=$('sh-sfx-value'),muteBtn=$('sh-audio-mute');
+ if(bgm)bgm.value=String(Math.round(bgmVolume*100));if(sfxVol)sfxVol.value=String(Math.round(sfxVolume*100));
+ function updatePanel(){if(bgmOut)bgmOut.textContent=Math.round(bgmVolume*100)+'%';if(sfxOut)sfxOut.textContent=Math.round(sfxVolume*100)+'%';if(muteBtn)muteBtn.textContent='サウンド：'+(muted?'OFF':'ON');syncGains();}
+ updatePanel();
+ open.addEventListener('click',()=>{panel.style.display='flex';ensureAudio();});
+ close.addEventListener('click',()=>{panel.style.display='none';});
+ panel.addEventListener('click',e=>{if(e.target===panel)panel.style.display='none';});
+ if(bgm)bgm.addEventListener('input',()=>{bgmVolume=Number(bgm.value)/100;updatePanel();save();if(!muted&&bgmVolume>0)startMusic(currentMode());else stopMusic();});
+ if(sfxVol)sfxVol.addEventListener('input',()=>{sfxVolume=Number(sfxVol.value)/100;updatePanel();save();});
+ if(muteBtn)muteBtn.addEventListener('click',()=>{muted=!muted;updatePanel();save();if(muted)stopMusic();else{ensureAudio();startMusic(currentMode());sfx.select();}});
+ document.addEventListener('pointerdown',()=>{if(!unlocked)ensureAudio();},{capture:true,passive:true});
+ document.addEventListener('keydown',()=>{if(!unlocked)ensureAudio();},{capture:true});
+ document.addEventListener('click',e=>{const b=e.target&&e.target.closest?e.target.closest('button'):null;if(!b)return;if(b.id!=='sh-audio-open'&&b.id!=='sh-audio-close'&&b.id!=='sh-audio-mute')sfx.ui();},{capture:false});
+ const msg=$('msg');
+ function messageSound(t){
+  if(!t||t==='魂と本体を使ってチェイス！')return;
+  const now=Date.now();if(now-lastSfxAt<130)return;lastSfxAt=now;
+  if(/攻撃準備/.test(t)){sfx.attack();return;}
+  if(/攻撃が命中|被弾/.test(t)){sfx.hit();return;}
+  if(/ダウン|倒れ/.test(t)){sfx.down();return;}
+  if(/救助|治療完了|自己治療完了/.test(t)){sfx.rescue();return;}
+  if(/脱出しました|脱出成功/.test(t)){sfx.escape();return;}
+  if(/脱落|ロケットチェアに拘束|拘束！/.test(t)){sfx.chair();return;}
+  if(/収集/.test(t)){sfx.collect();return;}
+  if(/解読|暗号機/.test(t)){sfx.task();return;}
+  if(/ゲート/.test(t)){sfx.gate();return;}
+  if(/魂状態|魂を自身|本体へ帰還|魂を本体/.test(t)){sfx.soul();return;}
+  if(/石を破壊|感情の石を破壊/.test(t)){sfx.stone();return;}
+  if(/もがいて脱出/.test(t)){sfx.struggle();return;}
+  if(/足りません|できません|待機中/.test(t)){sfx.error();return;}
+ }
+ if(msg){const observer=new MutationObserver(()=>{const t=msg.textContent||'';if(t!==lastMessage){lastMessage=t;messageSound(t);}});observer.observe(msg,{childList:true,characterData:true,subtree:true});}
+ const originalStart=typeof startMatch==='function'?startMatch:null;
+ if(originalStart){startMatch=function(){const r=originalStart.apply(this,arguments);setMode('match');sfx.start();return r;};}
+ let lastMode='';
+ setInterval(()=>{const mode=currentMode();if(mode!==lastMode){lastMode=mode;setMode(mode);}},650);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMusic();if(ctx&&ctx.state==='running')ctx.suspend().catch(()=>{});}else if(ctx){ctx.resume().then(()=>{unlocked=true;startMusic(currentMode());}).catch(()=>{});}});
+ window.soulHuntAudio={play:name=>{if(sfx[name])sfx[name]();},setMuted:v=>{muted=!!v;updatePanel();save();if(muted)stopMusic();else{ensureAudio();startMusic(currentMode());}},getSettings:()=>({bgmVolume,sfxVolume,muted})};
+})();
+</script>
