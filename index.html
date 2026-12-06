@@ -350,7 +350,7 @@ body.soul-hunt-in-match #knob{background:linear-gradient(145deg,#ffffffed,#aeb9c
 <div class="hunterChoices"><button class="hunterChoice" id="pickFlab"><div class="mini" id="miniFlab">四魂師</div><strong>四魂師 フラバルー</strong><span>4つの魂・4色領域・フォーメーション</span></button><button class="hunterChoice" id="pickIvy"><div class="mini" id="miniIvy"></div><strong>魂葬師 アイヴィ</strong><span>魂憑依・魂石・感情転移で戦場を支配</span></button></div></div></div><canvas id="c"></canvas><div id="hud"></div><div id="role">操作：サバイバー</div><div id="curseUI"><div>呪い <span id="cursePct">0%</span></div><div id="curseTrack"><div id="curseFill"></div></div></div><div id="charPortrait"><span id="hunterPortraitLabel">💀 四魂師 フラバルー</span></div><div id="survivorPortrait"><span id="survivorPortraitLabel">👻 いたこ</span></div><div id="msg">SOUL HUNT Prototype 1</div>
 <div id="joy"><div id="knob"></div></div>
 <button id="soul" type="button" style="display:block">魂化</button><button id="soulReturn" type="button" style="display:none">魂を本体へ戻す</button><button id="act" style="display:none">収集</button><button id="skill">能力</button><div id="survivorAbilityStatus" style="display:none;position:fixed;right:12px;bottom:198px;z-index:5;max-width:210px;padding:8px 10px;border-radius:10px;background:#101827e8;border:1px solid #ffffff44;font-size:11px;line-height:1.5;pointer-events:none"></div><button id="gamblerGiveUp" style="display:none;right:135px;bottom:70px;width:120px;height:42px;border-radius:10px">勝ち逃げを放棄</button>
-<button id="spirit">霊選択</button><button id="mirror" style="display:none">魂鏡</button><button id="gate" style="display:none">脱出</button><button id="interact" style="display:none;right:135px;bottom:185px;width:80px;height:55px;border-radius:12px;background:#7b633e">操作</button><button id="stoneBreak" style="display:none;right:135px;bottom:255px;width:80px;height:48px;border-radius:12px;background:#66446f">石を破壊</button><button id="sh-board-action" style="display:none;position:fixed;right:18px;bottom:185px;z-index:42;width:104px;height:50px;border-radius:12px;background:#765a39;color:white;font-weight:900">板を倒す</button><button id="sh-heal-action" style="display:none;position:fixed;right:18px;bottom:242px;z-index:42;width:104px;height:50px;border-radius:12px;background:#397b67;color:white;font-weight:900">味方を治療</button><button id="sh-selfheal-action" style="display:none;position:fixed;right:18px;bottom:299px;z-index:42;width:104px;height:50px;border-radius:12px;background:#386b9a;color:white;font-weight:900">自己治療</button><button id="sh-rescue-action" style="display:none;position:fixed;right:18px;bottom:356px;z-index:42;width:104px;height:50px;border-radius:12px;background:#9a6540;color:white;font-weight:900">味方を救助</button><div id="hunterSkills" style="display:none;position:fixed;right:8px;bottom:12px;z-index:6;width:min(260px,46vw);grid-template-columns:1fr 1fr;gap:6px"><button id="hSoul" style="position:static;width:auto;height:42px;border-radius:10px">4魂を操作</button><button id="hSoulReturn" style="position:static;width:auto;height:42px;border-radius:10px;background:#315f86">魂を本体へ戻す</button><div id="flabSoulSelect" style="display:none;grid-column:1/3;grid-template-columns:repeat(4,1fr);gap:5px"><button class="flabPick" data-soul="0" style="position:static;width:auto;height:36px;border-radius:9px">A</button><button class="flabPick" data-soul="1" style="position:static;width:auto;height:36px;border-radius:9px">B</button><button class="flabPick" data-soul="2" style="position:static;width:auto;height:36px;border-radius:9px">C</button><button class="flabPick" data-soul="3" style="position:static;width:auto;height:36px;border-radius:9px">D</button></div><button id="hSoulMove" style="position:static;width:auto;height:42px;border-radius:10px">四魂の移動</button><button id="hFormation" style="position:static;width:auto;height:42px;border-radius:10px">フォーメーション</button><button id="hAttack" style="position:static;width:auto;height:42px;border-radius:10px;background:#9e3845">攻撃</button><button id="hPossess" style="position:static;width:auto;height:42px;border-radius:10px;background:#6f4b72">魂憑依</button><button id="hSoulDepend" style="position:static;width:auto;height:42px;border-radius:10px">魂依存（範囲450）</button><button id="hSoulStone" style="position:static;width:auto;height:42px;border-radius:10px">魂石</button><button id="hTransfer" style="position:static;width:auto;height:42px;border-radius:10px">感情転移</button><button id="hTrack" style="position:static;width:auto;height:42px;border-radius:10px">追跡変更</button><button id="hCarry" style="position:static;width:auto;height:42px;border-radius:10px">石の運搬</button></div>
+<button id="spirit">霊選択</button><button id="mirror" style="display:none">魂鏡</button><button id="gate" style="display:none">脱出</button><button id="interact" style="display:none;right:135px;bottom:185px;width:80px;height:55px;border-radius:12px;background:#7b633e">操作</button><button id="stoneBreak" style="display:none;right:135px;bottom:255px;width:80px;height:48px;border-radius:12px;background:#66446f">石を破壊</button><button id="sh-vault-action" style="display:none;position:fixed;right:18px;bottom:185px;z-index:43;width:112px;height:50px;border-radius:12px;background:#426b91;color:white;font-weight:900">窓を乗り越える</button><button id="sh-board-action" style="display:none;position:fixed;right:18px;bottom:185px;z-index:42;width:104px;height:50px;border-radius:12px;background:#765a39;color:white;font-weight:900">板を倒す</button><button id="sh-heal-action" style="display:none;position:fixed;right:18px;bottom:242px;z-index:42;width:104px;height:50px;border-radius:12px;background:#397b67;color:white;font-weight:900">味方を治療</button><button id="sh-selfheal-action" style="display:none;position:fixed;right:18px;bottom:299px;z-index:42;width:104px;height:50px;border-radius:12px;background:#386b9a;color:white;font-weight:900">自己治療</button><button id="sh-rescue-action" style="display:none;position:fixed;right:18px;bottom:356px;z-index:42;width:104px;height:50px;border-radius:12px;background:#9a6540;color:white;font-weight:900">味方を救助</button><div id="hunterSkills" style="display:none;position:fixed;right:8px;bottom:12px;z-index:6;width:min(260px,46vw);grid-template-columns:1fr 1fr;gap:6px"><button id="hSoul" style="position:static;width:auto;height:42px;border-radius:10px">4魂を操作</button><button id="hSoulReturn" style="position:static;width:auto;height:42px;border-radius:10px;background:#315f86">魂を本体へ戻す</button><div id="flabSoulSelect" style="display:none;grid-column:1/3;grid-template-columns:repeat(4,1fr);gap:5px"><button class="flabPick" data-soul="0" style="position:static;width:auto;height:36px;border-radius:9px">A</button><button class="flabPick" data-soul="1" style="position:static;width:auto;height:36px;border-radius:9px">B</button><button class="flabPick" data-soul="2" style="position:static;width:auto;height:36px;border-radius:9px">C</button><button class="flabPick" data-soul="3" style="position:static;width:auto;height:36px;border-radius:9px">D</button></div><button id="hSoulMove" style="position:static;width:auto;height:42px;border-radius:10px">四魂の移動</button><button id="hFormation" style="position:static;width:auto;height:42px;border-radius:10px">フォーメーション</button><button id="hAttack" style="position:static;width:auto;height:42px;border-radius:10px;background:#9e3845">攻撃</button><button id="hPossess" style="position:static;width:auto;height:42px;border-radius:10px;background:#6f4b72">魂憑依</button><button id="hSoulDepend" style="position:static;width:auto;height:42px;border-radius:10px">魂依存（範囲450）</button><button id="hSoulStone" style="position:static;width:auto;height:42px;border-radius:10px">魂石</button><button id="hTransfer" style="position:static;width:auto;height:42px;border-radius:10px">感情転移</button><button id="hTrack" style="position:static;width:auto;height:42px;border-radius:10px">追跡変更</button><button id="hCarry" style="position:static;width:auto;height:42px;border-radius:10px">石の運搬</button></div>
 <script>
 const c=document.getElementById('c'),x=c.getContext('2d');let W,H;
 // キャラクター立ち絵は外部画像ファイルを使わず、ゲーム内Canvasでベクター描画します。
@@ -805,6 +805,38 @@ function applyHunterDamage(victim,amount=1){
  if(victim.hp<=0){victim.hp=0;victim.down=true;victim.soul=false;victim.doctorActive=false;victim.healProgress=0;}
  return true;
 }
+// 窓乗り越え：開始・移動・着地を時間をかけて行う。途中で攻撃されると恐怖の一撃になる。
+function beginWindowVault(v){
+ if(state!=='play'||!v||v.down||v.soul||v.carried||v.vaulting)return false;
+ let best=null,bd=Infinity;
+ for(const w of wins){
+  const px=clamp(v.x,w.x,w.x+w.w),py=clamp(v.y,w.y,w.y+w.h);
+  const gap=Math.hypot(v.x-px,v.y-py);
+  if(gap<bd){bd=gap;best=w;}
+ }
+ if(!best||bd>82)return false;
+ const horizontal=best.w>=best.h;
+ const center=horizontal?best.y+best.h/2:best.x+best.w/2;
+ const current=horizontal?v.y:v.x;
+ const sign=current<center?-1:1;
+ const end=horizontal?{x:v.x,y:center+sign*78}:{x:center+sign*78,y:v.y};
+ if(end.x<24||end.x>M.w-24||end.y<24||end.y>M.h-24)return false;
+ v.vaulting={sx:v.x,sy:v.y,ex:end.x,ey:end.y,elapsed:0,duration:.82,arc:0};
+ v.decodeTarget=null;v.beingHealed=false;v.selfHealing=false;
+ return true;
+}
+window.beginWindowVault=beginWindowVault;
+function updateVaulting(dt){
+ for(const v of SURVIVORS()){
+  const q=v.vaulting;if(!q)continue;
+  q.elapsed=Math.min(q.duration,q.elapsed+dt);
+  const t=q.elapsed/q.duration;
+  const eased=t*t*(3-2*t);
+  v.x=q.sx+(q.ex-q.sx)*eased;v.y=q.sy+(q.ey-q.sy)*eased;
+  q.arc=Math.sin(Math.PI*t)*23;
+  if(t>=1){v.x=q.ex;v.y=q.ey;v.vaulting=null;v.vaultLand=0.22;}
+ }
+}
 function hunterNormalAttackRange(){const b=window.SOUL_HUNT_BALANCE.hunter;return hunterVisual==='ivy'?b.ivyRange:b.flabRange;}
 function hunterAttackHalfAngle(){const b=window.SOUL_HUNT_BALANCE.hunter;return (hunterVisual==='ivy'?b.ivyFullAngle:b.flabFullAngle)*Math.PI/360;}
 function hunterFacing(){let x=Number(HN.dirX),y=Number(HN.dirY),l=Math.hypot(x,y);if(!Number.isFinite(l)||l<.001)return{x:1,y:0};return{x:x/l,y:y/l};}
@@ -861,7 +893,13 @@ function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
   if(!target||target.alive===false||target.escaped)return false;
   const facingLength=Math.hypot(dirX,dirY)||1;
   if(!hunterAttackGeometry(target,originX,originY,dirX/facingLength,dirY/facingLength))return false;
-  if((Number(target.rescueProgress)||0)>0){target.rescueProgress=0;target.rescueChairId=null;target.rescueTarget=null;target.hitInvuln=0;const terror=applyHunterDamage(target,2);if(terror){HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say('恐怖の一撃！救助中に被弾し2ダメージ！ '+survivorName(target));return true;}}
+  if((Number(target.rescueProgress)||0)>0||target.vaulting){
+    const wasVaulting=!!target.vaulting;
+    target.rescueProgress=0;target.rescueChairId=null;target.rescueTarget=null;
+    target.vaulting=null;target.vaultLand=0;target.hitInvuln=0;
+    const terror=applyHunterDamage(target,2);
+    if(terror){HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say(wasVaulting?'恐怖の一撃！窓の乗り越え中に攻撃が命中！ '+survivorName(target):'恐怖の一撃！救助中に被弾し2ダメージ！ '+survivorName(target));return true;}
+  }
   if(hunterVisual==='flab'){const marked=flabApplyColor(target)===true;if(marked)target.hitBoost=Math.max(Number(target.hitBoost)||0,3);return marked;}
   if(applyHunterDamage(target,1)){
     // アイヴィの命中時だけ攻撃後硬直を延長し、救助・離脱の猶予を作る。フラバルーには適用しない。
@@ -1267,7 +1305,7 @@ function aiHunterDecision(dt){
 function update(dt){
  flabUpdateAreas(dt);
 if(state!=='play')return;
- updateSecondSurvivorAI(dt);updateSecondSurvivorAI(dt,ALLY3);updateSecondSurvivorAI(dt,ALLY4);if(playerRole==='hunter')updateSecondSurvivorAI(dt,S);else updateSurvivorSpecial(S,dt,true); time-=dt;
+ updateVaulting(dt);updateSecondSurvivorAI(dt);updateSecondSurvivorAI(dt,ALLY3);updateSecondSurvivorAI(dt,ALLY4);if(playerRole==='hunter')updateSecondSurvivorAI(dt,S);else updateSurvivorSpecial(S,dt,true); time-=dt;
  survivorSoulReturnCD=Math.max(0,survivorSoulReturnCD-dt);hunterSoulReturnCD=Math.max(0,hunterSoulReturnCD-dt);
  SURVIVORS().forEach(v=>{v.hitInvuln=Math.max(0,(Number(v.hitInvuln)||0)-dt);v.hitFlash=Math.max(0,(Number(v.hitFlash)||0)-dt);v.hitStun=Math.max(0,(Number(v.hitStun)||0)-dt);v.hitBoost=Math.max(0,(Number(v.hitBoost)||0)-dt);}); if(playerRole==='survivor'){S.cd=Math.max(0,S.cd-dt); S.gamblerCD=Math.max(0,S.gamblerCD-dt); S.gamblerFailure=Math.max(0,S.gamblerFailure-dt); S.gamblerReveal=Math.max(0,S.gamblerReveal-dt); let movingNow=Math.hypot(input.x,input.y)>.08;let soulMovingNow=S.soul&&movingNow;let enRegen=5;if(survivorVisual==='gambler')enRegen*=1+0.015*S.gamblerStacks;if(!soulMovingNow&&!(survivorVisual==='gambler'&&movingNow))S.en=Math.min(100,S.en+enRegen*dt);}
 // 呪縛中は3秒間、操作を無効化してアイヴィ本体へ持続的に引き寄せる。
@@ -1296,7 +1334,7 @@ if(playerRole==='survivor'){
   if(d({x:S.sx,y:S.sy},S)>S.range){S.soul=false;S.en=Math.max(0,S.en-12);document.getElementById('soul').textContent='魂化';say('魂が離れすぎたため本体へ帰還！魂はその場に残ります');}
   if(S.en<=0){S.soul=false;document.getElementById('soul').textContent='魂化';say('魂力切れ！魂はその場に残ります');}
   }
- }else if(S.bindTimer<=0&&!S.down){if(S.elbowDash>0){/* 肘当ての移動は専用処理 */}else{let base=(S.eq==='走者'&&S.cd>0?165:112.5);if((S.hitBoost||0)>0)base*=1.22;if(survivorVisual==='gambler'){base*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)base*=0.8;}if(survivorVisual==='doctor')base*=0.95;if(survivorVisual==='mercenary')base*=1+(S.adrenaline>0?0.18:0);if(hunterVisual==='flab'&&flabColorAt(S)==='red')base*=0.75;if(HN.possession>0||S.possessedByIvy)base*=0.8;let moving=Math.hypot(input.x,input.y)>.08;if(moving){S.faceX=input.x;S.faceY=input.y;}if(survivorVisual==='gambler'&&moving)S.en=Math.max(0,S.en-(S.gamblerFailure>0?5:1.5)*dt);if(survivorVisual==='gambler'&&S.en<=0){input.x=0;input.y=0;}else moveSmart(S,input.x,input.y,base,dt);}}
+ }else if(S.bindTimer<=0&&!S.down&&!S.vaulting){if(S.elbowDash>0){/* 肘当ての移動は専用処理 */}else{let base=(S.eq==='走者'&&S.cd>0?165:112.5);if((S.hitBoost||0)>0)base*=1.22;if(survivorVisual==='gambler'){base*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)base*=0.8;}if(survivorVisual==='doctor')base*=0.95;if(survivorVisual==='mercenary')base*=1+(S.adrenaline>0?0.18:0);if(hunterVisual==='flab'&&flabColorAt(S)==='red')base*=0.75;if(HN.possession>0||S.possessedByIvy)base*=0.8;let moving=Math.hypot(input.x,input.y)>.08;if(moving){S.faceX=input.x;S.faceY=input.y;}if(survivorVisual==='gambler'&&moving)S.en=Math.max(0,S.en-(S.gamblerFailure>0?5:1.5)*dt);if(survivorVisual==='gambler'&&S.en<=0){input.x=0;input.y=0;}else moveSmart(S,input.x,input.y,base,dt);}}
 
 }else{
   // S1 is not player-controlled in hunter matches. Its AI is advanced once
@@ -1699,10 +1737,11 @@ let nearMirror=S.soul&&mirrors.some(q=>d({x:px,y:py},q)<60);
 let nearCipher=!S.soul&&cps.some(q=>!q.done&&d(S,q)<75);
 let nearGate=!S.soul&&ciphersReady()&&d(S,survivorGatePoint())<140;
 let nearBoard=boards.some(isSurvivorNearBoard);
+let nearWindow=!S.soul&&!S.down&&!S.vaulting&&wins.some(w=>{const px=clamp(S.x,w.x,w.x+w.w),py=clamp(S.y,w.y,w.y+w.h);return Math.hypot(S.x-px,S.y-py)<82;});
 let nearHunter=!S.soul&&d(HN,S)<=hunterNormalAttackRange()&&HN.stun<=0&&HN.attack<=0&&HN.attackRecovery<=0;let nearStone=!S.soul&&HN.stones.some(q=>q.age>=50&&d(S,q)<70);
 if(playerRole!=='survivor'){act.style.display='none';mir.style.display='none';gate.style.display='none';inter.style.display='none';sb.style.display=nearStone?'block':'none';return;}
 if(nearSpirit){act.style.display='block';act.textContent='収集';}else if(nearCipher&&playerRole==='survivor'){act.style.display='block';act.textContent='解読';}else{act.style.display='none';}
-mir.style.display=nearMirror?'block':'none';gate.style.display=nearGate?'block':'none';inter.style.display=nearBoard?'block':'none';inter.textContent='板を倒す';inter.disabled=!nearBoard;inter.style.zIndex='40';inter.style.pointerEvents='auto';sb.style.display=nearStone?'block':'none';
+mir.style.display=nearMirror?'block':'none';gate.style.display=nearGate?'block':'none';inter.style.display=nearBoard&&!nearWindow?'block':'none';const vaultBtn=document.getElementById('sh-vault-action');if(vaultBtn)vaultBtn.style.display=nearWindow?'block':'none';inter.textContent='板を倒す';inter.disabled=!nearBoard;inter.style.zIndex='40';inter.style.pointerEvents='auto';sb.style.display=nearStone?'block':'none';
 }
 
 function draw(){
@@ -2703,7 +2742,8 @@ const chairs=[{x:520,y:1080},{x:1500,y:520},{x:2580,y:980},{x:1200,y:1660}].map(
 const gates=[{x:70,y:1000,id:0,p:0,open:false},{x:3050,y:1760,id:1,p:0,open:false}];
 let carried=null,gateWork=false;const STRUGGLE_FULL=18.5;const struggleOf=v=>Math.max(0,Math.min(STRUGGLE_FULL,Number(v&&v.struggleProgress)||0));
 const btn=document.createElement('button');btn.id='sh-action';btn.textContent='操作';Object.assign(btn.style,{display:'none',position:'fixed',right:'18px',bottom:'185px',zIndex:30,width:'112px',height:'54px',borderRadius:'12px',background:'#8b6a43',color:'#fff',fontWeight:900});document.body.appendChild(btn);
-const boardAction=document.getElementById('sh-board-action'),healAction=document.getElementById('sh-heal-action'),selfHealAction=document.getElementById('sh-selfheal-action'),rescueAction=document.getElementById('sh-rescue-action');
+const vaultAction=document.getElementById('sh-vault-action'),boardAction=document.getElementById('sh-board-action'),healAction=document.getElementById('sh-heal-action'),selfHealAction=document.getElementById('sh-selfheal-action'),rescueAction=document.getElementById('sh-rescue-action');
+vaultAction.addEventListener('click',()=>{if(state!=='play'||playerRole!=='survivor'||S.down||S.soul)return;if(beginWindowVault(S))say('窓を乗り越え中…');});
 boardAction.addEventListener('click',()=>{if(state!=='play'||playerRole!=='survivor'||S.down||S.soul)return;const b=boards.find(isSurvivorNearBoard);if(!b)return;b.down=true;b.used=true;HN.stun=1.15;say('板を倒して四魂師 フラバルーを妨害！');});
 healAction.addEventListener('click',()=>{if(state!=='play'||playerRole!=='survivor'||S.down||S.soul||chairOf(S))return;const v=near(S,all().filter(q=>q!==S&&!q.carried&&!chairOf(q)&&!q.beingHealed&&(q.down||q.hp===1)));if(!v||d(S,v)>=110)return;v.beingHealed=true;v.healProgress=0;v.healBy='player';say(survivorName(v)+'の治療を開始（17秒）');});
 selfHealAction.addEventListener('click',()=>{if(state!=='play'||playerRole!=='survivor'||!S.down||S.carried||chairOf(S)||S.selfHealUsed)return;S.selfHealUsed=true;S.selfHealing=true;S.healProgress=0;say('自己治療開始：20秒間その場に留まってください');});
