@@ -471,16 +471,16 @@ const SURVIVOR_INFO={
  mercenary:{name:'傭兵',lore:'崩壊した施設の警備を担っていた元傭兵。壁際を利用した短距離機動で追跡を振り切る。',buff:'壁沿いで肘当てを使い前方へ高速ダッシュ。被弾後2.5秒は移動速度+18%。',debuff:'肘当ては3回限り。暗号解読速度-15%。'}
 };
 window.SOUL_HUNT_BALANCE={
- survivor:{baseMove:112.5,decodeBaseSeconds:74,decodeRate:{itako:1,gambler:1,doctor:1.05,mercenary:.85},doctorMove:.95,gamblerStackMove:.04,gamblerMaxStacks:3,gamblerFailureMove:.8,hitMove:1.22,soulMove:185,soulDrainPerSecond:1.5},
+ survivor:{baseMove:112.5,decodeBaseSeconds:74,decodeRate:{itako:1,gambler:1,doctor:1.05,mercenary:.85},doctorMove:.95,gamblerStackMove:.04,gamblerMaxStacks:3,gamblerFailureMove:.8,gamblerFailureSeconds:5,hitMove:1.22,mercenaryHitMove:1.18,mercenaryHitSeconds:2.5,mercenaryElbowCharges:3,soulMove:185,soulDrainPerSecond:1.5},
  hunter:{baseMove:165,boostMove:190,soulMove:180,soulBoostMove:205,flabRange:76,ivyRange:86,flabFullAngle:360/5.5,ivyFullAngle:360/7,closeAttackRadius:34,flabWindup:.05,ivyWindup:.2,recovery:1,ivyHitRecovery:1.15}
 };
 function updateSurvivorSelection(){
  const el=document.getElementById('survivorLore'),q=SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako,b=window.SOUL_HUNT_BALANCE.survivor;
  const details={
   itako:{buff:'魂を使った探索・霊の能力で状況対応が得意。魂移動速度 '+b.soulMove+' units/s。',debuff:'魂移動中は魂力を毎秒 '+b.soulDrainPerSecond+' 消費し、魂力切れや離れすぎで本体へ帰還する。'},
-  gambler:{buff:'賭け成功で移動速度が1段階ごとに+4%（最大3段階・最大+12%）。',debuff:'賭け失敗中は5秒間、移動速度-20%。魂力消費も増加する。'},
+  gambler:{buff:'賭け成功で移動速度が1段階ごとに+'+(b.gamblerStackMove*100)+'%（最大'+b.gamblerMaxStacks+'段階・最大+'+(b.gamblerStackMove*b.gamblerMaxStacks*100)+'%）。',debuff:'賭け失敗中は'+b.gamblerFailureSeconds+'秒間、移動速度-'+((1-b.gamblerFailureMove)*100)+'%。魂力消費も増加する。'},
   doctor:{buff:'解読速度+5%（通常比）。負傷時、鎮静剤で最大4回・各0.5 HPを自己回復。',debuff:'通常移動速度-5%。鎮静剤の治療中に移動すると進行がリセットされる。'},
-  mercenary:{buff:'被弾後2.5秒間、移動速度+18%。肘当てで短距離ダッシュ可能。',debuff:'解読速度-15%。肘当ては1試合3回まで。'}
+  mercenary:{buff:'被弾後'+b.mercenaryHitSeconds+'秒間、移動速度+'+((b.mercenaryHitMove-1)*100)+'%。肘当てで短距離ダッシュ可能。',debuff:'解読速度-'+((1-b.decodeRate.mercenary)*100)+'%。肘当ては1試合'+b.mercenaryElbowCharges+'回まで。'}
  }[survivorVisual]||{buff:q.buff,debuff:q.debuff};
  if(el)el.innerHTML='<b>'+q.name+'</b><br>'+q.lore+'<br><span style="color:#8ee0b4">長所：</span>'+details.buff+'<br><span style="color:#f0b4a8">短所：</span>'+details.debuff+'<br><small>通常移動速度：'+(survivorVisual==='doctor'?b.baseMove*b.doctorMove:b.baseMove)+' units/s（通常時）</small>';
  SURVIVOR_ROLES.forEach(r=>{const id={itako:'pickItako',gambler:'pickGambler',doctor:'pickDoctor',mercenary:'pickMercenary'}[r],btn=document.getElementById(id);if(btn)btn.style.outline=survivorVisual===r?'2px solid #fff':'none';});
