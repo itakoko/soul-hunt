@@ -2683,3 +2683,58 @@ body.ui-smartphone .sh86-dot{width:7px;height:7px}
  setInterval(update,250);update();
 })();
 </script>
+
+<style id="soul-hunt-hunter-roster-v87">
+/* Merge hunter condition details into the existing right-side survivor roster. */
+body.hunter-player #sh-hunter-condition{display:none!important}
+body.hunter-player #ui78-hunter-roster{display:flex!important;right:max(10px,env(safe-area-inset-right))!important;left:auto!important;top:max(10px,env(safe-area-inset-top))!important;width:min(205px,29vw)!important}
+body.hunter-player #ui31-left{display:none!important}
+.ui78-chair-wrap{margin-top:5px;padding-top:4px;border-top:1px solid #ffffff20}
+.ui78-chair-label{font-size:9px;font-weight:900;color:#ffe1a1;margin-bottom:3px}
+.ui78-chair-track{height:7px;border-radius:99px;background:#ffffff22;overflow:hidden}
+.ui78-chair-fill{height:100%;background:linear-gradient(90deg,#e6c36a,#e87555);border-radius:99px}
+.ui78-condition{font-size:9px;color:#e5edf9;margin-top:4px;line-height:1.3}
+body.ui-smartphone #ui78-hunter-roster{width:min(158px,40vw)!important}
+body.ui-smartphone .ui78-chair-label,body.ui-smartphone .ui78-condition{font-size:8px}
+</style>
+<script id="soul-hunt-hunter-roster-v87">
+(function(){
+ const roster=document.getElementById('ui78-hunter-roster');
+ if(!roster)return;
+ const palette={red:['赤','#d94a55'],blue:['青','#4e86d9'],green:['緑','#4aa76a'],purple:['紫','#9b55c8']};
+ function renderCard(v,i){
+  const hp=Math.max(0,Math.min(2,Number(v.hp)||0));
+  const name=typeof survivorName==='function'?survivorName(v):'サバイバー'+(i+1);
+  let chair=null;
+  try{chair=window.soulHuntTeamState?.getChairProgress?.(v);}catch(e){}
+  const isChair=chair!==null&&chair!==undefined;
+  const carried=!!v.carried;
+  const status=isChair?'ロケットチェア拘束中':carried?'運搬中':v.escaped?'脱出済み':v.down?(v.selfHealing?'自己治療中':v.beingHealed?'治療中':'ダウン中'):v.soul?'魂を操作中':'行動中';
+  let details='';
+  if(hunterVisual==='ivy'){
+   const curse=Math.round(Math.max(0,Math.min(100,Number(v.curse)||0)));
+   details='<div class="ui78-condition">アイヴィ侵食度：'+curse+'%</div>';
+  }else if(hunterVisual==='flab'){
+   const marks=Array.isArray(v.flabColors)?v.flabColors:[];
+   const chips=marks.length?marks.map(k=>{const c=palette[k];return '<span class="ui78-mark"><i class="ui78-dot" style="background:'+(c?c[1]:'#777')+'"></i>'+(c?c[0]:String(k))+'</span>';}).join(''):'<span class="ui78-mark">付与色なし</span>';
+   details='<div class="ui78-condition">フラバルーの付与色</div>'+chips;
+  }
+  const chairUI=isChair?'<div class="ui78-chair-wrap"><div class="ui78-chair-label">椅子耐久 '+Math.round(chair/60*100)+'% ・ 脱落まで '+Math.ceil(Math.max(0,60-chair))+'秒</div><div class="ui78-chair-track"><div class="ui78-chair-fill" style="width:'+Math.max(0,Math.min(100,chair/60*100))+'%"></div></div></div>':'';
+  return '<section class="ui78-card"><div class="ui78-head"><span>'+name+'</span><span>'+hp+'/2 HP</span></div><div class="ui78-bar"><i class="ui78-fill" style="display:block;width:'+(hp/2*100)+'%"></i></div><div class="ui78-meta">状態：'+status+(v.possessedByIvy?'・魂憑依中':'')+'</div>'+details+chairUI+'</section>';
+ }
+ function update(){
+  try{
+   const playing=typeof state!=='undefined'&&state==='play';
+   const hunter=typeof playerRole!=='undefined'&&playerRole==='hunter';
+   roster.style.display=playing&&hunter?'flex':'none';
+   if(!playing||!hunter)return;
+   const source=typeof SURVIVORS==='function'?SURVIVORS():[];
+   const list=[];
+   if(typeof S!=='undefined'&&S)list.push(S);
+   source.forEach(v=>{if(v&&!list.includes(v))list.push(v);});
+   roster.innerHTML=list.map(renderCard).join('')||'<section class="ui78-card">サバイバーはいません</section>';
+  }catch(e){window.soulHuntRosterV87Error=String(e);}
+ }
+ setInterval(update,200);update();
+})();
+</script>
