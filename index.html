@@ -1484,7 +1484,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
   a._hitFleeTimer=Math.max(0,(Number(a._hitFleeTimer)||0)-dt);
   const hitFlee=a._hitFleeTimer>0;
   const threat=hitFlee || bodyDist<(255+(Number(traits.caution)||.5)*90) || HN.attack>0 || HN.attackRecovery>0 || A.bindTimer>0;
-  if(threat&&bodyDist<330&&typeof beginWindowVault==='function'&&beginWindowVault(A)){a.mode='flee';return;}if(threat&&window.beginSoulHuntPalletVault&&window.beginSoulHuntPalletVault(A)){a.mode='flee';return;}
+  if(threat&&bodyDist<390&&typeof window.beginWindowVault==='function'&&window.beginWindowVault(A)){a.mode='flee';return;}if(threat&&window.beginSoulHuntPalletVault&&window.beginSoulHuntPalletVault(A)){a.mode='flee';return;}
 
   // 呪縛：Sと同じく本体をハンター方向へ引き寄せる。
   if(A.bindTimer>0){
@@ -2248,7 +2248,7 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
     const threat=near<275 || HN.attack>0 || HN.attackRecovery>0 || S.bindTimer>0;
 
     // Board at the last useful moment, but never repeatedly throw the same board.
-    if(threat&&typeof window.beginSoulHuntPalletVault==='function'&&window.beginSoulHuntPalletVault(S)){a.mode='flee';return;}if(threat&&typeof beginWindowVault==='function'&&beginWindowVault(S)){a.mode='flee';return;}
+    if(threat&&typeof window.beginSoulHuntPalletVault==='function'&&window.beginSoulHuntPalletVault(S)){a.mode='flee';return;}if(threat&&typeof window.beginWindowVault==='function'&&window.beginWindowVault(S)){a.mode='flee';return;}
     if(near<145 && typeof boards!=='undefined'){
       const b=boards.find(q=>!q.down&&!q.broken&&Math.hypot(S.x-(q.x+q.w/2),S.y-(q.y+q.h/2))<90);
       if(b && !b._aiUsed){window.dropSoulHuntPallet(b,S);b._aiUsed=true;a.mode='flee';return;}
@@ -2697,6 +2697,110 @@ if(typeof previous==='function')window.aiHunterDecision=function(dt){
   }
  }
  return previous.apply(this,arguments);
+};
+})();
+</script>
+
+
+<script id="soul-hunt-smarter-survivor-chase-v1">
+(function(){
+'use strict';
+if(window.__soulHuntSmarterChaseV1)return;
+window.__soulHuntSmarterChaseV1=true;
+const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+const lastWindowUse=new WeakMap();
+function windowCandidate(actor,now){
+ let best=null,bestScore=Infinity;
+ for(const w of wins||[]){
+  const horizontal=w.w>w.h,cx=w.x+w.w/2,cy=w.y+w.h/2;
+  const side=horizontal?actor.y-cy:actor.x-cx;
+  const along=horizontal?actor.x-cx:actor.y-cy;
+  const across=Math.abs(side),alongAbs=Math.abs(along);
+  if(across<20||across>230||alongAbs>105)continue;
+  const used=lastWindowUse.get(actor);
+  if(used&&used.window===w&&now<used.until)continue;
+  if(now<(w._aiChaseCooldown||0))continue;
+  const score=dist(actor,{x:cx,y:cy})+alongAbs*.8;
+  if(score<bestScore){bestScore=score;best={w,horizontal,cx,cy,side,along,across};}
+ }
+ return best;
+}
+function smartWindowVault(actor){
+ if(!actor||!actor.ai||actor.down||actor.soul||actor.vaulting||actor.palletVaulting||actor.bindTimer>0)return false;
+ const now=performance.now()/1000,c=windowCandidate(actor,now);
+ if(!c)return false;
+ const {w,horizontal,cx,cy,side,along,across}=c;
+ const approach=horizontal?{x:Math.max(w.x+12,Math.min(w.x+w.w-12,cx)),y:cy+Math.sign(side)*76}:{x:cx+Math.sign(side)*76,y:Math.max(w.y+12,Math.min(w.y+w.h-12,cy))};
+ if(across<=96&&Math.abs(along)<=45){
+  const dest=horizontal?{x:actor.x,y:cy-Math.sign(side)*78}:{x:cx-Math.sign(side)*78,y:actor.y};
+  if(dest.x<24||dest.x>M.w-24||dest.y<24||dest.y>M.h-24||block(dest.x,dest.y,actor))return false;
+  actor.vaulting={sx:actor.x,sy:actor.y,ex:dest.x,ey:dest.y,elapsed:0,duration:.82,arc:0,window:w};
+  actor.decodeTarget=null;actor.beingHealed=false;actor.selfHealing=false;
+  lastWindowUse.set(actor,{window:w,until:now+13});
+  w._aiChaseCooldown=now+4;
+  actor.ai.mode='flee';actor.ai.waypoint=null;actor.ai.nav=null;
+  return true;
+ }
+ if(typeof window.aiMoveSmart==='function'){
+  actor.ai.mode='flee';
+  window.aiMoveSmart(actor,approach,128,.12,actor.ai);
+  return true;
+ }
+ return false;
+}
+function smartPalletDrop(actor){
+ if(!actor||!actor.ai||actor.down||actor.soul||actor.vaulting||actor.palletVaulting||!Array.isArray(boards))return false;
+ const hunterDistance=dist(actor,HN);
+ if(hunterDistance>300||hunterDistance<82)return false;
+ let best=null,bestD=Infinity;
+ for(const b of boards){
+  if(b.down||b.broken||b.falling||b.breaking||b._aiUsed)continue;
+  const nearX=Math.max(b.x,Math.min(b.x+b.w,actor.x));
+  const nearY=Math.max(b.y,Math.min(b.y+b.h,actor.y));
+  const edgeDist=Math.hypot(actor.x-nearX,actor.y-nearY);
+  if(edgeDist>88)continue;
+  const cx=b.x+b.w/2,cy=b.y+b.h/2;
+  const hx=HN.x-actor.x,hy=HN.y-actor.y,bx=cx-actor.x,by=cy-actor.y;
+  const toward=(bx*hx+by*hy)/(Math.hypot(bx,by)*Math.hypot(hx,hy)||1);
+  if(toward<-.15)continue;
+  if(edgeDist<bestD){best=b;bestD=edgeDist;}
+ }
+ if(!best)return false;
+ if(window.dropSoulHuntPallet(best,actor)){
+  best._aiUsed=true;actor.ai.mode='flee';actor.ai.waypoint=null;actor.ai.nav=null;
+  return true;
+ }
+ return false;
+}
+function chaseTactics(actor,dt){
+ if(state!=='play'||!actor||!actor.ai||actor.down||actor.hp<=0||actor.escaped)return;
+ const danger=dist(actor,HN);
+ const threatened=danger<405||HN.attack>0||HN.attackRecovery>0||actor.bindTimer>0||(actor.ai._hitFleeTimer||0)>0;
+ if(!threatened)return;
+ if(smartPalletDrop(actor))return;
+ smartWindowVault(actor);
+}
+const oldBegin=window.beginWindowVault;
+window.beginWindowVault=function(actor){
+ if(actor&&actor.ai&&state==='play'&&dist(actor,HN)<420){
+  if(smartWindowVault(actor))return true;
+  const now=performance.now()/1000,c=windowCandidate(actor,now);
+  if(!c)return false;
+ }
+ return typeof oldBegin==='function'?oldBegin(actor):false;
+};
+const oldDecision=window.aiSurvivorDecision;
+if(typeof oldDecision==='function')window.aiSurvivorDecision=function(dt){
+ const result=oldDecision.apply(this,arguments);
+ if(state==='play'&&playerRole==='hunter')chaseTactics(S,dt);
+ return result;
+};
+const oldSecond=window.updateSecondSurvivorAI;
+if(typeof oldSecond==='function')window.updateSecondSurvivorAI=function(dt,target){
+ const result=oldSecond.apply(this,arguments);
+ const actor=target||ALLY2;
+ if(state==='play'&&actor&&actor!==S)chaseTactics(actor,dt);
+ return result;
 };
 })();
 </script>
