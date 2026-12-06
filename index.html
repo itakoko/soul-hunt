@@ -472,7 +472,7 @@ const SURVIVOR_INFO={
 };
 window.SOUL_HUNT_BALANCE={
  survivor:{baseMove:112.5,decodeBaseSeconds:74,decodeRate:{itako:1,gambler:1,doctor:1.05,mercenary:.85},doctorMove:.95,gamblerStackMove:.04,gamblerMaxStacks:3,gamblerFailureMove:.8,gamblerFailureSeconds:5,hitMove:1.22,mercenaryHitMove:1.18,mercenaryHitSeconds:2.5,mercenaryElbowCharges:3,soulMove:185,soulDrainPerSecond:1.5},
- hunter:{baseMove:165,boostMove:190,soulMove:180,soulBoostMove:205,flabRange:76,ivyRange:86,flabFullAngle:360/5.5,ivyFullAngle:360/7,closeAttackRadius:34,flabWindup:.05,ivyWindup:.2,recovery:1,ivyHitRecovery:1.15}
+ hunter:{baseMove:165,boostMove:190,soulMove:180,soulBoostMove:205,flabRange:76,ivyRange:86,flabFullAngle:360/5.5,ivyFullAngle:360/7,closeAttackRadius:34,flabWindup:.05,ivyWindup:.2,recovery:1,ivyHitRecovery:1.85}
 };
 function updateSurvivorSelection(){
  const el=document.getElementById('survivorLore'),q=SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako,b=window.SOUL_HUNT_BALANCE.survivor;
@@ -2573,7 +2573,7 @@ function syncProfileElements(){
  const d=current();(d.copies||[]).forEach((c,i)=>{if(!c.key)c.key='copy-'+(i+1);if(!document.querySelector('[data-sh-copy-key="'+c.key+'"]'))createCopy(c);});
 }
 function restoreVisibility(){originalDisplays.forEach((v,el)=>{if(v==='')el.style.removeProperty('display');else el.style.display=v;el.style.removeProperty('visibility');el.style.removeProperty('pointer-events');});originalDisplays.clear();}
-function refreshTargets(){target.innerHTML='';allProfileIds().forEach(id=>{const el=element(id);if(el){const o=document.createElement('option');o.value=id;o.textContent=(el.textContent||id).trim().replace(/\s+/g,' ').slice(0,24);target.appendChild(o);}});(current().copies||[]).forEach(c=>{const o=document.createElement('option');o.value=c.key;o.textContent='複製：'+c.source;target.appendChild(o);});}
+function refreshTargets(){target.innerHTML='';allProfileIds().forEach(id=>{const el=element(id);if(el){const o=document.createElement('option');o.value=id;const names={skill:profileKey==='survivor:doctor'?'自己治療（医師の鎮静剤）':'能力ボタン',interact:'味方治療・自己治療／救助ボタン'};o.textContent=names[id]||((el.textContent||id).trim().replace(/\s+/g,' ').slice(0,24));target.appendChild(o);}});(current().copies||[]).forEach(c=>{const o=document.createElement('option');o.value=c.key;o.textContent='複製：'+c.source;target.appendChild(o);});}
 function currentItem(){const d=current();if(selected.startsWith('copy-'))return(d.copies||[]).find(c=>c.key===selected);const el=element(selected);return el?item(selected,el):null;}
 function syncPanel(){const it=currentItem();const isCopy=selected.startsWith('copy-')&&!!it;$('sh-layout-remove-copy').disabled=!isCopy;if(!it)return;$('sh-layout-x').value=Math.round(it.x/innerWidth*100);$('sh-layout-y').value=Math.round(it.y/innerHeight*100);$('sh-layout-size').value=Math.round((it.scale||1)*100);document.querySelectorAll('.sh-layout-selected').forEach(e=>e.classList.remove('sh-layout-selected'));const el=isCopy?document.querySelector('[data-sh-copy-key="'+selected+'"]'):element(selected);if(el)el.classList.add('sh-layout-selected');target.value=selected;}
 function setProfile(k){restoreVisibility();document.querySelectorAll('.sh-layout-copy').forEach(e=>e.remove());Object.values(profiles).forEach(p=>p.ids.forEach(id=>clearPosition(element(id))));profileKey=k;selected=allProfileIds()[0];syncProfileElements();refreshTargets();syncPanel();}
