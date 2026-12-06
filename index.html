@@ -675,15 +675,36 @@ function flabApplyColor(){if(hunterVisual!=='flab')return false;
   }
   return true;
 }
-function flabUpdateAreas(dt){if(hunterVisual!=='flab')return;flabSyncSoulFollow();if(HN.fourActive&&Array.isArray(HN.fourMoveTargets)&&HN.fourMoveTargets.length===4){const k=1-Math.exp(-Math.max(0,dt)*5.5);HN.fourSouls=HN.fourSouls.map((p,i)=>({x:p.x+(HN.fourMoveTargets[i].x-p.x)*k,y:p.y+(HN.fourMoveTargets[i].y-p.y)*k}));if(HN.fourSouls.every((p,i)=>Math.hypot(p.x-HN.fourMoveTargets[i].x,p.y-HN.fourMoveTargets[i].y)<2))HN.fourMoveTargets=null;}if(HN.fourActive){HN.fourTimer-=dt;if(HN.fourTimer<=0){HN.fourActive=false;HN.fourTimer=0;flabInitSoulOffsets();say('四魂の配置時間が終了しました。4魂が本体へ戻りました');}}if(HN.fourMoveCD>0)HN.fourMoveCD=Math.max(0,HN.fourMoveCD-dt);
-const col=flabColorAt(S); if(col==='green')HN.areaTimers.green+=dt;else HN.areaTimers.green=0;
-if(col==='purple')HN.areaTimers.purple+=dt;else HN.areaTimers.purple=0;
-const a2col=flabColorAt(ALLY2); ALLY2._purpleTimer=(a2col==='purple'?(ALLY2._purpleTimer||0)+dt:0); ALLY2._greenTimer=(a2col==='green'?(ALLY2._greenTimer||0)+dt:0);
-const cipher=cps.find(q=>!q.done&&flabColorAt(q)==='green');if(cipher)HN.areaTimers.cipher+=dt;else HN.areaTimers.cipher=0;
-if(HN.areaTimers.purple>=7){if(applyHunterDamage(S,0.5))say('四魂師「紫色領域」：0.5ダメージ '+survivorName(S));HN.areaTimers.purple=0;if(!SURVIVORS().length)state=playerRole==='hunter'?'win':'lose';}
-if(ALLY2._purpleTimer>=7){if(applyHunterDamage(ALLY2,0.5))say('四魂師「紫色領域」：0.5ダメージ '+survivorName(ALLY2));ALLY2._purpleTimer=0;if(!SURVIVORS().length)state=playerRole==='hunter'?'win':'lose';}
-if(HN.areaTimers.cipher>=7&&cipher){cipher.p=Math.max(0,(cipher.p||0)-7);HN.areaTimers.cipher=0;say('四魂師「緑色領域」：暗号機-7%');}
-S.survivorSkillLocked=(col==='green');}
+function flabUpdateAreas(dt){
+ if(hunterVisual!=='flab')return;
+ flabSyncSoulFollow();
+ if(HN.fourActive&&Array.isArray(HN.fourMoveTargets)&&HN.fourMoveTargets.length===4){
+  const k=1-Math.exp(-Math.max(0,dt)*3.2);
+  HN.fourSouls=HN.fourSouls.map((p,i)=>({x:p.x+(HN.fourMoveTargets[i].x-p.x)*k,y:p.y+(HN.fourMoveTargets[i].y-p.y)*k}));
+  if(HN.fourSouls.every((p,i)=>Math.hypot(p.x-HN.fourMoveTargets[i].x,p.y-HN.fourMoveTargets[i].y)<2))HN.fourMoveTargets=null;
+ }
+ if(HN.fourActive){
+  HN.fourTimer-=dt;
+  if(HN.fourTimer<=0){HN.fourActive=false;HN.fourTimer=0;HN.fourMoveTargets=null;flabInitSoulOffsets();say('四魂の配置時間が終了しました。4魂が本体へ戻りました');}
+ }
+ if(HN.fourMoveCD>0)HN.fourMoveCD=Math.max(0,HN.fourMoveCD-dt);
+ // Evaluate every living survivor independently; never bind area effects to S/S1.
+ const living=typeof SURVIVORS==='function'?SURVIVORS():[S,ALLY2,ALLY3,ALLY4].filter(Boolean);
+ for(const v of living){
+  const color=flabColorAt(v);
+  v._flabPurpleTimer=color==='purple'?(v._flabPurpleTimer||0)+dt:0;
+  v._flabGreenTimer=color==='green'?(v._flabGreenTimer||0)+dt:0;
+  v.survivorSkillLocked=color==='green';
+  if(v._flabPurpleTimer>=7){
+   v._flabPurpleTimer=0;
+   if(applyHunterDamage(v,0.5))say('四魂師「紫色領域」：0.5ダメージ '+survivorName(v));
+  }
+ }
+ const cipher=cps.find(q=>!q.done&&flabColorAt(q)==='green');
+ HN.areaTimers.cipher=cipher?(HN.areaTimers.cipher||0)+dt:0;
+ if(HN.areaTimers.cipher>=7&&cipher){cipher.p=Math.max(0,(cipher.p||0)-7);HN.areaTimers.cipher=0;say('四魂師「緑色領域」：暗号機-7%');}
+ if(!living.length)state=playerRole==='hunter'?'win':'lose';
+}
 
 function playerIvyPossess(){
  if(hunterVisual!=='ivy'||playerRole!=='hunter')return;
@@ -2128,16 +2149,20 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
   };
 
   // Better intercept point for Flabaloo AI.
-  window.playerFlabAIMove=function(){
-    const pvx=(S.x-(S.prevX??S.x)),pvy=(S.y-(S.prevY??S.y)),pv=Math.hypot(pvx,pvy);
-    const lead=Math.min(110,Math.max(35,pv*16));
-    const px=S.x+(pv>.15?pvx/pv*lead:0),py=S.y+(pv>.15?pvy/pv*lead:0);
-    const dx=px-HN.x,dy=py-HN.y,l=Math.hypot(dx,dy)||1;
-    const dist=Math.min(360,Math.max(170,l));
-    const tx=clamp(px+dx/l*40,40,M.w-40),ty=clamp(py+dy/l*40,40,M.h-40);
-    const a=HN.fourRotation*Math.PI/180,rel=[[-97.5,-97.5],[97.5,-97.5],[97.5,97.5],[-97.5,97.5]];
-    HN.fourSouls=rel.map(([rx,ry])=>({x:clamp(tx+rx*Math.cos(a)-ry*Math.sin(a),24,M.w-24),y:clamp(ty+rx*Math.sin(a)+ry*Math.cos(a),24,M.h-24)}));
-    HN.fourActive=true;HN.fourTimer=presence>=1?14:10;HN.fourMoveCD=18;
+  window.playerFlabAIMove=function(victim){
+    const target=victim||nearestSurvivorToHunter()||S;
+    const vx=target.x-(target.prevX??target.x),vy=target.y-(target.prevY??target.y),speed=Math.hypot(vx,vy);
+    const lead=Math.min(100,Math.max(0,speed*12));
+    const px=target.x+(speed>.15?vx/speed*lead:0),py=target.y+(speed>.15?vy/speed*lead:0);
+    const centerX=clamp(px,110,M.w-110),centerY=clamp(py,110,M.h-110);
+    const angle=(Number(HN.fourRotation)||0)*Math.PI/180;
+    const offsets=[[-112,-112],[112,-112],[112,112],[-112,112]];
+    const targets=offsets.map(([ox,oy])=>({x:clamp(centerX+ox*Math.cos(angle)-oy*Math.sin(angle),24,M.w-24),y:clamp(centerY+ox*Math.sin(angle)+oy*Math.cos(angle),24,M.h-24)}));
+    if(!Array.isArray(HN.fourSouls)||HN.fourSouls.length!==4)flabInitSoulOffsets();
+    HN.fourMoveTargets=targets;
+    HN.fourActive=true;
+    HN.fourTimer=presence>=1?14:10;
+    HN.fourMoveCD=18;
   };
 
   // Always let the CPU survivor move during attack startup AND recovery.
