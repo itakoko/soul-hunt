@@ -415,7 +415,21 @@ const M={w:3200,h:2000}, walls=[
 {x:220,y:1330,w:520,h:44},{x:220,y:1330,w:44,h:300},{x:696,y:1330,w:44,h:180},{x:420,y:1586,w:320,h:44},{x:80,y:1740,w:360,h:44},{x:80,y:1740,w:44,h:170},{x:396,y:1740,w:44,h:170},
 {x:2160,y:1390,w:620,h:44},{x:2160,y:1390,w:44,h:300},{x:2736,y:1390,w:44,h:300},{x:2280,y:1646,w:220,h:44},{x:2520,y:1646,w:260,h:44},{x:1460,y:1540,w:360,h:44},{x:1460,y:1540,w:44,h:230},{x:1776,y:1540,w:44,h:230},{x:1540,y:1726,w:160,h:44},
 {x:820,y:430,w:44,h:170},{x:820,y:430,w:190,h:44},{x:820,y:920,w:44,h:180},{x:820,y:1056,w:180,h:44},{x:1980,y:420,w:44,h:190},{x:1980,y:566,w:190,h:44},{x:2020,y:920,w:44,h:190},{x:2020,y:920,w:190,h:44},{x:860,y:1540,w:44,h:190},{x:860,y:1540,w:190,h:44},{x:1960,y:1540,w:44,h:190},{x:1810,y:1540,w:194,h:44}];
-const boards=[{x:870,y:310,w:24,h:140},{x:1180,y:684,w:140,h:24},{x:1320,y:210,w:24,h:140},{x:1500,y:860,w:140,h:24},{x:300,y:680,w:24,h:140},{x:500,y:680,w:140,h:24},{x:776,y:960,w:24,h:140},{x:520,y:1286,w:140,h:24},{x:2044,y:420,w:24,h:140},{x:2180,y:560,w:140,h:24},{x:2740,y:520,w:24,h:140},{x:2860,y:620,w:140,h:24},{x:2280,y:820,w:24,h:140},{x:2460,y:1120,w:140,h:24},{x:930,y:1260,w:24,h:140},{x:1060,y:1400,w:140,h:24},{x:1360,y:1080,w:24,h:140},{x:1440,y:1320,w:140,h:24},{x:300,y:1400,w:24,h:140},{x:500,y:1510,w:140,h:24},{x:1880,y:1460,w:24,h:140},{x:1740,y:1770,w:140,h:24},{x:2180,y:1250,w:24,h:140},{x:2320,y:1320,w:140,h:24}];
+const boards=[
+ // 各エリアの壁の切れ目・通路入口に沿って配置したパレット
+ {x:320,y:616,w:140,h:24},   // 北西小屋の出口
+ {x:1415,y:806,w:140,h:24}, // 中央工場の出口
+ {x:2400,y:506,w:140,h:24}, // 北東小屋の出口
+ {x:80,y:1076,w:140,h:24},  // 西側通路の出口
+ {x:270,y:1586,w:140,h:24}, // 南西エリアの出口
+ {x:820,y:680,w:24,h:140},  // 中央西の縦通路
+ {x:1980,y:650,w:24,h:140}, // 中央東の縦通路
+ {x:2020,y:1130,w:24,h:140},// 東側下部の縦通路
+ {x:1360,y:1140,w:24,h:140},// 中央南の縦通路
+ {x:860,y:1740,w:24,h:140}, // 南西の縦通路
+ {x:1960,y:1740,w:24,h:140},// 南東の縦通路
+ {x:1700,y:1660,w:24,h:140} // 南中央の抜け道
+];
 // 窓はすべて実際の壁面に合わせて配置。w/hは壁の厚み44pxを含む開口部。
 const wins=[
 {x:430,y:300,w:90,h:44},{x:736,y:390,w:44,h:90},{x:1180,y:484,w:44,h:90},
@@ -531,7 +545,16 @@ const GATES=[{x:70,y:1000},{x:3050,y:1760}]; function survivorGatePoint(){let be
 function ciphersDoneCount(){return cps.filter(q=>q.done).length;}
 function ciphersReady(){return ciphersDoneCount()>=REQUIRED_CIPHERS;}
 function hit(px,py,o){let qx=clamp(px,o.x,o.x+o.w),qy=clamp(py,o.y,o.y+o.h);return Math.hypot(px-qx,py-qy)<15}
-function block(a,b){return walls.some(o=>hit(a,b,o))}
+function block(a,b){
+ if(walls.some(o=>hit(a,b,o)))return true;
+ // 倒れた板は実際の通行障害物として扱う。転倒モーション完了後に当たり判定を有効化。
+ return typeof boards!=='undefined'&&boards.some(o=>{
+  if(!o.down||o.broken||(o.falling&&(o.fallElapsed||0)<.34))return false;
+  const horizontal=o.w>=o.h,L=132,T=20,cx=o.x+o.w/2,cy=o.y+o.h/2;
+  const rect=horizontal?{x:cx-L/2,y:cy-T/2,w:L,h:T}:{x:cx-T/2,y:cy-L/2,w:T,h:L};
+  return hit(a,b,rect);
+ });
+}
 function mv(o,dx,dy,s){let nx=o.x+dx*s,ny=o.y+dy*s;if(nx>20&&nx<M.w-20&&!block(nx,o.y))o.x=nx;if(ny>20&&ny<M.h-20&&!block(o.x,ny))o.y=ny}
 function say(t){msg.textContent=t;clearTimeout(window.z);window.z=setTimeout(()=>msg.textContent='魂と本体を使ってチェイス！',1500)}
 function soul(){
@@ -577,7 +600,7 @@ if(playerRole!=='survivor'||S.soul||S.down||chairOf(S))return;
 const heal=near(S,all().filter(q=>q!==S&&!q.carried&&!chairOf(q)&&!q.beingHealed&&(q.down||q.hp===1)));
 if(heal&&d(S,heal)<110){heal.beingHealed=true;heal.healProgress=0;heal.healBy='player';say(survivorName(heal)+'の治療を開始（17秒）');return;}
 let b=boards.find(isSurvivorNearBoard);
-if(b){b.down=true;b.used=true;HN.stun=1.15;say('板を倒して四魂師 フラバルーを妨害！');return}
+if(b){window.dropSoulHuntPallet(b,S);return}
 }
 
 function choose(){if(playerRole!=='survivor')return;if(!S.have.length)return say('魂化して霊を回収してください');let a=['探索','走者','癒し','欺き'],i=S.eq?a.indexOf(S.eq)+1:0;for(let k=0;k<a.length;k++){let q=a[(i+k)%a.length];if(S.have.includes(q)){S.eq=q;updateGamblerUI();return say('降ろす霊：'+q)}}}
@@ -1782,19 +1805,41 @@ wins.forEach(w=>{
 });
 boards.forEach(o=>{
  if(o.broken)return;
- const horizontal=o.w>=o.h, length=Math.max(96,Math.min(148,Math.max(o.w,o.h))), thick=18;
- const p=Math.max(0,Math.min(1,Number(o.fallElapsed||0)/.42));
- const angle=o.down?(horizontal?Math.PI/2:-Math.PI/2)* (o.falling?p:1):0;
+ const horizontal=o.w>=o.h,L=132,T=24;
+ const p=Math.max(0,Math.min(1,Number(o.fallElapsed||0)/.38));
  const cx=o.x+o.w/2,cy=o.y+o.h/2;
- x.save();x.translate(cx,cy);x.rotate(angle);
- x.fillStyle='rgba(0,0,0,.28)';x.beginPath();x.ellipse(0,7,length*.48,thick*.95,0,0,Math.PI*2);x.fill();
- if(!o.down){x.fillStyle='#5b3925';x.fillRect(-length/2+5,-thick/2-3,10,thick+6);x.fillRect(length/2-15,-thick/2-3,10,thick+6);}
- x.fillStyle=o.down?'#80502f':'#a8733e';x.strokeStyle='#f0c58a';x.lineWidth=2.5;
- x.beginPath();x.roundRect(-length/2,-thick/2,length,thick,3);x.fill();x.stroke();
- x.strokeStyle='#6b4429';x.lineWidth=1.5;
- for(let k=-1;k<=1;k++){x.beginPath();x.moveTo(-length/2+12,-thick/2+5+k*4);x.lineTo(length/2-12,-thick/2+5+k*4);x.stroke();}
- x.fillStyle='#e4c08a';for(const ex of [-length/2+8,length/2-8]){x.beginPath();x.arc(ex,0,2.2,0,Math.PI*2);x.fill();}
- if(o.falling){x.globalAlpha=.75*(1-p);x.strokeStyle='#f4d7a2';x.lineWidth=3;x.beginPath();x.arc(0,0,length*.58,Math.PI,Math.PI+p*Math.PI/2);x.stroke();}
+ // Identity V風の木製パレット。立っている時は支柱と横桟、倒れた時は床面の板材として描く。
+ x.save();x.translate(cx,cy);
+ if(!horizontal)x.rotate(Math.PI/2);
+ if(o.down){
+  const fall=o.falling?1-p:1;
+  x.globalAlpha=.55+.45*fall;
+  x.fillStyle='rgba(0,0,0,.34)';x.fillRect(-L/2+3,-T/2+6,L,T);
+  x.fillStyle='#704326';x.strokeStyle='#3c281b';x.lineWidth=2;
+  x.fillRect(-L/2,-T/2,L,T);x.strokeRect(-L/2,-T/2,L,T);
+  for(let i=0;i<3;i++){
+   const yy=-T/2+2+i*7;
+   x.fillStyle=['#a87543','#bd8952','#98643a'][i];
+   x.fillRect(-L/2+2,yy,L-4,6);
+   x.strokeStyle='#694326';x.lineWidth=1;x.beginPath();x.moveTo(-L/2+7,yy+3);x.lineTo(L/2-7,yy+3);x.stroke();
+  }
+  x.fillStyle='#e2c18a';
+  for(const xx of [-L/2+10,L/2-10])for(const yy of [-T/2+5,T/2-5]){x.beginPath();x.arc(xx,yy,2,0,Math.PI*2);x.fill();}
+ }else{
+  // 支柱を先に描き、3本の厚い横桟を重ねる。
+  x.fillStyle='rgba(0,0,0,.3)';x.fillRect(-L/2+4,-T/2+5,L,T);
+  x.fillStyle='#59371f';x.fillRect(-L/2+5,-T/2-4,12,T+8);x.fillRect(L/2-17,-T/2-4,12,T+8);
+  for(let i=0;i<3;i++){
+   const yy=-T/2+i*8;
+   x.fillStyle=['#b57b43','#c58c50','#a66e3c'][i];
+   x.fillRect(-L/2,yy,L,7);
+   x.strokeStyle='#684326';x.lineWidth=1.2;x.strokeRect(-L/2,yy,L,7);
+   x.strokeStyle='rgba(70,40,20,.65)';x.beginPath();x.moveTo(-L/2+12,yy+3);x.lineTo(L/2-12,yy+3);x.stroke();
+  }
+  x.fillStyle='#e5c18a';for(const xx of [-L/2+10,L/2-10]){x.beginPath();x.arc(xx,0,2.4,0,Math.PI*2);x.fill();}
+ }
+ if(o.falling){x.globalAlpha=.5*(1-p);x.strokeStyle='#f6d8a5';x.lineWidth=3;x.beginPath();x.arc(0,0,L*.62,Math.PI,Math.PI+p*Math.PI/2);x.stroke();}
+ if(o.breaking){const bp=Math.max(0,Math.min(1,(o.breakElapsed||0)/1.65));x.globalAlpha=.9;x.strokeStyle='#ffd28a';x.lineWidth=3;x.beginPath();x.arc(0,0,L*.58,-Math.PI/2,-Math.PI/2+Math.PI*2*bp);x.stroke();}
  x.restore();
 });
 cps.forEach(q=>{x.fillStyle=q.done?'#58c986':'#4d9ccc';x.fillRect(q.x-17,q.y-17,34,34);if(q.p&&!q.done){x.fillStyle='#fff';x.fillRect(q.x-25,q.y-30,50,5);x.fillStyle='#19c777';x.fillRect(q.x-25,q.y-30,50*q.p/100,5)}});if(S.hitFlash>0){x.save();x.globalAlpha=S.hitFlash/.22;x.strokeStyle='#ff6464';x.lineWidth=8;x.beginPath();x.arc(S.x,S.y,32,0,Math.PI*2);x.stroke();x.restore();}if(ALLY2.hitFlash>0){x.save();try{x.globalAlpha=Math.max(0,Math.min(1,ALLY2.hitFlash/.22));x.strokeStyle='#ff6464';x.lineWidth=8;x.beginPath();x.arc(ALLY2.x,ALLY2.y,32,0,Math.PI*2);x.stroke();}finally{x.restore();}}
@@ -2204,7 +2249,7 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
     // Board at the last useful moment, but never repeatedly throw the same board.
     if(near<145 && typeof boards!=='undefined'){
       const b=boards.find(q=>!q.down&&!q.broken&&Math.hypot(S.x-(q.x+q.w/2),S.y-(q.y+q.h/2))<90);
-      if(b && !b._aiUsed){b.down=true;b.used=true;b._aiUsed=true;HN.stun=Math.max(HN.stun,1.15);a.mode='flee';return;}
+      if(b && !b._aiUsed){window.dropSoulHuntPallet(b,S);b._aiUsed=true;a.mode='flee';return;}
     }
 
     // Timed survivor skills.
@@ -2788,7 +2833,7 @@ let carried=null,gateWork=false;const STRUGGLE_FULL=18.5;const struggleOf=v=>Mat
 const btn=document.createElement('button');btn.id='sh-action';btn.textContent='操作';Object.assign(btn.style,{display:'none',position:'fixed',right:'18px',bottom:'185px',zIndex:30,width:'112px',height:'54px',borderRadius:'12px',background:'#8b6a43',color:'#fff',fontWeight:900});document.body.appendChild(btn);
 const vaultAction=document.getElementById('sh-vault-action'),boardAction=document.getElementById('sh-board-action'),healAction=document.getElementById('sh-heal-action'),selfHealAction=document.getElementById('sh-selfheal-action'),rescueAction=document.getElementById('sh-rescue-action');
 vaultAction.addEventListener('click',()=>{if(state!=='play'||playerRole!=='survivor'||S.down||S.soul)return;if(beginWindowVault(S))say('窓を乗り越え中…');});
-boardAction.addEventListener('click',()=>{if(state!=='play'||playerRole!=='survivor'||S.down||S.soul)return;const b=boards.find(isSurvivorNearBoard);if(!b)return;b.down=true;b.used=true;HN.stun=1.15;say('板を倒して四魂師 フラバルーを妨害！');});
+boardAction.addEventListener('click',()=>{if(state!=='play'||playerRole!=='survivor'||S.down||S.soul)return;const b=boards.find(isSurvivorNearBoard);if(!b)return;window.dropSoulHuntPallet(b,S);});
 healAction.addEventListener('click',()=>{if(state!=='play'||playerRole!=='survivor'||S.down||S.soul||chairOf(S))return;const v=near(S,all().filter(q=>q!==S&&!q.carried&&!chairOf(q)&&!q.beingHealed&&(q.down||q.hp===1)));if(!v||d(S,v)>=110)return;v.beingHealed=true;v.healProgress=0;v.healBy='player';say(survivorName(v)+'の治療を開始（17秒）');});
 selfHealAction.addEventListener('click',()=>{if(state!=='play'||playerRole!=='survivor'||!S.down||S.carried||chairOf(S)||S.selfHealUsed)return;S.selfHealUsed=true;S.selfHealing=true;S.healProgress=0;say('自己治療開始：20秒間その場に留まってください');});
 rescueAction.addEventListener('click',()=>{if(state!=='play'||playerRole!=='survivor'||S.down||S.soul||chairOf(S))return;const ch=near(S,chairs.filter(q=>q.occupant&&q.occupant!==S));if(ch&&d(S,ch)<120&&!S.rescueProgress)rescue(ch,S);});
@@ -3519,7 +3564,7 @@ function useRoleItem(A,dt){
  }
  if(danger<145&&typeof boards!=='undefined'){
   const board=boards.find(q=>!q.down&&!q.broken&&dist(A,{x:q.x+q.w/2,y:q.y+q.h/2})<88);
-  if(board){board.down=true;board.used=true;HN.stun=Math.max(HN.stun||0,1.15);A.ai.mode='flee';}
+  if(board){window.dropSoulHuntPallet(board,A);A.ai.mode='flee';}
  }
 }
 const oldUpdateSecond=window.updateSecondSurvivorAI;
@@ -3652,5 +3697,75 @@ function animateBoardNearPlayer(){
 const boardAction=$('sh-board-action'),legacyBoard=$('interact');
 [boardAction,legacyBoard].forEach(el=>{if(el)el.addEventListener('click',animateBoardNearPlayer,true);});
 boards.forEach(b=>{b.fallElapsed=b.down ? .42 : 0;b.falling=false;});
+})();
+</script>
+
+<script id="soul-hunt-identityv-pallet-rework-v1">
+(function(){
+'use strict';
+if(window.__soulHuntIdentityVPalletV1)return;
+window.__soulHuntIdentityVPalletV1=true;
+const $=id=>document.getElementById(id);
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+function boardCenter(b){return{x:b.x+b.w/2,y:b.y+b.h/2};}
+function dropPallet(b,actor){
+ if(state!=='play'||!b||b.down||b.broken||!actor)return false;
+ const c=boardCenter(b);
+ const nearX=Math.max(b.x,Math.min(b.x+b.w,actor.x)),nearY=Math.max(b.y,Math.min(b.y+b.h,actor.y));
+ if(Math.hypot(actor.x-nearX,actor.y-nearY)>82)return false;
+ b.down=true;b.used=true;b.falling=true;b.fallElapsed=0;b.breaking=false;b.breakElapsed=0;
+ // ハンターが板のすぐ近くにいる時だけ板当てスタン。離れていれば妨害効果は発生しない。
+ if(HN&&distance(HN,c)<78){HN.stun=Math.max(Number(HN.stun)||0,1.2);if(HN.attackState){HN.attackState.phase='idle';HN.attackState.elapsed=0;HN.attackState.targetId=null;}}
+ if(typeof say==='function')say('板を倒した！ハンターの進路を塞ぎます');
+ return true;
+}
+window.dropSoulHuntPallet=dropPallet;
+const breakBtn=document.createElement('button');
+breakBtn.id='sh-hunter-break-pallet';breakBtn.type='button';breakBtn.textContent='板を破壊';
+Object.assign(breakBtn.style,{display:'none',position:'fixed',right:'18px',bottom:'250px',zIndex:46,width:'116px',height:'52px',borderRadius:'12px',background:'#8a5735',border:'1px solid #f3d1a0',color:'#fff',fontWeight:900,pointerEvents:'auto'});
+document.body.appendChild(breakBtn);
+function nearestDownBoard(){
+ if(state!=='play'||playerRole!=='hunter'||!HN||HN.soul||HN.fourControl||HN.hunterVaulting||HN.palletBreaking)return null;
+ let best=null,bestD=86;
+ for(const b of boards){if(!b.down||b.broken||b.falling||b.breaking)continue;const dd=distance(HN,boardCenter(b));if(dd<bestD){best=b;bestD=dd;}}
+ return best;
+}
+breakBtn.addEventListener('click',()=>{
+ const b=nearestDownBoard();if(!b)return;
+ b.breaking=true;b.breakElapsed=0;HN.palletBreaking=b;
+ if(HN.attackState){HN.attackState.phase='idle';HN.attackState.elapsed=0;HN.attackState.targetId=null;}
+ if(typeof say==='function')say('板を破壊中…');
+});
+const oldContext=window.updateContextButtons;
+if(typeof oldContext==='function')window.updateContextButtons=function(){
+ oldContext.apply(this,arguments);
+ const b=nearestDownBoard();
+ breakBtn.style.display=b?'block':'none';
+};
+const oldUpdate=window.update;
+if(typeof oldUpdate==='function')window.update=function(dt){
+ for(const b of boards){if(b.breaking)b.breakElapsed=(b.breakElapsed||0)+dt;}
+ if(HN&&HN.palletBreaking){
+  const b=HN.palletBreaking;
+  HN.stun=Math.max(Number(HN.stun)||0,dt+.025);
+  if(b.broken||!b.breaking){HN.palletBreaking=null;}
+  else if((b.breakElapsed||0)>=1.65){
+   b.broken=true;b.breaking=false;b.down=false;HN.palletBreaking=null;
+   if(typeof say==='function')say('板を破壊しました');
+  }
+ }
+ return oldUpdate.apply(this,arguments);
+};
+const oldAttack=window.hunterAttack;
+if(typeof oldAttack==='function')window.hunterAttack=function(){
+ if(HN&&HN.palletBreaking){if(typeof say==='function')say('板の破壊中は攻撃できません');return false;}
+ return oldAttack.apply(this,arguments);
+};
+const oldMove=window.moveSolid;
+if(typeof oldMove==='function')window.moveSolid=function(o,dx,dy,speed,dt){
+ if(o===HN&&HN.palletBreaking)return;
+ return oldMove.apply(this,arguments);
+};
+boards.forEach(b=>{b.falling=false;b.fallElapsed=b.down?.38:0;b.breaking=false;b.breakElapsed=0;});
 })();
 </script>
