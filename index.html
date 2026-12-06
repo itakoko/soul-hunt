@@ -1009,9 +1009,10 @@ const AI_PROFILE_STORE=(()=>{
 function aiProfileFor(id){return AI_PROFILE_STORE[id]||AI_PROFILE_SEEDS[id]||AI_PROFILE_SEEDS['survivor-2'];}
 function attachAIProfile(agent,id){
  if(!agent)return;
- if(!agent.ai)agent.ai={};
- agent.ai.profile=aiProfileFor(id);
- if(!agent.ai.memory)agent.ai.memory={lastTargetId:null,lastTargetUntil:0,failedRoutes:0,lastThreatAt:0};
+ const profile=aiProfileFor(id),memory={lastTargetId:null,lastTargetUntil:0,failedRoutes:0,lastThreatAt:0};
+ agent.profile=profile;
+ if(!agent.memory)agent.memory=memory;
+ if(agent.ai){agent.ai.profile=profile;if(!agent.ai.memory)agent.ai.memory={...memory};}
 }
 attachAIProfile(AI.survivor,'survivor-1');
 attachAIProfile(AI.hunter,'hunter-1');
