@@ -1495,7 +1495,10 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
       if(A.role==='mercenary'){const fl=Math.hypot(target.x-A.x,target.y-A.y)||1;A.faceX=(target.x-A.x)/fl;A.faceY=(target.y-A.y)/fl;if(A.elbowCharges>0&&A.elbowCooldown<=0&&isNearWall(A,42)&&threat&&Math.random()<dt*(.2+(Number(traits.skillUse)||.5)*.5))useMercenaryElbow(A,false);}
       // 暗号機の作業範囲に入ったら移動を止め、解読だけを継続する。
       const stationaryForDecode=a.mode==='decode'&&cps.includes(target)&&d(A,target)<82;
-      if(A.elbowDash>0){/* updateSurvivorSpecialがダッシュを処理 */}else if(!stationaryForDecode)aiMoveSmart(A,target,speed,dt,a);
+      const stationaryForRescue=a.mode==='rescue'&&d(A,target)<125;
+      const stationaryForHeal=a.mode==='heal'&&d(A,target)<88;
+      const stationaryForGate=a.mode==='gate'&&d(A,target)<120;
+      if(A.elbowDash>0){/* updateSurvivorSpecialがダッシュを処理 */}else if(!stationaryForDecode&&!stationaryForRescue&&!stationaryForHeal&&!stationaryForGate)aiMoveSmart(A,target,speed,dt,a);
       if(a.mode==='rescue'&&d(A,target)<125){
         const chair=chairs.find(ch=>ch.occupant&&d(ch,target)<24);
         if(chair&&!A.rescueProgress)rescue(chair,A);
@@ -1519,9 +1522,9 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     if(!threat){
       const spirit=spirits.find(q=>!q.got&&d({x:A.x,y:A.y},q)<55 && A.en>7);
       if(spirit){spirit.got=true;A.have.push(spirit.t);A.eq=spirit.t;A.en=Math.max(0,A.en-7);}
-      const q=(a.decodeTarget&&!a.decodeTarget.done)?a.decodeTarget:cps.filter(z=>!z.done).sort((u,v)=>Math.hypot(A.x-u.x,A.y-u.y)-Math.hypot(A.x-v.x,A.y-v.y))[0];
+      const q=a.mode==='decode'?((a.decodeTarget&&!a.decodeTarget.done)?a.decodeTarget:cps.filter(z=>!z.done).sort((u,v)=>Math.hypot(A.x-u.x,A.y-u.y)-Math.hypot(A.x-v.x,A.y-v.y))[0]):null;
       if(q&&d(A,q)<82){const bal=window.SOUL_HUNT_BALANCE.survivor;const rate=bal.decodeRate[A.role]||1;q.p=Math.min(100,(q.p||0)+(100/bal.decodeBaseSeconds)*dt*rate);if(q.p>=100){q.p=100;q.done=true;if(a.decodeTarget===q)a.decodeTarget=null;}}
-      if(ciphersReady()&&d(A,nearestGateTo(A))<120){A.gate=Math.min(100,A.gate+6.25*dt);if(A.gate>=100)A.escaped=true;}
+      if(a.mode==='gate'&&ciphersReady()&&d(A,nearestGateTo(A))<120){A.gate=Math.min(100,A.gate+6.25*dt);if(A.gate>=100)A.escaped=true;}
     }
   }
 
@@ -2722,7 +2725,7 @@ window.soulHuntTeamState={
  get survivors(){return all().map(v=>({id:v.id,hp:v.hp,down:!!v.down,chair:!!chairOf(v),chairProgress:v.chairProgress||0}));},
  get gates(){return gates.map(g=>({progress:g.p,open:g.open}));},
  getChairProgress(v){const c=chairOf(v);return c?Math.max(0,Math.min(60,Number(v.chairProgress)||0)):null;},
- getRescueTarget(v){const c=chairs.find(q=>q.occupant&&d(v,q)>95);if(!c)return null;return{x:c.x,y:c.y};},
+ getRescueTarget(v){const c=chairs.find(q=>q.occupant&&q.occupant!==v&&!(v.rescueProgress>0));if(!c)return null;return{x:c.x,y:c.y};},
  getHealTarget(v){const q=all().filter(t=>t!==v&&t.down&&!chairOf(t)&&!t.carried&&!t.selfHealing).sort((a,b)=>d(v,a)-d(v,b))[0];if(!q||d(HN,v)<175)return null;return{x:q.x,y:q.y};},
  getDownStatus(v){const c=chairOf(v);if(c)return{kind:'chair',progress:Math.max(0,Math.min(60,v.chairProgress||0)),remaining:Math.max(0,60-(v.chairProgress||0)),next:Math.max(0,30-(v.chairProgress||0))};if(v.down)return{kind:v.selfHealing?'self':v.beingHealed?'ally':'down',progress:v.selfHealing?v.healProgress||0:v.beingHealed?v.healProgress||0:0,remaining:v.selfHealing?Math.max(0,20-(v.healProgress||0)):v.beingHealed?Math.max(0,12-(v.healProgress||0)):20};return null;},
  getHunterObjective(){if(carried){const ch=near(HN,chairs.filter(q=>!q.occupant));return ch?{kind:'chair',x:ch.x,y:ch.y}:null;}const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q)));return v?{kind:'pickup',x:v.x,y:v.y,target:v}:null;},
