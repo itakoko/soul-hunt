@@ -801,7 +801,7 @@ function applyHunterDamage(victim,amount=1){
  victim.hitBoost=3;
  // 被弾したAIの治療動作・古い経路状態を解除し、停止状態を持ち越さない。
  if(victim.role==='doctor'||(victim===S&&survivorVisual==='doctor')){victim.doctorActive=false;victim.doctorProgress=0;}
- if(victim.ai){victim.ai.mode='flee';victim.ai.waypoint=null;victim.ai.stuck=0;victim.ai.sideUntil=0;victim.ai.decision=0;victim.ai.lastX=victim.x;victim.ai.lastY=victim.y;}
+ if(victim.ai){victim.ai.mode='flee';victim.ai.waypoint=null;victim.ai.nav=null;victim.ai.decodeTarget=null;victim.ai.stuck=0;victim.ai.sideUntil=0;victim.ai.decision=0;victim.ai._hitFleeTimer=2.2;victim.ai.lastX=victim.x;victim.ai.lastY=victim.y;}
  if(victim.hp<=0){victim.hp=0;victim.down=true;victim.soul=false;victim.doctorActive=false;victim.healProgress=0;}
  return true;
 }
@@ -1404,7 +1404,9 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
   const bodyDist=d(A,hunterPoint);
   const soulDist=A.soul?d({x:A.sx,y:A.sy},hunterPoint):bodyDist;
   const traits=a.profile?.traits||{caution:.5,teamwork:.5,efficiency:.5,skillUse:.5};
-  const threat=bodyDist<(255+(Number(traits.caution)||.5)*90) || HN.attack>0 || HN.attackRecovery>0 || A.bindTimer>0;
+  a._hitFleeTimer=Math.max(0,(Number(a._hitFleeTimer)||0)-dt);
+  const hitFlee=a._hitFleeTimer>0;
+  const threat=hitFlee || bodyDist<(255+(Number(traits.caution)||.5)*90) || HN.attack>0 || HN.attackRecovery>0 || A.bindTimer>0;
 
   // 呪縛：Sと同じく本体をハンター方向へ引き寄せる。
   if(A.bindTimer>0){
@@ -1463,7 +1465,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     const healTarget=window.soulHuntTeamState?.getHealTarget?.(A)||null;
     const teamwork=Number(traits.teamwork)||.5;
     // 救助対象を見つけたAIはキャンプ中も救助任務を維持する。攻撃硬直がない間は射程外で待機。
-    const rescueCommit=!!rescueTarget && d(A,rescueTarget)<520;
+    const rescueCommit=!!rescueTarget && d(A,rescueTarget)<520 && !hitFlee;
     const rescueWait=false;
     if(threat&&!rescueCommit){
       a.mode='flee';
@@ -2954,10 +2956,11 @@ body.ui-smartphone .sh84-status{font-size:8px}
     if(state!=='play'||target.alive===false||target.escaped||target.down||Number(target.hp)<=0)return;
     const moved=Math.hypot(target.x-bx,target.y-by);
     target._shIdle=moved<0.08?(Number(target._shIdle)||0)+dt:0;
-    if(target._shIdle<1.0)return;
+    if(target._shIdle<0.55)return;
     const nearTask=cps.some(q=>!q.done&&d(target,q)<95);
     const nearGate=ciphersReady()&&d(target,nearestGateTo(target))<105;
-    if(nearTask||nearGate){target._shIdle=0;return;}
+    const threatened=Math.hypot(target.x-HN.x,target.y-HN.y)<430||HN.attack>0||HN.attackRecovery>0;
+    if((nearTask||nearGate)&&!threatened){target._shIdle=0;return;}
     let destination;
     if(d(target,HN)<330){
       const dx=target.x-HN.x,dy=target.y-HN.y,l=Math.hypot(dx,dy)||1;
