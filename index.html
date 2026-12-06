@@ -2760,7 +2760,7 @@ function smartPalletDrop(actor){
   const nearX=Math.max(b.x,Math.min(b.x+b.w,actor.x));
   const nearY=Math.max(b.y,Math.min(b.y+b.h,actor.y));
   const edgeDist=Math.hypot(actor.x-nearX,actor.y-nearY);
-  if(edgeDist>88)continue;
+  if(edgeDist>80)continue;
   const cx=b.x+b.w/2,cy=b.y+b.h/2;
   const hx=HN.x-actor.x,hy=HN.y-actor.y,bx=cx-actor.x,by=cy-actor.y;
   const toward=(bx*hx+by*hy)/(Math.hypot(bx,by)*Math.hypot(hx,hy)||1);
