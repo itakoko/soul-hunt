@@ -631,7 +631,7 @@ function flabInitSoulOffsets(){const r=97.5;HN.fourOffsets=[{x:-r,y:-r},{x:r,y:-
 function flabSyncSoulFollow(){if(hunterVisual!=='flab'||HN.fourActive||!HN.fourOffsets)return;HN.fourSouls=HN.fourOffsets.map(o=>({x:HN.x+o.x,y:HN.y+o.y}));}
 function flabResetSouls(){flabInitSoulOffsets();HN.fourActive=false;HN.fourTimer=0;}
 function flabRotateSouls(){if(!HN.fourOffsets)flabInitSoulOffsets();const ang=Math.PI/2;HN.fourOffsets=HN.fourOffsets.map(o=>{const x=o.x*Math.cos(ang)-o.y*Math.sin(ang),y=o.x*Math.sin(ang)+o.y*Math.cos(ang);return {x,y,baseX:x,baseY:y};});HN.fourSouls=HN.fourOffsets.map(o=>({x:HN.x+o.x,y:HN.y+o.y}));HN.fourRotation=(HN.fourRotation+90)%360;}
-function playerFlabAIMove(victim=nearestSurvivorToHunter()){const t=victim||S;let dx=t.x-HN.x,dy=t.y-HN.y,l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;let tx=clamp(HN.x+dx*220,30,M.w-30),ty=clamp(HN.y+dy*220,30,M.h-30);const a=HN.fourRotation*Math.PI/180,rel=[[-97.5,-97.5],[97.5,-97.5],[97.5,97.5],[-97.5,97.5]];HN.fourSouls=rel.map(([rx,ry])=>({x:tx+rx*Math.cos(a)-ry*Math.sin(a),y:ty+rx*Math.sin(a)+ry*Math.cos(a)}));HN.fourActive=true;HN.fourTimer=presence>=1?14:10;HN.fourMoveCD=18;}
+function playerFlabAIMove(victim=nearestSurvivorToHunter()){const t=victim||S;const vx=t.x-(t.prevX??t.x),vy=t.y-(t.prevY??t.y);const tx=clamp(t.x+vx*8,30,M.w-30),ty=clamp(t.y+vy*8,30,M.h-30);const a=HN.fourRotation*Math.PI/180,rel=[[-97.5,-97.5],[97.5,-97.5],[97.5,97.5],[-97.5,97.5]];HN.fourSouls=rel.map(([rx,ry])=>({x:clamp(tx+rx*Math.cos(a)-ry*Math.sin(a),24,M.w-24),y:clamp(ty+rx*Math.sin(a)+ry*Math.cos(a),24,M.h-24)}));HN.fourActive=true;HN.fourTimer=presence>=1?14:10;HN.fourMoveCD=18;}
 function playerFlabMoveSouls(){if(hunterVisual!=='flab'||playerRole!=='hunter')return;
   if(HN.fourMoveArmed){HN.fourMoveArmed=false;return say('四魂の移動をキャンセルしました');}
   if(HN.fourActive){HN.fourActive=false;HN.fourTimer=0;flabInitSoulOffsets();return say('四魂の配置をキャンセル。4魂が本体へ戻りました');}
@@ -642,7 +642,7 @@ function moveSelectedFlabSoul(dt){if(hunterVisual!=='flab'||playerRole!=='hunter
 function playerFlabFormation(){if(hunterVisual!=='flab'||playerRole!=='hunter'||HN.fourActive)return;const now=performance.now()/1000;const chained=(now-(HN.lastFormation||0))<=2;flabRotateSouls();HN.lastFormation=now;say('フォーメーション：90°回転！'+(chained?' 連続回転':''));}
 function flabSoulAt(x,y){let a=HN.fourSouls;return a.length===4?{A:a[0],B:a[1],C:a[2],D:a[3]}:null;}
 function triArea(p,a,b,c){return Math.abs((a.x-p.x)*(b.y-p.y)-(a.y-p.y)*(b.x-p.x))+Math.abs((b.x-p.x)*(c.y-p.y)-(b.y-p.y)*(c.x-p.x))+Math.abs((c.x-p.x)*(a.y-p.y)-(c.y-p.y)*(a.x-p.x));}
-function inTri(p,a,b,c){const area=Math.abs((b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x));return Math.abs(triArea(p,a,b,c)-area)<2;}
+function inTri(p,a,b,c){const cross=(u,v,w)=>(v.x-u.x)*(w.y-u.y)-(v.y-u.y)*(w.x-u.x);const d1=cross(a,b,p),d2=cross(b,c,p),d3=cross(c,a,p),eps=1e-6;const hasNeg=d1 < -eps || d2 < -eps || d3 < -eps,hasPos=d1 > eps || d2 > eps || d3 > eps;return !(hasNeg&&hasPos);}
 function flabTriangles(){
  const fs=HN.fourSouls,F={x:HN.x,y:HN.y};
  if(!fs||fs.length!==4)return [];
@@ -658,12 +658,23 @@ function flabTriangles(){
 }
 function flabColorAt(p){for(const t of flabTriangles()){if(inTri(p,t.pts[0],t.pts[1],t.pts[2]))return t.name;}return null;}
 function flabApplyColor(){if(hunterVisual!=='flab')return false;
-  // 四魂の移動先にサバイバーがいる場合は、通常攻撃の射程外でも
-  // 「サバイバーが現在いる領域」の色を攻撃時に付与する。
-  const victim=arguments[0]||nearestSurvivorToHunter(); const col=flabColorAt(victim);if(!col)return false;
+  const victim=arguments[0]||nearestSurvivorToHunter();const col=flabColorAt(victim);if(!col)return false;
+  if(!Array.isArray(victim.flabColors))victim.flabColors=[];
+  const marks=victim.flabColors;
+  if(!marks.includes(col))marks.push(col);
   say('四魂師：'+({red:'赤',blue:'青',green:'緑',purple:'紫'}[col])+'領域の色を付与！');
-  let marks=HN.colorMarks;if(!Array.isArray(victim.flabColors))victim.flabColors=[];if(!victim.flabColors.includes(col))victim.flabColors.push(col);if(!marks.includes(col))marks.push(col);
-  if(marks.length>=3){const damageApplied=applyHunterDamage(victim,1);if(damageApplied){HN.hitCount++;victim.flabColors=[];}presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say('四魂師：3色成立！1ダメージ！');let missing=['red','blue','green','purple'].find(c=>!marks.includes(c));HN.colorMarks=[];if(presence>=2&&missing)HN.colorMarks.push(missing);if(!SURVIVORS().length)state=playerRole==='hunter'?'win':'lose';}return true;}
+  if(marks.length>=3){
+    const completedMarks=marks.slice();
+    if(applyHunterDamage(victim,1)){
+      HN.hitCount++;victim.flabColors=[];presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);
+      const missing=['red','blue','green','purple'].find(c=>!completedMarks.includes(c));
+      if(presence>=2&&missing)victim.flabColors.push(missing);
+      say('四魂師：3色成立！1ダメージ！');
+      if(!SURVIVORS().length)state=playerRole==='hunter'?'win':'lose';
+    }
+  }
+  return true;
+}
 function flabUpdateAreas(dt){if(hunterVisual!=='flab')return;flabSyncSoulFollow();if(HN.fourActive){HN.fourTimer-=dt;if(HN.fourTimer<=0){HN.fourActive=false;HN.fourTimer=0;flabInitSoulOffsets();say('四魂の配置時間が終了しました。4魂が本体へ戻りました');}}if(HN.fourMoveCD>0)HN.fourMoveCD=Math.max(0,HN.fourMoveCD-dt);
 const col=flabColorAt(S); if(col==='green')HN.areaTimers.green+=dt;else HN.areaTimers.green=0;
 if(col==='purple')HN.areaTimers.purple+=dt;else HN.areaTimers.purple=0;
@@ -1165,7 +1176,7 @@ function aiHunterDecision(dt){
   if(HN.stun>0||HN.attack>0||HN.attackRecovery>0)return;
   if(near<=hunterNormalAttackRange()+12&&a.attackCD<=0){const dx=target.x-controlled.x,dy=target.y-controlled.y,l=Math.hypot(dx,dy)||1;HN.dirX=dx/l;HN.dirY=dy/l;if(hunterAttack()){a.attackCD=1.15;return;}}
   if(hunterVisual==='flab'){
-    const marked=HN.colorMarks.length;
+    const marked=Array.isArray(target.flabColors)?target.flabColors.length:0;
     if(!HN.fourActive&&a.skillCD<=0&&(near>180||marked<3)){
       playerFlabAIMove(target);a.skillCD=10;return;
     }
@@ -1714,7 +1725,7 @@ function updateHunterSkillLabels(){
  const sm=document.getElementById('hSoulMove');if(sm){sm.textContent=HN.fourMoveArmed?'四魂の移動をキャンセル':(HN.fourActive?'配置をキャンセル':(HN.fourMoveCD>0?'四魂の移動 ['+HN.fourMoveCD.toFixed(1)+'s]':'四魂の移動'));sm.disabled=(!HN.fourMoveArmed&&!HN.fourActive&&HN.fourMoveCD>0);}
  const fo=document.getElementById('hFormation');if(fo){fo.textContent='フォーメーション';fo.disabled=false;}
 }
-function startMatch(h){hunterVisual=h;state='play';S.role=survivorVisual;survivorSoulReturnCD=0;hunterSoulReturnCD=0;syncSurvivorPair();S.soul=false;S.sx=S.x;S.sy=S.y;S.soulInitialized=false;document.body.classList.toggle('hunter-player',playerRole==='hunter');document.body.classList.toggle('survivor-player',playerRole==='survivor');flabInitSoulOffsets();HN.fourActive=false;HN.fourTimer=0;HN.fourRotation=0;HN.colorMarks=[];HN.areaTimers={green:0,purple:0,cipher:0};HN.survivorSkillLocked=false;HN.fourControl=false;HN.selectedSoul=0;HN.soul=false;HN.attack=0;HN.attackHit=false;HN.attackRecovery=0;HN.attackTargetId=null;HN.attackStartX=HN.x;HN.attackStartY=HN.y;HN.attackState={phase:'idle',targetId:null,elapsed:0,duration:0,recovery:0,originX:HN.x,originY:HN.y,hitConfirmed:false};S.gamblerStacks=0;S.gamblerCD=0;S.gamblerPending=false;S.gamblerNextCost=45;S.gamblerFailure=0;S.gamblerReveal=0;S.doctorProgress=0;S.doctorCharges=0;S.doctorActive=false;S.elbowCharges=3;S.elbowDash=0;S.elbowCooldown=0;S.faceX=1;S.faceY=0;S.adrenaline=0;AI.survivor={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:S.x,lastY:S.y};S.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:S.x,lastY:S.y,turn:1,avoid:null,escapeSide:1,soulTarget:null};resetAlly2();resetExtraSurvivors();const cameraStart=playerRole==='hunter'?hunterControlledPosition():S;CAMERA_AUTH.x=Number.isFinite(cameraStart.x)?cameraStart.x:HN.x;CAMERA_AUTH.y=Number.isFinite(cameraStart.y)?cameraStart.y:HN.y;CAMERA_AUTH.owner=playerRole==='hunter'?'hunter':'s1';AI.hunter={mode:'approach',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,lastX:HN.x,lastY:HN.y};document.getElementById('hunterSelect').style.display='none';c.style.display='block';document.getElementById('role').textContent='操作：'+(playerRole==='hunter'?(h==='ivy'?'魂葬師 アイヴィ':'四魂師 フラバルー'):(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name);document.getElementById('survivorPortraitLabel').textContent=(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name+(playerRole==='survivor'?' ＋ 仲間AI':'');document.getElementById('hunterPortraitLabel').textContent=(h==='ivy'?'🌸 魂葬師 アイヴィ':'🟣 四魂師 フラバルー');document.getElementById('hunterSkills').style.display=playerRole==='hunter'?'grid':'none';document.getElementById('hSoul').style.display=playerRole==='hunter'?'block':'none';document.getElementById('soul').style.display=playerRole==='survivor'?'block':'none';document.getElementById('soul').textContent='魂化';document.getElementById('act').style.display='none';document.getElementById('interact').style.display='none';document.getElementById('gate').style.display='none';document.getElementById('mirror').style.display='none';document.getElementById('stoneBreak').style.display='none';document.getElementById('curseUI').style.display=h==='ivy'?'block':'none';if(playerRole==='hunter'){for(const id of ['hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'])document.getElementById(id).style.display=h==='ivy'?'block':'none';document.getElementById('hSoulMove').style.display=h==='flab'?'block':'none';document.getElementById('hFormation').style.display=h==='flab'?'block':'none';}say((h==='ivy'?'魂葬師 アイヴィ':'四魂師 フラバルー')+(playerRole==='hunter'?'を操作します':'が対戦相手です'));}
+function startMatch(h){hunterVisual=h;state='play';S.role=survivorVisual;survivorSoulReturnCD=0;hunterSoulReturnCD=0;syncSurvivorPair();S.soul=false;S.sx=S.x;S.sy=S.y;S.soulInitialized=false;document.body.classList.toggle('hunter-player',playerRole==='hunter');document.body.classList.toggle('survivor-player',playerRole==='survivor');flabInitSoulOffsets();SURVIVORS().forEach(v=>{if(v)v.flabColors=[];});HN.fourActive=false;HN.fourTimer=0;HN.fourRotation=0;HN.colorMarks=[];HN.areaTimers={green:0,purple:0,cipher:0};HN.survivorSkillLocked=false;HN.fourControl=false;HN.selectedSoul=0;HN.soul=false;HN.attack=0;HN.attackHit=false;HN.attackRecovery=0;HN.attackTargetId=null;HN.attackStartX=HN.x;HN.attackStartY=HN.y;HN.attackState={phase:'idle',targetId:null,elapsed:0,duration:0,recovery:0,originX:HN.x,originY:HN.y,hitConfirmed:false};S.gamblerStacks=0;S.gamblerCD=0;S.gamblerPending=false;S.gamblerNextCost=45;S.gamblerFailure=0;S.gamblerReveal=0;S.doctorProgress=0;S.doctorCharges=0;S.doctorActive=false;S.elbowCharges=3;S.elbowDash=0;S.elbowCooldown=0;S.faceX=1;S.faceY=0;S.adrenaline=0;AI.survivor={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:S.x,lastY:S.y};S.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:S.x,lastY:S.y,turn:1,avoid:null,escapeSide:1,soulTarget:null};resetAlly2();resetExtraSurvivors();const cameraStart=playerRole==='hunter'?hunterControlledPosition():S;CAMERA_AUTH.x=Number.isFinite(cameraStart.x)?cameraStart.x:HN.x;CAMERA_AUTH.y=Number.isFinite(cameraStart.y)?cameraStart.y:HN.y;CAMERA_AUTH.owner=playerRole==='hunter'?'hunter':'s1';AI.hunter={mode:'approach',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,lastX:HN.x,lastY:HN.y};document.getElementById('hunterSelect').style.display='none';c.style.display='block';document.getElementById('role').textContent='操作：'+(playerRole==='hunter'?(h==='ivy'?'魂葬師 アイヴィ':'四魂師 フラバルー'):(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name);document.getElementById('survivorPortraitLabel').textContent=(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name+(playerRole==='survivor'?' ＋ 仲間AI':'');document.getElementById('hunterPortraitLabel').textContent=(h==='ivy'?'🌸 魂葬師 アイヴィ':'🟣 四魂師 フラバルー');document.getElementById('hunterSkills').style.display=playerRole==='hunter'?'grid':'none';document.getElementById('hSoul').style.display=playerRole==='hunter'?'block':'none';document.getElementById('soul').style.display=playerRole==='survivor'?'block':'none';document.getElementById('soul').textContent='魂化';document.getElementById('act').style.display='none';document.getElementById('interact').style.display='none';document.getElementById('gate').style.display='none';document.getElementById('mirror').style.display='none';document.getElementById('stoneBreak').style.display='none';document.getElementById('curseUI').style.display=h==='ivy'?'block':'none';if(playerRole==='hunter'){for(const id of ['hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'])document.getElementById(id).style.display=h==='ivy'?'block':'none';document.getElementById('hSoulMove').style.display=h==='flab'?'block':'none';document.getElementById('hFormation').style.display=h==='flab'?'block':'none';}say((h==='ivy'?'魂葬師 アイヴィ':'四魂師 フラバルー')+(playerRole==='hunter'?'を操作します':'が対戦相手です'));}
 for(const id of ['miniFlab','miniIvy']){const el=document.getElementById(id);if(el){el.style.display='flex';el.style.alignItems='center';el.style.justifyContent='center';el.style.fontSize='24px';el.style.letterSpacing='0.12em';el.style.color=id==='miniFlab'?'#d7b4e8':'#ead7d2';}}
 function pickSurvivor(role){survivorVisual=role;syncSurvivorPair();updateSurvivorSelection();}
 document.getElementById('pickItako').addEventListener('click',()=>pickSurvivor('itako'));document.getElementById('pickGambler').addEventListener('click',()=>pickSurvivor('gambler'));document.getElementById('pickDoctor').addEventListener('click',()=>pickSurvivor('doctor'));document.getElementById('pickMercenary').addEventListener('click',()=>pickSurvivor('mercenary'));updateSurvivorSelection();document.getElementById('gamblerGiveUp').addEventListener('click',gamblerGiveUp);document.getElementById('pickFlab').addEventListener('click',()=>startMatch('flab'));document.getElementById('pickIvy').addEventListener('click',()=>startMatch('ivy'));document.getElementById('hSoulMove').addEventListener('click',playerFlabMoveSouls);document.querySelectorAll('.flabPick').forEach(b=>b.addEventListener('click',()=>selectFlabSoul(+b.dataset.soul)));document.getElementById('hFormation').addEventListener('click',playerFlabFormation);document.getElementById('hSoul').addEventListener('click',hunterSoulToggle);document.getElementById('hSoulReturn').addEventListener('click',returnHunterSoulToBody);document.getElementById('soulReturn').addEventListener('click',returnSurvivorSoulToBody);document.getElementById('hAttack').addEventListener('click',hunterAttack);document.getElementById('hPossess').addEventListener('click',playerIvyPossess);document.getElementById('hSoulDepend').addEventListener('click',playerIvySoulDepend);document.getElementById('hSoulStone').addEventListener('click',playerIvySoulStone);document.getElementById('hTransfer').addEventListener('click',playerIvyTransfer);document.getElementById('hTrack').addEventListener('click',playerIvyTrack);document.getElementById('hCarry').addEventListener('click',playerIvyCarry);
@@ -1835,10 +1846,11 @@ function updateSoulHuntUI31(){
     if(sr){sr.style.display=(typeof playerRole!=='undefined'&&playerRole==='survivor')?'block':'none';sr.textContent=survivorSoulReturnCD>0?'魂帰還 '+Math.ceil(survivorSoulReturnCD)+'秒':'魂を本体へ戻す';}
     const hr=document.getElementById('hSoulReturn');
     if(hr){hr.textContent=hunterSoulReturnCD>0?'魂帰還 '+Math.ceil(hunterSoulReturnCD)+'秒':'魂を本体へ戻す';hr.disabled=hunterSoulReturnCD>0;hr.style.opacity=hunterSoulReturnCD>0?'.55':'1';}
-    if(typeof HN!=='undefined' && HN && Array.isArray(HN.colorMarks)){
+    if(typeof S!=='undefined' && S && playerRole==='survivor'){
+      const ownMarks=Array.isArray(S.flabColors)?S.flabColors:[];
       ['red','blue','green','purple'].forEach(k=>{
         const el=document.getElementById('ui31-'+k);
-        if(el)el.classList.toggle('on',HN.colorMarks.includes(k));
+        if(el)el.classList.toggle('on',ownMarks.includes(k));
       });
     }
   }catch(e){}
@@ -2075,12 +2087,12 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
     if(!victim.soul && nearBody<=hunterNormalAttackRange()-6 && a.attackCD<=0){hunterAttack();a.attackCD=.95;return;}
 
     if(hunterVisual==='flab'){
-      const col=flabColorAt(victim); const marks=HN.colorMarks||[];
+      const col=flabColorAt(victim); const marks=Array.isArray(victim.flabColors)?victim.flabColors:[];
       // Place four souls to cut off the survivor instead of randomly moving them.
       if(!HN.fourActive && HN.fourMoveCD<=0){
         const dx=predicted.x-HN.x,dy=predicted.y-HN.y,l=Math.hypot(dx,dy)||1;
         if(nearBody>110 || !marks.length || (col&&marks.indexOf(col)<0)){
-          playerFlabAIMove();
+          playerFlabAIMove(victim);
           a.skillCD=2.2;
           return;
         }
