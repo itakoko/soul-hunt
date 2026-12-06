@@ -415,7 +415,7 @@ const M={w:3200,h:2000}, walls=[
 {x:220,y:1330,w:520,h:44},{x:220,y:1330,w:44,h:300},{x:696,y:1330,w:44,h:180},{x:420,y:1586,w:320,h:44},{x:80,y:1740,w:360,h:44},{x:80,y:1740,w:44,h:170},{x:396,y:1740,w:44,h:170},
 {x:2160,y:1390,w:620,h:44},{x:2160,y:1390,w:44,h:300},{x:2736,y:1390,w:44,h:300},{x:2280,y:1646,w:220,h:44},{x:2520,y:1646,w:260,h:44},{x:1460,y:1540,w:360,h:44},{x:1460,y:1540,w:44,h:230},{x:1776,y:1540,w:44,h:230},{x:1540,y:1726,w:160,h:44},
 {x:820,y:430,w:44,h:170},{x:820,y:430,w:190,h:44},{x:820,y:920,w:44,h:180},{x:820,y:1056,w:180,h:44},{x:1980,y:420,w:44,h:190},{x:1980,y:566,w:190,h:44},{x:2020,y:920,w:44,h:190},{x:2020,y:920,w:190,h:44},{x:860,y:1540,w:44,h:190},{x:860,y:1540,w:190,h:44},{x:1960,y:1540,w:44,h:190},{x:1810,y:1540,w:194,h:44}];
-const boards=[{x:870,y:310,w:24,h:140},{x:1010,y:700,w:140,h:24},{x:1320,y:210,w:24,h:140},{x:1500,y:860,w:140,h:24},{x:300,y:680,w:24,h:140},{x:500,y:760,w:140,h:24},{x:700,y:1080,w:24,h:140},{x:520,y:1160,w:140,h:24},{x:2050,y:260,w:24,h:140},{x:2180,y:560,w:140,h:24},{x:2740,y:520,w:24,h:140},{x:2860,y:620,w:140,h:24},{x:2280,y:820,w:24,h:140},{x:2460,y:1120,w:140,h:24},{x:930,y:1260,w:24,h:140},{x:1060,y:1400,w:140,h:24},{x:1360,y:1080,w:24,h:140},{x:1440,y:1320,w:140,h:24},{x:300,y:1400,w:24,h:140},{x:500,y:1510,w:140,h:24},{x:1880,y:1460,w:24,h:140},{x:1740,y:1770,w:140,h:24},{x:2180,y:1250,w:24,h:140},{x:2320,y:1320,w:140,h:24}];
+const boards=[{x:870,y:310,w:24,h:140},{x:1180,y:684,w:140,h:24},{x:1320,y:210,w:24,h:140},{x:1500,y:860,w:140,h:24},{x:300,y:680,w:24,h:140},{x:500,y:680,w:140,h:24},{x:776,y:960,w:24,h:140},{x:520,y:1286,w:140,h:24},{x:2044,y:420,w:24,h:140},{x:2180,y:560,w:140,h:24},{x:2740,y:520,w:24,h:140},{x:2860,y:620,w:140,h:24},{x:2280,y:820,w:24,h:140},{x:2460,y:1120,w:140,h:24},{x:930,y:1260,w:24,h:140},{x:1060,y:1400,w:140,h:24},{x:1360,y:1080,w:24,h:140},{x:1440,y:1320,w:140,h:24},{x:300,y:1400,w:24,h:140},{x:500,y:1510,w:140,h:24},{x:1880,y:1460,w:24,h:140},{x:1740,y:1770,w:140,h:24},{x:2180,y:1250,w:24,h:140},{x:2320,y:1320,w:140,h:24}];
 // 窓はすべて実際の壁面に合わせて配置。w/hは壁の厚み44pxを含む開口部。
 const wins=[
 {x:430,y:300,w:90,h:44},{x:736,y:390,w:44,h:90},{x:1180,y:484,w:44,h:90},
@@ -1780,7 +1780,23 @@ wins.forEach(w=>{
  else{x.moveTo(w.x+9,w.y+w.h/2);x.lineTo(w.x+w.w-9,w.y+w.h/2);x.moveTo(w.x+15,w.y+w.h/2-5);x.lineTo(w.x+9,w.y+w.h/2);x.lineTo(w.x+15,w.y+w.h/2+5);x.moveTo(w.x+w.w-15,w.y+w.h/2-5);x.lineTo(w.x+w.w-9,w.y+w.h/2);x.lineTo(w.x+w.w-15,w.y+w.h/2+5);}
  x.stroke();x.restore();
 });
-boards.forEach(o=>{if(o.broken)return;x.save();x.translate(o.x+o.w/2,o.y+o.h/2);x.fillStyle='#a8733e';x.strokeStyle='#f0c58a';x.lineWidth=3;if(o.down){x.fillRect(-o.w/2,-o.h/2,o.w,o.h);}else if(o.w>=o.h){x.fillRect(-65,-8,130,16);x.strokeRect(-65,-8,130,16);}else{x.fillRect(-8,-65,16,130);x.strokeRect(-8,-65,16,130);}x.restore();});
+boards.forEach(o=>{
+ if(o.broken)return;
+ const horizontal=o.w>=o.h, length=Math.max(96,Math.min(148,Math.max(o.w,o.h))), thick=18;
+ const p=Math.max(0,Math.min(1,Number(o.fallElapsed||0)/.42));
+ const angle=o.down?(horizontal?Math.PI/2:-Math.PI/2)* (o.falling?p:1):0;
+ const cx=o.x+o.w/2,cy=o.y+o.h/2;
+ x.save();x.translate(cx,cy);x.rotate(angle);
+ x.fillStyle='rgba(0,0,0,.28)';x.beginPath();x.ellipse(0,7,length*.48,thick*.95,0,0,Math.PI*2);x.fill();
+ if(!o.down){x.fillStyle='#5b3925';x.fillRect(-length/2+5,-thick/2-3,10,thick+6);x.fillRect(length/2-15,-thick/2-3,10,thick+6);}
+ x.fillStyle=o.down?'#80502f':'#a8733e';x.strokeStyle='#f0c58a';x.lineWidth=2.5;
+ x.beginPath();x.roundRect(-length/2,-thick/2,length,thick,3);x.fill();x.stroke();
+ x.strokeStyle='#6b4429';x.lineWidth=1.5;
+ for(let k=-1;k<=1;k++){x.beginPath();x.moveTo(-length/2+12,-thick/2+5+k*4);x.lineTo(length/2-12,-thick/2+5+k*4);x.stroke();}
+ x.fillStyle='#e4c08a';for(const ex of [-length/2+8,length/2-8]){x.beginPath();x.arc(ex,0,2.2,0,Math.PI*2);x.fill();}
+ if(o.falling){x.globalAlpha=.75*(1-p);x.strokeStyle='#f4d7a2';x.lineWidth=3;x.beginPath();x.arc(0,0,length*.58,Math.PI,Math.PI+p*Math.PI/2);x.stroke();}
+ x.restore();
+});
 cps.forEach(q=>{x.fillStyle=q.done?'#58c986':'#4d9ccc';x.fillRect(q.x-17,q.y-17,34,34);if(q.p&&!q.done){x.fillStyle='#fff';x.fillRect(q.x-25,q.y-30,50,5);x.fillStyle='#19c777';x.fillRect(q.x-25,q.y-30,50*q.p/100,5)}});if(S.hitFlash>0){x.save();x.globalAlpha=S.hitFlash/.22;x.strokeStyle='#ff6464';x.lineWidth=8;x.beginPath();x.arc(S.x,S.y,32,0,Math.PI*2);x.stroke();x.restore();}if(ALLY2.hitFlash>0){x.save();try{x.globalAlpha=Math.max(0,Math.min(1,ALLY2.hitFlash/.22));x.strokeStyle='#ff6464';x.lineWidth=8;x.beginPath();x.arc(ALLY2.x,ALLY2.y,32,0,Math.PI*2);x.stroke();}finally{x.restore();}}
 spirits.forEach(q=>{if(!q.got){x.beginPath();x.arc(q.x,q.y,17,0,7);x.fillStyle='#a883ef';x.fill();x.fillStyle='#fff';x.font='12px sans-serif';x.fillText(q.t,q.x-18,q.y-25)}});if(hunterVisual==='ivy'){
  x.beginPath();x.arc(HN.trackingSpirit.x,HN.trackingSpirit.y,200,0,7);x.fillStyle='rgba(165,85,210,.045)';x.fill(); if(HN.soulStoneFx){x.save();x.globalAlpha=Math.max(0,HN.soulStoneFx.ttl/1.6);x.beginPath();x.arc(HN.soulStoneFx.x,HN.soulStoneFx.y,200+Math.sin((1.6-HN.soulStoneFx.ttl)*12)*12,0,7);x.strokeStyle='#f0a0ff';x.lineWidth=8;x.stroke();x.beginPath();x.arc(HN.soulStoneFx.x,HN.soulStoneFx.y,170,0,7);x.strokeStyle='#ffffff';x.lineWidth=3;x.stroke();x.restore();}
@@ -1798,7 +1814,7 @@ SURVIVORS().forEach(v=>{if(!v.vaulting)return;const arc=Number(v.vaulting.arc)||
 // Hunter-side soul sight: strong, unmistakable markers are drawn over every living survivor soul.
 
 if(hunterVisual==='ivy'&&HN.soul){x.beginPath();x.arc(HN.sx,HN.sy,16,0,7);x.fillStyle='#6e72e8';x.fill();x.strokeStyle='#fff';x.stroke();x.setLineDash([5,5]);x.beginPath();x.arc(HN.sx,HN.sy,45,0,7);x.strokeStyle='#888cff';x.stroke();x.setLineDash([]);}
-(hunterVisual==='ivy'?drawIvyStanding:drawFlabStanding)(HN.x,HN.y,0.52);
+(hunterVisual==='ivy'?drawIvyStanding:drawFlabStanding)(HN.x,HN.y-(HN.hunterVaulting?HN.hunterVaulting.arc:0),0.52);
 if(hunterVisual==='flab'){
  const fs=HN.fourSouls;
  flabTriangles().forEach(t=>{
@@ -3556,5 +3572,85 @@ if(typeof oldHunterDecision==='function'){
   return result;
  };
 }
+})();
+</script>
+
+<script id="soul-hunt-hunter-vault-board-v82">
+(function(){
+'use strict';
+if(window.__soulHuntHunterVaultBoardV82)return;
+window.__soulHuntHunterVaultBoardV82=true;
+const $=id=>document.getElementById(id);
+const clamp01=v=>Math.max(0,Math.min(1,v));
+
+function hunterVaultInfo(){
+ if(state!=='play'||playerRole!=='hunter'||!HN||HN.stun>0||HN.soul||HN.fourControl||HN.hunterVaulting)return null;
+ return windowVaultInfo(HN);
+}
+function beginHunterVault(){
+ const info=hunterVaultInfo();
+ if(!info)return false;
+ const duration=hunterVisual==='ivy'?1.48:1.27;
+ HN.hunterVaulting={sx:HN.x,sy:HN.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration,arc:0,window:info.window};
+ HN.attackState.phase='idle';HN.attack=0;HN.attackRecovery=Math.max(HN.attackRecovery||0,0);
+ HN.decodeTarget=null;
+ say((hunterVisual==='ivy'?'アイヴィ':'フラバルー')+'が窓を乗り越え中…');
+ return true;
+}
+window.beginHunterWindowVault=beginHunterVault;
+
+const oldVaultUpdate=window.updateVaulting;
+window.updateVaulting=function(dt){
+ if(typeof oldVaultUpdate==='function')oldVaultUpdate(dt);
+ const q=HN&&HN.hunterVaulting;
+ if(!q)return;
+ q.elapsed=Math.min(q.duration,q.elapsed+dt);
+ const t=clamp01(q.elapsed/q.duration),e=t*t*(3-2*t);
+ HN.x=q.sx+(q.ex-q.sx)*e;HN.y=q.sy+(q.ey-q.sy)*e;
+ q.arc=Math.sin(Math.PI*t)*27;
+ if(t>=1){HN.x=q.ex;HN.y=q.ey;HN.hunterVaulting=null;HN.vaultLand=.24;}
+};
+const oldUpdate=window.update;
+if(typeof oldUpdate==='function'){
+ window.update=function(dt){
+  if(HN&&HN.hunterVaulting)HN.stun=Math.max(Number(HN.stun)||0,dt+.025);
+  for(const b of boards||[]){if(b.falling){b.fallElapsed=Math.min(.42,(b.fallElapsed||0)+dt);if(b.fallElapsed>=.42)b.falling=false;}}
+  if(HN)HN.vaultLand=Math.max(0,(HN.vaultLand||0)-dt);
+  return oldUpdate.apply(this,arguments);
+ };
+}
+const oldAttack=window.hunterAttack;
+if(typeof oldAttack==='function')window.hunterAttack=function(){if(HN&&HN.hunterVaulting){say('乗り越え中は攻撃できません');return false;}return oldAttack.apply(this,arguments);};
+
+const hunterVaultBtn=document.createElement('button');
+hunterVaultBtn.id='sh-hunter-vault-action';hunterVaultBtn.type='button';hunterVaultBtn.textContent='窓を乗り越える';
+Object.assign(hunterVaultBtn.style,{display:'none',position:'fixed',right:'18px',bottom:'185px',zIndex:44,width:'120px',height:'52px',borderRadius:'12px',background:'#684c91',border:'1px solid #ffffff66',color:'#fff',fontWeight:900,pointerEvents:'auto'});
+document.body.appendChild(hunterVaultBtn);
+hunterVaultBtn.addEventListener('click',()=>{if(!beginHunterVault())say('窓に近づき、乗り越える方向を確認してください');});
+const oldContext=window.updateContextButtons;
+if(typeof oldContext==='function')window.updateContextButtons=function(){
+ oldContext.apply(this,arguments);
+ const info=hunterVaultInfo();
+ hunterVaultBtn.style.display=info?'block':'none';
+ if(info)hunterVaultBtn.textContent=info.label;
+};
+const oldAI=window.aiHunterDecision;
+if(typeof oldAI==='function')window.aiHunterDecision=function(dt){
+ if(state==='play'&&playerRole==='survivor'&&AI&&AI.hunter&&!HN.hunterVaulting){
+  const info=windowVaultInfo(HN);
+  if(info&&(AI.hunter.stuck||0)>.45){HN.hunterVaulting={sx:HN.x,sy:HN.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration:hunterVisual==='ivy'?1.48:1.27,arc:0,window:info.window};AI.hunter.stuck=0;AI.hunter.waypoint=null;return;}
+ }
+ return oldAI.apply(this,arguments);
+};
+
+// 板は倒れる瞬間を0.42秒かけて見せ、既存の操作処理・スタン判定は維持する。
+function animateBoardNearPlayer(){
+ if(state!=='play'||playerRole!=='survivor'||!S)return;
+ const b=boards.find(isSurvivorNearBoard);
+ if(b&&!b.falling&&!b.down){b.falling=true;b.fallElapsed=0;}
+}
+const boardAction=$('sh-board-action'),legacyBoard=$('interact');
+[boardAction,legacyBoard].forEach(el=>{if(el)el.addEventListener('click',animateBoardNearPlayer,true);});
+boards.forEach(b=>{b.fallElapsed=b.down ? .42 : 0;b.falling=false;});
 })();
 </script>
