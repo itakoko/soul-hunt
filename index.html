@@ -541,7 +541,7 @@ function act(){
 if(playerRole!=='survivor')return;
 if(S.soul){
 let q=spirits.find(q=>!q.got&&d({x:S.sx,y:S.sy},q)<55);
-if(q){q.got=true;S.have.push(q.t);S.en=Math.max(0,S.en-7);say(q.t+'の霊を収集！');return}
+if(q){q.got=true;S.have.push(q.t);if(!S.eq)S.eq=q.t;S.en=Math.max(0,S.en-7);updateGamblerUI();say(q.t+'の霊を収集！');return}
 if(d({x:S.sx,y:S.sy},HN)<75){say('魂がハンターに接近！');}
 }else{
 let q=cps.find(q=>!q.done&&d(S,q)<75);
@@ -554,7 +554,7 @@ let b=boards.find(isSurvivorNearBoard);
 if(b){b.down=true;b.used=true;HN.stun=1.15;say('板を倒して四魂師 フラバルーを妨害！');return}
 }
 
-function choose(){if(playerRole!=='survivor')return;if(!S.have.length)return say('霊を集めてください');let a=['探索','走者','癒し','欺き'],i=S.eq?a.indexOf(S.eq)+1:0;for(let k=0;k<a.length;k++){let q=a[(i+k)%a.length];if(S.have.includes(q)){S.eq=q;return say('降ろす霊：'+q)}}}
+function choose(){if(playerRole!=='survivor')return;if(!S.have.length)return say('魂化して霊を回収してください');let a=['探索','走者','癒し','欺き'],i=S.eq?a.indexOf(S.eq)+1:0;for(let k=0;k<a.length;k++){let q=a[(i+k)%a.length];if(S.have.includes(q)){S.eq=q;updateGamblerUI();return say('降ろす霊：'+q)}}}
 function gamblerBet(){
  if(state!=='play'||playerRole!=='survivor'||survivorVisual!=='gambler')return;
  if(S.gamblerCD>0)return say('一か八か：あと '+S.gamblerCD.toFixed(1)+'秒');
@@ -1613,8 +1613,9 @@ function breakStone(){
 function updateGamblerUI(){
  const skill=document.getElementById('skill'), spirit=document.getElementById('spirit'), soulBtn=document.getElementById('soul'), mirror=document.getElementById('mirror');
  const isG=playerRole==='survivor'&&survivorVisual==='gambler'&&state==='play',isD=playerRole==='survivor'&&survivorVisual==='doctor'&&state==='play',isM=playerRole==='survivor'&&survivorVisual==='mercenary'&&state==='play';
+ const isI=playerRole==='survivor'&&survivorVisual==='itako'&&state==='play';
  const status=document.getElementById('survivorAbilityStatus');if(status){status.style.display=isD||isM?'block':'none';if(isD)status.innerHTML='鎮静剤：'+(S.doctorActive?'治療中 '+S.doctorProgress.toFixed(1)+'/17秒':'待機中')+'<br>回復 '+S.doctorCharges+'/4回'+(S.doctorCharges>=4?'（破損）':'');if(isM)status.innerHTML='肘当て：残り '+S.elbowCharges+'/3回'+(S.adrenaline>0?'<br>アドレナリン '+S.adrenaline.toFixed(1)+'秒':'');}
- if(skill){skill.style.display=isG||isD||isM?'block':(playerRole==='survivor'?'none':'');if(isG){const cost=S.gamblerPending?30:S.gamblerNextCost;skill.textContent=S.gamblerCD>0?'一か八か ['+S.gamblerCD.toFixed(1)+'s]':'一か八か（魂力'+cost+'）';skill.disabled=S.gamblerCD>0||S.en<cost;}if(isD){skill.textContent=S.doctorActive?'治療中…':'鎮静剤を使用';skill.disabled=S.doctorActive||S.hp>=2||S.doctorCharges>=4||S.soul;}if(isM){skill.textContent='肘当て（残り'+S.elbowCharges+'）';skill.disabled=S.elbowCharges<=0||S.elbowCooldown>0||!isNearWall(S,52)||S.soul;}}
+ if(skill){skill.style.display=isG||isD||isM||(isI&&S.have&&S.have.length>0)?'block':(playerRole==='survivor'?'none':'');if(isI){skill.textContent=S.eq?'能力：'+S.eq:'能力（霊を選択）';skill.disabled=!S.eq||S.soul||(S.eq==='癒し'&&(S.hp>=2||S.en<20));}if(isG){const cost=S.gamblerPending?30:S.gamblerNextCost;skill.textContent=S.gamblerCD>0?'一か八か ['+S.gamblerCD.toFixed(1)+'s]':'一か八か（魂力'+cost+'）';skill.disabled=S.gamblerCD>0||S.en<cost;}if(isD){skill.textContent=S.doctorActive?'治療中…':'鎮静剤を使用';skill.disabled=S.doctorActive||S.hp>=2||S.doctorCharges>=4||S.soul;}if(isM){skill.textContent='肘当て（残り'+S.elbowCharges+'）';skill.disabled=S.elbowCharges<=0||S.elbowCooldown>0||!isNearWall(S,52)||S.soul;}}
  if(spirit)spirit.style.display=isG||isD||isM?'none':(playerRole==='survivor'?'block':'none');
  if(soulBtn){soulBtn.style.display=playerRole==='survivor'?'block':'none';soulBtn.textContent=S.soul?'本体へ戻る':'魂化';soulBtn.disabled=false;}
  if(mirror)mirror.style.display=isG?'none':mirror.style.display;
@@ -2454,6 +2455,82 @@ body.ui-smartphone .ui77-chair b{font-size:7px}
 })();
 </script>
 </body></html>
+<script id="soul-hunt-control-layout-v1">
+(function(){
+ 'use strict';
+ const KEY='soul-hunt-control-layout-v1';
+ const ids=['soul','soulReturn','act','skill','spirit','mirror','gate','interact','stoneBreak','gamblerGiveUp','hSoul','hSoulReturn','hSoulMove','hFormation','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','sh-action','sh-release'];
+ let data={items:{},copies:[]},editing=false,selected='skill',drag=null,copyCount=0;
+ try{const saved=JSON.parse(localStorage.getItem(KEY)||'null');if(saved&&saved.items)data=saved;}catch(e){}
+ const css=[
+ '#sh-layout-toggle{position:fixed!important;left:12px!important;top:68px!important;right:auto!important;bottom:auto!important;z-index:120!important;width:76px!important;height:38px!important;border-radius:10px!important;background:#334e76!important;color:#fff!important;font-size:12px!important}',
+ '#sh-layout-panel{position:fixed;z-index:130;left:50%;bottom:12px;transform:translateX(-50%);width:min(94vw,390px);max-height:52vh;overflow:auto;box-sizing:border-box;padding:12px;border:1px solid #ffffff55;border-radius:14px;background:#111a2af2;color:#fff;font:12px sans-serif;display:none;box-shadow:0 8px 28px #000b}',
+ '#sh-layout-panel label{display:flex;justify-content:space-between;gap:10px;align-items:center;margin:8px 0}',
+ '#sh-layout-panel input[type=range],#sh-layout-panel select{width:58%;accent-color:#75b7ff}',
+ '#sh-layout-panel select{background:#26364d;color:#fff;border:1px solid #ffffff44;border-radius:7px;padding:6px}',
+ '#sh-layout-panel .sh-layout-row{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}',
+ '#sh-layout-panel button{position:static!important;width:auto!important;height:auto!important;padding:8px 10px!important;border-radius:8px!important;background:#344c6b!important;color:#fff!important;font-size:11px!important}',
+ '.sh-layout-selected{outline:3px solid #ffd45b!important;outline-offset:2px!important}',
+ '.sh-layout-copy{z-index:45!important}',
+ 'body.sh-layout-editing button[data-sh-layout-id],body.sh-layout-editing button[data-sh-layout-copy]{touch-action:none!important;cursor:move!important}'
+ ].join('\n');
+ const style=document.createElement('style');style.textContent=css;document.head.appendChild(style);
+ const toggle=document.createElement('button');toggle.id='sh-layout-toggle';toggle.type='button';toggle.textContent='ボタン配置';
+ const panel=document.createElement('div');panel.id='sh-layout-panel';
+ panel.innerHTML='<b>操作ボタンのカスタマイズ</b><label>対象 <select id="sh-layout-target"></select></label><label>横位置 <input id="sh-layout-x" type="range" min="0" max="100" value="85"></label><label>縦位置 <input id="sh-layout-y" type="range" min="0" max="100" value="80"></label><label>大きさ <input id="sh-layout-size" type="range" min="55" max="165" value="100"></label><div class="sh-layout-row"><button id="sh-layout-copy">同じボタンを追加</button><button id="sh-layout-reset">配置をリセット</button><button id="sh-layout-close">編集終了</button></div><small>編集画面ではボタンを直接ドラッグして移動できます。複製ボタンも同じ能力を発動します。</small>';
+ document.body.append(toggle,panel);
+ const $=id=>document.getElementById(id),target=$('sh-layout-target');
+ function save(){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}}
+ function getItem(id,el){
+  if(!data.items[id]){const r=el.getBoundingClientRect(),cs=getComputedStyle(el),w=r.width||parseFloat(cs.width)||68,h=r.height||parseFloat(cs.height)||58;data.items[id]={x:r.width?r.left+r.width/2:innerWidth*.84,y:r.height?r.top+r.height/2:innerHeight*.78,w,h,scale:1};}
+  return data.items[id];
+ }
+ function apply(el,item){
+  if(!el||!item)return;
+  [['position','fixed'],['left',(item.x/innerWidth*100)+'%'],['top',(item.y/innerHeight*100)+'%'],['right','auto'],['bottom','auto'],['transform','translate(-50%,-50%) scale('+(item.scale||1)+')'],['transform-origin','center center'],['width',item.w+'px'],['height',item.h+'px']].forEach(a=>el.style.setProperty(a[0],a[1],'important'));
+ }
+ function getEl(id){return document.getElementById(id);}
+ function register(el,id){
+  if(!el||el.dataset.shLayoutBound)return;
+  el.dataset.shLayoutBound='1';el.dataset.shLayoutId=id;apply(el,getItem(id,el));
+  el.addEventListener('pointerdown',e=>{if(!editing)return;e.preventDefault();e.stopImmediatePropagation();selected=id;syncPanel();const it=getItem(id,el);drag={el,id,dx:e.clientX-it.x,dy:e.clientY-it.y};try{el.setPointerCapture(e.pointerId);}catch(_){}},true);
+  el.addEventListener('click',e=>{if(editing){e.preventDefault();e.stopImmediatePropagation();}},true);
+ }
+ function createCopy(c){
+  const src=getEl(c.source);if(!src)return;
+  const el=src.cloneNode(true);el.removeAttribute('id');el.removeAttribute('style');el.classList.add('sh-layout-copy');el.dataset.shLayoutCopy=c.source;el.dataset.shCopyKey=c.key;el.textContent=src.textContent;el.type='button';el.disabled=false;document.body.appendChild(el);apply(el,c);
+  el.addEventListener('click',e=>{if(editing){e.preventDefault();return;}const original=getEl(c.source);if(original&&!original.disabled)original.click();});
+  el.addEventListener('pointerdown',e=>{if(!editing)return;e.preventDefault();e.stopImmediatePropagation();selected=c.key;syncPanel();drag={el,id:c.key,copy:c,dx:e.clientX-c.x,dy:e.clientY-c.y};},true);
+ }
+ function currentItem(){if(selected.startsWith('copy-'))return data.copies.find(c=>c.key===selected);const el=getEl(selected);return el?getItem(selected,el):null;}
+ function syncTargets(){
+  ids.forEach(id=>{const el=getEl(id);if(el)register(el,id);});
+  document.querySelectorAll('[data-sh-layout-copy]').forEach(el=>{const src=getEl(el.dataset.shLayoutCopy);if(src)el.textContent=src.textContent;});
+  const known=new Set([...target.options].map(o=>o.value));
+  ids.forEach(id=>{const el=getEl(id);if(el&&!known.has(id)){const o=document.createElement('option');o.value=id;o.textContent=(el.textContent||id).trim().replace(/\s+/g,' ').slice(0,18)+' ['+id+']';target.appendChild(o);}});
+  data.copies.forEach((c,i)=>{if(!c.key)c.key='copy-'+(i+1);if(!document.querySelector('[data-sh-copy-key="'+c.key+'"]'))createCopy(c);});
+ }
+ function syncPanel(){
+  const it=currentItem();if(!it)return;
+  target.value=selected.startsWith('copy-')?(currentItem().source):selected;
+  $('sh-layout-x').value=Math.round(it.x/innerWidth*100);$('sh-layout-y').value=Math.round(it.y/innerHeight*100);$('sh-layout-size').value=Math.round((it.scale||1)*100);
+  document.querySelectorAll('.sh-layout-selected').forEach(e=>e.classList.remove('sh-layout-selected'));
+  if(selected.startsWith('copy-'))document.querySelector('[data-sh-copy-key="'+selected+'"]')?.classList.add('sh-layout-selected');else getEl(selected)?.classList.add('sh-layout-selected');
+ }
+ function setEditing(v){editing=v;document.body.classList.toggle('sh-layout-editing',v);panel.style.display=v?'block':'none';toggle.textContent=v?'配置を閉じる':'ボタン配置';if(v){syncTargets();syncPanel();}else{document.querySelectorAll('.sh-layout-selected').forEach(e=>e.classList.remove('sh-layout-selected'));save();}}
+ toggle.addEventListener('click',()=>setEditing(!editing));
+ target.addEventListener('change',()=>{selected=target.value;syncPanel();});
+ ['x','y','size'].forEach(k=>$('sh-layout-'+k).addEventListener('input',()=>{const it=currentItem();if(!it)return;if(k==='x')it.x=Number($('sh-layout-x').value)/100*innerWidth;if(k==='y')it.y=Number($('sh-layout-y').value)/100*innerHeight;if(k==='size')it.scale=Number($('sh-layout-size').value)/100;const el=selected.startsWith('copy-')?document.querySelector('[data-sh-copy-key="'+selected+'"]'):getEl(selected);apply(el,it);save();}));
+ $('sh-layout-copy').addEventListener('click',()=>{const it=currentItem(),source=selected.startsWith('copy-')?it.source:selected,src=getEl(source);if(!src||!it)return;const c={source,x:Math.min(innerWidth-35,it.x+42),y:Math.max(35,it.y-42),w:it.w,h:it.h,scale:it.scale||1,key:'copy-'+(++copyCount)};data.copies.push(c);createCopy(c);selected=c.key;syncPanel();save();});
+ $('sh-layout-reset').addEventListener('click',()=>{if(!confirm('すべてのボタン配置と複製を初期状態に戻しますか？'))return;data={items:{},copies:[]};document.querySelectorAll('.sh-layout-copy').forEach(e=>e.remove());ids.forEach(id=>{const el=getEl(id);if(el){['left','top','right','bottom','width','height','transform','position','transform-origin'].forEach(k=>el.style.removeProperty(k));}});syncTargets();selected='skill';syncPanel();save();});
+ $('sh-layout-close').addEventListener('click',()=>setEditing(false));
+ window.addEventListener('pointermove',e=>{if(!drag||!editing)return;const it=drag.copy||getItem(drag.id,drag.el);it.x=Math.max(24,Math.min(innerWidth-24,e.clientX-drag.dx));it.y=Math.max(24,Math.min(innerHeight-24,e.clientY-drag.dy));apply(drag.el,it);if(drag.id===selected)syncPanel();});
+ window.addEventListener('pointerup',()=>{if(drag){save();drag=null;}});
+ window.addEventListener('resize',()=>{ids.forEach(id=>{const el=getEl(id),it=data.items[id];if(el&&it)apply(el,it);});document.querySelectorAll('[data-sh-copy-key]').forEach(el=>{const it=data.copies.find(c=>c.key===el.dataset.shCopyKey);if(it)apply(el,it);});if(editing)syncPanel();});
+ const observer=new MutationObserver(syncTargets);observer.observe(document.body,{childList:true,subtree:true});
+ syncTargets();setInterval(syncTargets,1000);
+})();
+</script>
 <style id="soul-hunt-hunter-roster-v78">
 #ui78-hunter-roster{position:fixed;z-index:27;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:none;flex-direction:column;gap:7px;width:min(330px,42vw);max-height:72vh;overflow:auto;pointer-events:none}
 .ui78-card{padding:8px 10px;border-radius:12px;background:linear-gradient(145deg,rgba(18,23,33,.97),rgba(7,10,17,.94));border:1px solid #ffffff45;box-shadow:0 4px 16px #0008}
