@@ -550,7 +550,7 @@ if(q){S.decodeTarget=q;say('解読開始：その場に留まると自動で進�
 }
 function interact(){
 if(playerRole!=='survivor'||S.soul)return;
-let b=boards.find(q=>{if(q.down||q.broken)return false;const px=clamp(S.x,q.x,q.x+q.w),py=clamp(S.y,q.y,q.y+q.h);return Math.hypot(S.x-px,S.y-py)<58||d(S,{x:q.x+q.w/2,y:q.y+q.h/2})<105;});
+let b=boards.find(isSurvivorNearBoard);
 if(b){b.down=true;b.used=true;HN.stun=1.15;say('板を倒して四魂師 フラバルーを妨害！');return}
 }
 
@@ -1621,6 +1621,13 @@ function updateGamblerUI(){
  const give=document.getElementById('gamblerGiveUp');if(give){give.style.display=isG&&S.gamblerPending?'block':'none';give.textContent='勝ち逃げを放棄（次回55）';}
 }
 
+function isSurvivorNearBoard(q){
+ if(!q||q.down||q.broken||S.soul||playerRole!=='survivor')return false;
+ const px=clamp(S.x,q.x,q.x+q.w),py=clamp(S.y,q.y,q.y+q.h);
+ // Board interaction uses a generous world-space approach radius around its actual rectangle.
+ return Math.hypot(S.x-px,S.y-py)<=92||d(S,{x:q.x+q.w/2,y:q.y+q.h/2})<=160;
+}
+
 function updateContextButtons(){
 const act=document.getElementById('act'),mir=document.getElementById('mirror'),gate=document.getElementById('gate'),inter=document.getElementById('interact'),sb=document.getElementById('stoneBreak');
 let px=S.soul?S.sx:S.x,py=S.soul?S.sy:S.y;
@@ -1628,11 +1635,11 @@ let nearSpirit=S.soul&&spirits.some(q=>!q.got&&d({x:px,y:py},q)<55);
 let nearMirror=S.soul&&mirrors.some(q=>d({x:px,y:py},q)<60);
 let nearCipher=!S.soul&&cps.some(q=>!q.done&&d(S,q)<75);
 let nearGate=!S.soul&&ciphersReady()&&d(S,survivorGatePoint())<140;
-let nearBoard=!S.soul&&boards.some(q=>{if(q.down||q.broken)return false;const px=clamp(S.x,q.x,q.x+q.w),py=clamp(S.y,q.y,q.y+q.h);return Math.hypot(S.x-px,S.y-py)<58||d(S,{x:q.x+q.w/2,y:q.y+q.h/2})<105;});
+let nearBoard=boards.some(isSurvivorNearBoard);
 let nearHunter=!S.soul&&d(HN,S)<=hunterNormalAttackRange()&&HN.stun<=0&&HN.attack<=0&&HN.attackRecovery<=0;let nearStone=!S.soul&&HN.stones.some(q=>q.age>=50&&d(S,q)<70);
 if(playerRole!=='survivor'){act.style.display='none';mir.style.display='none';gate.style.display='none';inter.style.display='none';sb.style.display=nearStone?'block':'none';return;}
 if(nearSpirit){act.style.display='block';act.textContent='収集';}else if(nearCipher&&playerRole==='survivor'){act.style.display='block';act.textContent='解読';}else{act.style.display='none';}
-mir.style.display=nearMirror?'block':'none';gate.style.display=nearGate?'block':'none';inter.style.display=nearBoard?'block':'none';inter.textContent='板を倒す';inter.disabled=!nearBoard;sb.style.display=nearStone?'block':'none';
+mir.style.display=nearMirror?'block':'none';gate.style.display=nearGate?'block':'none';inter.style.display=nearBoard?'block':'none';inter.textContent='板を倒す';inter.disabled=!nearBoard;inter.style.zIndex='40';inter.style.pointerEvents='auto';sb.style.display=nearStone?'block':'none';
 }
 
 function draw(){
