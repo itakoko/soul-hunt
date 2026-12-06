@@ -3711,7 +3711,8 @@ function boardCenter(b){return{x:b.x+b.w/2,y:b.y+b.h/2};}
 function dropPallet(b,actor){
  if(state!=='play'||!b||b.down||b.broken||!actor)return false;
  const c=boardCenter(b);
- if(distance(actor,c)>82)return false;
+ const nearX=Math.max(b.x,Math.min(b.x+b.w,actor.x)),nearY=Math.max(b.y,Math.min(b.y+b.h,actor.y));
+ if(Math.hypot(actor.x-nearX,actor.y-nearY)>82)return false;
  b.down=true;b.used=true;b.falling=true;b.fallElapsed=0;b.breaking=false;b.breakElapsed=0;
  // ハンターが板のすぐ近くにいる時だけ板当てスタン。離れていれば妨害効果は発生しない。
  if(HN&&distance(HN,c)<78){HN.stun=Math.max(Number(HN.stun)||0,1.2);if(HN.attackState){HN.attackState.phase='idle';HN.attackState.elapsed=0;HN.attackState.targetId=null;}}
