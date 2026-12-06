@@ -901,6 +901,18 @@ function updateHunterAttack(dt){
   }
   a.phase='idle'; return false;
 }
+function findSafeHunterBodyPoint(px,py){
+ const x=clamp(Number(px)||0,20,M.w-20),y=clamp(Number(py)||0,20,M.h-20);
+ if(!block(x,y))return{x,y};
+ // Soul movement may pass through walls; never place the solid hunter inside one.
+ for(let radius=18;radius<=240;radius+=12){
+  for(let i=0;i<24;i++){
+   const angle=i*Math.PI/12,tx=clamp(x+Math.cos(angle)*radius,20,M.w-20),ty=clamp(y+Math.sin(angle)*radius,20,M.h-20);
+   if(!block(tx,ty))return{x:tx,y:ty};
+  }
+ }
+ return null;
+}
 function sanitizeRuntimeState(){
   const fix=(o,fx,fy)=>{
     if(!o)return;
@@ -909,7 +921,7 @@ function sanitizeRuntimeState(){
     o.x=clamp(o.x,20,M.w-20);o.y=clamp(o.y,20,M.h-20);
     o.sx=clamp(o.sx,18,M.w-18);o.sy=clamp(o.sy,18,M.h-18);
   };
-  fix(S,760,980);fix(ALLY2,980,920);fix(HN,1600,900);assertIndependentS2();
+  fix(S,760,980);fix(ALLY2,980,920);fix(HN,1600,900);const hunterSafe=findSafeHunterBodyPoint(HN.x,HN.y);if(hunterSafe){HN.x=hunterSafe.x;HN.y=hunterSafe.y;}assertIndependentS2();
   if(!Number.isFinite(HN.attackStartX))HN.attackStartX=HN.x;if(!Number.isFinite(HN.attackStartY))HN.attackStartY=HN.y;
   HN.attackStartX=clamp(HN.attackStartX,20,M.w-20);HN.attackStartY=clamp(HN.attackStartY,20,M.h-20);
   if(HN.trackingSpirit){
@@ -995,7 +1007,7 @@ function ivyTransfer(){
  let best=null,bd=Infinity;
  HN.stones.forEach((st,i)=>{if(st.carried)return;st.cd=st.cd||0;if(st.cd<=0){const q=d(HN,st);if(q<bd){bd=q;best={st,i}}}});
  if(!best||bd<260)return false;
- HN.x=best.st.x;HN.y=best.st.y;best.st.cd=25;
+ const safe=findSafeHunterBodyPoint(best.st.x,best.st.y);if(!safe)return false;HN.x=safe.x;HN.y=safe.y;best.st.cd=25;
  HN.ivyTransferFx={x:HN.x,y:HN.y,ttl:1.0};say('アイヴィ「感情転移」：感情の石へ瞬間移動！');return true;
 }
 function ivyCarryStone(){
@@ -1554,7 +1566,17 @@ if(HN.skillTimer<=0 && !HN.soul){
    let dx=soulTarget.x-HN.sx,dy=soulTarget.y-HN.sy;let l=Math.hypot(dx,dy)||1;
    moveHunterSoul(dx/l,dy/l,190,dt);
    if(d(HN,{x:HN.sx,y:HN.sy})>900){HN.soul=false;say('アイヴィの魂が帰還');}
-   if(d({x:HN.sx,y:HN.sy},victim)<110){HN.soul=false;HN.x=clamp(HN.sx,20,M.w-20);HN.y=clamp(HN.sy,20,M.h-20);say('アイヴィ「魂標」：本体へ帰還');}
+   if(d({x:HN.sx,y:HN.sy},victim)<130){
+     // Check the possession window every frame; the 0.2s AI decision interval
+     // could otherwise skip the brief range before automatic soul return.
+     if(hunterVisual==='ivy'&&!victim.possessedByIvy&&(victim.ivyPossessionCD||0)<=0)ivyPossess(victim);
+    }
+   if(d({x:HN.sx,y:HN.sy},victim)<75){
+     const safe=findSafeHunterBodyPoint(HN.sx,HN.sy);
+     HN.soul=false;
+     if(safe){HN.x=safe.x;HN.y=safe.y;}else say('アイヴィ：安全な帰還地点を探しています');
+     if(safe)say('アイヴィ「魂標」：安全な位置へ帰還');
+   }
  }else{
    // 状況判断→経路選択→移動の順で処理。壁際の往復旋回を避ける。
    aiHunterDecision(dt);
