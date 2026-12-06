@@ -510,7 +510,7 @@ function updateSurvivorSelection(){
  SURVIVOR_ROLES.forEach(r=>{const id={itako:'pickItako',gambler:'pickGambler',doctor:'pickDoctor',mercenary:'pickMercenary'}[r],btn=document.getElementById(id);if(btn)btn.style.outline=survivorVisual===r?'2px solid #fff':'none';});
 }
 function isNearWall(o,range=48){return walls.some(w=>{const px=clamp(o.x,w.x,w.x+w.w),py=clamp(o.y,w.y,w.y+w.h);return Math.hypot(o.x-px,o.y-py)<=range;});}
-function useMercenaryElbow(v,player=false){if(!v||v.elbowCharges<=0||v.elbowCooldown>0||v.elbowDash>0)return player?say('肘当ては使用できません'):false;if(v.soul||v.doctorActive)return player?say('この状態では肘当てを使えません'):false;let dx=Number(v.faceX)||0,dy=Number(v.faceY)||0,len=Math.hypot(dx,dy);if(len<0.08){dx=1;dy=0;len=1;}dx/=len;dy/=len;v.faceX=dx;v.faceY=dy;v.elbowDash=.68;v.elbowCooldown=.55;v.elbowCharges--;if(player)say('肘当て！残り '+v.elbowCharges+' 回');return true;}
+function useMercenaryElbow(v,player=false){const charges=v?Number(v.elbowCharges):0;if(!v||!Number.isFinite(charges)||charges<=0||v.elbowCooldown>0||v.elbowDash>0)return player?say('肘当ては使用できません'):false;if(v.soul||v.doctorActive)return player?say('この状態では肘当てを使えません'):false;let dx=Number(v.faceX)||0,dy=Number(v.faceY)||0,len=Math.hypot(dx,dy);if(len<0.08){dx=1;dy=0;len=1;}dx/=len;dy/=len;v.faceX=dx;v.faceY=dy;v.elbowDash=.68;v.elbowCooldown=.55;v.elbowCharges=Math.max(0,Math.floor(charges)-1);if(player)say('肘当て！残り '+v.elbowCharges+' 回');return true;}
 function useDoctorSedative(v,player=false){if(!v||v.hp>=2)return player?say('負傷していないため鎮静剤は使えません'):false;if(v.doctorCharges>=4)return player?say('鎮静剤は壊れています'):false;if(v.doctorActive)return false;if(v.soul||v.bindTimer>0)return player?say('この状態では鎮静剤を使えません'):false;if(!player&&Math.hypot(v.x-HN.x,v.y-HN.y)<600)return false;v.doctorActive=true;v.doctorProgress=Math.max(0,Math.min(7,Number(v.doctorProgress)||0));v.decodeTarget=null;if(player)say('鎮静剤を使用開始。移動すると治療が中断されます');return true;}
 function updateSurvivorSpecial(v,dt,player=false){if(!v)return;v.elbowCooldown=Math.max(0,(v.elbowCooldown||0)-dt);v.adrenaline=Math.max(0,(v.adrenaline||0)-dt);if(v.elbowDash>0){v.elbowDash=Math.max(0,v.elbowDash-dt);if(player&&Math.hypot(input.x,input.y)>.08){const il=Math.hypot(input.x,input.y);v.faceX=input.x/il;v.faceY=input.y/il;}const speed=430,nx=v.x+(v.faceX||1)*speed*dt,ny=v.y+(v.faceY||0)*speed*dt;if(!circleBlocked(nx,ny,16)){v.x=clamp(nx,20,M.w-20);v.y=clamp(ny,20,M.h-20);}else{let moved=false;if(!circleBlocked(nx,v.y,16)){v.x=clamp(nx,20,M.w-20);moved=true;}if(!circleBlocked(v.x,ny,16)){v.y=clamp(ny,20,M.h-20);moved=true;}if(!moved)v.elbowDash=Math.max(0,v.elbowDash-dt*1.8);}}if(v.doctorActive){if(v.hp>=2){v.doctorActive=false;v.doctorProgress=0;return;}if(!player&&(Math.hypot(v.x-HN.x,v.y-HN.y)<520||HN.attack>0)){v.doctorActive=false;return;}if(player&&Math.hypot(input.x,input.y)>.08){v.doctorActive=false;say('移動したため鎮静剤を中断しました。治療の累計時間は保持されます');return;}v.doctorProgress=Math.min(7,(v.doctorProgress||0)+dt);if(v.doctorProgress>=7){v.hp=Math.min(2,v.hp+0.5);v.doctorCharges++;v.doctorProgress=0;v.doctorActive=false;if(player)say('鎮静剤で0.5 HP回復！ '+v.doctorCharges+'/4回'+(v.doctorCharges>=4?'・鎮静剤が壊れました':''));}}}
 
@@ -714,11 +714,13 @@ function flabApplyColor(){if(hunterVisual!=='flab')return false;
   say('四魂師：'+({red:'赤',blue:'青',green:'緑',purple:'紫'}[col])+'領域の色を付与！');
   if(marks.length>=3){
     const completedMarks=marks.slice();
-    if(applyHunterDamage(victim,1)){
+    const terror=!!(victim.vaulting||victim.palletVaulting);
+    if(terror){victim.vaulting=null;victim.palletVaulting=null;victim.vaultLand=0;victim.hitInvuln=0;}
+    if(applyHunterDamage(victim,terror?2:1)){
       HN.hitCount++;victim.flabColors=[];presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);
       const missing=['red','blue','green','purple'].find(c=>!completedMarks.includes(c));
       if(presence>=2&&missing)victim.flabColors.push(missing);
-      say('四魂師：3色成立！1ダメージ！');
+      say(terror?'恐怖の一撃！フラバルーの3色目が乗り越え中に命中！':'四魂師：3色成立！1ダメージ！');
       if(!SURVIVORS().length)state=playerRole==='hunter'?'win':'lose';
     }
   }
@@ -931,7 +933,7 @@ function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
   if(!target||target.alive===false||target.escaped)return false;
   const facingLength=Math.hypot(dirX,dirY)||1;
   if(!hunterAttackGeometry(target,originX,originY,dirX/facingLength,dirY/facingLength))return false;
-  if((Number(target.rescueProgress)||0)>0||target.vaulting){
+  if((Number(target.rescueProgress)||0)>0||((target.vaulting||target.palletVaulting)&&hunterVisual!=='flab')){
     const wasVaulting=!!target.vaulting;
     target.rescueProgress=0;target.rescueChairId=null;target.rescueTarget=null;
     target.vaulting=null;target.vaultLand=0;target.hitInvuln=0;
@@ -2251,7 +2253,7 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
     if(threat&&typeof window.beginSoulHuntPalletVault==='function'&&window.beginSoulHuntPalletVault(S)){a.mode='flee';return;}if(threat&&typeof window.beginWindowVault==='function'&&window.beginWindowVault(S)){a.mode='flee';return;}
     if(near<145 && typeof boards!=='undefined'){
       const b=boards.find(q=>!q.down&&!q.broken&&Math.hypot(S.x-(q.x+q.w/2),S.y-(q.y+q.h/2))<90);
-      if(b && !b._aiUsed){window.dropSoulHuntPallet(b,S);b._aiUsed=true;a.mode='flee';return;}
+      if(b && !b._aiUsed && window.dropSoulHuntPallet(b,S)){b._aiUsed=true;a.mode='flee';return;}
     }
 
     // Timed survivor skills.
@@ -2921,7 +2923,15 @@ $('sh-layout-copy').addEventListener('click',()=>{recordHistory();const it=curre
 $('sh-layout-remove-copy').addEventListener('click',()=>{if(!selected.startsWith('copy-'))return;recordHistory();const d=current(),idx=(d.copies||[]).findIndex(c=>c.key===selected);if(idx<0)return;const removed=d.copies.splice(idx,1)[0];document.querySelectorAll('[data-sh-copy-key="'+removed.key+'"]').forEach(el=>el.remove());selected=removed.source;refreshTargets();syncPanel();save();});
 $('sh-layout-default').addEventListener('click',applyDefaultLayout);$('sh-layout-set-default').addEventListener('click',saveCurrentAsDefault);
 $('sh-layout-undo').addEventListener('click',undoEdit);$('sh-layout-redo').addEventListener('click',redoEdit);
-$('sh-layout-reset').addEventListener('click',()=>{if(!confirm('このキャラクターの配置を陣営共通のデフォルトに戻しますか？'))return;applyDefaultLayout();});
+function resetCharacterToBuiltInLayout(){
+ recordHistory();
+ const d=current();
+ d.items={};d.copies=[];
+ document.querySelectorAll('.sh-layout-copy').forEach(e=>e.remove());
+ allProfileIds().forEach(id=>{const el=element(id);if(el)clearPosition(el);});
+ syncProfileElements();refreshTargets();selected=allProfileIds()[0];syncPanel();save();renderDefaultPreview();
+}
+$('sh-layout-reset').addEventListener('click',()=>{if(!confirm('このキャラクターの配置をゲーム標準の初期配置に戻しますか？'))return;resetCharacterToBuiltInLayout();});
 document.addEventListener('pointermove',e=>{if(!drag||!editing)return;const it=drag.copy||item(drag.id,drag.el);it.x=Math.max(0,Math.min(innerWidth,e.clientX-drag.dx));it.y=Math.max(0,Math.min(innerHeight,e.clientY-drag.dy));apply(drag.el,it);if(drag.id===selected)syncPanel();});
 document.addEventListener('pointerup',()=>{if(drag){save();drag=null;}syncHistoryButtons();});
 window.addEventListener('resize',()=>{const d=current();allProfileIds().forEach(id=>{const el=element(id),it=d.items&&d.items[id];if(el&&it)apply(el,it);});document.querySelectorAll('[data-sh-copy-key]').forEach(el=>{const it=(d.copies||[]).find(c=>c.key===el.dataset.shCopyKey);if(it)apply(el,it);});if(editing)syncPanel();});
