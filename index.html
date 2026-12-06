@@ -1432,7 +1432,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
   if(!A.ai)A.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:A.x,lastY:A.y,turn:1,avoid:null};
   const a=A.ai;
   if(!a.profile)attachAIProfile(A,A===ALLY2?'survivor-2':A===ALLY3?'survivor-3':A===ALLY4?'survivor-4':'survivor-1');
-  if(state!=='play'||!A.alive||A.hp<=0||A.down||A.escaped)return;
+  if(state!=='play'||!A.alive||A.hp<=0||A.down||A.escaped||A.vaulting)return;
   updateSurvivorSpecial(A,dt,false);
   a.decision-=dt; a.skillCD=Math.max(0,a.skillCD-dt); a.autoSkillCD=Math.max(0,a.autoSkillCD-dt);
   A.cd=Math.max(0,A.cd-dt); A.gamblerCD=Math.max(0,A.gamblerCD-dt); A.gamblerFailure=Math.max(0,A.gamblerFailure-dt); A.gamblerReveal=Math.max(0,A.gamblerReveal-dt);
@@ -1445,6 +1445,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
   a._hitFleeTimer=Math.max(0,(Number(a._hitFleeTimer)||0)-dt);
   const hitFlee=a._hitFleeTimer>0;
   const threat=hitFlee || bodyDist<(255+(Number(traits.caution)||.5)*90) || HN.attack>0 || HN.attackRecovery>0 || A.bindTimer>0;
+  if(threat&&bodyDist<330&&typeof beginWindowVault==='function'&&beginWindowVault(A)){a.mode='flee';return;}
 
   // 呪縛：Sと同じく本体をハンター方向へ引き寄せる。
   if(A.bindTimer>0){
@@ -1767,6 +1768,7 @@ if(S.soul){x.beginPath();x.arc(S.x,S.y,S.range,0,7);x.strokeStyle='#987bff44';x.
 (survivorVisual==='gambler'?drawGamblerStanding:survivorVisual==='doctor'?drawDoctorStanding:survivorVisual==='mercenary'?drawMercenaryStanding:drawItakoStanding)(S.x,S.y,0.52);
 if(hunterVisual==='flab'){const labels={red:'赤',blue:'青',green:'緑',purple:'紫'},colors={red:'#d94a55',blue:'#4e86d9',green:'#4aa76a',purple:'#9b55c8'};for(const v of SURVIVORS()){const ownMarks=Array.isArray(v.flabColors)?v.flabColors:[];ownMarks.forEach((m,i)=>{x.beginPath();x.arc(v.x-18+i*18,v.y+28,7,0,7);x.fillStyle=colors[m]||'#777';x.fill();x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.font='9px sans-serif';x.fillText(labels[m]||String(m),v.x-22+i*18,v.y+48);});}}
 if(S.decoy){x.beginPath();x.arc(S.decoy.x,S.decoy.y,18,0,7);x.fillStyle='#d487ef88';x.fill()}
+SURVIVORS().forEach(v=>{if(!v.vaulting)return;const arc=Number(v.vaulting.arc)||0;x.save();x.globalAlpha=.55;x.strokeStyle='#d8f2ff';x.lineWidth=4;x.beginPath();x.ellipse(v.x,v.y-arc,24,34,0,Math.PI*1.08,Math.PI*1.92);x.stroke();x.strokeStyle='#ffffff';x.lineWidth=2;x.beginPath();x.moveTo(v.x-18,v.y+16);x.lineTo(v.x-30,v.y+27);x.moveTo(v.x+18,v.y+16);x.lineTo(v.x+30,v.y+27);x.stroke();x.restore();});
 // Hunter-side soul sight: strong, unmistakable markers are drawn over every living survivor soul.
 
 if(hunterVisual==='ivy'&&HN.soul){x.beginPath();x.arc(HN.sx,HN.sy,16,0,7);x.fillStyle='#6e72e8';x.fill();x.strokeStyle='#fff';x.stroke();x.setLineDash([5,5]);x.beginPath();x.arc(HN.sx,HN.sy,45,0,7);x.strokeStyle='#888cff';x.stroke();x.setLineDash([]);}
