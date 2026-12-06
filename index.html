@@ -2810,11 +2810,11 @@ body.soul-hunt-in-match #sh-audio-open{opacity:.82}
  if(!panel||!open||!close||window.__shAudioV1)return;
  window.__shAudioV1=true;
  let ctx=null,master=null,bgmGain=null,sfxGain=null,musicTimer=0,musicMode='',musicStep=0,lastMessage='',lastSfxAt=0;
- let muted=false,bgmVolume=.28,sfxVolume=.65,unlocked=false;
- try{bgmVolume=Number(localStorage.getItem('sh_bgm_volume')??.28);sfxVolume=Number(localStorage.getItem('sh_sfx_volume')??.65);muted=localStorage.getItem('sh_audio_muted')==='1';}catch(e){}
+ let muted=false,bgmVolume=.45,sfxVolume=.82,unlocked=false;
+ try{bgmVolume=Number(localStorage.getItem('sh_bgm_volume')??.45);sfxVolume=Number(localStorage.getItem('sh_sfx_volume')??.82);muted=localStorage.getItem('sh_audio_muted')==='1';}catch(e){}
  bgmVolume=Math.max(0,Math.min(1,Number.isFinite(bgmVolume)?bgmVolume:.28));
  sfxVolume=Math.max(0,Math.min(1,Number.isFinite(sfxVolume)?sfxVolume:.65));
- function syncGains(){if(!ctx)return;const t=ctx.currentTime;master.gain.setTargetAtTime(muted?0:1,t,.035);bgmGain.gain.setTargetAtTime(bgmVolume,t,.05);sfxGain.gain.setTargetAtTime(sfxVolume,t,.025);}
+ function syncGains(){if(!ctx)return;const t=ctx.currentTime;master.gain.setTargetAtTime(muted?0:1,t,.035);bgmGain.gain.setTargetAtTime(bgmVolume*1.65,t,.05);sfxGain.gain.setTargetAtTime(sfxVolume*1.55,t,.025);}
  function ensureAudio(){
   if(!ctx){
    const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return false;
@@ -2844,22 +2844,37 @@ body.soul-hunt-in-match #sh-audio-open{opacity:.82}
   src.connect(filter);filter.connect(gain);gain.connect(sfxGain);src.start(now);src.stop(now+duration+.01);
  }
  const sfx={
-  ui(){tone(620,.075,'sine',.045,.006,.045);},
-  select(){tone(440,.09,'triangle',.07,.008,.055);tone(660,.12,'sine',.045,.012,.07);},
-  start(){tone(196,.24,'triangle',.10,.02,.16);tone(293.66,.30,'sine',.08,.03,.20);tone(392,.38,'sine',.055,.04,.26);},
-  attack(){noise(.20,.075,950);tone(115,.24,'sawtooth',.055,.012,.18);},
-  hit(){noise(.16,.13,700);tone(72,.24,'triangle',.11,.004,.19);},
-  down(){tone(180,.35,'triangle',.08,.01,.25);tone(110,.46,'sine',.075,.04,.32);},
-  rescue(){tone(392,.13,'sine',.07,.01,.09);tone(523.25,.16,'sine',.08,.01,.12);tone(659.25,.22,'triangle',.075,.015,.16);},
-  escape(){[392,493.88,587.33,783.99].forEach((f,i)=>setTimeout(()=>tone(f,.28,'sine',.075,.015,.20),i*95));},
-  chair(){noise(.24,.11,420);tone(95,.34,'triangle',.095,.008,.27);},
-  collect(){tone(740,.10,'sine',.065,.006,.07);tone(988,.16,'sine',.055,.012,.12);},
-  task(){tone(523.25,.14,'triangle',.06,.012,.10);tone(659.25,.18,'sine',.06,.012,.14);},
-  gate(){tone(330,.16,'triangle',.055,.015,.12);tone(440,.2,'sine',.06,.02,.15);},
-  soul(){tone(260,.22,'sine',.055,.03,.16);tone(390,.27,'triangle',.045,.04,.20);},
-  stone(){noise(.18,.10,1100);tone(245,.2,'triangle',.055,.008,.15);},
-  struggle(){tone(150,.12,'square',.045,.006,.09);tone(220,.12,'triangle',.04,.008,.09);},
-  error(){tone(180,.16,'square',.045,.006,.12);tone(140,.18,'square',.04,.006,.14);}
+  ui(){tone(660,.075,'sine',.075,.006,.045);},
+  select(){tone(523.25,.10,'sine',.095,.008,.065);tone(783.99,.13,'sine',.07,.012,.08);},
+  start(){[392,523.25,659.25,783.99].forEach((f,i)=>setTimeout(()=>tone(f,.32,'sine',.11,.025,.23),i*85));},
+  attack(){tone(180,.12,'triangle',.12,.006,.09);noise(.12,.045,1800);},
+  hit(){tone(220,.12,'triangle',.15,.003,.09);tone(330,.09,'sine',.07,.005,.07);},
+  down(){tone(293.66,.18,'triangle',.10,.012,.14);tone(220,.22,'sine',.075,.02,.17);},
+  rescue(){[523.25,659.25,783.99].forEach((f,i)=>setTimeout(()=>tone(f,.22,'sine',.105,.01,.16),i*75));},
+  escape(){[523.25,659.25,783.99,1046.5].forEach((f,i)=>setTimeout(()=>tone(f,.28,'sine',.11,.012,.20),i*90));},
+  chair(){tone(196,.20,'triangle',.105,.008,.15);tone(261.63,.16,'sine',.07,.015,.12);},
+  collect(){[659.25,783.99,987.77].forEach((f,i)=>setTimeout(()=>tone(f,.18,'sine',.105,.006,.13),i*55));},
+  task(){tone(587.33,.12,'sine',.09,.008,.08);tone(783.99,.16,'sine',.085,.01,.12);},
+  gate(){[392,493.88,587.33].forEach((f,i)=>setTimeout(()=>tone(f,.2,'triangle',.09,.01,.14),i*65));},
+  soul(){tone(523.25,.20,'sine',.09,.02,.15);tone(659.25,.28,'sine',.07,.035,.20);},
+  stone(){tone(392,.10,'triangle',.09,.005,.07);tone(293.66,.16,'sine',.085,.01,.12);},
+  struggle(){tone(440,.08,'triangle',.075,.004,.06);tone(554.37,.10,'sine',.07,.004,.08);},
+  error(){tone(293.66,.11,'triangle',.065,.006,.08);},
+  itakoSoul(){tone(587.33,.18,'sine',.11,.01,.13);tone(880,.30,'sine',.075,.04,.22);},
+  spiritCollect(){[784,988,1174.66].forEach((f,i)=>setTimeout(()=>tone(f,.22,'sine',.12,.008,.17),i*60));},
+  gamblerWin(){[523.25,659.25,783.99,1046.5].forEach((f,i)=>setTimeout(()=>tone(f,.25,'sine',.12,.008,.18),i*65));},
+  gamblerLose(){tone(392,.14,'triangle',.085,.008,.10);tone(349.23,.18,'sine',.07,.012,.14);},
+  doctorHeal(){[659.25,783.99,987.77].forEach((f,i)=>setTimeout(()=>tone(f,.30,'sine',.10,.025,.23),i*100));},
+  mercDash(){noise(.18,.075,2600);tone(440,.15,'triangle',.10,.006,.11);tone(660,.12,'sine',.07,.01,.08);},
+  ivyPossess(){tone(392,.22,'sine',.09,.025,.16);tone(587.33,.28,'triangle',.075,.03,.20);tone(783.99,.36,'sine',.06,.04,.25);},
+  ivyDepend(){[440,554.37,659.25].forEach((f,i)=>setTimeout(()=>tone(f,.24,'triangle',.09,.02,.18),i*70));},
+  ivyStone(){tone(329.63,.14,'triangle',.11,.006,.10);tone(493.88,.22,'sine',.09,.015,.16);},
+  ivyTransfer(){noise(.22,.055,2200);[523.25,659.25].forEach((f,i)=>setTimeout(()=>tone(f,.20,'sine',.09,.01,.15),i*75));},
+  ivyTrack(){tone(659.25,.12,'sine',.09,.008,.08);tone(880,.20,'triangle',.075,.015,.14);},
+  ivyCarry(){tone(392,.16,'triangle',.09,.01,.12);tone(523.25,.24,'sine',.08,.02,.18);},
+  flabFormation(){[392,493.88,587.33,783.99].forEach((f,i)=>setTimeout(()=>tone(f,.18,'triangle',.095,.01,.13),i*48));},
+  flabMove(){noise(.16,.05,2000);tone(587.33,.16,'sine',.09,.01,.12);},
+  flabColor(){[523.25,659.25,783.99].forEach((f,i)=>setTimeout(()=>tone(f,.20,'sine',.10,.01,.15),i*55));}
  };
  function currentMode(){try{return typeof state!=='undefined'&&state==='play'?'match':'menu';}catch(e){return 'menu';}}
  const menuNotes=[220,261.63,329.63,392,329.63,261.63,293.66,392,246.94,293.66,369.99,440,369.99,293.66,329.63,440];
@@ -2905,6 +2920,21 @@ body.soul-hunt-in-match #sh-audio-open{opacity:.82}
  function messageSound(t){
   if(!t||t==='魂と本体を使ってチェイス！')return;
   const now=Date.now();if(now-lastSfxAt<130)return;lastSfxAt=now;
+  if(/魂状態：前回の魂の位置から再開|本体へ帰還|魂化/.test(t)){sfx.itakoSoul();return;}
+  if(/霊を収集/.test(t)){sfx.spiritCollect();return;}
+  if(/一か八か：成功/.test(t)){sfx.gamblerWin();return;}
+  if(/一か八か：失敗/.test(t)){sfx.gamblerLose();return;}
+  if(/鎮静剤を使用開始|自己治療完了|治療完了/.test(t)){sfx.doctorHeal();return;}
+  if(/肘当て！/.test(t)){sfx.mercDash();return;}
+  if(/魂憑依/.test(t)){sfx.ivyPossess();return;}
+  if(/魂依存/.test(t)){sfx.ivyDepend();return;}
+  if(/感情の石を生成|感情の石を破壊/.test(t)){sfx.ivyStone();return;}
+  if(/感情の石へ転移/.test(t)){sfx.ivyTransfer();return;}
+  if(/追跡変更/.test(t)){sfx.ivyTrack();return;}
+  if(/石を運搬|感情の石を運搬/.test(t)){sfx.ivyCarry();return;}
+  if(/フォーメーション/.test(t)){sfx.flabFormation();return;}
+  if(/四魂の移動/.test(t)){sfx.flabMove();return;}
+  if(/色を付与|3色成立/.test(t)){sfx.flabColor();return;}
   if(/攻撃準備/.test(t)){sfx.attack();return;}
   if(/攻撃が命中|被弾/.test(t)){sfx.hit();return;}
   if(/ダウン|倒れ/.test(t)){sfx.down();return;}
@@ -2926,5 +2956,18 @@ body.soul-hunt-in-match #sh-audio-open{opacity:.82}
  setInterval(()=>{const mode=currentMode();if(mode!==lastMode){lastMode=mode;setMode(mode);}},650);
  document.addEventListener('visibilitychange',()=>{if(document.hidden){stopMusic();if(ctx&&ctx.state==='running')ctx.suspend().catch(()=>{});}else if(ctx){ctx.resume().then(()=>{unlocked=true;startMusic(currentMode());}).catch(()=>{});}});
  window.soulHuntAudio={play:name=>{if(sfx[name])sfx[name]();},setMuted:v=>{muted=!!v;updatePanel();save();if(muted)stopMusic();else{ensureAudio();startMusic(currentMode());}},getSettings:()=>({bgmVolume,sfxVolume,muted})};
+ // ゲーム内の能力ボタンから、各キャラクター専用の音色を呼び出せるようにする。
+ const actionSounds={
+  soul:'itakoSoul',gamblerBet:'gamblerWin',useDoctorSedative:'doctorHeal',useMercenaryElbow:'mercDash',
+  playerIvyPossess:'ivyPossess',playerIvySoulDepend:'ivyDepend',playerIvySoulStone:'ivyStone',
+  playerIvyTransfer:'ivyTransfer',playerIvyTrack:'ivyTrack',playerIvyCarry:'ivyCarry',
+  playerFlabFormation:'flabFormation',playerFlabMoveSouls:'flabMove',hunterAttack:'attack',
+  breakStone:'ivyStone',mirror:'soul',choose:'spiritCollect'
+ };
+ Object.keys(actionSounds).forEach(fn=>{
+  const original=window[fn];if(typeof original!=='function'||original.__shAudioWrapped)return;
+  const wrapped=function(){const result=original.apply(this,arguments);if(fn!=='gamblerBet'||/一か八か：成功/.test(($('msg')||{}).textContent||''))sfx[actionSounds[fn]]();wrapped.__shAudioWrapped=true;return result;};
+  wrapped.__shAudioWrapped=true;window[fn]=wrapped;
+ });
 })();
 </script>
