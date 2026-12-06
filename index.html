@@ -3700,7 +3700,7 @@ function dropPallet(b,actor){
  if(distance(actor,c)>82)return false;
  b.down=true;b.used=true;b.falling=true;b.fallElapsed=0;b.breaking=false;b.breakElapsed=0;
  // ハンターが板のすぐ近くにいる時だけ板当てスタン。離れていれば妨害効果は発生しない。
- if(HN&&distance(HN,c)<78){HN.stun=Math.max(Number(HN.stun)||0,1.2);HN.attackState.phase='idle';HN.attackState.elapsed=0;HN.attackState.targetId=null;}
+ if(HN&&distance(HN,c)<78){HN.stun=Math.max(Number(HN.stun)||0,1.2);if(HN.attackState){HN.attackState.phase='idle';HN.attackState.elapsed=0;HN.attackState.targetId=null;}}
  if(typeof say==='function')say('板を倒した！ハンターの進路を塞ぎます');
  return true;
 }
@@ -3729,10 +3729,7 @@ if(typeof oldContext==='function')window.updateContextButtons=function(){
 };
 const oldUpdate=window.update;
 if(typeof oldUpdate==='function')window.update=function(dt){
- for(const b of boards){
-  if(b.falling){b.fallElapsed=Math.min(.38,(b.fallElapsed||0)+dt);if(b.fallElapsed>=.38)b.falling=false;}
-  if(b.breaking){b.breakElapsed=(b.breakElapsed||0)+dt;}
- }
+ for(const b of boards){if(b.breaking)b.breakElapsed=(b.breakElapsed||0)+dt;}
  if(HN&&HN.palletBreaking){
   const b=HN.palletBreaking;
   HN.stun=Math.max(Number(HN.stun)||0,dt+.025);
