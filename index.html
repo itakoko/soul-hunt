@@ -763,7 +763,7 @@ function applyHunterDamage(victim,amount=1){
  victim.hitStun=.16;
  victim.hitBoost=2.5;
  // 被弾したAIの治療動作・古い経路状態を解除し、停止状態を持ち越さない。
- if(victim.doctorActive){victim.doctorActive=false;victim.doctorProgress=0;}
+ if(victim.role==='doctor'||(victim===S&&survivorVisual==='doctor')){victim.doctorActive=false;victim.doctorProgress=0;}
  if(victim.ai){victim.ai.mode='flee';victim.ai.waypoint=null;victim.ai.stuck=0;victim.ai.sideUntil=0;victim.ai.decision=0;victim.ai.lastX=victim.x;victim.ai.lastY=victim.y;}
  if(victim.hp<=0){victim.hp=0;victim.down=true;victim.soul=false;victim.doctorActive=false;victim.healProgress=0;}
  return true;
