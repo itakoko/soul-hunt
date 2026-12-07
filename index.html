@@ -578,7 +578,7 @@ function resetAlly2(){
 function survivorById(id){return id==='s1'?S:(id==='s2'?ALLY2:(id==='s3'?ALLY3:(id==='s4'?ALLY4:null)));}
 function assertIndependentS2(){if(ALLY2===S)throw new Error('S2 shared S reference');if(!Number.isFinite(ALLY2.x)||!Number.isFinite(ALLY2.y)){ALLY2.x=ALLY2.spawnX;ALLY2.y=ALLY2.spawnY;}}
 function survivorId(v){return v===S?'s1':(v===ALLY2?'s2':(v===ALLY3?'s3':(v===ALLY4?'s4':null)));}
-const HN={x:1600,y:900,sx:1600,sy:900,soul:false,soulTimer:0,soulInitialized:true,stun:0,mark:0,attack:0,attackHit:false,attackRecovery:0,attackTargetId:null,attackStartX:1600,attackStartY:900,attackState:{phase:'idle',targetId:null,elapsed:0,duration:0,recovery:0,originX:1600,originY:900},dirX:-1,dirY:0,curseRadius:200,curseDecayDistance:400,skillTimer:4,boost:0,possession:0,stones:[],teleportTimer:16,hitCount:0,trackingSpirit:{x:1600,y:900},trackingTarget:'body',soulStoneFx:null,ivySoulDependCD:0,ivyStoneCD:0,ivyCarryCD:0,ivyCarry:{stone:null,ttl:0},ivyTransferCDs:[],ivyTrackChanged:false,ivyStoneFx:null,ivyCurseFieldFx:[],fourSouls:[{x:1560,y:860},{x:1640,y:860},{x:1640,y:940},{x:1560,y:940}],fourActive:false,fourTimer:0,fourRotation:0,fourMoveCD:0,formationCD:0,colorMarks:[],lastFormation:0,flabAI:0,areaTimers:{green:0,purple:0,cipher:0},survivorSkillLocked:false,fourControl:false,selectedSoul:0,fourMoveArmed:false};let input={x:0,y:0},presence=0,time=420,state='select';
+const HN={x:1600,y:900,sx:1600,sy:900,soul:false,soulTimer:0,soulInitialized:true,stun:0,mark:0,attack:0,attackHit:false,attackRecovery:0,attackTargetId:null,attackStartX:1600,attackStartY:900,attackState:{phase:'idle',targetId:null,elapsed:0,duration:0,recovery:0,originX:1600,originY:900},dirX:-1,dirY:0,curseRadius:150,curseDecayDistance:400,skillTimer:4,boost:0,possession:0,stones:[],teleportTimer:16,hitCount:0,trackingSpirit:{x:1600,y:900},trackingTarget:'body',soulStoneFx:null,ivySoulDependCD:0,ivyStoneCD:0,ivyCarryCD:0,ivyCarry:{stone:null,ttl:0},ivyTransferCDs:[],ivyTrackChanged:false,ivyStoneFx:null,ivyCurseFieldFx:[],fourSouls:[{x:1560,y:860},{x:1640,y:860},{x:1640,y:940},{x:1560,y:940}],fourActive:false,fourTimer:0,fourRotation:0,fourMoveCD:0,formationCD:0,colorMarks:[],lastFormation:0,flabAI:0,areaTimers:{green:0,purple:0,cipher:0},survivorSkillLocked:false,fourControl:false,selectedSoul:0,fourMoveArmed:false};let input={x:0,y:0},presence=0,time=420,state='select';
 let survivorSoulReturnCD=0,hunterSoulReturnCD=0;let hunterVisual='flab';let playerRole='survivor';let survivorVisual='itako';
 const SURVIVOR_ROLES=['itako','gambler','doctor','mercenary'];
 const SURVIVOR_INFO={
@@ -589,7 +589,7 @@ const SURVIVOR_INFO={
 };
 window.SOUL_HUNT_BALANCE={
  survivor:{baseMove:112.5,decodeBaseSeconds:74,decodeRate:{itako:1,gambler:1,doctor:1.05,mercenary:.85},doctorMove:.95,gamblerStackMove:.04,gamblerMaxStacks:3,gamblerFailureMove:.8,gamblerFailureSeconds:5,hitMove:1.22,mercenaryHitMove:1.18,mercenaryHitSeconds:2.5,mercenaryElbowCharges:3,soulMove:185,soulDrainPerSecond:1.5},
- hunter:{baseMove:165,boostMove:190,soulMove:180,soulBoostMove:205,flabRange:76,ivyRange:86,flabFullAngle:360/5.5,ivyFullAngle:360/7,closeAttackRadius:34,flabWindup:.05,ivyWindup:.2,recovery:1,ivyHitRecovery:1.85}
+ hunter:{baseMove:165,boostMove:190,soulMove:180,soulBoostMove:205,flabRange:76,ivyRange:80,flabFullAngle:360/5.5,ivyFullAngle:360/7,closeAttackRadius:34,flabWindup:.05,ivyWindup:.2,recovery:1,ivyHitRecovery:1.85,ivyCurseRadius:150,ivyCurseRate:3,ivyStoneCurse:25,ivyStoneCooldown:30,ivySoulDependRange:300,ivySoulDependCooldown:22,ivyTransferCooldown:35,ivyPossessRange:115,ivyMaxStonesPerSurvivor:2,ivyClosedFieldRate:1.25}
 };
 function updateSurvivorSelection(){
  const el=document.getElementById('survivorLore'),q=SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako,b=window.SOUL_HUNT_BALANCE.survivor;
@@ -857,7 +857,7 @@ function playerIvyPossess(){
   .map(v=>({v,dist:d({x:HN.sx,y:HN.sy},v.soul?{x:v.sx,y:v.sy}:{x:v.x,y:v.y})}))
   .sort((a,b)=>a.dist-b.dist);
  if(!candidates.length)return say('憑依できるサバイバーがいません（対象ごとのクールタイム中）');
- if(candidates[0].dist>130)return say('サバイバーの魂または本体に130以内まで近づいてください');
+ if(candidates[0].dist>window.SOUL_HUNT_BALANCE.hunter.ivyPossessRange)return say('サバイバーの魂または本体に'+window.SOUL_HUNT_BALANCE.hunter.ivyPossessRange+'以内まで近づいてください');
  if(!ivyPossess(candidates[0].v))say('魂憑依を発動できませんでした。対象との距離や状態を確認してください');
 }
 function playerIvySoulDepend(){
@@ -868,7 +868,7 @@ function playerIvySoulDepend(){
   .map(v=>({v,dist:d({x:HN.sx,y:HN.sy},{x:v.sx,y:v.sy})})).sort((a,b)=>a.dist-b.dist);
  const target=candidates[0];
  if(!target)return say('近くに操作中のサバイバーの魂がいません');
- if(!ivySoulDepend(target.v))say('魂依存の範囲外です。紫色の魂マーカーに近づいてください（範囲450）');
+ if(!ivySoulDepend(target.v))say('魂依存の範囲外です。紫色の魂マーカーに近づいてください（範囲'+window.SOUL_HUNT_BALANCE.hunter.ivySoulDependRange+'）');
 }
 function playerIvySoulStone(){if(hunterVisual!=='ivy'||playerRole!=='hunter')return;if(!ivySoulStone())say(presence<1?'存在感1が必要です':'石の妨害領域内にサバイバーがいません');}
 function playerIvyTransfer(){
@@ -1129,7 +1129,7 @@ function createIvyEmotionStoneFor(target){
  // 1回の憑依につき1個、1サバイバーにつき最大3個。
  if(target._ivyStoneForCurrentPossession)return target._ivyStoneForCurrentPossession;
  const count=HN.stones.filter(st=>st.emotionStone&&st.owner===target).length;
- if(count>=3){say('アイヴィ：このサバイバーの感情の石は最大3つです');return null;}
+ if(count>=window.SOUL_HUNT_BALANCE.hunter.ivyMaxStonesPerSurvivor){say('アイヴィ：このサバイバーの感情の石は最大'+window.SOUL_HUNT_BALANCE.hunter.ivyMaxStonesPerSurvivor+'つです');return null;}
  const st={x:target.x,y:target.y,ttl:180,age:0,cd:0,pulse:0,created:performance.now()/1000,carried:false,emotionStone:true,protected:50,owner:target};
  HN.stones.push(st);
  target._ivyStoneForCurrentPossession=st;
@@ -1141,7 +1141,7 @@ function ivyPossess(target){
  if(playerRole==='hunter' && !HN.soul)return false;
  const hx=HN.soul?HN.sx:HN.x, hy=HN.soul?HN.sy:HN.y;
  const tx=target.soul?target.sx:target.x, ty=target.soul?target.sy:target.y;
- if(d({x:hx,y:hy},{x:tx,y:ty})>130)return false;
+ if(d({x:hx,y:hy},{x:tx,y:ty})>window.SOUL_HUNT_BALANCE.hunter.ivyPossessRange)return false;
  target.possessedByIvy=true;target.ivyPossessionEnd=Infinity;
  const st=createIvyEmotionStoneFor(target);
  if(st) say('アイヴィ「魂憑依」：サバイバーを憑依した！感情の石が生成された');
@@ -1156,10 +1156,10 @@ function ivyReleasePossession(target=S){
 function ivySoulDepend(victim=S){
  if(HN.ivySoulDependCD>0||!HN.soul||!victim||!victim.soul)return false;
  const target={x:victim.sx,y:victim.sy};
- if(d({x:HN.sx,y:HN.sy},target)>450)return false;
+ if(d({x:HN.sx,y:HN.sy},target)>window.SOUL_HUNT_BALANCE.hunter.ivySoulDependRange)return false;
  // Pull the separated soul back to its own body and end its soul state.
  victim.sx=victim.x;victim.sy=victim.y;victim.soul=false;
- HN.ivySoulDependCD=15;
+ HN.ivySoulDependCD=window.SOUL_HUNT_BALANCE.hunter.ivySoulDependCooldown;
  HN.ivySoulStoneFx={x:victim.x,y:victim.y,ttl:1.0};
  say('アイヴィ「魂依存」：サバイバーの魂を本体へ引き戻した！');return true;
 }
@@ -1169,12 +1169,12 @@ function ivySoulStone(){
  SURVIVORS().forEach(victim=>{
    HN.stones.forEach(st=>{
      if(!st.carried&&d(victim,st)<=HN.curseRadius){
-       victim.curse=Math.min(100,(Number(victim.curse)||0)+40);
+       victim.curse=Math.min(100,(Number(victim.curse)||0)+window.SOUL_HUNT_BALANCE.hunter.ivyStoneCurse);
        st.pulse=1;hitAny=true;fxTarget=victim;
      }
    });
  });
- if(hitAny){HN.ivyStoneCD=20;HN.ivyStoneFx={x:fxTarget.x,y:fxTarget.y,ttl:1.8};say('アイヴィ「魂石」：共鳴！範囲内の呪い+40');return true;}
+ if(hitAny){HN.ivyStoneCD=window.SOUL_HUNT_BALANCE.hunter.ivyStoneCooldown;HN.ivyStoneFx={x:fxTarget.x,y:fxTarget.y,ttl:1.8};say('アイヴィ「魂石」：共鳴！範囲内の呪い+40');return true;}
  return false;
 }
 function ivyTransfer(){
@@ -1182,13 +1182,13 @@ function ivyTransfer(){
  let best=null,bd=Infinity;
  HN.stones.forEach((st,i)=>{if(st.carried)return;st.cd=st.cd||0;if(st.cd<=0){const q=d(HN,st);if(q<bd){bd=q;best={st,i}}}});
  if(!best||bd<260)return false;
- const safe=findSafeHunterBodyPoint(best.st.x,best.st.y);if(!safe)return false;HN.x=safe.x;HN.y=safe.y;best.st.cd=25;
+ const safe=findSafeHunterBodyPoint(best.st.x,best.st.y);if(!safe)return false;HN.x=safe.x;HN.y=safe.y;best.st.cd=window.SOUL_HUNT_BALANCE.hunter.ivyTransferCooldown;
  HN.ivyTransferFx={x:HN.x,y:HN.y,ttl:1.0};say('アイヴィ「感情転移」：感情の石へ瞬間移動！');return true;
 }
 function ivyCarryStone(){
  if(presence<2||!HN.soul||HN.ivyCarryCD>0||HN.ivyCarry.stone)return false;
  const st=ivyFindStone();if(!st)return false;
- st.carried=true;HN.ivyCarry.stone=st;HN.ivyCarry.ttl=10;HN.ivyCarryCD=25;
+ st.carried=true;HN.ivyCarry.stone=st;HN.ivyCarry.ttl=10;HN.ivyCarryCD=30;
  say('アイヴィ「石の運搬」：感情の石を掴んだ！最大10秒運搬');return true;
 }
 function ivyUpdateCarry(dt){
@@ -1216,7 +1216,7 @@ function ivyClosedFields(){
 function pointInPoly(px,py,poly){let inside=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const xi=poly[i].x,yi=poly[i].y,xj=poly[j].x,yj=poly[j].y;const hit=((yi>py)!==(yj>py))&&(px<(xj-xi)*(py-yi)/(yj-yi+1e-9)+xi);if(hit)inside=!inside;}return inside;}
 function ivySimpleCurse(dt,victim=S){
  const fields=ivyClosedFields();
- for(const f of fields){if(pointInPoly(victim.x,victim.y,f.pts))victim.curse=Math.min(100,(Number(victim.curse)||0)+2*dt);}
+ for(const f of fields){if(pointInPoly(victim.x,victim.y,f.pts))victim.curse=Math.min(100,(Number(victim.curse)||0)+window.SOUL_HUNT_BALANCE.hunter.ivyClosedFieldRate*dt);}
  return fields;
 }
 
@@ -1736,7 +1736,7 @@ else{
    if(HN.soul){
      if(!S.possessedByIvy && S.ivyPossessionCD<=0){
        const targetPoint=S.soul?{x:S.sx,y:S.sy}:{x:S.x,y:S.y};
-       const nearSoul=d({x:HN.sx,y:HN.sy},targetPoint)<130;
+       const nearSoul=d({x:HN.sx,y:HN.sy},targetPoint)<window.SOUL_HUNT_BALANCE.hunter.ivyPossessRange;
        const nearBody=d({x:HN.x,y:HN.y},{x:S.x,y:S.y})<90;
      }
    }
@@ -1823,7 +1823,7 @@ if(hunterVisual==='ivy'){
     const inField=bodyDistance<=HN.curseRadius||soulDistance<=HN.curseRadius||
       spiritDistance<=HN.curseRadius||inStoneField;
     if(inField){
-      victim.curse=Math.min(100,(Number(victim.curse)||0)+5*dt);
+      victim.curse=Math.min(100,(Number(victim.curse)||0)+window.SOUL_HUNT_BALANCE.hunter.ivyCurseRate*dt);
     }else if(bodyDistance>=HN.curseDecayDistance&&spiritDistance>=HN.curseDecayDistance){
       victim.curse=Math.max(0,(Number(victim.curse)||0)-2.5*dt);
     }
@@ -3348,6 +3348,18 @@ body:not(.soul-hunt-in-match) #cameraModeBadge{display:none!important}
 #sh-home-menu .sh-home-foot{margin-top:18px;color:#8391a8;font-size:10px}
 #sh-demo-back{position:static!important;display:block!important;width:100%!important;min-height:42px!important;margin:14px 0 0!important;padding:9px!important;border-radius:10px!important;background:#34445e!important}
 @media(max-width:520px){#sh-home-menu{padding:10px}#sh-home-menu .sh-home-panel{padding:20px 14px}#sh-home-menu .sh-menu-grid{gap:9px}#sh-home-menu .sh-menu-card{min-height:105px;padding:12px 9px}#sh-home-menu .sh-menu-card strong{font-size:16px}#sh-home-menu .sh-menu-card span{font-size:10px}}
+
+#sh-balance-overlay{position:fixed;inset:0;z-index:150;display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;background:rgba(4,7,13,.94);color:#fff}
+#sh-balance-overlay .sh-balance-panel{width:min(780px,96vw);max-height:92dvh;overflow:auto;box-sizing:border-box;padding:20px;border:1px solid #ffffff30;border-radius:18px;background:linear-gradient(145deg,#182438,#0b111d);box-shadow:0 20px 70px #000b}
+#sh-balance-overlay h2{margin:0 0 5px;font-size:23px}#sh-balance-overlay .sh-balance-lead{margin:0 0 14px;color:#b9c7dc;font-size:12px;line-height:1.6}
+#sh-balance-overlay .sh-balance-section{margin:12px 0;padding:12px;border:1px solid #ffffff20;border-radius:12px;background:#ffffff08}
+#sh-balance-overlay .sh-balance-section h3{margin:0 0 8px;font-size:15px;color:#f1d5a2}
+#sh-balance-overlay .sh-balance-row{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid #ffffff12;font-size:12px}
+#sh-balance-overlay .sh-balance-row:last-child{border-bottom:0}#sh-balance-overlay .sh-before{color:#8794a9;text-decoration:line-through}#sh-balance-overlay .sh-after{color:#9fe2c0;font-weight:800;text-align:right}
+#sh-balance-overlay .sh-balance-note{font-size:11px;color:#b9c7dc;line-height:1.65;margin:8px 0 0}
+#sh-balance-close{display:block;width:100%;min-height:44px;margin-top:14px;border-radius:10px;background:#344c6b;color:#fff;font-weight:800}
+#sh-home-menu #sh-menu-balance{border-color:#b89b65;background:linear-gradient(145deg,#59482d,#1b1a19)}
+@media(max-width:520px){#sh-balance-overlay .sh-balance-panel{padding:14px}#sh-balance-overlay h2{font-size:19px}#sh-balance-overlay .sh-balance-row{font-size:11px}}
 </style>
 <script id="soul-hunt-home-v80">
 (function(){
@@ -3356,8 +3368,14 @@ body:not(.soul-hunt-in-match) #cameraModeBadge{display:none!important}
  if(!select||!panel)return;
  const home=document.createElement('main');
  home.id='sh-home-menu';
- home.innerHTML='<div class="sh-home-panel"><div class="sh-logo">SOUL HUNT</div><div class="sh-sub">THE SOULS ARE WAITING</div><div class="sh-menu-grid"><button type="button" class="sh-menu-card" id="sh-menu-match"><strong>⚔️ 試合</strong><span>オンライン・通常対戦など</span><em>制作中</em></button><button type="button" class="sh-menu-card" id="sh-menu-demo"><strong>🎮 体験版</strong><span>現在遊べるバージョン</span><em>解放</em></button><button type="button" class="sh-menu-card is-locked" id="sh-menu-shop" disabled><strong>🛍️ ショップ</strong><span>衣装・アイテムなど</span><em>制作中</em></button><button type="button" class="sh-menu-card" id="sh-menu-book"><strong>📖 図鑑</strong><span>キャラクターの物語と能力</span><em>解放</em></button><button type="button" class="sh-menu-card" id="sh-menu-updates"><strong>📢 アップデートログ</strong><span>更新内容・修正履歴を確認</span><em>NEW</em></button></div><div class="sh-home-foot">SOUL HUNT　開発中プロトタイプ</div></div>';
+ home.innerHTML='<div class="sh-home-panel"><div class="sh-logo">SOUL HUNT</div><div class="sh-sub">THE SOULS ARE WAITING</div><div class="sh-menu-grid"><button type="button" class="sh-menu-card" id="sh-menu-match"><strong>⚔️ 試合</strong><span>オンライン・通常対戦など</span><em>制作中</em></button><button type="button" class="sh-menu-card" id="sh-menu-demo"><strong>🎮 体験版</strong><span>現在遊べるバージョン</span><em>解放</em></button><button type="button" class="sh-menu-card is-locked" id="sh-menu-shop" disabled><strong>🛍️ ショップ</strong><span>衣装・アイテムなど</span><em>制作中</em></button><button type="button" class="sh-menu-card" id="sh-menu-book"><strong>📖 図鑑</strong><span>キャラクターの物語と能力</span><em>解放</em></button><button type="button" class="sh-menu-card" id="sh-menu-updates"><strong>📢 アップデートログ</strong><span>更新内容・修正履歴を確認</span><em>NEW</em></button><button type="button" class="sh-menu-card" id="sh-menu-balance"><strong>⚖️ バランス調整</strong><span>キャラクターの能力・数値・調整内容を確認</span><em>確認</em></button></div><div class="sh-home-foot">SOUL HUNT　開発中プロトタイプ</div></div>';
  document.body.appendChild(home);
+ const balance=document.createElement('section');balance.id='sh-balance-overlay';
+ balance.innerHTML='<div class="sh-balance-panel"><h2>⚖️ バランス調整</h2><p class="sh-balance-lead">キャラクターの能力値と現在の調整内容を確認できます。数値は試合中の実際の処理に反映されます。</p><div class="sh-balance-section"><h3>🌸 魂葬師 アイヴィ — 弱体化</h3><div class="sh-balance-row"><span>通常攻撃射程</span><span><span class="sh-before">86</span> → <span class="sh-after">80</span></span></div><div class="sh-balance-row"><span>呪いのオーラ範囲</span><span><span class="sh-before">半径200</span> → <span class="sh-after">半径150</span></span></div><div class="sh-balance-row"><span>オーラ呪い蓄積</span><span><span class="sh-before">毎秒5</span> → <span class="sh-after">毎秒3</span></span></div><div class="sh-balance-row"><span>魂石の共鳴</span><span><span class="sh-before">+40</span> → <span class="sh-after">+25</span></span></div><div class="sh-balance-row"><span>魂石の共鳴クールタイム</span><span><span class="sh-before">20秒</span> → <span class="sh-after">30秒</span></span></div><div class="sh-balance-row"><span>魂依存の射程</span><span><span class="sh-before">450</span> → <span class="sh-after">300</span></span></div><div class="sh-balance-row"><span>魂依存クールタイム</span><span><span class="sh-before">15秒</span> → <span class="sh-after">22秒</span></span></div><div class="sh-balance-row"><span>感情転移の石ごとの再使用</span><span><span class="sh-before">25秒</span> → <span class="sh-after">35秒</span></span></div><div class="sh-balance-row"><span>魂憑依の射程</span><span><span class="sh-before">130</span> → <span class="sh-after">115</span></span></div><div class="sh-balance-row"><span>同一サバイバーの感情の石上限</span><span><span class="sh-before">3個</span> → <span class="sh-after">2個</span></span></div><div class="sh-balance-row"><span>石で囲んだ領域の呪い</span><span><span class="sh-before">毎秒2</span> → <span class="sh-after">毎秒1.25</span></span></div><div class="sh-balance-row"><span>魂石の運搬クールタイム</span><span><span class="sh-before">25秒</span> → <span class="sh-after">30秒</span></span></div><p class="sh-balance-note">弱体化の方針：広範囲を維持するだけで呪いが急増する状況を抑え、魂への強制干渉や石を使った連続移動に再使用の余裕を設けました。アイヴィの個性である魂操作・感情の石・追跡能力は残しています。</p></div><div class="sh-balance-section"><h3>🟣 四魂師 フラバルー</h3><p class="sh-balance-note">今回、フラバルーの性能は変更していません。既存の能力値は今後の比較基準として扱います。</p></div><button type="button" id="sh-balance-close">閉じる</button></div>';
+ document.body.appendChild(balance);
+ document.getElementById('sh-menu-balance').addEventListener('click',()=>{balance.style.display='flex';});
+ document.getElementById('sh-balance-close').addEventListener('click',()=>{balance.style.display='none';});
+ balance.addEventListener('click',e=>{if(e.target===balance)balance.style.display='none';});
  const demoBack=document.createElement('button');
  demoBack.id='sh-demo-back';demoBack.type='button';demoBack.textContent='← ホーム画面へ戻る';
  panel.appendChild(demoBack);
