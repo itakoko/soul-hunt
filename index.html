@@ -2772,6 +2772,96 @@ const btn=document.createElement('button');btn.id='sh-survivor-pallet-vault';btn
 })();
 </script>
 
+
+<style id="soul-hunt-right-hud-compact-v1">
+/* 右上の味方情報は内容を維持したまま小型化し、操作ボタンとの重なりを抑える。 */
+#ui78-hunter-roster,#ui31-roster{
+  box-sizing:border-box!important;
+  width:min(154px,21vw)!important;
+  max-width:154px!important;
+  max-height:43vh!important;
+  overflow-y:auto!important;
+  overflow-x:hidden!important;
+  gap:3px!important;
+  padding:0!important;
+  scrollbar-width:thin;
+  pointer-events:none!important;
+}
+#ui78-hunter-roster .ui78-card,
+#ui31-roster .ui77-player{
+  box-sizing:border-box!important;
+  padding:3px 5px!important;
+  margin:0!important;
+  border-radius:7px!important;
+}
+#ui78-hunter-roster .ui78-head,
+#ui31-roster .ui77-head{
+  font-size:9px!important;
+  line-height:1.15!important;
+  gap:3px!important;
+}
+#ui78-hunter-roster .ui78-meta,
+#ui31-roster .ui77-status{
+  font-size:8px!important;
+  line-height:1.15!important;
+  margin-top:2px!important;
+}
+#ui78-hunter-roster .ui78-bar,
+#ui31-roster .ui77-hp{
+  height:4px!important;
+  margin-top:2px!important;
+}
+#ui78-hunter-roster .ui78-condition{
+  font-size:8px!important;
+  line-height:1.15!important;
+  margin-top:2px!important;
+}
+#ui78-hunter-roster .ui78-chair-wrap{
+  margin-top:3px!important;
+  padding-top:2px!important;
+}
+#ui78-hunter-roster .ui78-chair-label{
+  font-size:8px!important;
+  margin-bottom:2px!important;
+}
+#ui78-hunter-roster .ui78-chair-track{height:5px!important}
+#ui78-hunter-roster .ui78-mark{
+  margin:1px 2px 0 0!important;
+  padding:1px 3px!important;
+  font-size:8px!important;
+}
+#ui78-hunter-roster .ui78-dot{width:6px!important;height:6px!important}
+#ui31-roster .ui77-chair{height:6px!important;margin-top:2px!important}
+#ui31-roster .ui77-chair b{font-size:7px!important;margin-top:2px!important}
+body.ui-smartphone #ui78-hunter-roster,
+body.ui-smartphone #ui31-roster{
+  right:max(4px,env(safe-area-inset-right))!important;
+  top:max(4px,env(safe-area-inset-top))!important;
+  width:min(116px,29vw)!important;
+  max-width:116px!important;
+  max-height:38vh!important;
+  gap:2px!important;
+}
+body.ui-smartphone #ui78-hunter-roster .ui78-card,
+body.ui-smartphone #ui31-roster .ui77-player{padding:3px 4px!important}
+body.ui-smartphone #ui78-hunter-roster .ui78-head,
+body.ui-smartphone #ui31-roster .ui77-head{font-size:8px!important}
+body.ui-smartphone #ui78-hunter-roster .ui78-meta,
+body.ui-smartphone #ui31-roster .ui77-status,
+body.ui-smartphone #ui78-hunter-roster .ui78-condition{font-size:7px!important}
+@media (orientation:landscape) and (max-height:520px){
+  #ui78-hunter-roster,#ui31-roster{
+    max-height:34vh!important;
+    width:min(132px,19vw)!important;
+  }
+  body.ui-smartphone #ui78-hunter-roster,
+  body.ui-smartphone #ui31-roster{
+    max-height:32vh!important;
+    width:min(104px,24vw)!important;
+  }
+}
+</style>
+
 </body>
 <script id="soul-hunt-ai-hunter-pallet-break-v1">
 (function(){
