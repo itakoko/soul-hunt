@@ -14,8 +14,87 @@
     syncing: false,
     lastSyncAt: null,
     error: null,
-    accountCount: 0
+    accountCount: 0,
+    authenticated: false,
+    userId: null,
+    authError: null,
+    mode: 'anonymous-session; read-only AI roster'
   };
+
+  let supabaseClient = null;
+  let sdkPromise = null;
+  let authPromise = null;
+
+  function loadSupabaseSdk() {
+    if (window.supabase && typeof window.supabase.createClient === 'function') return Promise.resolve();
+    if (sdkPromise) return sdkPromise;
+    sdkPromise = new Promise((resolve, reject) => {
+      const script = document.createElement('script');
+      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js';
+      script.async = true;
+      script.onload = () => window.supabase && window.supabase.createClient
+        ? resolve() : reject(new Error('Supabase SDK did not initialize'));
+      script.onerror = () => reject(new Error('Supabase SDK could not be loaded'));
+      document.head.appendChild(script);
+    });
+    return sdkPromise;
+  }
+
+  async function ensureAnonymousSession() {
+    if (authPromise) return authPromise;
+    authPromise = (async () => {
+      await loadSupabaseSdk();
+      if (!supabaseClient) {
+        supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
+          auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false }
+        });
+      }
+      let result = await supabaseClient.auth.getSession();
+      if (result.error) throw result.error;
+      let session = result.data && result.data.session;
+      if (!session) {
+        result = await supabaseClient.auth.signInAnonymously({
+          options: { data: { app: 'soul-hunt', account_type: 'anonymous_player' } }
+        });
+        if (result.error) throw result.error;
+        session = result.data && result.data.session;
+      }
+      if (!session || !session.user) throw new Error('Anonymous session was not created');
+      cloudState.authenticated = !!session.user.is_anonymous;
+      cloudState.userId = session.user.id;
+      cloudState.authError = null;
+      return session;
+    })();
+    try {
+      return await authPromise;
+    } catch (error) {
+      cloudState.authenticated = false;
+      cloudState.userId = null;
+      cloudState.authError = error && error.message ? error.message : String(error);
+      throw error;
+    } finally {
+      authPromise = null;
+    }
+  }
+
+  async function recordPlayerMatch(result) {
+    if (!result || !['survivor','hunter','draw','unknown'].includes(result.winner)) return false;
+    try {
+      await ensureAnonymousSession();
+      const response = await supabaseClient.from('soul_hunt_ai_player_match_reports').insert({
+        match_id: String(result.matchId || ''),
+        winner: result.winner,
+        ai_accounts: Array.isArray(result.aiAccounts) ? result.aiAccounts.filter(x => typeof x === 'string').slice(0, 8) : [],
+        report: result.report && typeof result.report === 'object' ? result.report : {}
+      });
+      if (response.error) throw response.error;
+      return true;
+    } catch (error) {
+      cloudState.authError = error && error.message ? error.message : String(error);
+      console.warn('[SOUL HUNT] Player match report was not saved:', cloudState.authError);
+      return false;
+    }
+  }
 
   function mapAccount(row) {
     return {
@@ -50,12 +129,14 @@
     if (!api || !Array.isArray(api.accounts) || cloudState.syncing) return false;
     cloudState.syncing = true;
     cloudState.error = null;
+    let session = null;
+    try { session = await ensureAnonymousSession(); } catch (_) {}
     try {
       const response = await fetch(TABLE_URL + '?select=*&order=id.asc', {
         method: 'GET',
         headers: {
           apikey: SUPABASE_KEY,
-          Authorization: 'Bearer ' + SUPABASE_KEY
+          Authorization: 'Bearer ' + (session && session.access_token || SUPABASE_KEY)
         },
         cache: 'no-store'
       });
@@ -83,7 +164,7 @@
       cloudState.lastSyncAt = Date.now();
       cloudState.error = null;
       window.dispatchEvent(new CustomEvent('soulhunt:ai-cloud-synced', {
-        detail: { count: rows.length, lastSyncAt: cloudState.lastSyncAt }
+        detail: { count: rows.length, lastSyncAt: cloudState.lastSyncAt, authenticated: cloudState.authenticated }
       }));
       return true;
     } catch (error) {
@@ -98,6 +179,8 @@
 
   window.SoulHuntAICloud = {
     sync,
+    recordPlayerMatch,
+    ensureAnonymousSession,
     getStatus: function () {
       return Object.assign({}, cloudState);
     }
