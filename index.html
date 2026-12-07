@@ -1057,18 +1057,18 @@ function updateHunterAttack(dt){
     a.elapsed+=dt;
     HN.attack=Math.max(0,a.duration-a.elapsed);
     if(a.elapsed>=a.duration){
-      a.phase='recovery'; a.elapsed=0;
+      a.phase='recovery'; a.elapsed=0; a.recovery*=window.__shPersonaEffects?.recovery||1;
       HN.attackHit=true;
       if(a.targetId)a.hitConfirmed=!!resolveHunterAttack(a.targetId,a.originX,a.originY,a.dirX,a.dirY);
       if(!a.hitConfirmed&&!a.targetId){const evader=SURVIVORS().filter(v=>!v.down&&d({x:a.originX,y:a.originY},v)<155).sort((u,v)=>d({x:a.originX,y:a.originY},u)-d({x:a.originX,y:a.originY},v))[0];if(evader)evader.hitBoost=Math.max(Number(evader.hitBoost)||0,1.5);}
       HN.attackTargetId=null;
-      HN.attackRecovery=a.recovery*(window.__shPersonaEffects?.recovery||1);
+      HN.attackRecovery=a.recovery;
     }
     return true;
   }
   if(a.phase==='recovery'){
     a.elapsed+=dt;
-    HN.attack=0; HN.attackRecovery=Math.max(0,a.recovery*(window.__shPersonaEffects?.recovery||1)-a.elapsed);
+    HN.attack=0; HN.attackRecovery=Math.max(0,a.recovery-a.elapsed);
     if(a.elapsed>=a.recovery){
       a.phase='idle'; a.targetId=null; a.elapsed=0; a.duration=0; a.recovery=0;
       HN.attackRecovery=0; HN.attackHit=false; a.hitConfirmed=false;
