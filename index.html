@@ -4670,3 +4670,38 @@ window.__shEquipAIPersonas=equipAIPersonas;
 const priorUpdate=window.update;if(typeof priorUpdate==='function')window.update=function(){const result=priorUpdate.apply(this,arguments);if(window.__shMatchResult)equipAIPersonas();return result;};
 })();
 </script>
+
+<script id="soul-hunt-personality-direct-open-v2">
+(function(){
+'use strict';
+function bind(){
+ const card=document.getElementById('sh-menu-personality');
+ const overlay=document.getElementById('sh-persona-overlay');
+ if(!card||!overlay)return false;
+ card.onclick=function(ev){
+  ev.preventDefault();ev.stopPropagation();
+  try{
+   if(typeof window.__shOpenPersonality==='function'){
+    window.__shOpenPersonality('survivor');
+   }else{
+    overlay.style.display='flex';
+   }
+   overlay.style.display='flex';
+   overlay.style.visibility='visible';
+   overlay.style.opacity='1';
+   overlay.style.zIndex='20000';
+  }catch(err){
+   console.error('Personality open failed:',err);
+   overlay.style.display='flex';
+   const panel=overlay.querySelector('.sp-panel');
+   if(panel){const msg=document.createElement('p');msg.textContent='人格画面の読み込み中にエラーが発生しました。画面を再読み込みしてください。';msg.style.color='#ffb4b4';panel.prepend(msg);}
+  }
+ };
+ return true;
+}
+if(!bind()){
+ const obs=new MutationObserver(function(){if(bind())obs.disconnect();});
+ obs.observe(document.documentElement,{childList:true,subtree:true});
+}
+})();
+</script>
