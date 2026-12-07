@@ -39,6 +39,7 @@
       inventory: row.inventory || { characters: { survivor: ['itako'], hunter: ['ivy'] }, outfits: [], accessories: [], pets: [], carryItems: [] },
       equipped: row.equipped || {},
       history: row.history || [],
+      behaviorMemory: row.behavior_memory || {},
       createdAt: row.created_at ? new Date(row.created_at).getTime() : Date.now(),
       lastPlayedAt: row.last_played_at ? new Date(row.last_played_at).getTime() : null
     };
