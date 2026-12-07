@@ -4629,25 +4629,56 @@ window.__shOpenPersonality=show;
 function syncTrialPersonalityButtons(){const a=$('sh-trial-survivor-personality'),b=$('sh-trial-hunter-personality');if(a)a.textContent='🧭 サバイバー人格：'+active('survivor').name;if(b)b.textContent='🧭 ハンター人格：'+active('hunter').name;}
 const selectPanel=$('hunterSelect')?.querySelector('.panel');
 if(selectPanel&&!$('sh-trial-personality-controls')){const controls=document.createElement('div');controls.id='sh-trial-personality-controls';controls.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 auto 12px;max-width:440px';controls.innerHTML='<button id="sh-trial-survivor-personality" type="button" style="position:static;min-height:42px;border-radius:10px;background:#315d79;color:#fff;font-weight:800">🧭 サバイバー人格</button><button id="sh-trial-hunter-personality" type="button" style="position:static;min-height:42px;border-radius:10px;background:#68445f;color:#fff;font-weight:800">🧭 ハンター人格</button>';const roles=$('roleChoices');if(roles)roles.insertAdjacentElement('afterend',controls);else selectPanel.prepend(controls);$('sh-trial-survivor-personality').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();show('survivor');});$('sh-trial-hunter-personality').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();show('hunter');});syncTrialPersonalityButtons();}
-function talentDetails(side,id){const common=side==='survivor'?{
-up:['移動速度+0.10%/段階','移動速度+0.10%/段階','移動速度+0.10%/段階','チェイス中の移動速度+2.5%'],
-ur:['移動速度+0.10%/段階','移動速度+0.10%/段階','移動速度+0.10%/段階','危険接近時の移動速度+2.5%'],
-right:['ハンターの板気絶時間+0.03秒','ハンターの板気絶時間+0.03秒','ハンターの板気絶時間+0.03秒','ハンターの板気絶時間+0.12秒'],
-dr:['移動速度+0.10%/段階','移動速度+0.10%/段階','移動速度+0.10%/段階','移動速度+2.5%'],
-down:['救助速度+0.40%/段階','救助速度+0.40%/段階','救助速度+0.40%/段階','救助速度+5%'],
-dl:['救助速度+0.40%/段階','救助速度+0.40%/段階','救助速度+0.40%/段階','救助速度+5%'],
-left:['解読速度+0.33%/段階','解読速度+0.33%/段階','解読速度+0.34%/段階','解読速度+4.5%'],
-ul:['解読速度+0.33%/段階','解読速度+0.33%/段階','解読速度+0.34%/段階','解読速度+4.5%']
-}:{
-up:['移動速度+0.067%/段階','移動速度+0.067%/段階','移動速度+0.066%/段階','追跡中の移動速度+1.8%'],
-ur:['移動速度+0.067%/段階','移動速度+0.067%/段階','移動速度+0.066%/段階','先回り時の移動速度+1.8%'],
-right:['攻撃射程+0.20%/段階','攻撃射程+0.20%/段階','攻撃射程+0.20%/段階','攻撃射程+3.5%'],
-dr:['攻撃射程+0.20%/段階','攻撃射程+0.20%/段階','攻撃射程+0.20%/段階','攻撃射程+3.5%'],
-down:['チェアでの脱落進行速度+0.33%/段階','チェアでの脱落進行速度+0.33%/段階','チェアでの脱落進行速度+0.34%/段階','チェアでの脱落進行速度+4%'],
-dl:['攻撃後硬直-0.20%/段階','攻撃後硬直-0.20%/段階','攻撃後硬直-0.20%/段階','攻撃後硬直-3.5%'],
-left:['攻撃後硬直-0.20%/段階','攻撃後硬直-0.20%/段階','攻撃後硬直-0.20%/段階','攻撃後硬直-3.5%'],
-ul:['移動速度+0.067%/段階','移動速度+0.067%/段階','移動速度+0.066%/段階','索敵中の移動速度+1.8%']};return common[id]||['効果なし','効果なし','効果なし','効果なし'];}
-function effects(side,build){const e={speed:1,decode:1,palletStun:0,attackRange:1,recovery:1,rescue:1,chair:1,stealth:1,tracking:1};const pts=build?.points||{};defs[side].forEach(d=>{const id=d[0],n=rank(build,id+'_0')+rank(build,id+'_1')+rank(build,id+'_2'),f=!!pts[id+'_f'];if(side==='survivor'){if(id==='up'||id==='ur')e.speed+=n*.001+(f?.025:0);if(id==='left')e.decode+=n*.003333+(f?.045:0);if(id==='right')e.palletStun+=n*.03+(f?.12:0);if(id==='down'||id==='dl')e.rescue+=n*.004+(f?.05:0);if(id==='dr')e.speed+=n*.001+(f?.025:0);if(id==='ul')e.decode+=n*.003333+(f?.045:0);}else{if(id==='up'||id==='ur'||id==='ul')e.speed+=n*.000667+(f?.018:0);if(id==='right'||id==='dr')e.attackRange+=n*.002+(f?.035:0);if(id==='left'||id==='dl')e.recovery-=n*.002+(f?.035:0);if(id==='down')e.chair+=n*.003333+(f?.04:0);}});return e;}
+function talentDetails(side,id){
+ const survivor={
+  up:['乗り越え後、移動速度+4%（3秒）。再発動25秒','ハンターが近くにいる状態で移動すると移動速度+5%（4秒）。再発動30秒','攻撃を受けた後、移動速度+7%（3秒）。再発動35秒','チェイス中の移動速度+2.5%'],
+  ur:['負傷中、ハンターが遠い間の解読速度+5%','自己治療中の治療進行を補助','ダウンした味方が近くにいる間、救助・治療速度+7%','危険接近時の移動速度+2.5%'],
+  right:['板当ての気絶時間+0.08秒','乗り越え後、移動速度+5%（2.5秒）。再発動22秒','ハンターが近距離にいる時、板操作速度+10%','板当て強化：気絶時間をさらに補助'],
+  dr:['ハンターが遠い時、解読速度+4%','2秒静止してから動き出すと移動速度+5%（3秒）。再発動25秒','負傷中かつハンターが遠い時、治療速度+8%','隠密中の移動速度+2.5%'],
+  down:['ロケットチェア付近で救助速度+6%','救助成功後、移動速度+7%（3秒）。再発動30秒','救助成功後、次に受ける攻撃の加速効果を少し強化（1回）','最後の希望：救助後の生存を補助'],
+  dl:['味方を治療している間、治療速度+7%','味方の治療完了後、移動速度+5%（3秒）。再発動25秒','負傷した味方が近くにいる間、解読速度+4%','完璧な連携：味方との連携を補助'],
+  left:['解読中、解読速度+4%','暗号機完成後、移動速度+6%（3秒）。再発動なし（完成ごと）','解読進捗90%以上の暗号機で解読速度+6%','集中解読：解読速度を補助'],
+  ul:['ハンターが接近すると危険警告を表示','解読中にハンターが接近すると移動速度+6%（2秒）。再発動28秒','負傷した味方へ向かう時、移動速度+6%','勝機を見抜く：危険察知を補助']
+ };
+ const hunter={
+  up:['追跡を3秒続けると移動速度+5%（4秒）。再発動25秒','近くのサバイバーが移動中、移動速度+4%（3秒）。再発動22秒','追跡が途切れると移動速度+6%（4秒）。再発動28秒','執念の追跡：追跡中の移動を補助'],
+  ur:['サバイバーをダウンさせると移動速度+7%（4秒）。再発動28秒','サバイバーを運搬中、移動速度+5%','ダウンしたサバイバーが近くにいる間、攻撃射程+4%','狩場の支配：追跡と捕獲を補助'],
+  right:['攻撃準備中、攻撃射程+4%（1.2秒）。再発動20秒','気絶から復帰した時、攻撃後硬直を10%短縮（3秒）。再発動25秒','攻撃命中後、次の攻撃後硬直を8%短縮。再発動25秒','必中の間合い：攻撃射程を補助'],
+  dr:['攻撃命中後、攻撃後硬直を8%短縮（次の1回）。再発動25秒','攻撃を外した時、移動速度+5%（3秒）。再発動22秒','サバイバーが近距離にいる時、攻撃射程+3%','恐怖の一撃：攻撃の圧力を補助'],
+  down:['拘束成功後、移動速度+6%（4秒）。再発動25秒','拘束中のサバイバーが近くにいる間、移動速度+4%','拘束中に近くのサバイバーへ攻撃すると攻撃後硬直を8%短縮','逃さぬ拘束：拘束を補助'],
+  dl:['攻撃後硬直が終わると移動速度+5%（3秒）。再発動22秒','板破壊完了後、移動速度+6%（3秒）。再発動20秒','気絶から復帰後、移動速度+5%（2秒）。再発動25秒','素早い立て直し：行動復帰を補助'],
+  left:['近くにサバイバーがいない状態が続くと移動速度+5%（4秒）。再発動30秒','暗号機が完成すると移動速度+6%（4秒）。再発動なし（完成ごと）','通電後、攻撃後硬直を8%短縮','狩人の効率：索敵と終盤を補助'],
+  ul:['近くにサバイバーが2人以上いる時、攻撃射程+3%','負傷したサバイバーが近くにいる時、移動速度+5%（3秒）。再発動25秒','近くにサバイバーが3人以上いる時、攻撃後硬直を8%短縮','完全包囲：複数人への圧力を補助']
+ };
+ return (side==='survivor'?survivor:hunter)[id]||['未設定','未設定','未設定','未設定'];
+}
+function effects(side,build){
+ const e={speed:1,decode:1,palletStun:0,attackRange:1,recovery:1,rescue:1,chair:1,stealth:1,tracking:1};
+ const pts=build?.points||{};
+ defs[side].forEach(d=>{
+  const id=d[0],r0=rank(build,id+'_0'),r1=rank(build,id+'_1'),r2=rank(build,id+'_2'),f=!!pts[id+'_f'];
+  if(side==='survivor'){
+   if(id==='right')e.palletStun+=(r0+r1+r2)*.025+(f?.12:0);
+   if(id==='down')e.rescue+=r0*.018+r1*.012+r2*.01+(f?.05:0);
+   if(id==='dl')e.rescue+=r0*.012+r1*.012+r2*.012;
+   if(id==='left')e.decode+=r0*.004+r1*.004+r2*.006+(f?.045:0);
+   if(id==='up')e.speed+=r0*.001+r1*.0015+r2*.0015+(f?.025:0);
+   if(id==='dr')e.speed+=r0*.001+r1*.001+r2*.001+(f?.025:0);
+   if(id==='ur')e.rescue+=r0*.01+r1*.01+r2*.01;
+   if(id==='ul')e.speed+=r0*.001+r1*.001+r2*.001+(f?.025:0);
+  }else{
+   if(id==='right')e.attackRange+=r0*.004+r1*.002+r2*.002+(f?.035:0);
+   if(id==='dr')e.recovery-=r0*.012+r1*.008+r2*.008+(f?.035:0);
+   if(id==='dl')e.recovery-=r0*.006+r1*.006+r2*.006;
+   if(id==='down')e.chair+=r0*.008+r1*.006+r2*.006+(f?.04:0);
+   if(id==='up')e.speed+=r0*.0015+r1*.001+r2*.0015+(f?.018:0);
+   if(id==='ur')e.speed+=r0*.001+r1*.001+r2*.001+(f?.018:0);
+   if(id==='left')e.speed+=r0*.001+r1*.001+r2*.001;
+   if(id==='ul')e.attackRange+=r0*.002+r1*.002+r2*.002;
+  }
+ });
+ return e;
+}
 function apply(sideOverride){const side=sideOverride||((typeof playerRole!=='undefined'&&playerRole==='hunter')?'hunter':'survivor');const b=active(side);window.__shPersonaEffects=effects(side,b);window.__shEquippedPersonality={side,id:b.id,name:b.name,effects:window.__shPersonaEffects};return window.__shPersonaEffects;}
 window.__shGetPersonality=()=>({data,equipped:window.__shEquippedPersonality,effects:apply()});
 const home=$('sh-home-menu');if(home){const grid=home.querySelector('.sh-menu-grid');if(grid){let card=home.querySelector('#sh-menu-personality');if(!card){card=document.createElement('button');card.type='button';card.id='sh-menu-personality';card.className='sh-menu-card';card.innerHTML='<strong>🧭 人格</strong><span>陣営別・複数保存・8方向人格</span><em>設定</em>';grid.appendChild(card);}}}
