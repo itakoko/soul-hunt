@@ -443,7 +443,7 @@ body.soul-hunt-in-match #knob{background:linear-gradient(145deg,#ffffffed,#aeb9c
 <div class="hunterChoices"><button class="hunterChoice" id="pickFlab"><div class="mini" id="miniFlab">四魂師</div><strong>四魂師 フラバルー</strong><span>4つの魂・4色領域・フォーメーション</span></button><button class="hunterChoice" id="pickIvy"><div class="mini" id="miniIvy"></div><strong>魂葬師 アイヴィ</strong><span>魂憑依・魂石・感情転移で戦場を支配</span></button></div></div></div><canvas id="c"></canvas><div id="hud"></div><div id="role">操作：サバイバー</div><div id="curseUI"><div>呪い <span id="cursePct">0%</span></div><div id="curseTrack"><div id="curseFill"></div></div></div><div id="charPortrait"><span id="hunterPortraitLabel">💀 四魂師 フラバルー</span></div><div id="survivorPortrait"><span id="survivorPortraitLabel">👻 いたこ</span></div><div id="msg">SOUL HUNT Prototype 1</div>
 <div id="joy"><div id="knob"></div></div>
 <button id="soul" type="button" style="display:block">魂化</button><button id="soulReturn" type="button" style="display:none">魂を本体へ戻す</button><button id="act" style="display:none">収集</button><button id="skill">能力</button><div id="survivorAbilityStatus" style="display:none;position:fixed;right:12px;bottom:198px;z-index:5;max-width:210px;padding:8px 10px;border-radius:10px;background:#101827e8;border:1px solid #ffffff44;font-size:11px;line-height:1.5;pointer-events:none"></div><button id="gamblerGiveUp" style="display:none;right:135px;bottom:70px;width:120px;height:42px;border-radius:10px">勝ち逃げを放棄</button>
-<button id="spirit">霊選択</button><button id="mirror" style="display:none">魂鏡</button><button id="gate" style="display:none">脱出</button><button id="interact" style="display:none;right:135px;bottom:185px;width:80px;height:55px;border-radius:12px;background:#7b633e">操作</button><button id="stoneBreak" style="display:none;right:135px;bottom:255px;width:80px;height:48px;border-radius:12px;background:#66446f">石を破壊</button><button id="sh-vault-action" style="display:none;position:fixed;right:18px;bottom:185px;z-index:43;width:112px;height:50px;border-radius:12px;background:#426b91;color:white;font-weight:900">窓を乗り越える</button><button id="sh-board-action" style="display:none;position:fixed;right:18px;bottom:185px;z-index:42;width:104px;height:50px;border-radius:12px;background:#765a39;color:white;font-weight:900">板を倒す</button><button id="sh-heal-action" style="display:none;position:fixed;right:18px;bottom:242px;z-index:42;width:104px;height:50px;border-radius:12px;background:#397b67;color:white;font-weight:900">味方を治療</button><button id="sh-selfheal-action" style="display:none;position:fixed;right:18px;bottom:299px;z-index:42;width:104px;height:50px;border-radius:12px;background:#386b9a;color:white;font-weight:900">自己治療</button><button id="sh-rescue-action" style="display:none;position:fixed;right:18px;bottom:356px;z-index:42;width:104px;height:50px;border-radius:12px;background:#9a6540;color:white;font-weight:900">味方を救助</button><div id="hunterSkills" style="display:none;position:fixed;right:8px;bottom:12px;z-index:6;width:min(260px,46vw);grid-template-columns:1fr 1fr;gap:6px"><button id="hSoul" style="position:static;width:auto;height:42px;border-radius:10px">4魂を操作</button><button id="hSoulReturn" style="position:static;width:auto;height:42px;border-radius:10px;background:#315f86">魂を本体へ戻す</button><div id="flabSoulSelect" style="display:none;grid-column:1/3;grid-template-columns:repeat(4,1fr);gap:5px"><button class="flabPick" data-soul="0" style="position:static;width:auto;height:36px;border-radius:9px">A</button><button class="flabPick" data-soul="1" style="position:static;width:auto;height:36px;border-radius:9px">B</button><button class="flabPick" data-soul="2" style="position:static;width:auto;height:36px;border-radius:9px">C</button><button class="flabPick" data-soul="3" style="position:static;width:auto;height:36px;border-radius:9px">D</button></div><button id="hSoulMove" style="position:static;width:auto;height:42px;border-radius:10px">四魂の移動</button><button id="hFormation" style="position:static;width:auto;height:42px;border-radius:10px">フォーメーション</button><button id="hAttack" style="position:static;width:auto;height:42px;border-radius:10px;background:#9e3845">攻撃</button><button id="hPossess" style="position:static;width:auto;height:42px;border-radius:10px;background:#6f4b72">魂憑依</button><button id="hSoulDepend" style="position:static;width:auto;height:42px;border-radius:10px">魂依存（範囲450）</button><button id="hSoulStone" style="position:static;width:auto;height:42px;border-radius:10px">魂石</button><button id="hTransfer" style="position:static;width:auto;height:42px;border-radius:10px">感情転移</button><button id="hTrack" style="position:static;width:auto;height:42px;border-radius:10px">追跡変更</button><button id="hCarry" style="position:static;width:auto;height:42px;border-radius:10px">石の運搬</button></div>
+<button id="spirit">霊選択</button><button id="mirror" style="display:none">魂鏡</button><button id="gate" style="display:none">脱出</button><button id="interact" style="display:none;right:135px;bottom:185px;width:80px;height:55px;border-radius:12px;background:#7b633e">操作</button><button id="stoneBreak" style="display:none;right:135px;bottom:255px;width:80px;height:48px;border-radius:12px;background:#66446f">石を破壊</button><button id="sh-vault-action" style="display:none;position:fixed;right:18px;bottom:185px;z-index:43;width:112px;height:50px;border-radius:12px;background:#426b91;color:white;font-weight:900">窓を乗り越える</button><button id="sh-board-action" style="display:none;position:fixed;right:18px;bottom:185px;z-index:42;width:104px;height:50px;border-radius:12px;background:#765a39;color:white;font-weight:900">板を倒す</button><button id="sh-heal-action" style="display:none;position:fixed;right:18px;bottom:242px;z-index:42;width:104px;height:50px;border-radius:12px;background:#397b67;color:white;font-weight:900">味方を治療</button><button id="sh-selfheal-action" style="display:none;position:fixed;right:18px;bottom:299px;z-index:42;width:104px;height:50px;border-radius:12px;background:#386b9a;color:white;font-weight:900">自己治療</button><button id="sh-rescue-action" style="display:none;position:fixed;right:18px;bottom:356px;z-index:42;width:104px;height:50px;border-radius:12px;background:#9a6540;color:white;font-weight:900">味方を救助</button><div id="hunterSkills" style="display:none;position:fixed;right:8px;bottom:12px;z-index:6;width:min(260px,46vw);grid-template-columns:1fr 1fr;gap:6px"><button id="hSoul" style="position:static;width:auto;height:42px;border-radius:10px">4魂を操作</button><button id="hSoulReturn" style="position:static;width:auto;height:42px;border-radius:10px;background:#315f86">魂を本体へ戻す</button><div id="flabSoulSelect" style="display:none;grid-column:1/3;grid-template-columns:repeat(4,1fr);gap:5px"><button class="flabPick" data-soul="0" style="position:static;width:auto;height:36px;border-radius:9px">A</button><button class="flabPick" data-soul="1" style="position:static;width:auto;height:36px;border-radius:9px">B</button><button class="flabPick" data-soul="2" style="position:static;width:auto;height:36px;border-radius:9px">C</button><button class="flabPick" data-soul="3" style="position:static;width:auto;height:36px;border-radius:9px">D</button></div><button id="hSoulMove" style="position:static;width:auto;height:42px;border-radius:10px">四魂の移動</button><button id="hFormation" style="position:static;width:auto;height:42px;border-radius:10px">フォーメーション</button><button id="hAttack" style="position:static;width:auto;height:42px;border-radius:10px;background:#9e3845">攻撃</button><button id="hPossess" style="position:static;width:auto;height:42px;border-radius:10px;background:#6f4b72">魂憑依</button><button id="hSoulDepend" style="position:static;width:auto;height:42px;border-radius:10px">魂依存（範囲300）</button><button id="hSoulStone" style="position:static;width:auto;height:42px;border-radius:10px">魂石</button><button id="hTransfer" style="position:static;width:auto;height:42px;border-radius:10px">感情転移</button><button id="hTrack" style="position:static;width:auto;height:42px;border-radius:10px">追跡変更</button><button id="hCarry" style="position:static;width:auto;height:42px;border-radius:10px">石の運搬</button></div>
 <script>
 const c=document.getElementById('c'),x=c.getContext('2d');let W,H;
 // キャラクター立ち絵は外部画像ファイルを使わず、ゲーム内Canvasでベクター描画します。
@@ -1174,7 +1174,7 @@ function ivySoulStone(){
      }
    });
  });
- if(hitAny){HN.ivyStoneCD=window.SOUL_HUNT_BALANCE.hunter.ivyStoneCooldown;HN.ivyStoneFx={x:fxTarget.x,y:fxTarget.y,ttl:1.8};say('アイヴィ「魂石」：共鳴！範囲内の呪い+40');return true;}
+ if(hitAny){HN.ivyStoneCD=window.SOUL_HUNT_BALANCE.hunter.ivyStoneCooldown;HN.ivyStoneFx={x:fxTarget.x,y:fxTarget.y,ttl:1.8};say('アイヴィ「魂石」：共鳴！範囲内の呪い+'+window.SOUL_HUNT_BALANCE.hunter.ivyStoneCurse);return true;}
  return false;
 }
 function ivyTransfer(){
@@ -1201,7 +1201,7 @@ function ivyUpdateCooldowns(dt){
  HN.ivyStoneCD=Math.max(0,HN.ivyStoneCD-dt);
  HN.ivyCarryCD=Math.max(0,HN.ivyCarryCD-dt);
  HN.stones.forEach(st=>st.cd=Math.max(0,(st.cd||0)-dt));
- if(S.ivyPossessionCD>0)S.ivyPossessionCD=Math.max(0,S.ivyPossessionCD-dt);
+ SURVIVORS().forEach(v=>{v.ivyPossessionCD=Math.max(0,(Number(v.ivyPossessionCD)||0)-dt);});
 }
 function ivyClosedFields(){
  const pts=HN.stones.filter(st=>!st.carried&&st.ttl>0).map(st=>({x:st.x,y:st.y,st}));
@@ -1422,15 +1422,15 @@ function aiHunterDecision(dt){
     }
     if(HN.soul){
       if(presence>=2&&HN.ivyCarryCD<=0&&!HN.ivyCarry.stone)ivyCarryStone();
-      if(target.soul&&HN.ivySoulDependCD<=0&&d({x:HN.sx,y:HN.sy},{x:target.sx,y:target.sy})<=450){
+      if(target.soul&&HN.ivySoulDependCD<=0&&d({x:HN.sx,y:HN.sy},{x:target.sx,y:target.sy})<=window.SOUL_HUNT_BALANCE.hunter.ivySoulDependRange){
         if(ivySoulDepend(target))return;
       }
       const targetPoint=target.soul?{x:target.sx,y:target.sy}:{x:target.x,y:target.y};
-      if(!target.possessedByIvy&&(target.ivyPossessionCD||0)<=0&&d({x:HN.sx,y:HN.sy},targetPoint)<=130){
+      if(!target.possessedByIvy&&(target.ivyPossessionCD||0)<=0&&d({x:HN.sx,y:HN.sy},targetPoint)<=window.SOUL_HUNT_BALANCE.hunter.ivyPossessRange){
         if(ivyPossess(target)){a.skillCD=3;return;}
       }
     }else{
-      if(near>300&&HN.stones.length&&a.skillCD<=0&&a.ivyTransferCD<=0&&ivyTransfer()){a.ivyTransferCD=25;a.skillCD=25;return;}
+      if(near>300&&HN.stones.length&&a.skillCD<=0&&a.ivyTransferCD<=0&&ivyTransfer()){a.ivyTransferCD=window.SOUL_HUNT_BALANCE.hunter.ivyTransferCooldown;a.skillCD=window.SOUL_HUNT_BALANCE.hunter.ivyTransferCooldown;return;}
       if(near>280&&HN.soulTimer<=0){HN.soul=true;HN.sx=HN.x;HN.sy=HN.y;HN.soulTimer=12;return;}
     }
   }
@@ -1669,7 +1669,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     const beforeX=A.x,beforeY=A.y;
     if(target){
       if(A.role==='doctor'&&A.hp<2&&A.doctorCharges<4&&!A.doctorActive&&bodyDist>430&&Math.random()<dt*(.18+(Number(traits.skillUse)||.5)*.34))useDoctorSedative(A,false);
-      if(A.role==='mercenary'){const fl=Math.hypot(target.x-A.x,target.y-A.y)||1;A.faceX=(target.x-A.x)/fl;A.faceY=(target.y-A.y)/fl;if(A.elbowCharges>0&&A.elbowCooldown<=0&&isNearWall(A,42)&&threat&&Math.random()<dt*(.2+(Number(traits.skillUse)||.5)*.5))useMercenaryElbow(A,false);}
+      if(A.role==='mercenary'){const fl=Math.hypot(target.x-A.x,target.y-A.y)||1;A.faceX=(target.x-A.x)/fl;A.faceY=(target.y-A.y)/fl;const windowNearby=(wins||[]).some(w=>d(A,{x:w.x+w.w/2,y:w.y+w.h/2})<155);if(!windowNearby&&A.elbowCharges>0&&A.elbowCooldown<=0&&isNearWall(A,42)&&threat&&Math.random()<dt*(.2+(Number(traits.skillUse)||.5)*.5))useMercenaryElbow(A,false);}
       // 暗号機の作業範囲に入ったら移動を止め、解読だけを継続する。
       const stationaryForDecode=a.mode==='decode'&&cps.includes(target)&&d(A,target)<82;
       const stationaryForRescue=a.mode==='rescue'&&d(A,target)<125;
@@ -2034,7 +2034,7 @@ function updateHunterSkillLabels(){
  if(playerRole!=='hunter')return;
  const set=(id,label,cd)=>{const b=document.getElementById(id);if(!b)return; b.textContent=cd>0?label+' ['+cd.toFixed(1)+'s]':label; b.disabled=cd>0;};
  set('hAttack','攻撃',HN.attack>0||HN.attackRecovery>0?Math.max(HN.attack,HN.attackRecovery):0);
- set('hSoulDepend','魂依存（範囲450）',HN.ivySoulDependCD||0);
+ set('hSoulDepend','魂依存（範囲'+window.SOUL_HUNT_BALANCE.hunter.ivySoulDependRange+'）',HN.ivySoulDependCD||0);
  set('hSoulStone','魂石',HN.ivyStoneCD||0);
  set('hCarry','石の運搬',HN.ivyCarryCD||0);
  const transferCD=HN.stones.length?Math.min(...HN.stones.map(st=>st.cd||0)):0;
@@ -2765,7 +2765,66 @@ window.updateSoulHuntPalletVaulting=function(dt){for(const actor of SURVIVORS())
 const btn=document.createElement('button');btn.id='sh-survivor-pallet-vault';btn.type='button';btn.textContent='板を乗り越える';Object.assign(btn.style,{display:'none',position:'fixed',left:'50%',bottom:'calc(178px + env(safe-area-inset-bottom))',transform:'translateX(-50%)',zIndex:47,width:'138px',height:'48px',borderRadius:'12px',background:'linear-gradient(145deg,#b77b42,#704326)',border:'2px solid #ffe1a8',color:'#fff',fontWeight:900,textShadow:'0 1px 3px #000',boxShadow:'0 4px 16px #0008',pointerEvents:'auto'});document.body.appendChild(btn);btn.addEventListener('click',()=>{if(!beginPalletVault(S)&&typeof say==='function')say('板の正面近くに移動してください');});setInterval(()=>{const info=palletVaultInfo(S);btn.style.display=playerRole==='survivor'&&info?'block':'none';if(info)btn.textContent=info.label;if(S&&S.palletVaulting)btn.style.display='none';},120);
 })();
 </script>
-</body>
+
+<script id="soul-hunt-live-cooldown-status-v1">
+(function(){
+'use strict';if(window.__soulHuntLiveCooldownStatusV1)return;window.__soulHuntLiveCooldownStatusV1=true;
+const $=id=>document.getElementById(id),panel=document.createElement('div');
+panel.id='sh-live-cooldown-status';panel.setAttribute('aria-live','polite');
+Object.assign(panel.style,{position:'fixed',left:'10px',top:'150px',zIndex:'42',width:'min(250px,44vw)',maxHeight:'42vh',overflowY:'auto',padding:'8px 10px',borderRadius:'12px',border:'1px solid #ffffff35',background:'rgba(8,12,22,.88)',color:'#fff',font:'11px/1.45 system-ui,sans-serif',pointerEvents:'none',display:'none',boxShadow:'0 5px 18px #0007'});
+document.body.appendChild(panel);
+const fmt=n=>Math.max(0,Number(n)||0).toFixed(1)+'秒';
+const nm=v=>{try{return survivorName(v)}catch(e){return v.id||'サバイバー'};};
+function refresh(){
+ if(state!=='play'){panel.style.display='none';return;}
+ const ivy=hunterVisual==='ivy',stones=Array.isArray(HN.stones)?HN.stones:[],rows=[];
+ if(ivy&&playerRole==='hunter'){
+  rows.push('<b style="color:#d8baff">アイヴィ 能力状況</b>');
+  rows.push('魂依存：'+(HN.ivySoulDependCD>0?'あと '+fmt(HN.ivySoulDependCD):'使用可能')+' ／射程 '+window.SOUL_HUNT_BALANCE.hunter.ivySoulDependRange);
+  rows.push('魂石：'+(HN.ivyStoneCD>0?'あと '+fmt(HN.ivyStoneCD):'使用可能'));
+  rows.push('石の運搬：'+(HN.ivyCarryCD>0?'あと '+fmt(HN.ivyCarryCD):'使用可能'));
+  const targets=SURVIVORS().filter(v=>!v.down&&v.hp>0);
+  if(targets.length){
+   rows.push('<span style="color:#cbb8ff">サバイバー別・憑依</span>');
+   targets.forEach(v=>{const cd=Math.max(0,Number(v.ivyPossessionCD)||0);rows.push(nm(v)+'：'+(v.possessedByIvy?'憑依中':cd>0?'憑依CD '+fmt(cd):'憑依可能'));});
+   targets.filter(v=>v.soul).forEach(v=>{const dd=Math.hypot(HN.sx-v.sx,HN.sy-v.sy);rows.push('魂依存 '+nm(v)+'：'+(HN.ivySoulDependCD>0?'CD '+fmt(HN.ivySoulDependCD):dd<=window.SOUL_HUNT_BALANCE.hunter.ivySoulDependRange?'射程内':'射程外')+'（'+Math.round(dd)+'/'+window.SOUL_HUNT_BALANCE.hunter.ivySoulDependRange+'）');});
+  }
+  if(stones.length){rows.push('<span style="color:#e8c5a1">感情の石</span>');stones.forEach((st,i)=>{const left=Math.max(0,50-(Number(st.age)||0));rows.push('石'+(i+1)+'：'+(left>0?'破壊可能まで '+fmt(left):'<b style="color:#9ff0b4">破壊可能</b>')+(st.carried?'（運搬中）':''));});}
+  else rows.push('感情の石：なし');
+ }else if(ivy&&playerRole==='survivor'){
+  const available=stones.filter(st=>!st.carried);
+  if(available.length){rows.push('<b style="color:#e8c5a1">感情の石</b>');available.forEach((st,i)=>{const left=Math.max(0,50-(Number(st.age)||0)),dd=Math.hypot(S.x-st.x,S.y-st.y);rows.push('石'+(i+1)+' 距離'+Math.round(dd)+'：'+(left>0?'破壊可能まで '+fmt(left):'<b style="color:#9ff0b4">破壊可能</b>'));});}
+ }
+ if(playerRole==='hunter'){
+  const bots=SURVIVORS().filter(v=>v!==S);
+  if(bots.length){rows.push('<span style="color:#9edcff">AIサバイバー能力</span>');bots.forEach(v=>{if(v.role==='doctor')rows.push(nm(v)+' 医師：鎮静剤 '+Math.max(0,4-(v.doctorCharges||0))+'/4回'+(v.doctorActive?'・治療中':''));if(v.role==='mercenary')rows.push(nm(v)+' 傭兵：肘当て '+(v.elbowCharges||0)+'/3回・CD '+fmt(v.elbowCooldown));if(v.role==='gambler')rows.push(nm(v)+' ギャンブラー：賭けCD '+fmt(v.gamblerCD));});}
+ }else if(AI&&AI.hunter){
+  rows.push('<span style="color:#9edcff">AIハンター</span>');
+  if(ivy){rows.push('魂依存CD '+fmt(HN.ivySoulDependCD)+' ／魂石CD '+fmt(HN.ivyStoneCD));rows.push('感情転移：'+(stones.length?stones.map((st,i)=>'石'+(i+1)+' '+fmt(st.cd)).join('・'):'石なし'));}
+  else rows.push('攻撃CD '+fmt(AI.hunter.attackCD)+' ／能力判断CD '+fmt(AI.hunter.skillCD));
+ }
+ if(rows.length){panel.innerHTML=rows.join('<br>');panel.style.display='block';}else panel.style.display='none';
+}
+const oldLabels=window.updateHunterSkillLabels;
+if(typeof oldLabels==='function')window.updateHunterSkillLabels=function(){oldLabels.apply(this,arguments);refresh();};
+const oldContext=window.updateContextButtons;
+if(typeof oldContext==='function')window.updateContextButtons=function(){
+ oldContext.apply(this,arguments);
+ const b=$('stoneBreak');
+ if(b&&state==='play'&&playerRole==='survivor'&&hunterVisual==='ivy'){
+  const st=HN.stones.filter(q=>!q.carried&&Math.hypot(S.x-q.x,S.y-q.y)<70).sort((a,b)=>Math.hypot(S.x-a.x,S.y-a.y)-Math.hypot(S.x-b.x,S.y-b.y))[0];
+  if(st){const left=Math.max(0,50-(Number(st.age)||0));b.textContent=left>0?'石を破壊（'+left.toFixed(1)+'秒）':'感情の石を破壊';b.disabled=left>0;}
+ }
+ refresh();
+};
+const oldBreak=window.breakStone;
+if(typeof oldBreak==='function')window.breakStone=function(){
+ const st=HN.stones.filter(q=>!q.carried&&Math.hypot(S.x-q.x,S.y-q.y)<70).sort((a,b)=>Math.hypot(S.x-a.x,S.y-a.y)-Math.hypot(S.x-b.x,S.y-b.y))[0];
+ if(st&&st.age<50){say('感情の石はあと '+Math.max(0,50-st.age).toFixed(1)+'秒で破壊できます');return false;}
+ return oldBreak.apply(this,arguments);
+};
+})();
+</script></body>
 <script id="soul-hunt-ai-hunter-pallet-break-v1">
 (function(){
 'use strict';
@@ -3928,7 +3987,7 @@ function useRoleItem(A,dt){
   A.ai._doctorWait=Math.max(0,(A.ai._doctorWait||0)-dt);
   if(A.ai._doctorWait<=0){if(useDoctorSedative(A,false))A.ai._doctorWait=1.2;}
  }
- if(A.role==='mercenary'&&A.elbowCharges>0&&A.elbowCooldown<=0&&A.elbowDash<=0&&danger>105&&danger<360&&isNearWall(A,52)){
+ if(A.role==='mercenary'&&!(wins||[]).some(w=>dist(A,{x:w.x+w.w/2,y:w.y+w.h/2})<155)&&A.elbowCharges>0&&A.elbowCooldown<=0&&A.elbowDash<=0&&danger>105&&danger<360&&isNearWall(A,52)){
   const dx=A.x-HN.x,dy=A.y-HN.y,l=Math.hypot(dx,dy)||1;A.faceX=dx/l;A.faceY=dy/l;
   useMercenaryElbow(A,false);
  }
