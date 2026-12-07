@@ -2924,7 +2924,11 @@ function syncProfileElements(){
   if(show){
    register(el,id);
    const saved=current().items&&current().items[id];
-   if(saved)apply(el,saved);else clearPosition(el);
+   // When no saved position exists, capture the button's real on-screen position
+   // before making it independently draggable. Leaving it in the fixed parent
+   // grid makes every control appear clustered in the bottom-right editor panel.
+   const layoutItem=saved||item(id,el);
+   if(layoutItem)apply(el,layoutItem);
    el.style.setProperty('visibility','visible','important');
    el.style.setProperty('pointer-events','auto','important');
   }
