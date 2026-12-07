@@ -3007,12 +3007,37 @@ $('sh-layout-remove-copy').addEventListener('click',()=>{if(!selected.startsWith
 $('sh-layout-default').addEventListener('click',applyDefaultLayout);$('sh-layout-set-default').addEventListener('click',saveCurrentAsDefault);
 $('sh-layout-undo').addEventListener('click',undoEdit);$('sh-layout-redo').addEventListener('click',redoEdit);
 function resetCharacterToBuiltInLayout(){
- recordHistory();const d=current(),base=builtInCharacterProfile();
- d.items=JSON.parse(JSON.stringify(base.items||{}));d.copies=[];
- document.querySelectorAll('.sh-layout-copy').forEach(e=>e.remove());
+ recordHistory();
+ const ids=allProfileIds(),active=new Set(ids),hs=$('hunterSkills');
+ const wasEditingClass=document.body.classList.contains('sh-layout-editing');
+ const parentStyle=hs?hs.getAttribute('style'):null;
+ const measured={};
+ // Temporarily restore the untouched DOM controls and their real parent grid.
+ document.body.classList.remove('sh-layout-editing');
+ if(hs)hs.style.setProperty('display','grid','important');
+ Object.values(profiles).forEach(p=>p.ids.forEach(id=>{
+  const el=element(id);if(!el)return;
+  clearPosition(el);
+  el.style.setProperty('display',active.has(id)?'block':'none','important');
+ }));
+ ids.forEach(id=>{
+  const el=element(id);if(!el)return;
+  const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
+  const w=r.width||parseFloat(cs.width)||104,h=r.height||parseFloat(cs.height)||48;
+  let x=r.width?r.left+r.width/2:innerWidth*.82;
+  let y=r.height?r.top+r.height/2:innerHeight*.78;
+  if(!r.width){const right=parseFloat(cs.right),left=parseFloat(cs.left);if(Number.isFinite(right))x=innerWidth-right-w/2;else if(Number.isFinite(left))x=left+w/2;}
+  if(!r.height){const bottom=parseFloat(cs.bottom),top=parseFloat(cs.top);if(Number.isFinite(bottom))y=innerHeight-bottom-h/2;else if(Number.isFinite(top))y=top+h/2;}
+  measured[id]={x,y,w,h,scale:1};
+ });
+ if(hs){if(parentStyle===null)hs.removeAttribute('style');else hs.setAttribute('style',parentStyle);}
+ if(wasEditingClass)document.body.classList.add('sh-layout-editing');
+ const d=current();d.items=JSON.parse(JSON.stringify(measured));d.copies=[];
  if(store.defaults)delete store.defaults[profileKey];
- allProfileIds().forEach(id=>{const el=element(id);if(el&&d.items[id])apply(el,d.items[id]);});
- selected=allProfileIds()[0];refreshTargets();syncPanel();save();renderDefaultPreview();
+ if(store.builtins)delete store.builtins[profileKey];
+ document.querySelectorAll('.sh-layout-copy').forEach(e=>e.remove());
+ ids.forEach(id=>{const el=element(id);if(el){el.style.setProperty('display','block','important');apply(el,measured[id]);}});
+ selected=ids[0];refreshTargets();syncPanel();save();renderDefaultPreview();
 }
 $('sh-layout-reset').addEventListener('click',()=>{if(!confirm('このキャラクターの配置をゲーム標準の初期配置に戻しますか？'))return;resetCharacterToBuiltInLayout();});
 document.addEventListener('pointermove',e=>{if(!drag||!editing)return;const it=drag.copy||item(drag.id,drag.el);it.x=Math.max(0,Math.min(innerWidth,e.clientX-drag.dx));it.y=Math.max(0,Math.min(innerHeight,e.clientY-drag.dy));apply(drag.el,it);if(drag.id===selected)syncPanel();});
