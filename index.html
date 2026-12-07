@@ -2710,7 +2710,7 @@ body.soul-hunt-in-match #msg{display:none!important}
    roster.innerHTML=allies.map(card).join('');
   }catch(e){}
  }
- setInterval(update,300);update();
+ // Superseded by the unified v87 roster; avoid a hidden duplicate polling loop.
 })();
 </script>
 
@@ -3539,7 +3539,7 @@ body.ui-smartphone .sh84-status{font-size:8px}
    }).join('');
   }catch(e){}
  }
- setInterval(update,250);update();
+ // Superseded by the unified v87 roster; avoid a hidden duplicate polling loop.
 })();
 </script>
 <script id="soul-hunt-stability-fix-v85">
@@ -3671,7 +3671,7 @@ body.ui-smartphone .sh86-dot{width:7px;height:7px}
    }).join('');
   }catch(e){}
  }
- setInterval(update,250);update();
+ // Superseded by the unified v87 roster; avoid a hidden duplicate polling loop.
 })();
 </script>
 
@@ -3697,7 +3697,10 @@ body.ui-smartphone .ui78-chair-label,body.ui-smartphone .ui78-condition{font-siz
  const palette={red:['赤','#d94a55'],blue:['青','#4e86d9'],green:['緑','#4aa76a'],purple:['紫','#9b55c8']};
  function renderCard(v,i,hunter){
   const hp=Math.max(0,Math.min(2,Number(v.hp)||0));
-  const name=typeof survivorName==='function'?survivorName(v):'サバイバー'+(i+1);
+  const characterId=(v===S&&playerRole==='survivor')?survivorVisual:(v.role||((v===ALLY2)?survivor2Visual:''));
+  const characterName=(SURVIVOR_INFO[characterId]&&SURVIVOR_INFO[characterId].name)||((typeof survivorName==='function')?survivorName(v):'サバイバー'+(i+1));
+  const accountName=v.aiAccountName||(v===S&&playerRole==='survivor'?'あなた':'');
+  const name=characterName+(accountName?' <small class="ui78-account-name">'+accountName+'</small>':'');
   let chair=null;
   try{chair=window.soulHuntTeamState?.getChairProgress?.(v);}catch(e){}
   const isChair=chair!==null&&chair!==undefined;
@@ -3741,7 +3744,7 @@ body.ui-smartphone .ui78-chair-label,body.ui-smartphone .ui78-condition{font-siz
    if(markup!==lastMarkup){roster.innerHTML=markup;lastMarkup=markup;}
   }catch(e){window.soulHuntRosterV87Error=String(e);}
  }
- setInterval(update,250);update();
+ setInterval(update,400);update();
 })();
 </script>
 
