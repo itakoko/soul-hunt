@@ -2820,8 +2820,8 @@ const itakoIds=[...survivorCommonIds,'spirit'];
 const gamblerIds=[...survivorCommonIds,'gamblerGiveUp'];
 const doctorIds=[...survivorCommonIds];
 const mercenaryIds=[...survivorCommonIds];
-const flabIds=['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack'];
-const ivyIds=['hSoul','hSoulReturn','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];
+const flabIds=['hSoul','hSoulReturn','flabPick0','flabPick1','flabPick2','flabPick3','hSoulMove','hFormation','hAttack','sh-vault-action','sh-board-action','sh-action','sh-release'];
+const ivyIds=['hSoul','hSoulReturn','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','sh-vault-action','sh-board-action','sh-action','sh-release'];
 const profiles={
  'survivor:itako':{label:'サバイバー：いたこ',ids:itakoIds},
  'survivor:gambler':{label:'サバイバー：ギャンブラー',ids:gamblerIds},
@@ -2849,11 +2849,14 @@ function defaultLayoutFor(ids){
   const positions=ivy
    ?['hSoul','hSoulReturn','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry']
    :['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack'];
-  positions.forEach((id,i)=>{
+  const flabPositions=['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack','flabPick0','flabPick1','flabPick2','flabPick3'];
+  const activePositions=ivy?positions:flabPositions;
+  activePositions.forEach((id,i)=>{
    if(!ids.includes(id))return;
-   const col=i%2,row=Math.floor(i/2),y=innerHeight-bottomOffset-(rows-1-row)*(buttonH+gapY);
+   const col=i%2,row=Math.floor(i/2),y=innerHeight-bottomOffset-(Math.max(rows,Math.ceil(activePositions.length/2))-1-row)*(buttonH+gapY);
    items[id]={x:col?rightCenter:leftCenter,y,w:buttonW,h:buttonH,scale:1};
   });
+  ids.forEach(id=>{if(items[id])return;const el=element(id);if(!el)return;const r=el.getBoundingClientRect(),cs=getComputedStyle(el),w=r.width||parseFloat(cs.width)||104,h=r.height||parseFloat(cs.height)||48;let x=r.width?r.left+r.width/2:innerWidth*.82,y=r.height?r.top+r.height/2:innerHeight*.78;if(!r.width){const right=parseFloat(cs.right),left=parseFloat(cs.left);if(Number.isFinite(right))x=innerWidth-right-w/2;else if(Number.isFinite(left))x=left+w/2;}if(!r.height){const bottom=parseFloat(cs.bottom),top=parseFloat(cs.top);if(Number.isFinite(bottom))y=innerHeight-bottom-h/2;else if(Number.isFinite(top))y=top+h/2;}items[id]={x,y,w,h,scale:1};});
   return items;
  }
  const startX=innerWidth-62,startY=innerHeight-42;
@@ -2862,8 +2865,8 @@ function defaultLayoutFor(ids){
 }
 function normalizedProfile(profile){const out=JSON.parse(JSON.stringify(profile||{items:{},copies:[]}));out.normalized=true;Object.values(out.items||{}).forEach(it=>{it.x=it.x/innerWidth*100;it.y=it.y/innerHeight*100;});(out.copies||[]).forEach(it=>{it.x=it.x/innerWidth*100;it.y=it.y/innerHeight*100;});return out;}
 function runtimeDefaultProfile(saved){const out=JSON.parse(JSON.stringify(saved||{items:{},copies:[]}));if(out.normalized){Object.values(out.items||{}).forEach(it=>{it.x=it.x/100*innerWidth;it.y=it.y/100*innerHeight;});(out.copies||[]).forEach(it=>{it.x=it.x/100*innerWidth;it.y=it.y/100*innerHeight;});}return out;}
-function defaultLabel(id){const el=element(id);const names={'sh-board-action':'板倒し','sh-survivor-pallet-vault':'板乗り越え','sh-heal-action':'味方治療','sh-selfheal-action':'自己治療','sh-rescue-action':'救助','act':'収集・解読','skill':'能力'};return names[id]||(el?(el.textContent||id).trim().slice(0,12):id);}
-function builtInCharacterProfile(){const saved=store.builtins&&store.builtins[profileKey];if(saved)return runtimeDefaultProfile(saved);return {items:defaultLayoutFor(allProfileIds()),copies:[]};}
+function defaultLabel(id){const el=element(id);const names={'flabPick0':'魂A選択','flabPick1':'魂B選択','flabPick2':'魂C選択','flabPick3':'魂D選択','sh-vault-action':'窓乗り越え','sh-board-action':'板倒し・板破壊','sh-action':'掴む・椅子に座らせる','sh-release':'サバイバーを離す','sh-survivor-pallet-vault':'板乗り越え','sh-heal-action':'味方治療','sh-selfheal-action':'自己治療','sh-rescue-action':'救助','act':'収集・解読','skill':'能力'};return names[id]||(el?(el.textContent||id).trim().slice(0,12):id);}
+function builtInCharacterProfile(){const saved=store.builtins&&store.builtins[profileKey];if(saved){const out=runtimeDefaultProfile(saved);out.items=out.items||{};const fallback=defaultLayoutFor(allProfileIds());allProfileIds().forEach(id=>{if(!out.items[id]&&fallback[id])out.items[id]=fallback[id];});return out;}return {items:defaultLayoutFor(allProfileIds()),copies:[]};}
 function characterDefaultProfile(){const saved=store.defaults&&store.defaults[profileKey];if(saved)return runtimeDefaultProfile(saved);return builtInCharacterProfile();}
 function renderDefaultPreview(){const box=$('sh-layout-default-preview');if(!box)return;const saved=store.defaults&&store.defaults[profileKey],p=characterDefaultProfile();const coords=it=>({x:it.x/innerWidth*100,y:it.y/innerHeight*100});let html='<div class="sh-default-stage">';Object.entries(p.items||{}).forEach(([id,it])=>{const q=coords(it);html+='<span class="sh-default-chip" style="left:'+q.x+'%;top:'+q.y+'%">'+defaultLabel(id)+'</span>';});html+='</div><small>'+(saved?'このキャラクター専用デフォルト（保存済み）':'このキャラクター専用の初期配置')+' ／ '+Object.keys(p.items||{}).length+'個のボタン</small>';box.innerHTML=html;}
 function applyDefaultLayout(){recordHistory();const d=current(),base=characterDefaultProfile();d.items=JSON.parse(JSON.stringify(base.items||{}));d.copies=JSON.parse(JSON.stringify(base.copies||[]));document.querySelectorAll('.sh-layout-copy').forEach(e=>e.remove());(d.copies||[]).forEach(createCopy);allProfileIds().forEach(id=>{const el=element(id);if(el&&d.items[id])apply(el,d.items[id]);});selected=allProfileIds()[0];refreshTargets();syncPanel();save();renderDefaultPreview();}
@@ -2919,6 +2922,7 @@ Object.values(profiles).forEach(p=>p.ids.forEach(id=>rememberOriginalStyle(eleme
 function syncProfileElements(){
  const ids=allProfileIds(),active=new Set(ids),all=[...new Set([...survivorIds,...flabIds,...ivyIds])];
  const hs=$('hunterSkills'),isHunter=profileKey.startsWith('hunter:');
+  const fs=$('flabSoulSelect');if(fs&&profileKey==='hunter:flab'){if(!originalDisplays.has(fs))originalDisplays.set(fs,fs.style.display);fs.style.setProperty('display','grid','important');}
  // Make the parent grid visible and match its in-match dimensions BEFORE measuring children.
  // Measuring while the parent is display:none returns zero-sized rectangles.
  let restoreHunterParent=null;
@@ -2973,12 +2977,12 @@ function syncProfileElements(){
  const flabSelect=$('flabSoulSelect');
  if(flabSelect){
   if(!originalDisplays.has(flabSelect))originalDisplays.set(flabSelect,flabSelect.style.display);
-  flabSelect.style.setProperty('display','none','important');
+  flabSelect.style.setProperty('display',profileKey==='hunter:flab'?'grid':'none','important');
  }
  (d.copies||[]).forEach((c,i)=>{if(!c.key)c.key='copy-'+(i+1);if(!document.querySelector('[data-sh-copy-key="'+c.key+'"]'))createCopy(c);});
 }
 function restoreVisibility(){originalDisplays.forEach((v,el)=>{if(v==='')el.style.removeProperty('display');else el.style.display=v;el.style.removeProperty('visibility');el.style.removeProperty('pointer-events');});originalDisplays.clear();}
-function refreshTargets(){target.innerHTML='';allProfileIds().forEach(id=>{const el=element(id);if(el){const o=document.createElement('option');o.value=id;const names={skill:profileKey==='survivor:doctor'?'鎮静剤（医師の自己治療）':'能力ボタン',interact:'旧操作ボタン（通常は非表示）','sh-board-action':'板倒し','sh-survivor-pallet-vault':'板乗り越え','sh-heal-action':'味方治療','sh-selfheal-action':'ダウン中の自己治療','sh-rescue-action':'ロケットチェア救助'};o.textContent=names[id]||((el.textContent||id).trim().replace(/\s+/g,' ').slice(0,24));target.appendChild(o);}});(current().copies||[]).forEach(c=>{const o=document.createElement('option');o.value=c.key;o.textContent='複製：'+c.source;target.appendChild(o);});}
+function refreshTargets(){target.innerHTML='';allProfileIds().forEach(id=>{const el=element(id);if(el){const o=document.createElement('option');o.value=id;const names={skill:profileKey==='survivor:doctor'?'鎮静剤（医師の自己治療）':'能力ボタン',interact:'旧操作ボタン（通常は非表示）',flabPick0:'魂Aを選択',flabPick1:'魂Bを選択',flabPick2:'魂Cを選択',flabPick3:'魂Dを選択','sh-vault-action':'窓乗り越え','sh-board-action':'板倒し・板破壊','sh-action':'掴む・椅子に座らせる','sh-release':'サバイバーを離す','sh-survivor-pallet-vault':'板乗り越え','sh-heal-action':'味方治療','sh-selfheal-action':'ダウン中の自己治療','sh-rescue-action':'ロケットチェア救助'};o.textContent=names[id]||((el.textContent||id).trim().replace(/\s+/g,' ').slice(0,24));target.appendChild(o);}});(current().copies||[]).forEach(c=>{const o=document.createElement('option');o.value=c.key;o.textContent='複製：'+c.source;target.appendChild(o);});}
 function currentItem(){const d=current();if(selected.startsWith('copy-'))return(d.copies||[]).find(c=>c.key===selected);const el=element(selected);return el?item(selected,el):null;}
 function syncPanel(){const it=currentItem();const isCopy=selected.startsWith('copy-')&&!!it;$('sh-layout-remove-copy').disabled=!isCopy;if(!it)return;$('sh-layout-x').value=Math.round(it.x/innerWidth*100);$('sh-layout-y').value=Math.round(it.y/innerHeight*100);$('sh-layout-size').value=Math.round((it.scale||1)*100);document.querySelectorAll('.sh-layout-selected').forEach(e=>e.classList.remove('sh-layout-selected'));const el=isCopy?document.querySelector('[data-sh-copy-key="'+selected+'"]'):element(selected);if(el)el.classList.add('sh-layout-selected');target.value=selected;}
 function setProfile(k){restoreVisibility();undoStack=[];redoStack=[];syncHistoryButtons();document.querySelectorAll('.sh-layout-copy').forEach(e=>e.remove());Object.values(profiles).forEach(p=>p.ids.forEach(id=>clearPosition(element(id))));profileKey=k;selected=allProfileIds()[0];syncProfileElements();refreshTargets();syncPanel();renderDefaultPreview();}
