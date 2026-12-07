@@ -2909,7 +2909,7 @@ $('sh-layout-reset').addEventListener('click',()=>{if(confirm('このキャラ�
 $('sh-layout-default').addEventListener('click',reset);
 document.addEventListener('pointermove',e=>{if(!editing||!drag)return;const it=writeItem();it.x=Math.max(0,Math.min(1,(e.clientX-drag.dx)/innerWidth));it.y=Math.max(0,Math.min(1,(e.clientY-drag.dy)/innerHeight));applyOne(drag.id,it);syncPanel();});
 document.addEventListener('pointerup',()=>{if(drag){drag=null;save();}});
-window.addEventListener('resize',()=>{if(!editing)return;applyProfile();syncPanel();});
+window.addEventListener('resize',()=>{if(!editing)return;factoryMeasure(activeKey);applyProfile();syncPanel();});
 const observer=new MutationObserver(()=>{if(editing){bind();applyProfile();}});observer.observe(document.body,{childList:true,subtree:true});
 setInterval(()=>{if(!editing&&toggle.style.display==='none')toggle.style.display='block';},1200);
 })();
