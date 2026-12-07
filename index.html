@@ -2889,7 +2889,10 @@ body.ui-smartphone.soul-hunt-in-match #hunterSkills{width:min(300px,58vw)!import
 .sh-layout-selected{outline:3px solid #ffd45b!important;outline-offset:2px!important}
 .sh-layout-copy{z-index:165!important}
 body.sh-layout-editing button[data-sh-layout-id],body.sh-layout-editing button[data-sh-layout-copy]{touch-action:none!important;cursor:move!important;z-index:185!important}
-body.sh-layout-editing #hunterSkills{display:grid!important;z-index:184!important;pointer-events:none!important}
+body.sh-layout-editing #hunterSkills{display:grid!important;z-index:184!important;pointer-events:none!important;width:min(395px,46vw)!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:10px!important;box-sizing:border-box;right:max(12px,env(safe-area-inset-right))!important;bottom:max(12px,env(safe-area-inset-bottom))!important}
+body.sh-layout-editing #hunterSkills button{min-height:44px!important;border-radius:12px!important;font-size:11px!important;padding:6px!important}
+body.ui-smartphone.sh-layout-editing #hunterSkills{width:min(300px,58vw)!important;gap:6px!important;padding:7px!important}
+body.ui-smartphone.sh-layout-editing #hunterSkills button{min-height:38px!important;font-size:10px!important}
 #sh-layout-default-preview{margin-top:8px;padding:7px;border:1px solid #ffffff35;border-radius:9px;background:#091321;color:#fff}#sh-layout-default-preview .sh-default-stage{position:relative;width:100%;height:112px;margin:6px 0;background:linear-gradient(90deg,#ffffff0a 1px,transparent 1px),linear-gradient(#ffffff0a 1px,transparent 1px);background-size:10% 20%;border:1px solid #ffffff22;border-radius:7px;overflow:hidden}#sh-layout-default-preview .sh-default-chip{position:absolute;transform:translate(-50%,-50%);max-width:29%;padding:2px 4px;border-radius:4px;background:#36577c;color:#fff;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid #ffffff70}#sh-layout-default-preview .sh-default-copy{background:#74513c}#sh-layout-default-preview small{font-size:10px;color:#cbd5e1}
 
 `;
@@ -2915,35 +2918,39 @@ function rememberOriginalStyle(el){if(el&&!originalStyleAttrs.has(el))originalSt
 Object.values(profiles).forEach(p=>p.ids.forEach(id=>rememberOriginalStyle(element(id))));
 function syncProfileElements(){
  const ids=allProfileIds(),active=new Set(ids),all=[...new Set([...survivorIds,...flabIds,...ivyIds])];
- // Each editor profile owns a strict whitelist: never inherit visibility from the previously selected hunter.
+ const hs=$('hunterSkills'),isHunter=profileKey.startsWith('hunter:');
+ // Make the parent grid visible and match its in-match dimensions BEFORE measuring children.
+ // Measuring while the parent is display:none returns zero-sized rectangles.
+ if(hs&&isHunter){
+  if(!originalDisplays.has(hs))originalDisplays.set(hs,hs.style.display);
+  hs.style.setProperty('display','grid','important');
+ }
  all.forEach(id=>{
   const el=element(id);if(!el)return;
   if(!originalDisplays.has(el))originalDisplays.set(el,el.style.display);
-  const show=active.has(id);
-  el.style.setProperty('display',show?'block':'none','important');
-  if(show){
-   register(el,id);
-   const saved=current().items&&current().items[id];
-   // When no saved position exists, capture the button's real on-screen position
-   // before making it independently draggable. Leaving it in the fixed parent
-   // grid makes every control appear clustered in the bottom-right editor panel.
-   const layoutItem=saved||item(id,el);
-   if(layoutItem)apply(el,layoutItem);
-   el.style.setProperty('visibility','visible','important');
-   el.style.setProperty('pointer-events','auto','important');
-  }
+  el.style.setProperty('display',active.has(id)?'block':'none','important');
+ });
+ // Snapshot every unsaved control while all buttons are still in their original grid flow.
+ // Applying position:fixed to the first button changes the grid; measuring the next one
+ // afterwards would record a shifted position. This two-pass capture prevents that drift.
+ const d=current(),measured=new Map();
+ ids.forEach(id=>{
+  const el=element(id);if(!el)return;
+  if(!(d.items&&d.items[id]))measured.set(id,item(id,el));
+ });
+ ids.forEach(id=>{
+  const el=element(id);if(!el)return;
+  register(el,id);
+  const layoutItem=(d.items&&d.items[id])||measured.get(id);
+  if(layoutItem)apply(el,layoutItem);
+  el.style.setProperty('visibility','visible','important');
+  el.style.setProperty('pointer-events','auto','important');
  });
  const flabSelect=$('flabSoulSelect');
  if(flabSelect){
   if(!originalDisplays.has(flabSelect))originalDisplays.set(flabSelect,flabSelect.style.display);
   flabSelect.style.setProperty('display','none','important');
  }
- const hs=$('hunterSkills');
- if(hs&&profileKey.startsWith('hunter:')){
-  if(!originalDisplays.has(hs))originalDisplays.set(hs,hs.style.display);
-  hs.style.setProperty('display','grid','important');
- }
- const d=current();
  (d.copies||[]).forEach((c,i)=>{if(!c.key)c.key='copy-'+(i+1);if(!document.querySelector('[data-sh-copy-key="'+c.key+'"]'))createCopy(c);});
 }
 function restoreVisibility(){originalDisplays.forEach((v,el)=>{if(v==='')el.style.removeProperty('display');else el.style.display=v;el.style.removeProperty('visibility');el.style.removeProperty('pointer-events');});originalDisplays.clear();}
