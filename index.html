@@ -2921,9 +2921,22 @@ function syncProfileElements(){
  const hs=$('hunterSkills'),isHunter=profileKey.startsWith('hunter:');
  // Make the parent grid visible and match its in-match dimensions BEFORE measuring children.
  // Measuring while the parent is display:none returns zero-sized rectangles.
+ let restoreHunterParent=null;
  if(hs&&isHunter){
   if(!originalDisplays.has(hs))originalDisplays.set(hs,hs.style.display);
+  const props=['position','right','bottom','width','grid-template-columns','gap','padding','box-sizing'];
+  const before=props.map(k=>[k,hs.style.getPropertyValue(k),hs.style.getPropertyPriority(k)]);
+  restoreHunterParent=()=>before.forEach(([k,v,p])=>{if(v)hs.style.setProperty(k,v,p);else hs.style.removeProperty(k);});
+  const phone=document.body.classList.contains('ui-smartphone'),panelW=Math.min(phone?300:395,innerWidth*(phone?.58:.46));
   hs.style.setProperty('display','grid','important');
+  hs.style.setProperty('position','fixed','important');
+  hs.style.setProperty('right','max(12px,env(safe-area-inset-right))','important');
+  hs.style.setProperty('bottom','max(12px,env(safe-area-inset-bottom))','important');
+  hs.style.setProperty('width',panelW+'px','important');
+  hs.style.setProperty('grid-template-columns','repeat(2,minmax(0,1fr))','important');
+  hs.style.setProperty('gap',phone?'6px':'10px','important');
+  hs.style.setProperty('padding',phone?'7px':'10px','important');
+  hs.style.setProperty('box-sizing','border-box','important');
  }
  all.forEach(id=>{
   const el=element(id);if(!el)return;
@@ -2942,6 +2955,7 @@ function syncProfileElements(){
   if(!r.height){const bottom=parseFloat(cs.bottom),top=parseFloat(cs.top);if(Number.isFinite(bottom))y=innerHeight-bottom-h/2;else if(Number.isFinite(top))y=top+h/2;}
   measured.set(id,{x,y,w,h,scale:1});
  });
+ if(restoreHunterParent)restoreHunterParent();
  // Keep a separate immutable factory snapshot before applying any user-saved positions.
  // This makes Reset independent from both the editable profile and the custom default.
  if(isHunter&&!(store.builtins&&store.builtins[profileKey])){
