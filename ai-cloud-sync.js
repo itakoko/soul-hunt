@@ -18,7 +18,7 @@
     authenticated: false,
     userId: null,
     authError: null,
-    mode: 'anonymous-session; read-only AI roster'
+    mode: 'anonymous-session; server-validated AI match learning'
   };
 
   let supabaseClient = null;
@@ -78,20 +78,25 @@
   }
 
   async function recordPlayerMatch(result) {
-    if (!result || !['survivor','hunter','draw','unknown'].includes(result.winner)) return false;
+    if (!result || !['survivor','hunter','draw'].includes(result.winner)) return false;
     try {
       await ensureAnonymousSession();
-      const response = await supabaseClient.from('soul_hunt_ai_player_match_reports').insert({
-        match_id: String(result.matchId || ''),
-        winner: result.winner,
-        ai_accounts: Array.isArray(result.aiAccounts) ? result.aiAccounts.filter(x => typeof x === 'string').slice(0, 8) : [],
-        report: result.report && typeof result.report === 'object' ? result.report : {}
+      const response = await supabaseClient.functions.invoke('soul-hunt-ai-report', {
+        body: {
+          matchId: String(result.matchId || ''),
+          winner: result.winner,
+          aiAccounts: Array.isArray(result.aiAccounts) ? result.aiAccounts.filter(x => typeof x === 'string').slice(0, 4) : [],
+          report: result.report && typeof result.report === 'object' ? result.report : {}
+        }
       });
       if (response.error) throw response.error;
+      if (!response.data || response.data.ok !== true) throw new Error('Server did not confirm the AI match report');
+      cloudState.authError = null;
+      await sync();
       return true;
     } catch (error) {
       cloudState.authError = error && error.message ? error.message : String(error);
-      console.warn('[SOUL HUNT] Player match report was not saved:', cloudState.authError);
+      console.warn('[SOUL HUNT] Player match report was not processed:', cloudState.authError);
       return false;
     }
   }
