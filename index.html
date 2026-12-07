@@ -2842,7 +2842,7 @@ function defaultLayoutFor(ids){
  const items={};
  if(profileKey==='hunter:ivy'||profileKey==='hunter:flab'){
   const ivy=profileKey==='hunter:ivy';
-  const panelW=Math.min(395,innerWidth*.46),buttonW=(panelW-38)/2,buttonH=53,gapX=10,gapY=10;
+  const panelW=Math.min(395,innerWidth*.46),buttonW=(panelW-30)/2,buttonH=53,gapX=10,gapY=10;
   const rightCenter=innerWidth-12-10-buttonW/2;
   const leftCenter=rightCenter-buttonW-gapX;
   const rows=ivy?5:3,bottomOffset=51;
@@ -2868,6 +2868,7 @@ function renderDefaultPreview(){const box=$('sh-layout-default-preview');if(!box
 function applyDefaultLayout(){recordHistory();const d=current(),base=characterDefaultProfile();d.items=JSON.parse(JSON.stringify(base.items||{}));d.copies=JSON.parse(JSON.stringify(base.copies||[]));document.querySelectorAll('.sh-layout-copy').forEach(e=>e.remove());(d.copies||[]).forEach(createCopy);allProfileIds().forEach(id=>{const el=element(id);if(el&&d.items[id])apply(el,d.items[id]);});selected=allProfileIds()[0];refreshTargets();syncPanel();save();renderDefaultPreview();}
 function saveCurrentAsDefault(){allProfileIds().forEach(id=>{const el=element(id);if(el)item(id,el);});if(!store.defaults)store.defaults={};store.defaults[profileKey]=normalizedProfile(cloneProfile());save();renderDefaultPreview();const b=$('sh-layout-set-default');if(b){const old=b.textContent;b.textContent='このキャラクターのデフォルトに設定しました';setTimeout(()=>{b.textContent=old;},1300);}}
 try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&v.profiles)store=v;else{const old=JSON.parse(localStorage.getItem(legacyKey)||'null');if(old&&old.items)store.profiles['survivor:itako']=old;}}catch(e){}
+if(!store.hunterPresetVersion){if(store.defaults){delete store.defaults['hunter:flab'];delete store.defaults['hunter:ivy'];}store.hunterPresetVersion=2;save();}
 function current(){return store.profiles[profileKey]||(store.profiles[profileKey]={items:{},copies:[]});}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
 const $=id=>document.getElementById(id);
