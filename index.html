@@ -1995,6 +1995,10 @@ if(hunterVisual==='ivy'){
   x.fillStyle='#ffd8ff';x.fill();x.strokeStyle='#702080';x.lineWidth=2;x.stroke();
   x.fillStyle='#fff';x.font='bold 14px sans-serif';x.textAlign='center';x.strokeStyle='#55205f';x.lineWidth=3;
   x.strokeText('感情の石',st.x,st.y-39);x.fillText('感情の石',st.x,st.y-39);
+   const breakLeft=Math.max(0,50-(Number(st.age)||0));
+   x.font='bold 12px sans-serif';x.lineWidth=3;x.strokeStyle='#32133b';x.fillStyle=breakLeft>0?'#fff1a8':'#a8ffc4';
+   const breakText=breakLeft>0?'破壊まで '+Math.ceil(breakLeft)+'秒':'破壊可能';
+   x.strokeText(breakText,st.x,st.y+43);x.fillText(breakText,st.x,st.y+43);
   x.restore();
  });
 }
@@ -2768,65 +2772,7 @@ const btn=document.createElement('button');btn.id='sh-survivor-pallet-vault';btn
 })();
 </script>
 
-<script id="soul-hunt-live-cooldown-status-v1">
-(function(){
-'use strict';if(window.__soulHuntLiveCooldownStatusV1)return;window.__soulHuntLiveCooldownStatusV1=true;
-const $=id=>document.getElementById(id),panel=document.createElement('div');
-panel.id='sh-live-cooldown-status';panel.setAttribute('aria-live','polite');
-Object.assign(panel.style,{position:'fixed',left:'10px',top:'150px',zIndex:'42',width:'min(250px,44vw)',maxHeight:'42vh',overflowY:'auto',padding:'8px 10px',borderRadius:'12px',border:'1px solid #ffffff35',background:'rgba(8,12,22,.88)',color:'#fff',font:'11px/1.45 system-ui,sans-serif',pointerEvents:'none',display:'none',boxShadow:'0 5px 18px #0007'});
-document.body.appendChild(panel);
-const fmt=n=>Math.max(0,Number(n)||0).toFixed(1)+'秒';
-const nm=v=>{try{return survivorName(v)}catch(e){return v.id||'サバイバー'};};
-function refresh(){
- if(state!=='play'){panel.style.display='none';return;}
- const ivy=hunterVisual==='ivy',stones=Array.isArray(HN.stones)?HN.stones:[],rows=[];
- if(ivy&&playerRole==='hunter'){
-  rows.push('<b style="color:#d8baff">アイヴィ 能力状況</b>');
-  rows.push('魂依存：'+(HN.ivySoulDependCD>0?'あと '+fmt(HN.ivySoulDependCD):'使用可能')+' ／射程 '+window.SOUL_HUNT_BALANCE.hunter.ivySoulDependRange);
-  rows.push('魂石：'+(HN.ivyStoneCD>0?'あと '+fmt(HN.ivyStoneCD):'使用可能'));
-  rows.push('石の運搬：'+(HN.ivyCarryCD>0?'あと '+fmt(HN.ivyCarryCD):'使用可能'));
-  const targets=SURVIVORS().filter(v=>!v.down&&v.hp>0);
-  if(targets.length){
-   rows.push('<span style="color:#cbb8ff">サバイバー別・憑依</span>');
-   targets.forEach(v=>{const cd=Math.max(0,Number(v.ivyPossessionCD)||0);rows.push(nm(v)+'：'+(v.possessedByIvy?'憑依中':cd>0?'憑依CD '+fmt(cd):'憑依可能'));});
-   targets.filter(v=>v.soul).forEach(v=>{const dd=Math.hypot(HN.sx-v.sx,HN.sy-v.sy);rows.push('魂依存 '+nm(v)+'：'+(HN.ivySoulDependCD>0?'CD '+fmt(HN.ivySoulDependCD):dd<=window.SOUL_HUNT_BALANCE.hunter.ivySoulDependRange?'射程内':'射程外')+'（'+Math.round(dd)+'/'+window.SOUL_HUNT_BALANCE.hunter.ivySoulDependRange+'）');});
-  }
-  if(stones.length){rows.push('<span style="color:#e8c5a1">感情の石</span>');stones.forEach((st,i)=>{const left=Math.max(0,50-(Number(st.age)||0));rows.push('石'+(i+1)+'：'+(left>0?'破壊可能まで '+fmt(left):'<b style="color:#9ff0b4">破壊可能</b>')+(st.carried?'（運搬中）':''));});}
-  else rows.push('感情の石：なし');
- }else if(ivy&&playerRole==='survivor'){
-  const available=stones.filter(st=>!st.carried);
-  if(available.length){rows.push('<b style="color:#e8c5a1">感情の石</b>');available.forEach((st,i)=>{const left=Math.max(0,50-(Number(st.age)||0)),dd=Math.hypot(S.x-st.x,S.y-st.y);rows.push('石'+(i+1)+' 距離'+Math.round(dd)+'：'+(left>0?'破壊可能まで '+fmt(left):'<b style="color:#9ff0b4">破壊可能</b>'));});}
- }
- if(playerRole==='hunter'){
-  const bots=SURVIVORS().filter(v=>v!==S);
-  if(bots.length){rows.push('<span style="color:#9edcff">AIサバイバー能力</span>');bots.forEach(v=>{if(v.role==='doctor')rows.push(nm(v)+' 医師：鎮静剤 '+Math.max(0,4-(v.doctorCharges||0))+'/4回'+(v.doctorActive?'・治療中':''));if(v.role==='mercenary')rows.push(nm(v)+' 傭兵：肘当て '+(v.elbowCharges||0)+'/3回・CD '+fmt(v.elbowCooldown));if(v.role==='gambler')rows.push(nm(v)+' ギャンブラー：賭けCD '+fmt(v.gamblerCD));});}
- }else if(AI&&AI.hunter){
-  rows.push('<span style="color:#9edcff">AIハンター</span>');
-  if(ivy){rows.push('魂依存CD '+fmt(HN.ivySoulDependCD)+' ／魂石CD '+fmt(HN.ivyStoneCD));rows.push('感情転移：'+(stones.length?stones.map((st,i)=>'石'+(i+1)+' '+fmt(st.cd)).join('・'):'石なし'));}
-  else rows.push('攻撃CD '+fmt(AI.hunter.attackCD)+' ／能力判断CD '+fmt(AI.hunter.skillCD));
- }
- if(rows.length){panel.innerHTML=rows.join('<br>');panel.style.display='block';}else panel.style.display='none';
-}
-const oldLabels=window.updateHunterSkillLabels;
-if(typeof oldLabels==='function')window.updateHunterSkillLabels=function(){oldLabels.apply(this,arguments);refresh();};
-const oldContext=window.updateContextButtons;
-if(typeof oldContext==='function')window.updateContextButtons=function(){
- oldContext.apply(this,arguments);
- const b=$('stoneBreak');
- if(b&&state==='play'&&playerRole==='survivor'&&hunterVisual==='ivy'){
-  const st=HN.stones.filter(q=>!q.carried&&Math.hypot(S.x-q.x,S.y-q.y)<70).sort((a,b)=>Math.hypot(S.x-a.x,S.y-a.y)-Math.hypot(S.x-b.x,S.y-b.y))[0];
-  if(st){const left=Math.max(0,50-(Number(st.age)||0));b.textContent=left>0?'石を破壊（'+left.toFixed(1)+'秒）':'感情の石を破壊';b.disabled=left>0;}
- }
- refresh();
-};
-const oldBreak=window.breakStone;
-if(typeof oldBreak==='function')window.breakStone=function(){
- const st=HN.stones.filter(q=>!q.carried&&Math.hypot(S.x-q.x,S.y-q.y)<70).sort((a,b)=>Math.hypot(S.x-a.x,S.y-a.y)-Math.hypot(S.x-b.x,S.y-b.y))[0];
- if(st&&st.age<50){say('感情の石はあと '+Math.max(0,50-st.age).toFixed(1)+'秒で破壊できます');return false;}
- return oldBreak.apply(this,arguments);
-};
-})();
-</script></body>
+</body>
 <script id="soul-hunt-ai-hunter-pallet-break-v1">
 (function(){
 'use strict';
@@ -3638,7 +3584,7 @@ body.ui-smartphone .ui78-chair-label,body.ui-smartphone .ui78-condition{font-siz
   let details='';
   if(hunterVisual==='ivy'){
    const curse=Math.round(Math.max(0,Math.min(100,Number(v.curse)||0)));
-   details='<div class="ui78-condition">アイヴィ侵食度：'+curse+'%</div>';
+   const possession=v.possessedByIvy?'憑依中':(Number(v.ivyPossessionCD)>0?'再憑依まで '+Math.ceil(Number(v.ivyPossessionCD))+'秒':'憑依可能'); details='<div class="ui78-condition">アイヴィ侵食度：'+curse+'%</div><div class="ui78-condition">魂憑依：'+possession+'</div>';
   }else if(hunterVisual==='flab'){
    const marks=Array.isArray(v.flabColors)?v.flabColors:[];
    const chips=marks.length?marks.map(k=>{const c=palette[k];return '<span class="ui78-mark"><i class="ui78-dot" style="background:'+(c?c[1]:'#777')+'"></i>'+(c?c[0]:String(k))+'</span>';}).join(''):'<span class="ui78-mark">付与色なし</span>';
