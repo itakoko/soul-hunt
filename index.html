@@ -561,7 +561,9 @@ function resetExtraSurvivors(){
  const base=SURVIVOR_ROLES.indexOf(survivorVisual);
  [ALLY3,ALLY4].forEach((v,i)=>{const id=v.id,x=v.spawnX,y=v.spawnY,role=SURVIVOR_ROLES[(base+2+i)%SURVIVOR_ROLES.length];const fresh=JSON.parse(JSON.stringify(S));Object.assign(v,fresh);v.id=id;v.x=x;v.y=y;v.sx=x;v.sy=y;v.spawnX=x;v.spawnY=y;v.role=role;v.alive=true;v.escaped=false;v.down=false;v.hp=2;v.hitInvuln=0;v.hitFlash=0;v.hitStun=0;v.hitBoost=0;v.carried=false;v.chairProgress=0;v.chairCount=0;v.selfHealUsed=false;v.selfHealing=false;v.beingHealed=false;v.healProgress=0;v.doctorProgress=0;v.doctorCharges=0;v.doctorActive=false;v.elbowCharges=3;v.elbowDash=0;v.elbowCooldown=0;v.adrenaline=0;v.have=[];v.eq=null;v.soul=false;v.soulInitialized=false;v.soulTarget=null;v.gamblerStacks=0;v.gamblerCD=0;v.gamblerPending=false;v.gamblerNextCost=45;v.gamblerFailure=0;v.gamblerReveal=0;v.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:x,lastY:y,turn:1,avoid:null,escapeSide:1,soulTarget:null,autoSkillCD:0};});
 }
-function survivorName(v){if(v===ALLY2)return (SURVIVOR_INFO[survivor2Visual]||SURVIVOR_INFO.itako).name+'（仲間2）';if(v===ALLY3)return (SURVIVOR_INFO[v.role]||SURVIVOR_INFO.itako).name+'（仲間3）';if(v===ALLY4)return (SURVIVOR_INFO[v.role]||SURVIVOR_INFO.itako).name+'（仲間4）';return (SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name;}
+function survivorCharacterId(v){if(v===S&&playerRole==='survivor')return survivorVisual;const role=v&&v.role;return SURVIVOR_ROLES.includes(role)?role:(v===ALLY2?survivor2Visual:survivorVisual);}
+function survivorName(v){const id=survivorCharacterId(v);const name=(SURVIVOR_INFO[id]||SURVIVOR_INFO.itako).name;if(v===ALLY2)return name+'（仲間2）';if(v===ALLY3)return name+'（仲間3）';if(v===ALLY4)return name+'（仲間4）';return name;}
+function drawSurvivorCharacter(v,px,py,scale){const id=survivorCharacterId(v);const draw=id==='gambler'?drawGamblerStanding:id==='doctor'?drawDoctorStanding:id==='mercenary'?drawMercenaryStanding:drawItakoStanding;draw(px,py,scale);}
 function syncSurvivorPair(){survivor2Visual=SURVIVOR_ROLES[(SURVIVOR_ROLES.indexOf(survivorVisual)+1)%SURVIVOR_ROLES.length];ALLY2.role=survivor2Visual;}
 function resetAlly2(){
   syncSurvivorPair();
@@ -1685,13 +1687,12 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
       // 窓の近くでは加速を抑え、通常速度で接近してから乗り越える。
       if((wins||[]).some(w=>d(A,{x:w.x+w.w/2,y:w.y+w.h/2})<180))speed=Math.min(speed,112.5);
       if(A.role==='doctor'&&A.hp<2&&A.doctorCharges<4&&!A.doctorActive&&bodyDist>430&&Math.random()<dt*(.18+(Number(traits.skillUse)||.5)*.34))useDoctorSedative(A,false);
-      if(A.role==='mercenary'){const fl=Math.hypot(target.x-A.x,target.y-A.y)||1;A.faceX=(target.x-A.x)/fl;A.faceY=(target.y-A.y)/fl;const windowNearby=(wins||[]).some(w=>d(A,{x:w.x+w.w/2,y:w.y+w.h/2})<155);if(!windowNearby&&A.elbowCharges>0&&A.elbowCooldown<=0&&isNearWall(A,42)&&threat&&Math.random()<dt*(.2+(Number(traits.skillUse)||.5)*.5))useMercenaryElbow(A,false);}
       // 暗号機の作業範囲に入ったら移動を止め、解読だけを継続する。
       const stationaryForDecode=a.mode==='decode'&&cps.includes(target)&&d(A,target)<82;
       const stationaryForRescue=a.mode==='rescue'&&d(A,target)<125;
       const stationaryForHeal=a.mode==='heal'&&d(A,target)<88;
       const stationaryForGate=a.mode==='gate'&&d(A,target)<120;
-      if(A.elbowDash>0){/* updateSurvivorSpecialがダッシュを処理 */}else if(!stationaryForDecode&&!stationaryForRescue&&!stationaryForHeal&&!stationaryForGate)aiMoveSmart(A,target,speed,dt,a);
+      if(A.elbowDash>0){/* updateSurvivorSpecialがダッシュを処理 */}else if(!stationaryForDecode&&!stationaryForRescue&&!stationaryForHeal&&!stationaryForGate){const moveAI=window.aiMoveSmart;if(typeof moveAI==='function')moveAI(A,target,speed,dt,a);else aiMoveSmart(A,target,speed,dt,a);}
       // chairs/rescue are private to the team-systems IIFE. Use its public API
       // instead of referencing those out-of-scope bindings from the AI script.
       if(a.mode==='rescue'&&d(A,target)<125&&!A.rescueProgress){
@@ -1962,8 +1963,8 @@ spirits.forEach(q=>{if(!q.got){x.beginPath();x.arc(q.x,q.y,17,0,7);x.fillStyle='
 }
 if(hunterVisual==='ivy'){const fields=ivyClosedFields();fields.forEach(f=>{x.beginPath();f.pts.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));x.closePath();x.fillStyle='rgba(150,80,180,.10)';x.fill();x.strokeStyle='rgba(220,150,240,.45)';x.setLineDash([10,7]);x.stroke();x.setLineDash([]);});HN.stones.forEach(st=>{x.beginPath();x.arc(st.x,st.y,200,0,7);x.fillStyle='rgba(190,90,170,.055)';x.fill();x.strokeStyle='rgba(220,130,210,.28)';x.stroke();x.beginPath();x.arc(st.x,st.y,12,0,7);x.fillStyle=st.age<50?'#a85caa':'#6f4a72';x.fill();if(st.pulse){x.beginPath();x.arc(st.x,st.y,40+(1-st.pulse)*130,0,7);x.strokeStyle='rgba(240,160,255,'+st.pulse+')';x.lineWidth=6;x.stroke();st.pulse=Math.max(0,st.pulse-0.06);}});}if(hunterVisual==='ivy'&&HN.ivyTransferFx){x.save();x.globalAlpha=HN.ivyTransferFx.ttl;x.strokeStyle='#eab4ff';x.lineWidth=7;x.beginPath();x.arc(HN.ivyTransferFx.x,HN.ivyTransferFx.y,30+(1-HN.ivyTransferFx.ttl)*100,0,7);x.stroke();x.restore();}mirrors.forEach(q=>{x.beginPath();x.arc(q.x,q.y,27,0,7);x.fillStyle='#706bca55';x.fill();x.strokeStyle='#c8c4ff';x.stroke()});
 if(S.soul){x.beginPath();x.arc(S.x,S.y,S.range,0,7);x.strokeStyle='#987bff44';x.setLineDash([8,8]);x.stroke();x.setLineDash([]);x.beginPath();x.moveTo(S.x,S.y);x.lineTo(S.sx,S.sy);x.strokeStyle='#987bff55';x.stroke();x.beginPath();x.arc(S.sx,S.sy,15,0,7);x.fillStyle='#987bff';x.fill()}
-(survivor2Visual==='gambler'?drawGamblerStanding:survivor2Visual==='doctor'?drawDoctorStanding:survivor2Visual==='mercenary'?drawMercenaryStanding:drawItakoStanding)(ALLY2.x,vaultVisualY(ALLY2),0.48); x.fillStyle='#ffe47a';x.font='bold 12px sans-serif';x.fillText('仲間',ALLY2.x-16,ALLY2.y-55); x.fillStyle='#333';x.fillRect(ALLY2.x-20,ALLY2.y+38,40,5);x.fillStyle='#e86b73';x.fillRect(ALLY2.x-20,ALLY2.y+38,40*Math.max(0,ALLY2.hp)/2,5);
-(survivorVisual==='gambler'?drawGamblerStanding:survivorVisual==='doctor'?drawDoctorStanding:survivorVisual==='mercenary'?drawMercenaryStanding:drawItakoStanding)(S.x,vaultVisualY(S),0.52);
+drawSurvivorCharacter(ALLY2,ALLY2.x,vaultVisualY(ALLY2),0.48); x.fillStyle='#ffe47a';x.font='bold 12px sans-serif';x.fillText('仲間',ALLY2.x-16,ALLY2.y-55); x.fillStyle='#333';x.fillRect(ALLY2.x-20,ALLY2.y+38,40,5);x.fillStyle='#e86b73';x.fillRect(ALLY2.x-20,ALLY2.y+38,40*Math.max(0,ALLY2.hp)/2,5);
+drawSurvivorCharacter(S,S.x,vaultVisualY(S),0.52);
 if(hunterVisual==='flab'){const labels={red:'赤',blue:'青',green:'緑',purple:'紫'},colors={red:'#d94a55',blue:'#4e86d9',green:'#4aa76a',purple:'#9b55c8'};for(const v of SURVIVORS()){const ownMarks=Array.isArray(v.flabColors)?v.flabColors:[];ownMarks.forEach((m,i)=>{x.beginPath();x.arc(v.x-18+i*18,v.y+28,7,0,7);x.fillStyle=colors[m]||'#777';x.fill();x.strokeStyle='#fff';x.stroke();x.fillStyle='#fff';x.font='9px sans-serif';x.fillText(labels[m]||String(m),v.x-22+i*18,v.y+48);});}}
 if(S.decoy){x.beginPath();x.arc(S.decoy.x,S.decoy.y,18,0,7);x.fillStyle='#d487ef88';x.fill()}
 SURVIVORS().forEach(v=>{if(!v.vaulting)return;const arc=Number(v.vaulting.arc)||0;x.save();x.globalAlpha=.55;x.strokeStyle='#d8f2ff';x.lineWidth=4;x.beginPath();x.ellipse(v.x,v.y-arc,24,34,0,Math.PI*1.08,Math.PI*1.92);x.stroke();x.strokeStyle='#ffffff';x.lineWidth=2;x.beginPath();x.moveTo(v.x-18,v.y+16);x.lineTo(v.x-30,v.y+27);x.moveTo(v.x+18,v.y+16);x.lineTo(v.x+30,v.y+27);x.stroke();x.restore();});
@@ -4027,11 +4028,14 @@ function navMove(o,target,speed,dt,a){
  // 旧処理は毎回A*探索した後で直線経路に置き換えており、救助地点付近で無駄な探索が発生していた。
  const direct=dist(o,target)<330&&lineClear(o,target);
  if(direct){
-  nav.path=[{x:target.x,y:target.y}];nav.index=0;
+  nav.path=[{x:target.x,y:target.y}];nav.index=0;nav.failedUntil=0;
   nav.target={x:target.x,y:target.y};nav.replanAt=now+.48;a.stuck=0;
- }else if(!nav.path||targetMoved||now>(nav.replanAt||0)||stuck){
-  nav.path=findPath(o,target);nav.index=0;nav.target={x:target.x,y:target.y};nav.replanAt=now+.48;
-  a.stuck=0;
+ }else{
+  const retryReady=now>=(nav.failedUntil||0),replanDue=now>=(nav.replanAt||0);
+  if(retryReady&&replanDue&&(!nav.path||targetMoved||stuck||now>(nav.replanAt||0))){
+   nav.path=findPath(o,target);nav.index=0;nav.target={x:target.x,y:target.y};nav.replanAt=now+.58;
+   nav.failedUntil=nav.path&&nav.path.length?0:now+.85;a.stuck=0;
+  }
  }
  let path=nav.path;
  if(!path||!path.length){
@@ -4063,8 +4067,13 @@ function useRoleItem(A,dt){
   if(A.ai._doctorWait<=0){if(useDoctorSedative(A,false))A.ai._doctorWait=1.2;}
  }
  if(A.role==='mercenary'&&!(wins||[]).some(w=>dist(A,{x:w.x+w.w/2,y:w.y+w.h/2})<155)&&A.elbowCharges>0&&A.elbowCooldown<=0&&A.elbowDash<=0&&danger>105&&danger<360&&isNearWall(A,52)){
-  const dx=A.x-HN.x,dy=A.y-HN.y,l=Math.hypot(dx,dy)||1;A.faceX=dx/l;A.faceY=dy/l;
-  useMercenaryElbow(A,false);
+  const dx=A.x-HN.x,dy=A.y-HN.y,l=Math.hypot(dx,dy)||1,ux=dx/l,uy=dy/l;
+  const angles=[0,.28,-.28,.62,-.62,1.0,-1.0];let best=null,bestScore=-Infinity;
+  for(const angle of angles){const c=Math.cos(angle),sn=Math.sin(angle),vx=ux*c-uy*sn,vy=ux*sn+uy*c;let clear=0;
+   for(const step of [34,68,102]){if(!circleBlocked(A.x+vx*step,A.y+vy*step,16,A))clear++;else break;}
+   if(!clear)continue;const score=(vx*ux+vy*uy)*100+clear*8-Math.abs(angle)*4;if(score>bestScore){bestScore=score;best={x:vx,y:vy};}
+  }
+  if(best){A.faceX=best.x;A.faceY=best.y;useMercenaryElbow(A,false);}
  }
  if(danger<145&&typeof boards!=='undefined'){
   const board=boards.find(q=>!q.down&&!q.broken&&dist(A,{x:q.x+q.w/2,y:q.y+q.h/2})<88);
