@@ -2974,6 +2974,42 @@ if(typeof originalApply==='function')window.__shGetPersonality=function(){const 
 setInterval(monitor,120);
 })();
 </script>
+
+<script id="soul-hunt-personality-home-click-fix">
+(function(){
+  function install(){
+    const home=document.getElementById('sh-home-menu');
+    const grid=home&&home.querySelector('.sh-menu-grid');
+    if(!home||!grid)return false;
+    let card=document.getElementById('sh-menu-personality');
+    if(!card){
+      card=document.createElement('button');
+      card.type='button';card.id='sh-menu-personality';card.className='sh-menu-card';
+      card.innerHTML='<strong>🧭 人格</strong><span>陣営別・複数保存・8方向人格</span><em>設定</em>';
+      grid.appendChild(card);
+    }
+    if(!document.__shPersonalityHomeClickBound){
+      document.__shPersonalityHomeClickBound=true;
+      document.addEventListener('click',function(ev){
+        const target=ev.target&&ev.target.closest&&ev.target.closest('#sh-menu-personality');
+        if(!target)return;
+        ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+        const open=window.__shOpenPersonality;
+        if(typeof open==='function'){
+          open('survivor');
+          const overlay=document.getElementById('sh-persona-overlay');
+          if(overlay){overlay.style.display='flex';overlay.style.zIndex='15000';}
+        }else{
+          console.error('[SOUL HUNT] Personality screen API is unavailable.');
+        }
+      },true);
+    }
+    return true;
+  }
+  if(!install())document.addEventListener('DOMContentLoaded',install,{once:true});
+})();
+</script>
+
 </body>
 <script id="soul-hunt-ai-hunter-pallet-break-v1">
 (function(){
