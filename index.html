@@ -2932,7 +2932,7 @@ function syncProfileElements(){
  const flabSelect=$('flabSoulSelect');
  if(flabSelect){
   if(!originalDisplays.has(flabSelect))originalDisplays.set(flabSelect,flabSelect.style.display);
-  flabSelect.style.setProperty('display',profileKey==='hunter:flab'?'grid':'none','important');
+  flabSelect.style.setProperty('display','none','important');
  }
  const hs=$('hunterSkills');
  if(hs&&profileKey.startsWith('hunter:')){
