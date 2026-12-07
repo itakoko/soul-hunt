@@ -4228,7 +4228,18 @@ function dropPallet(b,actor){
  if(Math.hypot(actor.x-nearX,actor.y-nearY)>82)return false;
  b.down=true;b.used=true;b.falling=true;b.fallElapsed=0;b.breaking=false;b.breakElapsed=0;actor.palletDropLock=.42;
  // ハンターが板のすぐ近くにいる時だけ板当てスタン。離れていれば妨害効果は発生しない。
- if(HN&&distance(HN,c)<78){HN.stun=Math.max(Number(HN.stun)||0,1.2);if(HN.attackState){HN.attackState.phase='idle';HN.attackState.elapsed=0;HN.attackState.targetId=null;}}
+ if(HN&&distance(HN,c)<78){
+   // 板当て時はハンターの移動ロックを解除してから通常の気絶を適用する。
+   // 乗り越え／板破壊フラグが残ると stun が毎フレーム再付与され、永久停止する場合がある。
+   HN.stun=Math.max(Number(HN.stun)||0,1.2);
+   if(HN.hunterVaulting){HN.hunterVaulting=null;HN.vaultLand=0;}
+   if(HN.palletBreaking){
+    if(HN.palletBreaking.breaking){HN.palletBreaking.breaking=false;HN.palletBreaking.breakElapsed=0;}
+    HN.palletBreaking=null;
+   }
+   if(HN.attackState){HN.attackState.phase='idle';HN.attackState.elapsed=0;HN.attackState.duration=0;HN.attackState.recovery=0;HN.attackState.targetId=null;HN.attackState.hitConfirmed=false;}
+   HN.attack=0;HN.attackRecovery=0;
+  }
  if(typeof say==='function')say('板を倒した！倒れるまで少し待ってください');
  return true;
 }
