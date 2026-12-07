@@ -1439,6 +1439,7 @@ function aiHunterDecision(dt){
 function update(dt){
  flabUpdateAreas(dt);
 if(state!=='play')return;
+ if(hunterVisual==='ivy'&&Array.isArray(HN.stones)){HN.stones.forEach(st=>{st.ttl-=dt;st.age+=dt;});HN.stones=HN.stones.filter(st=>st.ttl>0);}
  updateVaulting(dt);if(window.updateSoulHuntPalletVaulting)window.updateSoulHuntPalletVaulting(dt);updateSecondSurvivorAI(dt);updateSecondSurvivorAI(dt,ALLY3);updateSecondSurvivorAI(dt,ALLY4);if(playerRole==='hunter')updateSecondSurvivorAI(dt,S);else updateSurvivorSpecial(S,dt,true); time-=dt;
  survivorSoulReturnCD=Math.max(0,survivorSoulReturnCD-dt);hunterSoulReturnCD=Math.max(0,hunterSoulReturnCD-dt);
  SURVIVORS().forEach(v=>{v.palletDropLock=Math.max(0,(Number(v.palletDropLock)||0)-dt);v.hitInvuln=Math.max(0,(Number(v.hitInvuln)||0)-dt);v.hitFlash=Math.max(0,(Number(v.hitFlash)||0)-dt);v.hitStun=Math.max(0,(Number(v.hitStun)||0)-dt);v.hitBoost=Math.max(0,(Number(v.hitBoost)||0)-dt);}); if(playerRole==='survivor'){S.cd=Math.max(0,S.cd-dt); S.gamblerCD=Math.max(0,S.gamblerCD-dt); S.gamblerFailure=Math.max(0,S.gamblerFailure-dt); S.gamblerReveal=Math.max(0,S.gamblerReveal-dt); let movingNow=Math.hypot(input.x,input.y)>.08;let soulMovingNow=S.soul&&movingNow;let enRegen=5;if(survivorVisual==='gambler')enRegen*=1+0.015*S.gamblerStacks;if(!soulMovingNow&&!(survivorVisual==='gambler'&&movingNow))S.en=Math.min(100,S.en+enRegen*dt);}
@@ -1747,8 +1748,7 @@ else{
    // Presence 2: toggle the pursuit spirit between Ivy's body and soul.}
    // Carry a stone in soul state, then let the 10s timer place it.
    HN.skillTimer=Math.max(0,HN.skillTimer-dt);
-   HN.stones.forEach(st=>{st.ttl-=dt;st.age+=dt;});
-   HN.stones=HN.stones.filter(st=>st.ttl>0);
+   // 石の寿命と破壊待ち時間は共通メインループで更新する。
    if(HN.soulStoneFx){HN.soulStoneFx.ttl-=dt;if(HN.soulStoneFx.ttl<=0)HN.soulStoneFx=null;}
    if(HN.ivySoulStoneFx){HN.ivySoulStoneFx.ttl-=dt;if(HN.ivySoulStoneFx.ttl<=0)HN.ivySoulStoneFx=null;}
    if(HN.ivyTransferFx){HN.ivyTransferFx.ttl-=dt;if(HN.ivyTransferFx.ttl<=0)HN.ivyTransferFx=null;}
