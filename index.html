@@ -1346,20 +1346,22 @@ function aiMoveSmart(o,target,speed,dt,a){
 }
 function aiSurvivorTarget(){
   const hunter={x:HN.x,y:HN.y};
-  const traits=AI.survivor.profile?.traits||{caution:.5,efficiency:.5};
-  const fleeRange=245+(Number(traits.caution)||.5)*105;
+  const traits=AI.survivor.profile?.traits||{caution:.5,efficiency:.5,boldness:.5};
+  const caution=clamp(Number(traits.caution??.5),0,1),boldness=clamp(Number(traits.boldness??.5),0,1),efficiency=clamp(Number(traits.efficiency??.5),0,1);
+  const fleeRange=205+caution*120-boldness*35;
   const near=d(S,hunter),danger=near<fleeRange||HN.attack>0||HN.attackRecovery>0||S.bindTimer>0,lowHP=S.hp<=1;
   if(danger||lowHP){
     AI.survivor.mode='flee';
     const vx=S.x-hunter.x,vy=S.y-hunter.y,l=Math.hypot(vx,vy)||1;
-    // 逃走先を毎回真正面にせず、左右へ振って旋回チェイスを作る。
+    // 慎重な個体は距離を取り、大胆な個体は近い距離で旋回を選ぶ。
     const side=(AI.survivor.turn||1);
-    const escapeDistance=245+(Number(traits.caution)||.5)*105;
-    return {x:S.x+vx/l*escapeDistance-vy/l*105*side,y:S.y+vy/l*escapeDistance+vx/l*105*side};
+    const escapeDistance=220+caution*110-boldness*20;
+    const lateral=75+boldness*65;
+    return {x:S.x+vx/l*escapeDistance-vy/l*lateral*side,y:S.y+vy/l*escapeDistance+vx/l*lateral*side};
   }
   const candidates=cps.filter(z=>!z.done).map(z=>{
-    const risk=Math.max(0,430-d(z,hunter))*(Number(traits.caution)||.5)*.32;
-    const progress=(Number(z.p)||0)*(Number(traits.efficiency)||.5)*.38;
+    const risk=Math.max(0,430-d(z,hunter))*caution*.32;
+    const progress=(Number(z.p)||0)*efficiency*.38;
     return {q:z,score:d(S,z)+risk-progress};
   }).sort((a,b)=>a.score-b.score);
   const q=candidates[0]?.q;
@@ -1369,17 +1371,18 @@ function aiSurvivorTarget(){
 function aiSurvivorDecision(dt){
   const a=AI.survivor;a.decision-=dt;a.skillCD=Math.max(0,a.skillCD-dt);
   if(a.decision>0)return;a.decision=0.25;
-  const traits=a.profile?.traits||{caution:.5,skillUse:.5};
+  const traits=a.profile?.traits||{caution:.5,skillUse:.5,boldness:.5};
+  const caution=clamp(Number(traits.caution??.5),0,1),skillUse=clamp(Number(traits.skillUse??.5),0,1),boldness=clamp(Number(traits.boldness??.5),0,1);
   const near=d(S,{x:HN.x,y:HN.y});
-  if(!S.soul&&near<205+(Number(traits.caution)||.5)*75&&S.en>35&&HN.attack<=0&&HN.attackRecovery<=0){S.soul=true;S.sx=S.x;S.sy=S.y;a.mode='soulFlee';a.skillCD=3;return;}
+  if(!S.soul&&a.skillCD<=0&&near<165+caution*100-boldness*25&&S.en>35&&HN.attack<=0&&HN.attackRecovery<=0){S.soul=true;S.sx=S.x;S.sy=S.y;a.mode='soulFlee';a.skillCD=3;return;}
   if(S.soul){
     if(near>390&&S.en>15){S.soul=false;a.mode='decode';return;}
     const tx=HN.x-S.sx,ty=HN.y-S.sy,l=Math.hypot(tx,ty)||1;
     if(l<260)a.soulTarget={x:S.sx-tx/l*300,y:S.sy-ty/l*300};else a.soulTarget={x:S.sx,y:S.sy};return;
   }
-  if(S.eq==='走者'&&a.skillCD<=0&&near<360&&near>150){S.cd=5;a.skillCD=6;}
-  if(S.eq==='癒し'&&S.hp<2&&S.en>=20&&near>260){S.hp=2;S.en-=20;a.skillCD=6;}
-  if(S.eq==='欺き'&&a.skillCD<=0&&near<280){const vx=S.x-HN.x,vy=S.y-HN.y,l=Math.hypot(vx,vy)||1;S.decoy={x:S.x,y:S.y,ttl:6,dx:vx/l,dy:vy/l};a.skillCD=8;}
+  if(S.eq==='走者'&&a.skillCD<=0&&near<150+skillUse*210&&near>130){S.cd=5;a.skillCD=6;}
+  if(S.eq==='癒し'&&S.hp<2&&S.en>=20&&near>220+skillUse*100){S.hp=2;S.en-=20;a.skillCD=6;}
+  if(S.eq==='欺き'&&a.skillCD<=0&&near<160+skillUse*170){const vx=S.x-HN.x,vy=S.y-HN.y,l=Math.hypot(vx,vy)||1;S.decoy={x:S.x,y:S.y,ttl:6,dx:vx/l,dy:vy/l};a.skillCD=8;}
 }
 function aiHunterDecision(dt){
   const a=AI.hunter;
@@ -1389,7 +1392,8 @@ function aiHunterDecision(dt){
   const controlled=hunterControlledPosition();
   const survivors=SURVIVORS().filter(v=>!v.down);
   if(!survivors.length)return;
-  const traits=a.profile?.traits||{aggression:.5,persistence:.5,prediction:.5};
+  const traits=a.profile?.traits||{aggression:.5,persistence:.5,prediction:.5,skillUse:.5};
+  const skillUse=clamp(Number(traits.skillUse??.5),0,1);
   const memory=a.memory||(a.memory={lastTargetId:null,lastTargetUntil:0,failedRoutes:0,lastThreatAt:0});
   const scored=survivors.map(v=>{
     const distance=d(controlled,v);
@@ -1406,7 +1410,7 @@ function aiHunterDecision(dt){
   if(near<=hunterNormalAttackRange()+12&&a.attackCD<=0){const dx=target.x-controlled.x,dy=target.y-controlled.y,l=Math.hypot(dx,dy)||1;HN.dirX=dx/l;HN.dirY=dy/l;if(hunterAttack()){a.attackCD=1.15;return;}}
   if(hunterVisual==='flab'){
     const marked=Array.isArray(target.flabColors)?target.flabColors.length:0;
-    if(!HN.fourActive&&a.skillCD<=0&&(near>180||marked<3)){
+    if(!HN.fourActive&&a.skillCD<=0&&(near>110+skillUse*140||marked<3)){
       playerFlabAIMove(target);a.skillCD=10;return;
     }
     if(HN.fourActive&&presence>=1&&near<260&&a.skillCD<=0){
@@ -1416,7 +1420,7 @@ function aiHunterDecision(dt){
     return;
   }
   if(hunterVisual==='ivy'){
-    if(presence>=1&&HN.ivyStoneCD<=0)ivySoulStone();
+    if(presence>=1&&HN.ivyStoneCD<=0&&skillUse>.12)ivySoulStone();
     if(presence>=2&&HN.trackingTarget!==(target.soul?'soul':'body')){
       HN.trackingTarget=target.soul?'soul':'body';
     }
