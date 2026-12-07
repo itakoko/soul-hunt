@@ -2823,11 +2823,11 @@ const profiles={
  'hunter:ivy':['hSoul','hSoulReturn','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry']
 };
 const $=id=>document.getElementById(id);
-const elements={};const originalStyles=new Map();let store={profiles:{}},activeKey='survivor:itako',editing=false,drag=null,selected='';
+const elements={};const originalStyles=new Map();const layoutProps=['position','left','top','right','bottom','transform','transform-origin','width','height','min-width','min-height','max-width','max-height','box-sizing'];let store={profiles:{}},activeKey='survivor:itako',editing=false,drag=null,selected='';
 let restoreDisplays=new Map(),factory={};
 function getEl(id){return $(id);}
-function rememberAll(){Object.values(profiles).flat().forEach(id=>{const el=getEl(id);if(el&&!originalStyles.has(el))originalStyles.set(el,el.getAttribute('style'));});}
-function restoreOriginal(el){if(!el)return;const v=originalStyles.get(el);if(v===null)el.removeAttribute('style');else if(v!==undefined)el.setAttribute('style',v);}
+function rememberAll(){Object.values(profiles).flat().forEach(id=>{const el=getEl(id);if(el&&!originalStyles.has(el)){const values={};layoutProps.forEach(k=>{values[k]=[el.style.getPropertyValue(k),el.style.getPropertyPriority(k)];});originalStyles.set(el,values);}});}
+function restoreOriginal(el){if(!el)return;const v=originalStyles.get(el);if(!v)return;layoutProps.forEach(k=>{const pair=v[k]||['',''];if(pair[0])el.style.setProperty(k,pair[0],pair[1]);else el.style.removeProperty(k);});}
 function getParentStyle(el){return el?el.getAttribute('style'):null;}
 function restoreParent(el,v){if(!el)return;if(v===null)el.removeAttribute('style');else el.setAttribute('style',v);}
 function label(id){const el=getEl(id);const names={'soul':'魂化','soulReturn':'魂を本体へ戻す','act':'収集・解読','skill':'能力','spirit':'霊選択','sh-board-action':'板倒し','sh-vault-action':'板乗り越え','sh-heal-action':'味方治療','sh-selfheal-action':'自己治療','sh-rescue-action':'救助','gamblerGiveUp':'勝ち逃げ放棄','hSoul':'4魂を操作','hSoulReturn':'魂を本体へ戻す','hSoulMove':'四魂の移動','hFormation':'フォーメーション','hAttack':'攻撃','hPossess':'魂憑依','hSoulDepend':'魂依存','hSoulStone':'魂石','hTransfer':'感情転移','hTrack':'追跡変更','hCarry':'石の運搬'};return names[id]||(el?(el.textContent||id).trim().slice(0,14):id);}
