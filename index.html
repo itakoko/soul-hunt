@@ -2915,6 +2915,7 @@ function equip(){
  if(!q||!e)return;
  if(q.id!==equippedId){equippedId=q.id;base={speed:Number(e.speed)||1,decode:Number(e.decode)||1,recovery:Number(e.recovery)||1,attackRange:Number(e.attackRange)||1};Object.keys(timers).forEach(k=>delete timers[k]);Object.keys(cooldowns).forEach(k=>delete cooldowns[k]);}
 }
+const originalSay=window.say;if(typeof originalSay==='function'){window.say=function(message){if(String(message).includes('暗号機完成'))fire('left','完璧な手順',12,'decode',1.25);return originalSay.apply(this,arguments);};}
 function fire(id,label,duration,boostType,boost){
  const t=now();if(!activeTalent(id)||t<(cooldowns[id]||0))return false;
  timers[id]={until:t+duration,label,boostType,boost};cooldowns[id]=t+({up:35,ur:40,right:35,dr:35,down:30,dl:30,left:35,ul:30}[id]||30);
