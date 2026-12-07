@@ -876,7 +876,7 @@ function playerIvyTransfer(){
  if(HN.soul)return say('本体状態で使用してください');
  let best=null,bd=Infinity;HN.stones.forEach(st=>{if(st.carried)return;st.cd=st.cd||0;if(st.cd<=0){let q=d(HN,st);if(q<bd){bd=q;best=st}}});
  if(!best)return say('使用できる感情の石がありません');
- HN.x=best.x;HN.y=best.y;best.cd=25;HN.ivyTransferFx={x:HN.x,y:HN.y,ttl:1};say('アイヴィ「感情転移」：感情の石へ移動');
+ HN.x=best.x;HN.y=best.y;best.cd=window.SOUL_HUNT_BALANCE.hunter.ivyTransferCooldown;HN.ivyTransferFx={x:HN.x,y:HN.y,ttl:1};say('アイヴィ「感情転移」：感情の石へ移動');
 }
 function playerIvyTrack(){if(hunterVisual!=='ivy'||playerRole!=='hunter')return;if(presence<2)return say('存在感2が必要です');HN.trackingTarget=HN.trackingTarget==='body'?'soul':'body';say('アイヴィ「追跡変更」：追跡霊→'+(HN.trackingTarget==='soul'?'魂':'本体'));}
 function playerIvyCarry(){if(hunterVisual!=='ivy'||playerRole!=='hunter')return;if(!ivyCarryStone())say(presence<2?'存在感2が必要です':'魂状態で感情の石の近くに移動してください');}
@@ -1764,7 +1764,7 @@ if(HN.skillTimer<=0 && !HN.soul){
    let dx=soulTarget.x-HN.sx,dy=soulTarget.y-HN.sy;let l=Math.hypot(dx,dy)||1;
    moveHunterSoul(dx/l,dy/l,190,dt);
    if(d(HN,{x:HN.sx,y:HN.sy})>900){HN.soul=false;say('アイヴィの魂が帰還');}
-   if(d({x:HN.sx,y:HN.sy},victim)<130){
+   if(d({x:HN.sx,y:HN.sy},victim)<window.SOUL_HUNT_BALANCE.hunter.ivyPossessRange){
      // Check the possession window every frame; the 0.2s AI decision interval
      // could otherwise skip the brief range before automatic soul return.
      if(hunterVisual==='ivy'&&!victim.possessedByIvy&&(victim.ivyPossessionCD||0)<=0)ivyPossess(victim);
@@ -2455,7 +2455,7 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
       // If distant, use an available emotion stone as a real intercept point.
       if(!HN.soul && HN.stones.length && nearBody>230){
         let best=HN.stones.filter(st=>!st.carried&&(st.cd||0)<=0).sort((a,b)=>Math.hypot(a.x-predicted.x,a.y-predicted.y)-Math.hypot(b.x-predicted.x,b.y-predicted.y))[0];
-        if(best && Math.hypot(HN.x-best.x,HN.y-best.y)>180){HN.x=best.x;HN.y=best.y;best.cd=25;HN.ivyTransferFx={x:HN.x,y:HN.y,ttl:1};a.skillCD=2;return;}
+        if(best && Math.hypot(HN.x-best.x,HN.y-best.y)>180){HN.x=best.x;HN.y=best.y;best.cd=window.SOUL_HUNT_BALANCE.hunter.ivyTransferCooldown;HN.ivyTransferFx={x:HN.x,y:HN.y,ttl:1};a.skillCD=2;return;}
       }
       // Send soul scouting when chase distance is large, then try possession on approach.
       if(!HN.soul && nearBody>250 && HN.soulTimer<=0){HN.soul=true;HN.sx=HN.x;HN.sy=HN.y;HN.soulTimer=12;a.skillCD=1;return;}
