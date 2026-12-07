@@ -2660,7 +2660,7 @@ function palletVaultInfo(actor){const found=nearestDownPallet(actor);if(!found)r
 function beginPalletVault(actor){const info=palletVaultInfo(actor);if(!info)return false;const b=info.found.b;actor.palletVaulting={board:b,sx:actor.x,sy:actor.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration:.72,arc:0};actor.decodeTarget=null;actor.beingHealed=false;actor.selfHealing=false;if(typeof say==='function'&&actor===S)say('倒れた板を乗り越え中…');return true;}
 window.nearestSoulHuntDownPallet=nearestDownPallet;window.beginSoulHuntPalletVault=beginPalletVault;
 window.updateSoulHuntPalletVaulting=function(dt){for(const actor of SURVIVORS()){const q=actor&&actor.palletVaulting;if(!q)continue;q.elapsed=Math.min(q.duration,q.elapsed+dt);const t=q.elapsed/q.duration,e=t*t*(3-2*t);actor.x=q.sx+(q.ex-q.sx)*e;actor.y=q.sy+(q.ey-q.sy)*e;q.arc=Math.sin(Math.PI*t)*24;if(t>=1){actor.x=q.ex;actor.y=q.ey;actor.palletVaulting=null;actor.vaultLand=.2;if(actor===S&&typeof say==='function')say('板を乗り越えました');}}};
-const btn=document.createElement('button');btn.id='sh-survivor-pallet-vault';btn.type='button';btn.textContent='板を乗り越える';Object.assign(btn.style,{display:'none',position:'fixed',left:'50%',bottom:'calc(178px + env(safe-area-inset-bottom))',transform:'translateX(-50%)',zIndex:47,width:'138px',height:'48px',borderRadius:'12px',background:'linear-gradient(145deg,#b77b42,#704326)',border:'2px solid #ffe1a8',color:'#fff',fontWeight:900,textShadow:'0 1px 3px #000',boxShadow:'0 4px 16px #0008',pointerEvents:'auto'});document.body.appendChild(btn);btn.addEventListener('click',()=>{if(!beginPalletVault(S)&&typeof say==='function')say('板の正面近くに移動してください');});setInterval(()=>{const info=palletVaultInfo(S);btn.style.display=playerRole==='survivor'&&info?'block':'none';if(info)btn.textContent=info.label;if(S&&S.palletVaulting)btn.style.display='none';},120);
+const btn=document.createElement('button');btn.id='sh-vault-action';btn.type='button';btn.textContent='板を乗り越える';Object.assign(btn.style,{display:'none',position:'fixed',left:'50%',bottom:'calc(178px + env(safe-area-inset-bottom))',transform:'translateX(-50%)',zIndex:47,width:'138px',height:'48px',borderRadius:'12px',background:'linear-gradient(145deg,#b77b42,#704326)',border:'2px solid #ffe1a8',color:'#fff',fontWeight:900,textShadow:'0 1px 3px #000',boxShadow:'0 4px 16px #0008',pointerEvents:'auto'});document.body.appendChild(btn);btn.addEventListener('click',()=>{if(!beginPalletVault(S)&&typeof say==='function')say('板の正面近くに移動してください');});setInterval(()=>{const info=palletVaultInfo(S);btn.style.display=playerRole==='survivor'&&info?'block':'none';if(info)btn.textContent=info.label;if(S&&S.palletVaulting)btn.style.display='none';},120);
 })();
 </script>
 </body>
@@ -2813,10 +2813,10 @@ if(typeof oldSecond==='function')window.updateSecondSurvivorAI=function(dt,targe
 'use strict';
 if(window.__shControlEditorV3)return;window.__shControlEditorV3=true;
 const STORE_KEY='soul-hunt-control-layout-v3';
-const common=['soul','soulReturn','act','skill','mirror','gate','stoneBreak','sh-board-action','sh-survivor-pallet-vault','sh-heal-action','sh-selfheal-action','sh-rescue-action'];
+const common=['soul','soulReturn','act','skill','mirror','gate','stoneBreak','sh-board-action','sh-vault-action','sh-heal-action','sh-selfheal-action','sh-rescue-action'];
 const profiles={
- 'survivor:itako':['soul','soulReturn','act','skill','mirror','gate','stoneBreak','sh-board-action','sh-survivor-pallet-vault','sh-heal-action','sh-selfheal-action','sh-rescue-action','spirit'],
- 'survivor:gambler':['soul','soulReturn','act','skill','mirror','gate','stoneBreak','sh-board-action','sh-survivor-pallet-vault','sh-heal-action','sh-selfheal-action','sh-rescue-action','gamblerGiveUp'],
+ 'survivor:itako':['soul','soulReturn','act','skill','mirror','gate','stoneBreak','sh-board-action','sh-vault-action','sh-heal-action','sh-selfheal-action','sh-rescue-action','spirit'],
+ 'survivor:gambler':['soul','soulReturn','act','skill','mirror','gate','stoneBreak','sh-board-action','sh-vault-action','sh-heal-action','sh-selfheal-action','sh-rescue-action','gamblerGiveUp'],
  'survivor:doctor':common.slice(),
  'survivor:mercenary':common.slice(),
  'hunter:flab':['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack'],
@@ -2830,7 +2830,7 @@ function rememberAll(){Object.values(profiles).flat().forEach(id=>{const el=getE
 function restoreOriginal(el){if(!el)return;const v=originalStyles.get(el);if(v===null)el.removeAttribute('style');else if(v!==undefined)el.setAttribute('style',v);}
 function getParentStyle(el){return el?el.getAttribute('style'):null;}
 function restoreParent(el,v){if(!el)return;if(v===null)el.removeAttribute('style');else el.setAttribute('style',v);}
-function label(id){const el=getEl(id);const names={'soul':'魂化','soulReturn':'魂を本体へ戻す','act':'収集・解読','skill':'能力','spirit':'霊選択','sh-board-action':'板倒し','sh-survivor-pallet-vault':'板乗り越え','sh-heal-action':'味方治療','sh-selfheal-action':'自己治療','sh-rescue-action':'救助','gamblerGiveUp':'勝ち逃げ放棄','hSoul':'4魂を操作','hSoulReturn':'魂を本体へ戻す','hSoulMove':'四魂の移動','hFormation':'フォーメーション','hAttack':'攻撃','hPossess':'魂憑依','hSoulDepend':'魂依存','hSoulStone':'魂石','hTransfer':'感情転移','hTrack':'追跡変更','hCarry':'石の運搬'};return names[id]||(el?(el.textContent||id).trim().slice(0,14):id);}
+function label(id){const el=getEl(id);const names={'soul':'魂化','soulReturn':'魂を本体へ戻す','act':'収集・解読','skill':'能力','spirit':'霊選択','sh-board-action':'板倒し','sh-vault-action':'板乗り越え','sh-heal-action':'味方治療','sh-selfheal-action':'自己治療','sh-rescue-action':'救助','gamblerGiveUp':'勝ち逃げ放棄','hSoul':'4魂を操作','hSoulReturn':'魂を本体へ戻す','hSoulMove':'四魂の移動','hFormation':'フォーメーション','hAttack':'攻撃','hPossess':'魂憑依','hSoulDepend':'魂依存','hSoulStone':'魂石','hTransfer':'感情転移','hTrack':'追跡変更','hCarry':'石の運搬'};return names[id]||(el?(el.textContent||id).trim().slice(0,14):id);}
 function readProfile(k){return store.profiles[k]||(store.profiles[k]={items:{}});}
 function save(){try{localStorage.setItem(STORE_KEY,JSON.stringify(store));}catch(e){}}
 try{const old=JSON.parse(localStorage.getItem(STORE_KEY)||'null');if(old&&old.profiles)store=old;}catch(e){}
