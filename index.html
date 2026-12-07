@@ -4415,45 +4415,99 @@ if(typeof oldStart==='function')window.startMatch=function(){
 </script>
 <script src="ai-accounts.js"></script>
 <script src="ai-cloud-sync.js"></script>
-<script id="soul-hunt-matchmaking-personality-v1">
+<script id="soul-hunt-personality-v2">
 (function(){
-'use strict'; if(window.__shMatchmakingPersonaV1)return;window.__shMatchmakingPersonaV1=true;
-const $=id=>document.getElementById(id),home=$('sh-home-menu'),select=$('hunterSelect');if(!home||!select)return;
-let persona={survivor:{},hunter:{}};try{const q=JSON.parse(localStorage.getItem('sh-personality-v1')||'{}');if(q.survivor&&q.hunter)persona=q;}catch(e){}
-const branches={survivor:[
-{id:'up',name:'上・追跡',nodes:['足取り強化','危機察知','逃走本能'],final:'窮地の加速',desc:'移動速度上昇',effect:'speed'},
-{id:'down',name:'下・救援',nodes:['応急手当','救助心得','献身の心'],final:'最後の希望',desc:'救助・回復を補助',effect:'rescue'},
-{id:'left',name:'左・解読',nodes:['集中力','機械知識','効率化'],final:'完璧な手順',desc:'解読速度上昇',effect:'decode'},
-{id:'right',name:'右・妨害',nodes:['板操作','反射神経','一瞬の判断'],final:'強烈な板当て',desc:'板当て気絶時間上昇',effect:'palletStun'},
-{id:'ur',name:'右上・粘り強さ',nodes:['痛みへの耐性','不屈','生存本能'],final:'不屈の魂',desc:'移動速度上昇',effect:'speed'},
-{id:'dr',name:'右下・隠密',nodes:['静かな足音','気配遮断','慎重な移動'],final:'影に潜む',desc:'移動速度上昇',effect:'speed'},
-{id:'dl',name:'左下・協力',nodes:['連携意識','仲間思い','共同作業'],final:'完璧な連携',desc:'解読速度上昇',effect:'decode'},
-{id:'ul',name:'左上・機転',nodes:['先読み','状況判断','冷静沈着'],final:'勝機を見抜く',desc:'移動速度上昇',effect:'speed'}
-],hunter:[
-{id:'up',name:'上・追跡',nodes:['追跡の基本','狩人の勘','逃がさない'],final:'執念の追跡',desc:'移動速度上昇',effect:'speed'},
-{id:'down',name:'下・制圧',nodes:['攻撃の基本','間合い管理','正確な一撃'],final:'必中の間合い',desc:'攻撃射程上昇',effect:'attackRange'},
-{id:'left',name:'左・技巧',nodes:['動作短縮','攻撃準備','連続行動'],final:'素早い立て直し',desc:'攻撃後硬直を軽減',effect:'recovery'},
-{id:'right',name:'右・拘束',nodes:['拘束の心得','追い込み','逃げ道封鎖'],final:'逃さぬ拘束',desc:'拘束性能を補助',effect:'chair'},
-{id:'ur',name:'右上・洞察',nodes:['足跡の観察','予測','先回り'],final:'狩場の支配',desc:'移動速度上昇',effect:'speed'},
-{id:'dr',name:'右下・威圧',nodes:['威圧感','攻めの姿勢','圧力'],final:'恐怖の一撃',desc:'攻撃射程上昇',effect:'attackRange'},
-{id:'dl',name:'左下・効率',nodes:['無駄のない動き','冷静な判断','攻守転換'],final:'狩人の効率',desc:'攻撃後硬直を軽減',effect:'recovery'},
-{id:'ul',name:'左上・戦略',nodes:['盤面把握','戦略眼','包囲網'],final:'完全包囲',desc:'移動速度上昇',effect:'speed'}
-]};
-const css=document.createElement('style');css.textContent='#sh-match-overlay,#sh-persona-overlay{position:fixed;inset:0;z-index:500;background:radial-gradient(ellipse at top,#263d5e,#080d16 72%);display:none;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;color:#fff;font-family:system-ui,sans-serif}.sh-modal{width:min(760px,100%);max-height:94dvh;overflow:auto;background:#111c2d;border:1px solid #ffffff35;border-radius:18px;padding:18px;box-sizing:border-box;box-shadow:0 18px 60px #000b}.sh-modal h2{margin:0 0 8px;font-size:23px}.sh-muted{color:#b6c5d9;font-size:13px;line-height:1.5}.sh-role-grid,.sh-pick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:16px 0}.sh-role-card,.sh-pick-card{min-height:70px;padding:12px;border:1px solid #ffffff44;border-radius:12px;background:#29486b;color:white;font-size:16px;font-weight:900}.sh-role-card[data-role=hunter]{background:#69445d}.sh-count{text-align:center;font-size:38px;font-weight:1000;color:#ffd78b}.sh-main-btn{width:100%;padding:13px;border:0;border-radius:12px;background:#3a8c72;color:white;font-weight:900;font-size:15px;margin-top:10px}.sh-secondary{background:#34445b}#sh-persona-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}.sh-branch{border:1px solid #ffffff2c;border-radius:12px;padding:10px;background:#19283d}.sh-branch h3{font-size:14px;margin:0 0 7px;color:#d9e7ff}.sh-node{display:block;width:100%;text-align:left;margin:5px 0;padding:8px;border:1px solid #ffffff25;border-radius:8px;background:#26374e;color:#fff;font-size:12px}.sh-node.on{border-color:#80d9b0;background:#20513f}.sh-node.final{font-weight:900;background:#463b62}.sh-node:disabled{opacity:.35}@media(max-width:520px){.sh-modal{padding:13px}#sh-persona-grid{grid-template-columns:1fr}}';document.head.appendChild(css);
-const match=document.createElement('section');match.id='sh-match-overlay';match.innerHTML='<div class="sh-modal"><h2>⚔️ AI対戦</h2><p class="sh-muted">対戦相手はAIです。操作する陣営を選択してください。</p><div class="sh-role-grid"><button class="sh-role-card" data-role="survivor">🧑‍🤝‍🧑<br>サバイバー</button><button class="sh-role-card" data-role="hunter">💀<br>ハンター</button></div><button class="sh-main-btn sh-secondary" id="sh-match-back">ホームへ戻る</button></div>';document.body.appendChild(match);
-const picker=document.createElement('section');picker.id='sh-match-picker';picker.style.cssText='position:fixed;inset:0;z-index:510;display:none;align-items:center;justify-content:center;padding:12px;background:#070d18ed;color:white;font-family:system-ui,sans-serif';picker.innerHTML='<div class="sh-modal"><h2 id="sh-pick-title">キャラクターピック</h2><p class="sh-muted" id="sh-pick-desc">キャラクターを選択してください。</p><div class="sh-count" id="sh-pick-count">35</div><div class="sh-pick-grid" id="sh-pick-options"></div><div class="sh-muted" id="sh-pick-status">AIが選択中…</div><button class="sh-main-btn sh-secondary" id="sh-pick-cancel">キャンセル</button></div>';document.body.appendChild(picker);
-const per=document.createElement('section');per.id='sh-persona-overlay';per.innerHTML='<div class="sh-modal"><h2>🧭 人格システム</h2><div id="sh-persona-points" style="font-weight:900;color:#ffd78b">300 pt</div><p class="sh-muted">8方向の人格。各方向は中間人格3つと最終天賦1つ。最終天賦は最大4つ、合計300ポイントまで取得できます。</p><div style="display:flex;gap:8px"><button id="sh-persona-survivor" class="sh-main-btn">サバイバー人格</button><button id="sh-persona-hunter" class="sh-main-btn sh-secondary">ハンター人格</button></div><div id="sh-persona-grid"></div><p class="sh-muted" id="sh-persona-note"></p><button id="sh-persona-reset" class="sh-main-btn sh-secondary">この陣営をリセット</button><button id="sh-persona-close" class="sh-main-btn">保存して閉じる</button></div>';document.body.appendChild(per);
-let side='survivor',timer=null,deadline=0;const current=()=>persona[side]||(persona[side]={}),used=()=>Object.entries(current()).reduce((n,[k,v])=>n+(v?(k.endsWith('_final')?30:15):0),0),finals=()=>branches[side].filter(b=>current()[b.id+'_final']).length,save=()=>{try{localStorage.setItem('sh-personality-v1',JSON.stringify(persona));}catch(e){}};
-function render(){const d=current(),u=used(),f=finals();$('sh-persona-points').textContent=(300-u)+' / 300 pt 残り';$('sh-persona-grid').innerHTML=branches[side].map(b=>{const ready=b.nodes.every((n,i)=>d[b.id+'_'+i]);return '<div class="sh-branch"><h3>'+b.name+'</h3>'+b.nodes.map((n,i)=>'<button class="sh-node '+(d[b.id+'_'+i]?'on':'')+'" data-node="'+b.id+'_'+i+'">'+(d[b.id+'_'+i]?'✓ ':'＋ ')+n+' <small>15pt</small></button>').join('')+'<button class="sh-node final '+(d[b.id+'_final']?'on':'')+'" data-final="'+b.id+'" '+((!ready&&!d[b.id+'_final'])||(!d[b.id+'_final']&&f>=4)||(!d[b.id+'_final']&&u+30>300)?'disabled':'')+'>'+(d[b.id+'_final']?'★ ':'◇ ')+'最終天賦：'+b.final+' <small>30pt</small><br><small>'+b.desc+'</small></button></div>';}).join('');$('sh-persona-note').textContent='最終天賦 '+f+'/4　消費 '+u+'/300 pt';$('sh-persona-grid').querySelectorAll('[data-node]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.node,id=k.split('_')[0];if(d[k]){delete d[k];delete d[id+'_final'];}else if(used()+15<=300)d[k]=true;save();render();}));$('sh-persona-grid').querySelectorAll('[data-final]').forEach(b=>b.addEventListener('click',()=>{const id=b.dataset.final,k=id+'_final';if(d[k])delete d[k];else if(finals()<4&&used()+30<=300&&branches[side].find(q=>q.id===id).nodes.every((n,i)=>d[id+'_'+i]))d[k]=true;save();render();}));}
-function effects(role){const d=persona[role]||{},e={speed:1,decode:1,palletStun:0,attackRange:1,recovery:1,rescue:1,chair:1};branches[role].forEach(b=>{let n=b.nodes.reduce((v,x,i)=>v+(d[b.id+'_'+i]?1:0),0),f=d[b.id+'_final'];if(role==='survivor'){if(b.effect==='speed')e.speed+=n*.004+(f?.035:0);if(b.effect==='decode')e.decode+=n*.012+(f?.055:0);if(b.effect==='palletStun')e.palletStun+=n*.025+(f?.18:0);if(b.effect==='rescue')e.rescue+=n*.015+(f?.06:0);}else{if(b.effect==='speed')e.speed+=n*.004+(f?.035:0);if(b.effect==='attackRange')e.attackRange+=n*.008+(f?.045:0);if(b.effect==='recovery')e.recovery-=n*.008+(f?.045:0);if(b.effect==='chair')e.chair+=n*.012+(f?.05:0);}});return e;}function refresh(){window.__shPersonaEffects=effects(typeof playerRole!=='undefined'?playerRole:'survivor');}window.__shPersonaEffects=effects('survivor');
-$('sh-persona-survivor').onclick=()=>{side='survivor';render();};$('sh-persona-hunter').onclick=()=>{side='hunter';render();};$('sh-persona-reset').onclick=()=>{persona[side]={};save();render();};$('sh-persona-close').onclick=()=>{save();per.style.display='none';};
-const pc=document.createElement('button');pc.type='button';pc.className='sh-menu-card';pc.innerHTML='<strong>🧭 人格</strong><span>300ポイント・8方向の最終天賦</span><em>NEW</em>';home.querySelector('.sh-menu-grid').appendChild(pc);pc.onclick=()=>{side='survivor';render();per.style.display='flex';};
-$('sh-match-back').onclick=()=>{match.style.display='none';home.style.display='flex';};$('sh-pick-cancel').onclick=()=>{clearInterval(timer);timer=null;picker.style.display='none';home.style.display='flex';};
-function begin(role){match.style.display='none';home.style.display='none';select.style.display='none';picker.style.display='flex';const secs=role==='survivor'?35:50;deadline=Date.now()+secs*1000;$('sh-pick-title').textContent=(role==='survivor'?'サバイバー':'ハンター')+' キャラクターピック';$('sh-pick-desc').textContent='キャラクターを選択してください。制限時間 '+secs+' 秒';$('sh-pick-options').innerHTML=role==='survivor'?'<button class="sh-pick-card" data-char="itako">👻 いたこ</button><button class="sh-pick-card" data-char="gambler">🎲 ギャンブラー</button><button class="sh-pick-card" data-char="doctor">🩺 医師</button><button class="sh-pick-card" data-char="mercenary">🛡️ 傭兵</button>':'<button class="sh-pick-card" data-char="flab">🟣 四魂師 フラバルー</button><button class="sh-pick-card" data-char="ivy">🌸 魂葬師 アイヴィ</button>'; $('sh-pick-status').textContent='対戦相手AIもキャラクターを選択中…';
-const finish=char=>{clearInterval(timer);timer=null;if(role==='survivor'){survivorVisual=char;syncSurvivorPair();updateSurvivorSelection();playerRole='survivor';}else{playerRole='hunter';survivorVisual=['itako','gambler','doctor','mercenary'][Math.floor(Math.random()*4)];syncSurvivorPair();}$('sh-pick-status').textContent='AIのピック完了。試合開始！';picker.style.display='none';refresh();startMatch(role==='survivor'?(['flab','ivy'][Math.floor(Math.random()*2)]):char);};
-picker.querySelectorAll('[data-char]').forEach(b=>b.onclick=()=>finish(b.dataset.char));timer=setInterval(()=>{const left=Math.max(0,Math.ceil((deadline-Date.now())/1000));$('sh-pick-count').textContent=left;if(left===0)finish(role==='survivor'?'itako':'flab');},200);$('sh-pick-count').textContent=secs;}
-match.querySelectorAll('[data-role]').forEach(b=>b.onclick=()=>begin(b.dataset.role));
-const mb=$('sh-menu-match');if(mb){mb.disabled=false;mb.classList.remove('is-locked');const em=mb.querySelector('em'),sp=mb.querySelector('span');if(em)em.textContent='AI対戦';if(sp)sp.textContent='陣営を選んでAIと対戦';mb.addEventListener('click',()=>{home.style.display='none';match.style.display='flex';});}
-const os=window.startMatch;if(typeof os==='function')window.startMatch=function(){const z=os.apply(this,arguments);refresh();return z;};window.__shGetPersonality=()=>({persona:persona,effects:effects(typeof playerRole!=='undefined'?playerRole:'survivor')});
+'use strict';
+if(window.__shPersonalityV2)return;window.__shPersonalityV2=true;
+const $=id=>document.getElementById(id),KEY='sh-personality-v2',MAX=300;
+const old=(()=>{try{return JSON.parse(localStorage.getItem('sh-personality-v1')||'{}')}catch(e){return {}}})();
+const defs={
+ survivor:[
+ ['up','上','チェイス','加速','足取り強化','危機察知','逃走本能','窮地の加速','移動速度・チェイス補助'],
+ ['ur','右上','粘り強さ','耐久','痛みへの耐性','不屈','生存本能','不屈の魂','ダウン後の立て直し補助'],
+ ['right','右','板・窓','操作','板操作','反射神経','一瞬の判断','強烈な板当て','板気絶時間を補助'],
+ ['dr','右下','隠密','潜伏','静かな足音','気配遮断','慎重な移動','影に潜む','発見されにくい立ち回りを補助'],
+ ['down','下','救援','治療','応急手当','救助心得','献身の心','最後の希望','救助・回復時間を短縮'],
+ ['dl','左下','協力','連携','連携意識','仲間思い','共同作業','完璧な連携','味方との協力を補助'],
+ ['left','左','解読','効率','集中力','機械知識','効率化','完璧な手順','解読速度を上昇'],
+ ['ul','左上','判断','洞察','先読み','状況判断','冷静沈着','勝機を見抜く','危険察知と判断を補助']
+ ],
+ hunter:[
+ ['up','上','追跡','索敵','追跡の基本','狩人の勘','逃がさない','執念の追跡','追跡中の移動を補助'],
+ ['ur','右上','洞察','予測','足跡の観察','予測','先回り','狩場の支配','索敵と先回りを補助'],
+ ['right','右','攻撃','射程','攻撃の基本','間合い管理','正確な一撃','必中の間合い','攻撃射程を上昇'],
+ ['dr','右下','威圧','圧力','威圧感','攻めの姿勢','圧力','恐怖の一撃','攻撃の圧力を補助'],
+ ['down','下','拘束','制圧','拘束の心得','追い込み','逃げ道封鎖','逃さぬ拘束','拘束時間を補助'],
+ ['dl','左下','効率','判断','無駄のない動き','冷静な判断','攻守転換','狩人の効率','攻撃後硬直を短縮'],
+ ['left','左','技巧','動作','動作短縮','攻撃準備','連続行動','素早い立て直し','攻撃後硬直を短縮'],
+ ['ul','左上','戦略','盤面','盤面把握','戦略眼','包囲網','完全包囲','盤面把握を補助']
+ ]};
+function fresh(name){return {id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,points:{},created:Date.now()};}
+function makeData(){const out={survivor:{builds:[],active:null},hunter:{builds:[],active:null}};['survivor','hunter'].forEach(side=>{const b=fresh('人格1');const legacy=old[side]||{};Object.keys(legacy).forEach(k=>{if(k.endsWith('_final'))b.points[k.replace('_final','_f')]=true;else b.points[k]=true;});out[side].builds=[b];out[side].active=b.id;});return out;}
+let data;try{data=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(!data||!data.survivor||!data.hunter)data=makeData();
+function sideData(side){if(!data[side])data[side]={builds:[],active:null};if(!Array.isArray(data[side].builds))data[side].builds=[];if(!data[side].builds.length){const b=fresh('人格1');data[side].builds.push(b);data[side].active=b.id;}if(!data[side].builds.some(b=>b.id===data[side].active))data[side].active=data[side].builds[0].id;return data[side];}
+function active(side){const d=sideData(side);return d.builds.find(b=>b.id===d.active)||d.builds[0];}
+function used(b){return Object.entries(b.points||{}).reduce((n,[k,v])=>n+(v?(k.endsWith('_f')?30:15):0),0);}
+function finals(b){return defs[activeSide].filter(x=>b.points[x[0]+'_f']).length;}
+let activeSide='survivor',editing=null;
+function save(){try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}}
+const style=document.createElement('style');
+style.textContent=`
+#sh-persona-overlay{position:fixed;inset:0;z-index:15000;display:none;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 20%,#263b58,#080d17 72%);padding:8px;box-sizing:border-box;color:#fff;font-family:system-ui,sans-serif}
+#sh-persona-overlay .sp-panel{width:min(900px,100%);height:min(94dvh,850px);overflow:auto;background:#101a2a;border:1px solid #ffffff30;border-radius:18px;padding:12px;box-sizing:border-box}
+.sp-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.sp-head h2{margin:0 auto 0 0;font-size:20px}.sp-muted{font-size:11px;color:#afbed2}.sp-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:8px 0}.sp-row button,.sp-close,.sp-action{position:static!important;min-height:34px;padding:7px 10px;border-radius:9px;border:1px solid #ffffff35;background:#263b57;color:white;font-weight:800}.sp-row button.selected{background:#397c69;border-color:#9ce4c2}.sp-select{background:#17263a;color:#fff;border:1px solid #ffffff44;border-radius:9px;padding:8px;min-width:110px}.sp-points{font-size:14px;font-weight:900;color:#ffdc91;margin-left:auto}
+.sp-work{display:grid;grid-template-columns:minmax(250px,1fr) minmax(220px,.8fr);gap:10px;align-items:center}
+.sp-wheel{position:relative;width:min(78vw,440px);aspect-ratio:1;margin:8px auto;background:radial-gradient(circle,#1b2a40 0 16%,#111e31 16.5% 42%,#0c1728 42.5% 66%,#17263b 66.5% 100%);border:1px solid #ffffff35;border-radius:50%;overflow:hidden}
+.sp-wheel svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sp-ray{stroke:#8ba3c4;stroke-width:.65;opacity:.7}.sp-ring{fill:none;stroke:#8ba3c4;stroke-width:.45;opacity:.4}
+.sp-center{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:24%;aspect-ratio:1;border-radius:50%;background:#263b59;border:2px solid #9bb5d4;display:flex;align-items:center;justify-content:center;text-align:center;font-size:11px;font-weight:900;line-height:1.3}
+.sp-node{position:absolute;transform:translate(-50%,-50%);width:clamp(45px,11vw,58px);aspect-ratio:1;border-radius:50%;padding:2px!important;display:flex;align-items:center;justify-content:center;text-align:center;line-height:1.05;font-size:9px!important;background:#263b55!important;border:2px solid #8298b7!important;box-shadow:0 2px 8px #0008}
+.sp-node.on{background:#27654f!important;border-color:#a2f0c5!important;box-shadow:0 0 12px #62dba577}
+.sp-node.final{width:clamp(51px,12vw,66px);background:#57436f!important;border-color:#c7a7f5!important}
+.sp-node:disabled{opacity:.3}
+.sp-legend{display:grid;gap:7px}.sp-branch{background:#17263a;border:1px solid #ffffff20;border-radius:11px;padding:9px}.sp-branch h3{font-size:13px;margin:0 0 4px}.sp-branch p{font-size:11px;color:#b6c5d8;margin:0}.sp-selected{border-color:#8ee2ba;background:#1c3d37}
+.sp-close{width:100%;margin-top:8px;background:#3b8068}
+@media(max-width:620px){.sp-work{grid-template-columns:1fr}.sp-wheel{width:min(86vw,360px)}.sp-legend{grid-template-columns:repeat(2,minmax(0,1fr))}.sp-head h2{font-size:17px}}
+`;
+document.head.appendChild(style);
+const overlay=document.createElement('section');overlay.id='sh-persona-overlay';overlay.innerHTML=`<div class="sp-panel">
+ <div class="sp-head"><h2>人格設定</h2><span class="sp-points" id="sp-points">300 / 300 pt</span><button class="sp-close" id="sp-close">保存して閉じる</button></div>
+ <div class="sp-row"><button id="sp-survivor" class="selected">サバイバー人格</button><button id="sp-hunter">ハンター人格</button><select class="sp-select" id="sp-build"></select><button id="sp-new">＋新規作成</button><button id="sp-rename">名前変更</button><button id="sp-delete">削除</button></div>
+ <div class="sp-row"><span class="sp-muted">8方向に伸びる人格の枝を選択。中間天賦15pt、最終天賦30pt。最終天賦は最大4つ。</span><span class="sp-points" id="sp-final-count">最終天賦 0/4</span></div>
+ <div class="sp-work"><div class="sp-wheel" id="sp-wheel"><svg viewBox="0 0 100 100" aria-hidden="true"><circle class="sp-ring" cx="50" cy="50" r="18"/><circle class="sp-ring" cx="50" cy="50" r="34"/><circle class="sp-ring" cx="50" cy="50" r="48"/><path class="sp-ray" d="M50 2V98 M2 50H98 M16 16L84 84 M84 16L16 84"/></svg><div class="sp-center" id="sp-center">人格<br>300pt</div></div><div class="sp-legend" id="sp-legend"></div></div>
+ <p class="sp-muted">サバイバーとハンターの人格・保存枠は完全に別です。対戦開始時は各陣営で選択中の人格が適用されます。</p>
+ </div>`;document.body.appendChild(overlay);
+const $p=id=>overlay.querySelector('#'+id);
+function branchButtons(){const wheel=$p('sp-wheel');wheel.querySelectorAll('.sp-node').forEach(n=>n.remove());const b=active(activeSide),pts=b.points||{},defsNow=defs[activeSide],count=defsNow.filter(x=>pts[x[0]+'_f']).length;
+ const coords=[['up',50,12],['ur',76,24],['right',88,50],['dr',76,76],['down',50,88],['dl',24,76],['left',12,50],['ul',24,24]];
+ defsNow.forEach((d,idx)=>{const [id,label,theme,sub,n1,n2,n3,fin,desc]=d,[,x,y]=coords[idx];const rad=idx*Math.PI/4-Math.PI/2,dx=Math.cos(rad),dy=Math.sin(rad);
+ for(let n=0;n<3;n++){const r=31+n*7,el=document.createElement('button');el.className='sp-node'+(pts[id+'_'+n]?' on':'');el.style.left=(50+dx*r)+'%';el.style.top=(50+dy*r)+'%';el.textContent=(pts[id+'_'+n]?'✓ ':'')+[n1,n2,n3][n];el.title=[n1,n2,n3][n]+' ・15pt';el.onclick=()=>{if(pts[id+'_'+n]){delete pts[id+'_'+n];delete pts[id+'_f'];}else if(used(b)+15<=MAX)pts[id+'_'+n]=true;save();render();};wheel.appendChild(el);}
+ const f=document.createElement('button');f.className='sp-node final'+(pts[id+'_f']?' on':'');f.style.left=(50+dx*45)+'%';f.style.top=(50+dy*45)+'%';f.textContent=(pts[id+'_f']?'★ ':'◇ ')+fin;f.title=fin+' ・30pt';f.disabled=!(pts[id+'_0']&&pts[id+'_1']&&pts[id+'_2'])||(!pts[id+'_f']&&(count>=4||used(b)+30>MAX));f.onclick=()=>{if(pts[id+'_f'])delete pts[id+'_f'];else pts[id+'_f']=true;save();render();};wheel.appendChild(f);
+ });
+ $p('sp-legend').innerHTML=defsNow.map(d=>'<div class="sp-branch '+(d[0]===editing?'sp-selected':'')+'"><h3>'+d[1]+'：'+d[2]+'（'+d[3]+'）</h3><p>'+d[4]+' → '+d[5]+' → '+d[6]+' → <b>'+d[7]+'</b><br>'+d[8]+'</p></div>').join('');
+ $p('sp-points').textContent=(MAX-used(b))+' / 300 pt 残り';$p('sp-final-count').textContent='最終天賦 '+count+'/4';$p('sp-center').innerHTML=activeSide==='survivor'?'SURVIVOR<br>'+used(b)+'/300':'HUNTER<br>'+used(b)+'/300';
+}
+function render(){const d=sideData(activeSide),b=active(activeSide);$p('sp-build').innerHTML=d.builds.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join('');$p('sp-build').value=b.id;branchButtons();$p('sp-survivor').classList.toggle('selected',activeSide==='survivor');$p('sp-hunter').classList.toggle('selected',activeSide==='hunter');}
+$p('sp-survivor').onclick=()=>{activeSide='survivor';editing=null;render();};$p('sp-hunter').onclick=()=>{activeSide='hunter';editing=null;render();};
+$p('sp-build').onchange=e=>{sideData(activeSide).active=e.target.value;save();render();};
+$p('sp-new').onclick=()=>{const d=sideData(activeSide);if(d.builds.length>=10){alert('各陣営10個まで保存できます');return;}const b=fresh('人格'+(d.builds.length+1));d.builds.push(b);d.active=b.id;save();render();};
+$p('sp-rename').onclick=()=>{const b=active(activeSide),name=prompt('人格の名前',b.name);if(name&&name.trim()){b.name=name.trim().slice(0,20);save();render();}};
+$p('sp-delete').onclick=()=>{const d=sideData(activeSide);if(d.builds.length<=1){alert('最低1つの人格は残してください');return;}d.builds=d.builds.filter(b=>b.id!==d.active);d.active=d.builds[0].id;save();render();};
+$p('sp-close').onclick=()=>{save();overlay.style.display='none';};
+function show(){activeSide=typeof playerRole!=='undefined'&&playerRole==='hunter'?'hunter':'survivor';render();overlay.style.display='flex';}
+window.__shOpenPersonality=show;
+function effects(side,build){const e={speed:1,decode:1,palletStun:0,attackRange:1,recovery:1,rescue:1,chair:1,stealth:1,tracking:1};const pts=build?.points||{};defs[side].forEach(d=>{const id=d[0],n=[0,1,2].filter(i=>pts[id+'_'+i]).length,f=!!pts[id+'_f'];if(side==='survivor'){if(id==='up'||id==='ur')e.speed+=n*.003+(f?.025:0);if(id==='left')e.decode+=n*.01+(f?.045:0);if(id==='right')e.palletStun+=n*.02+(f?.12:0);if(id==='down'||id==='dl')e.rescue+=n*.012+(f?.05:0);if(id==='dr')e.stealth+=n*.01+(f?.04:0);if(id==='ul')e.tracking+=n*.01+(f?.04:0);}else{if(id==='up'||id==='ur'||id==='ul')e.speed+=n*.002+(f?.018:0);if(id==='right'||id==='dr')e.attackRange+=n*.006+(f?.035:0);if(id==='left'||id==='dl')e.recovery-=n*.006+(f?.035:0);if(id==='down')e.chair+=n*.01+(f?.04:0);}});return e;}
+function apply(){const side=typeof playerRole!=='undefined'&&playerRole==='hunter'?'hunter':'survivor';const b=active(side);window.__shPersonaEffects=effects(side,b);window.__shEquippedPersonality={side,id:b.id,name:b.name,effects:window.__shPersonaEffects};return window.__shPersonaEffects;}
+window.__shGetPersonality=()=>({data,equipped:window.__shEquippedPersonality,effects:apply()});
+const card=document.createElement('button');card.type='button';card.className='sh-menu-card';card.innerHTML='<strong>🧭 人格</strong><span>陣営別・複数保存・8方向人格</span><em>設定</em>';card.style.position='static';card.onclick=show;
+const home=$('sh-home-menu');if(home){const grid=home.querySelector('.sh-menu-grid');if(grid)grid.appendChild(card);}
+const demo=$('sh-menu-demo');if(demo){demo.addEventListener('click',()=>{apply();},{capture:true});}
+const originalStart=window.startMatch;if(typeof originalStart==='function')window.startMatch=function(){apply();return originalStart.apply(this,arguments);};
+const originalGet=window.__shGetPersonality;window.__shGetPersonality=originalGet;
+function aiBuild(account,side){const t=account.traits||{},dirs=defs[side].map(d=>{const id=d[0],score=({up:(t.routeSense||0)+(t.aggression||0),ur:(t.caution||0)+(t.adaptability||0),right:(t.skillUse||0)+(t.boldness||0),dr:(t.caution||0)+(t.patience||0),down:(t.teamwork||0)+(t.rescueSense||0),dl:(t.teamwork||0)+(t.efficiency||0),left:(t.efficiency||0)+(t.patience||0),ul:(t.prediction||0)+(t.mindGame||0)})[id]||0;return {id,score};}).sort((a,b)=>b.score-a.score);const build=fresh('AI '+(side==='survivor'?'サバイバー':'ハンター'));const chosen=dirs.slice(0,4);chosen.forEach((x,i)=>{build.points[x.id+'_0']=true;build.points[x.id+'_1']=true;build.points[x.id+'_2']=true;if(i<Math.min(4,Math.max(1,Math.round((account.skillRating||50)/25))))build.points[x.id+'_f']=true;});build.archetype=dirs[0].id;return build;}
+function ensureAIPersonas(){const api=window.SoulHuntAIAccounts;if(!api||!Array.isArray(api.accounts))return;api.accounts.forEach(a=>{a.personaLoadouts=a.personaLoadouts||{};['survivor','hunter'].forEach(side=>{const p=a.personaLoadouts[side]||(a.personaLoadouts[side]={builds:[],active:null});if(!p.builds.length){const b=aiBuild(a,side);p.builds.push(b);p.active=b.id;}if(!p.builds.some(b=>b.id===p.active))p.active=p.builds[0].id;});});if(api.save)api.save();}
+function equipAIPersonas(){ensureAIPersonas();const api=window.SoulHuntAIAccounts;if(!api)return;api.getActive().forEach(({account,role,entity})=>{if(!account||!entity)return;const slot=account.personaLoadouts[role];let b=slot.builds.find(x=>x.id===slot.active)||slot.builds[0];const t=account.traits||{};const scores=defs[role].map(d=>({id:d[0],score:({up:(t.routeSense||0)+(t.aggression||0),ur:(t.caution||0)+(t.adaptability||0),right:(t.skillUse||0)+(t.boldness||0),dr:(t.caution||0)+(t.patience||0),down:(t.teamwork||0)+(t.rescueSense||0),dl:(t.teamwork||0)+(t.efficiency||0),left:(t.efficiency||0)+(t.patience||0),ul:(t.prediction||0)+(t.mindGame||0)})[d[0]]||0})).sort((a,b)=>b.score-a.score);if((account.stats.matches||0)%4===3){b=aiBuild(account,role);slot.builds.push(b);if(slot.builds.length>5)slot.builds.shift();slot.active=b.id;}entity.aiPersonalityBuild=b;entity.aiPersonalityEffects=effects(role,b);entity.profile=entity.profile||{};entity.profile.personalityBuild=b;entity.profile.personalityEffects=entity.aiPersonalityEffects;entity.profile.personalityFocus=scores[0]?.id;});if(api.save)api.save();}
+const aiApi=window.SoulHuntAIAccounts;if(aiApi){const oldBind=aiApi.bindMatch;aiApi.bindMatch=function(){const r=oldBind.apply(this,arguments);equipAIPersonas();return r;};const oldRecord=aiApi.recordMatch;aiApi.recordMatch=function(result){const r=oldRecord.apply(this,arguments);equipAIPersonas();return r;};ensureAIPersonas();}
+window.__shEquipAIPersonas=equipAIPersonas;
 })();
 </script>
