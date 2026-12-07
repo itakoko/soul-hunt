@@ -2820,7 +2820,7 @@ const itakoIds=[...survivorCommonIds,'spirit'];
 const gamblerIds=[...survivorCommonIds,'gamblerGiveUp'];
 const doctorIds=[...survivorCommonIds];
 const mercenaryIds=[...survivorCommonIds];
-const flabIds=['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack','flabPick0','flabPick1','flabPick2','flabPick3'];
+const flabIds=['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack'];
 const ivyIds=['hSoul','hSoulReturn','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];
 const profiles={
  'survivor:itako':{label:'サバイバー：いたこ',ids:itakoIds},
@@ -2839,7 +2839,24 @@ function restoreProfileSnapshot(snapshot){historyApplying=true;store.profiles[pr
 function undoEdit(){if(!undoStack.length)return;redoStack.push(cloneProfile());restoreProfileSnapshot(undoStack.pop());}
 function redoEdit(){if(!redoStack.length)return;undoStack.push(cloneProfile());restoreProfileSnapshot(redoStack.pop());}
 function defaultLayoutFor(ids){
- const items={},startX=innerWidth-62,startY=innerHeight-42;
+ const items={};
+ if(profileKey==='hunter:ivy'||profileKey==='hunter:flab'){
+  const ivy=profileKey==='hunter:ivy';
+  const panelW=Math.min(395,innerWidth*.46),buttonW=(panelW-30)/2,buttonH=53,gapX=10,gapY=10;
+  const rightCenter=innerWidth-12-10-buttonW/2;
+  const leftCenter=rightCenter-buttonW-gapX;
+  const rows=ivy?5:3,bottomOffset=51;
+  const positions=ivy
+   ?['hSoul','hSoulReturn','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry']
+   :['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack'];
+  positions.forEach((id,i)=>{
+   if(!ids.includes(id))return;
+   const col=i%2,row=Math.floor(i/2),y=innerHeight-bottomOffset-(rows-1-row)*(buttonH+gapY);
+   items[id]={x:col?rightCenter:leftCenter,y,w:buttonW,h:buttonH,scale:1};
+  });
+  return items;
+ }
+ const startX=innerWidth-62,startY=innerHeight-42;
  ids.forEach((id,i)=>{const el=element(id);if(!el)return;const r=el.getBoundingClientRect(),w=r.width||104,h=r.height||48,col=i%2,row=Math.floor(i/2);items[id]={x:Math.max(w/2+8,startX-col*118),y:Math.max(h/2+8,startY-row*56),w,h,scale:1};});
  return items;
 }
@@ -2851,11 +2868,14 @@ function renderDefaultPreview(){const box=$('sh-layout-default-preview');if(!box
 function applyDefaultLayout(){recordHistory();const d=current(),base=characterDefaultProfile();d.items=JSON.parse(JSON.stringify(base.items||{}));d.copies=JSON.parse(JSON.stringify(base.copies||[]));document.querySelectorAll('.sh-layout-copy').forEach(e=>e.remove());(d.copies||[]).forEach(createCopy);allProfileIds().forEach(id=>{const el=element(id);if(el&&d.items[id])apply(el,d.items[id]);});selected=allProfileIds()[0];refreshTargets();syncPanel();save();renderDefaultPreview();}
 function saveCurrentAsDefault(){allProfileIds().forEach(id=>{const el=element(id);if(el)item(id,el);});if(!store.defaults)store.defaults={};store.defaults[profileKey]=normalizedProfile(cloneProfile());save();renderDefaultPreview();const b=$('sh-layout-set-default');if(b){const old=b.textContent;b.textContent='このキャラクターのデフォルトに設定しました';setTimeout(()=>{b.textContent=old;},1300);}}
 try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&v.profiles)store=v;else{const old=JSON.parse(localStorage.getItem(legacyKey)||'null');if(old&&old.items)store.profiles['survivor:itako']=old;}}catch(e){}
+if(!store.hunterPresetVersion){if(store.defaults){delete store.defaults['hunter:flab'];delete store.defaults['hunter:ivy'];}store.hunterPresetVersion=2;save();}
 function current(){return store.profiles[profileKey]||(store.profiles[profileKey]={items:{},copies:[]});}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
 const $=id=>document.getElementById(id);
 const style=document.createElement('style');
 style.textContent=`
+body.soul-hunt-in-match #hunterSkills{width:min(395px,46vw)!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:10px!important;box-sizing:border-box}
+body.ui-smartphone.soul-hunt-in-match #hunterSkills{width:min(300px,58vw)!important;gap:6px!important;padding:7px!important}
 #sh-layout-toggle{position:fixed!important;left:12px!important;top:68px!important;z-index:180!important;width:88px!important;height:40px!important;border-radius:10px!important;background:#334e76!important;color:#fff!important;font-size:12px!important}
 #sh-layout-screen{position:fixed;inset:0;z-index:170;background:rgba(4,8,16,.91);color:#fff;display:none;pointer-events:none;font:13px sans-serif}
 #sh-layout-toolbar{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:min(96vw,720px);max-height:34vh;overflow:auto;box-sizing:border-box;padding:10px;border:1px solid #ffffff44;border-radius:13px;background:#111b2bf5;pointer-events:auto;box-shadow:0 8px 28px #000b}
@@ -2912,7 +2932,7 @@ function syncProfileElements(){
  const flabSelect=$('flabSoulSelect');
  if(flabSelect){
   if(!originalDisplays.has(flabSelect))originalDisplays.set(flabSelect,flabSelect.style.display);
-  flabSelect.style.setProperty('display',profileKey==='hunter:flab'?'grid':'none','important');
+  flabSelect.style.setProperty('display','none','important');
  }
  const hs=$('hunterSkills');
  if(hs&&profileKey.startsWith('hunter:')){
@@ -2928,7 +2948,20 @@ function currentItem(){const d=current();if(selected.startsWith('copy-'))return(
 function syncPanel(){const it=currentItem();const isCopy=selected.startsWith('copy-')&&!!it;$('sh-layout-remove-copy').disabled=!isCopy;if(!it)return;$('sh-layout-x').value=Math.round(it.x/innerWidth*100);$('sh-layout-y').value=Math.round(it.y/innerHeight*100);$('sh-layout-size').value=Math.round((it.scale||1)*100);document.querySelectorAll('.sh-layout-selected').forEach(e=>e.classList.remove('sh-layout-selected'));const el=isCopy?document.querySelector('[data-sh-copy-key="'+selected+'"]'):element(selected);if(el)el.classList.add('sh-layout-selected');target.value=selected;}
 function setProfile(k){restoreVisibility();undoStack=[];redoStack=[];syncHistoryButtons();document.querySelectorAll('.sh-layout-copy').forEach(e=>e.remove());Object.values(profiles).forEach(p=>p.ids.forEach(id=>clearPosition(element(id))));profileKey=k;selected=allProfileIds()[0];syncProfileElements();refreshTargets();syncPanel();renderDefaultPreview();}
 function openEditor(){const guess=inferProfile();side.value=guess.split(':')[0];charOptions();character.value=guess.split(':')[1]||'itako';screen.style.display='block';editing=true;document.body.classList.add('sh-layout-editing');setProfile(guess);toggle.style.display='none';}
-function closeEditor(){editing=false;drag=null;document.body.classList.remove('sh-layout-editing');screen.style.display='none';document.querySelectorAll('.sh-layout-selected').forEach(e=>e.classList.remove('sh-layout-selected'));restoreVisibility();save();toggle.style.display='block';}
+function restoreActiveHunterProfile(){
+ if(typeof playerRole==='undefined'||playerRole!=='hunter')return;
+ const activeKey='hunter:'+(typeof hunterVisual!=='undefined'?hunterVisual:'flab');
+ const activeIds=activeKey==='hunter:ivy'?ivyIds:flabIds;
+ const all=[...new Set([...flabIds,...ivyIds])];
+ all.forEach(id=>{const el=element(id);if(el){el.style.setProperty('display',activeIds.includes(id)?'block':'none','important');}});
+ const fs=$('flabSoulSelect');if(fs)fs.style.setProperty('display',activeKey==='hunter:flab'&&HN&&HN.fourControl?'grid':'none','important');
+ const hs=$('hunterSkills');if(hs)hs.style.setProperty('display','grid','important');
+ profileKey=activeKey;
+ const saved=store.profiles[activeKey]&&store.profiles[activeKey].items||{};
+ const base=defaultLayoutFor(activeIds);
+ activeIds.forEach(id=>{const el=element(id);if(!el)return;const it=saved[id]||base[id];if(it)apply(el,it);});
+}
+function closeEditor(){editing=false;drag=null;document.body.classList.remove('sh-layout-editing');screen.style.display='none';document.querySelectorAll('.sh-layout-selected').forEach(e=>e.classList.remove('sh-layout-selected'));restoreVisibility();restoreActiveHunterProfile();save();toggle.style.display='block';}
 toggle.addEventListener('click',openEditor);$('sh-layout-close').addEventListener('click',closeEditor);
 side.addEventListener('change',()=>{charOptions();setProfile(side.value+':'+character.value);});
 character.addEventListener('change',()=>setProfile(side.value+':'+character.value));
