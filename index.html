@@ -2820,8 +2820,8 @@ const itakoIds=[...survivorCommonIds,'spirit'];
 const gamblerIds=[...survivorCommonIds,'gamblerGiveUp'];
 const doctorIds=[...survivorCommonIds];
 const mercenaryIds=[...survivorCommonIds];
-const flabIds=['hSoul','hSoulReturn','flabPick0','flabPick1','flabPick2','flabPick3','hSoulMove','hFormation','hAttack','sh-vault-action','interact','stoneBreak','sh-board-action','sh-action','sh-release'];
-const ivyIds=['hSoul','hSoulReturn','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','sh-vault-action','sh-board-action','sh-action','sh-release'];
+const flabIds=['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack','flabPick0','flabPick1','flabPick2','flabPick3','sh-vault-action','sh-action','sh-release'];
+const ivyIds=['hSoul','hSoulReturn','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','sh-vault-action','sh-action','sh-release'];
 const profiles={
  'survivor:itako':{label:'サバイバー：いたこ',ids:itakoIds},
  'survivor:gambler':{label:'サバイバー：ギャンブラー',ids:gamblerIds},
@@ -2839,24 +2839,18 @@ function restoreProfileSnapshot(snapshot){historyApplying=true;store.profiles[pr
 function undoEdit(){if(!undoStack.length)return;redoStack.push(cloneProfile());restoreProfileSnapshot(undoStack.pop());}
 function redoEdit(){if(!redoStack.length)return;undoStack.push(cloneProfile());restoreProfileSnapshot(redoStack.pop());}
 function defaultLayoutFor(ids){
- const items={};
- if(profileKey==='hunter:ivy'||profileKey==='hunter:flab'){
+ const items={},phone=document.body.classList.contains('ui-smartphone'),panelW=Math.min(phone?300:395,innerWidth*(phone?.58:.46));
+ const buttonW=(panelW-30)/2,buttonH=phone?44:53,gapX=10,gapY=10;
+ const rightCenter=innerWidth-12-10-buttonW/2,leftCenter=rightCenter-buttonW-gapX;
+ if(profileKey==='hunter:flab'||profileKey==='hunter:ivy'){
   const ivy=profileKey==='hunter:ivy';
-  const panelW=Math.min(395,innerWidth*.46),buttonW=(panelW-30)/2,buttonH=53,gapX=10,gapY=10;
-  const rightCenter=innerWidth-12-10-buttonW/2;
-  const leftCenter=rightCenter-buttonW-gapX;
-  const rows=ivy?5:3,bottomOffset=51;
-  const positions=ivy
-   ?['hSoul','hSoulReturn','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry']
-   :['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack'];
-  const flabPositions=['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack'];
-  const activePositions=ivy?positions:flabPositions;
-  activePositions.forEach((id,i)=>{
-   if(!ids.includes(id))return;
-   const col=i%2,row=Math.floor(i/2),y=innerHeight-bottomOffset-(Math.max(rows,Math.ceil(activePositions.length/2))-1-row)*(buttonH+gapY);
-   items[id]={x:col?rightCenter:leftCenter,y,w:buttonW,h:buttonH,scale:1};
-  });
-  ids.forEach(id=>{if(items[id])return;const el=element(id);if(!el)return;const r=el.getBoundingClientRect(),cs=getComputedStyle(el),w=r.width||parseFloat(cs.width)||104,h=r.height||parseFloat(cs.height)||48;let x=r.width?r.left+r.width/2:innerWidth*.82,y=r.height?r.top+r.height/2:innerHeight*.78;if(!r.width){const right=parseFloat(cs.right),left=parseFloat(cs.left);if(Number.isFinite(right))x=innerWidth-right-w/2;else if(Number.isFinite(left))x=left+w/2;}if(!r.height){const bottom=parseFloat(cs.bottom),top=parseFloat(cs.top);if(Number.isFinite(bottom))y=innerHeight-bottom-h/2;else if(Number.isFinite(top))y=top+h/2;}items[id]={x,y,w,h,scale:1};});
+  const core=ivy?['hSoul','hSoulReturn','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry']:['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack'];
+  core.forEach((id,i)=>{if(!ids.includes(id))return;const col=i%2,row=Math.floor(i/2);items[id]={x:col?rightCenter:leftCenter,y:innerHeight-51-(Math.ceil(core.length/2)-1-row)*(buttonH+gapY),w:buttonW,h:buttonH,scale:1};});
+  if(!ivy){
+   const pickW=Math.min(54,(panelW-24-15)/4),pickH=36,gap=5,total=pickW*4+gap*3,startX=innerWidth-12-panelW+(panelW-total)/2+pickW/2;
+   ['flabPick0','flabPick1','flabPick2','flabPick3'].forEach((id,i)=>{if(ids.includes(id))items[id]={x:startX+i*(pickW+gap),y:Math.max(pickH/2+8,innerHeight-51-(Math.ceil(core.length/2)*(buttonH+gapY))-pickH/2-7),w:pickW,h:pickH,scale:1};});
+  }
+  ids.forEach(id=>{if(items[id])return;const el=element(id);if(!el)return;const cs=getComputedStyle(el),w=parseFloat(cs.width)||104,h=parseFloat(cs.height)||48,right=parseFloat(cs.right),left=parseFloat(cs.left),bottom=parseFloat(cs.bottom),top=parseFloat(cs.top);let x=innerWidth*.82,y=innerHeight*.78;if(Number.isFinite(right))x=innerWidth-right-w/2;else if(Number.isFinite(left))x=left+w/2;if(Number.isFinite(bottom))y=innerHeight-bottom-h/2;else if(Number.isFinite(top))y=top+h/2;items[id]={x,y,w,h,scale:1};});
   return items;
  }
  const startX=innerWidth-62,startY=innerHeight-42;
@@ -2866,13 +2860,13 @@ function defaultLayoutFor(ids){
 function normalizedProfile(profile){const out=JSON.parse(JSON.stringify(profile||{items:{},copies:[]}));out.normalized=true;Object.values(out.items||{}).forEach(it=>{it.x=it.x/innerWidth*100;it.y=it.y/innerHeight*100;});(out.copies||[]).forEach(it=>{it.x=it.x/innerWidth*100;it.y=it.y/innerHeight*100;});return out;}
 function runtimeDefaultProfile(saved){const out=JSON.parse(JSON.stringify(saved||{items:{},copies:[]}));if(out.normalized){Object.values(out.items||{}).forEach(it=>{it.x=it.x/100*innerWidth;it.y=it.y/100*innerHeight;});(out.copies||[]).forEach(it=>{it.x=it.x/100*innerWidth;it.y=it.y/100*innerHeight;});}return out;}
 function defaultLabel(id){const el=element(id);const names={'flabPick0':'魂A選択','flabPick1':'魂B選択','flabPick2':'魂C選択','flabPick3':'魂D選択','sh-vault-action':'窓乗り越え','interact':'板破壊・操作','stoneBreak':'石を破壊','sh-board-action':'板倒し・板破壊','sh-action':'掴む・椅子に座らせる','sh-release':'サバイバーを離す','sh-survivor-pallet-vault':'板乗り越え','sh-heal-action':'味方治療','sh-selfheal-action':'自己治療','sh-rescue-action':'救助','act':'収集・解読','skill':'能力'};return names[id]||(el?(el.textContent||id).trim().slice(0,12):id);}
-function builtInCharacterProfile(){const saved=store.builtins&&store.builtins[profileKey];if(saved){const out=runtimeDefaultProfile(saved);out.items=out.items||{};const fallback=defaultLayoutFor(allProfileIds());allProfileIds().forEach(id=>{if(!out.items[id]&&fallback[id])out.items[id]=fallback[id];});return out;}return {items:defaultLayoutFor(allProfileIds()),copies:[]};}
+function builtInCharacterProfile(){return {items:defaultLayoutFor(allProfileIds()),copies:[]};}
 function characterDefaultProfile(){const saved=store.defaults&&store.defaults[profileKey];if(saved)return runtimeDefaultProfile(saved);return builtInCharacterProfile();}
 function renderDefaultPreview(){const box=$('sh-layout-default-preview');if(!box)return;const saved=store.defaults&&store.defaults[profileKey],p=characterDefaultProfile();const coords=it=>({x:it.x/innerWidth*100,y:it.y/innerHeight*100});let html='<div class="sh-default-stage">';Object.entries(p.items||{}).forEach(([id,it])=>{const q=coords(it);html+='<span class="sh-default-chip" style="left:'+q.x+'%;top:'+q.y+'%">'+defaultLabel(id)+'</span>';});html+='</div><small>'+(saved?'このキャラクター専用デフォルト（保存済み）':'このキャラクター専用の初期配置')+' ／ '+Object.keys(p.items||{}).length+'個のボタン</small>';box.innerHTML=html;}
 function applyDefaultLayout(){recordHistory();const d=current(),base=characterDefaultProfile();d.items=JSON.parse(JSON.stringify(base.items||{}));d.copies=JSON.parse(JSON.stringify(base.copies||[]));document.querySelectorAll('.sh-layout-copy').forEach(e=>e.remove());(d.copies||[]).forEach(createCopy);allProfileIds().forEach(id=>{const el=element(id);if(el&&d.items[id])apply(el,d.items[id]);});selected=allProfileIds()[0];refreshTargets();syncPanel();save();renderDefaultPreview();}
 function saveCurrentAsDefault(){allProfileIds().forEach(id=>{const el=element(id);if(el)item(id,el);});if(!store.defaults)store.defaults={};store.defaults[profileKey]=normalizedProfile(cloneProfile());save();renderDefaultPreview();const b=$('sh-layout-set-default');if(b){const old=b.textContent;b.textContent='このキャラクターのデフォルトに設定しました';setTimeout(()=>{b.textContent=old;},1300);}}
 try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&v.profiles){store=v;store.builtins=store.builtins||{};}else{const old=JSON.parse(localStorage.getItem(legacyKey)||'null');if(old&&old.items)store.profiles['survivor:itako']=old;}}catch(e){}
-if(!store.hunterPresetVersion){if(store.defaults){delete store.defaults['hunter:flab'];delete store.defaults['hunter:ivy'];}store.hunterPresetVersion=2;save();}
+if(store.hunterPresetVersion!==3){if(store.defaults){delete store.defaults['hunter:flab'];delete store.defaults['hunter:ivy'];}if(store.builtins){delete store.builtins['hunter:flab'];delete store.builtins['hunter:ivy'];}if(store.profiles){delete store.profiles['hunter:flab'];delete store.profiles['hunter:ivy'];}store.hunterPresetVersion=3;save();}
 function current(){return store.profiles[profileKey]||(store.profiles[profileKey]={items:{},copies:[]});}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
 const $=id=>document.getElementById(id);
@@ -2962,14 +2956,11 @@ function syncProfileElements(){
  if(restoreHunterParent)restoreHunterParent();
  // Keep a separate immutable factory snapshot before applying any user-saved positions.
  // This makes Reset independent from both the editable profile and the custom default.
- if(isHunter&&!(store.builtins&&store.builtins[profileKey])){
-  const factoryItems={};measured.forEach((it,id)=>{factoryItems[id]=JSON.parse(JSON.stringify(it));});
-  store.builtins=store.builtins||{};store.builtins[profileKey]=normalizedProfile({items:factoryItems,copies:[]});save();
- }
+ 
  ids.forEach(id=>{
   const el=element(id);if(!el)return;
   register(el,id);
-  const layoutItem=(d.items&&d.items[id])||measured.get(id);
+  const factory=defaultLayoutFor(ids);const layoutItem=(d.items&&d.items[id])||factory[id]||measured.get(id);
   if(layoutItem)apply(el,layoutItem);
   el.style.setProperty('visibility','visible','important');
   el.style.setProperty('pointer-events','auto','important');
@@ -3012,35 +3003,11 @@ $('sh-layout-default').addEventListener('click',applyDefaultLayout);$('sh-layout
 $('sh-layout-undo').addEventListener('click',undoEdit);$('sh-layout-redo').addEventListener('click',redoEdit);
 function resetCharacterToBuiltInLayout(){
  recordHistory();
- const ids=allProfileIds(),active=new Set(ids),hs=$('hunterSkills');
- const wasEditingClass=document.body.classList.contains('sh-layout-editing');
- const parentStyle=hs?hs.getAttribute('style'):null;
- const measured={};
- // Temporarily restore the untouched DOM controls and their real parent grid.
- document.body.classList.remove('sh-layout-editing');
- if(hs)hs.style.setProperty('display','grid','important');
- Object.values(profiles).forEach(p=>p.ids.forEach(id=>{
-  const el=element(id);if(!el)return;
-  clearPosition(el);
-  el.style.setProperty('display',active.has(id)?'block':'none','important');
- }));
- ids.forEach(id=>{
-  const el=element(id);if(!el)return;
-  const r=el.getBoundingClientRect(),cs=getComputedStyle(el);
-  const w=r.width||parseFloat(cs.width)||104,h=r.height||parseFloat(cs.height)||48;
-  let x=r.width?r.left+r.width/2:innerWidth*.82;
-  let y=r.height?r.top+r.height/2:innerHeight*.78;
-  if(!r.width){const right=parseFloat(cs.right),left=parseFloat(cs.left);if(Number.isFinite(right))x=innerWidth-right-w/2;else if(Number.isFinite(left))x=left+w/2;}
-  if(!r.height){const bottom=parseFloat(cs.bottom),top=parseFloat(cs.top);if(Number.isFinite(bottom))y=innerHeight-bottom-h/2;else if(Number.isFinite(top))y=top+h/2;}
-  measured[id]={x,y,w,h,scale:1};
- });
- if(hs){if(parentStyle===null)hs.removeAttribute('style');else hs.setAttribute('style',parentStyle);}
- if(wasEditingClass)document.body.classList.add('sh-layout-editing');
- const d=current();d.items=JSON.parse(JSON.stringify(measured));d.copies=[];
+ const ids=allProfileIds(),d=current(),defaults=defaultLayoutFor(ids);
+ d.items=JSON.parse(JSON.stringify(defaults));d.copies=[];
  if(store.defaults)delete store.defaults[profileKey];
- if(store.builtins)delete store.builtins[profileKey];
  document.querySelectorAll('.sh-layout-copy').forEach(e=>e.remove());
- ids.forEach(id=>{const el=element(id);if(el){el.style.setProperty('display','block','important');apply(el,measured[id]);}});
+ ids.forEach(id=>{const el=element(id);if(el){rememberOriginalStyle(el);apply(el,defaults[id]);el.style.setProperty('display','block','important');}});
  selected=ids[0];refreshTargets();syncPanel();save();renderDefaultPreview();
 }
 $('sh-layout-reset').addEventListener('click',()=>{if(!confirm('このキャラクターの配置をゲーム標準の初期配置に戻しますか？'))return;resetCharacterToBuiltInLayout();});
