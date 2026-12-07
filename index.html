@@ -1372,7 +1372,12 @@ function aiSurvivorDecision(dt){
   const a=AI.survivor;a.decision-=dt;a.skillCD=Math.max(0,a.skillCD-dt);
   if(a.decision>0)return;a.decision=0.25;
   const traits=a.profile?.traits||{caution:.5,skillUse:.5,boldness:.5};
-  const caution=clamp(Number(traits.caution??.5),0,1),skillUse=clamp(Number(traits.skillUse??.5),0,1),boldness=clamp(Number(traits.boldness??.5),0,1);
+  const learned=a.memory?.behaviorMemory||{};
+  const memoryWeight=clamp((Number(learned.total_matches)||0)/18,0,1);
+  const streakBias=clamp(Number(learned.streak)||0,-5,5)/5;
+  const caution=clamp(Number(traits.caution??.5)-streakBias*.06*memoryWeight,0,1);
+  const skillUse=clamp(Number(traits.skillUse??.5),0,1);
+  const boldness=clamp(Number(traits.boldness??.5)+streakBias*.05*memoryWeight,0,1);
   const near=d(S,{x:HN.x,y:HN.y});
   if(!S.soul&&a.skillCD<=0&&near<165+caution*100-boldness*25&&S.en>35&&HN.attack<=0&&HN.attackRecovery<=0){S.soul=true;S.sx=S.x;S.sy=S.y;a.mode='soulFlee';a.skillCD=3;return;}
   if(S.soul){
@@ -1393,11 +1398,15 @@ function aiHunterDecision(dt){
   const survivors=SURVIVORS().filter(v=>!v.down);
   if(!survivors.length)return;
   const traits=a.profile?.traits||{aggression:.5,persistence:.5,prediction:.5,skillUse:.5};
-  const skillUse=clamp(Number(traits.skillUse??.5),0,1);
   const memory=a.memory||(a.memory={lastTargetId:null,lastTargetUntil:0,failedRoutes:0,lastThreatAt:0});
+  const learned=memory.behaviorMemory||{};
+  const memoryWeight=clamp((Number(learned.total_matches)||0)/18,0,1);
+  const streakBias=clamp(Number(learned.streak)||0,-5,5)/5;
+  const learnedAggression=clamp(Number(traits.aggression??.5)+streakBias*.06*memoryWeight,0,1);
+  const skillUse=clamp(Number(traits.skillUse??.5)+streakBias*.025*memoryWeight,0,1);
   const scored=survivors.map(v=>{
     const distance=d(controlled,v);
-    const injured=(2-Math.max(0,Number(v.hp)||0))*((Number(traits.aggression)||.5)*52);
+    const injured=(2-Math.max(0,Number(v.hp)||0))*(learnedAggression*52);
     const isolated=survivors.filter(o=>o!==v&&!o.down).reduce((best,o)=>Math.min(best,d(v,o)),Infinity);
     const isolationBonus=Math.min(65,Math.max(0,isolated-180)*(Number(traits.prediction)||.5)*.18);
     const persistenceBonus=memory.lastTargetId===survivorId(v)&&memory.lastTargetUntil>0?45*(Number(traits.persistence)||.5):0;
