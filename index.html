@@ -2875,7 +2875,7 @@ function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
 const $=id=>document.getElementById(id);
 const style=document.createElement('style');
 style.textContent=`
-body.soul-hunt-in-match #hunterSkills{width:min(395px,46vw)!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:10px!important;box-sizing:border-box}
+body.soul-hunt-in-match #hunterSkills{width:min(395px,46vw)!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:10px!important;box-sizing:border-box;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 body.ui-smartphone.soul-hunt-in-match #hunterSkills{width:min(300px,58vw)!important;gap:6px!important;padding:7px!important}
 #sh-layout-toggle{position:fixed!important;left:12px!important;top:68px!important;z-index:180!important;width:88px!important;height:40px!important;border-radius:10px!important;background:#334e76!important;color:#fff!important;font-size:12px!important}
 #sh-layout-screen{position:fixed;inset:0;z-index:170;background:rgba(4,8,16,.91);color:#fff;display:none;pointer-events:none;font:13px sans-serif}
