@@ -3095,9 +3095,7 @@ setInterval(monitor,120);
   const wrapped=function(h){
    const chosen=h==='ivy'?'ivy':'flab';
    window.__shSelectedHunter=chosen;
-   if(typeof window.__shApplyPersonality==='function')window.__shApplyPersonality(
-    typeof window.playerRole!=='undefined'&&window.playerRole==='hunter'?'hunter':'survivor'
-   );
+   // 既存の startMatch ラッパーが playerRole を参照して、操作陣営に合う人格を適用する。
    return original.call(this,chosen);
   };
   wrapped.__shTrialPersonaBound=true;
