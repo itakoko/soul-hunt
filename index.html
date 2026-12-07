@@ -3531,7 +3531,7 @@ body.ui-smartphone .sh84-status{font-size:8px}
    const list=typeof SURVIVORS==='function'?SURVIVORS():[];
    roster.innerHTML=list.map((v,i)=>{
     const hp=Math.max(0,Math.min(2,Number(v.hp)||0));
-    const characterId=(v===S&&playerRole==='survivor')?survivorVisual:(v.role||((v===ALLY2)?survivor2Visual:''));
+    const characterId=survivorCharacterId(v);
   const characterName=(SURVIVOR_INFO[characterId]&&SURVIVOR_INFO[characterId].name)||((typeof survivorName==='function')?survivorName(v):'サバイバー'+(i+1));
   const accountName=v.aiAccountName||(v===S&&playerRole==='survivor'?'あなた':'');
   const name=characterName+(accountName?' <small class="ui78-account-name">'+accountName+'</small>':'');
@@ -3698,7 +3698,7 @@ body.ui-smartphone .ui78-chair-label,body.ui-smartphone .ui78-condition{font-siz
  const palette={red:['赤','#d94a55'],blue:['青','#4e86d9'],green:['緑','#4aa76a'],purple:['紫','#9b55c8']};
  function renderCard(v,i,hunter){
   const hp=Math.max(0,Math.min(2,Number(v.hp)||0));
-  const characterId=(v===S&&playerRole==='survivor')?survivorVisual:(v.role||((v===ALLY2)?survivor2Visual:''));
+  const characterId=survivorCharacterId(v);
   const characterName=(SURVIVOR_INFO[characterId]&&SURVIVOR_INFO[characterId].name)||((typeof survivorName==='function')?survivorName(v):'サバイバー'+(i+1));
   const accountName=v.aiAccountName||(v===S&&playerRole==='survivor'?'あなた':'');
   const name=characterName+(accountName?' <small class="ui78-account-name">'+accountName+'</small>':'');
