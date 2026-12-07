@@ -30,7 +30,7 @@
     if (sdkPromise) return sdkPromise;
     sdkPromise = new Promise((resolve, reject) => {
       const script = document.createElement('script');
-      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.min.js';
+      script.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/dist/umd/supabase.js';
       script.async = true;
       script.onload = () => window.supabase && window.supabase.createClient
         ? resolve() : reject(new Error('Supabase SDK did not initialize'));
