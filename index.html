@@ -3061,6 +3061,50 @@ setInterval(monitor,120);
 })();
 </script>
 
+<script id="soul-hunt-trial-selection-and-persona-fix">
+(function(){
+ 'use strict';
+ // 体験版のハンター選択は、選択ボタンの値を直接 startMatch に渡して確定する。
+ document.addEventListener('click',function(ev){
+  const btn=ev.target&&ev.target.closest&&ev.target.closest('#pickFlab,#pickIvy');
+  if(!btn)return;
+  ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+  const chosen=btn.id==='pickIvy'?'ivy':'flab';
+  window.__shSelectedHunter=chosen;
+  if(typeof window.startMatch==='function')window.startMatch(chosen);
+ },true);
+ // 体験版の人格ボタンは、対象陣営を明示して編集画面を開く。
+ document.addEventListener('click',function(ev){
+  const btn=ev.target&&ev.target.closest&&ev.target.closest('#sh-trial-survivor-personality,#sh-trial-hunter-personality');
+  if(!btn)return;
+  ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+  const side=btn.id==='sh-trial-hunter-personality'?'hunter':'survivor';
+  window.__shTrialPersonalitySide=side;
+  if(typeof window.__shOpenPersonality==='function')window.__shOpenPersonality(side);
+ },true);
+ // 編集画面を閉じたら選択中の人格を即時反映。試合開始時にも操作陣営で再適用される。
+ document.addEventListener('click',function(ev){
+  const btn=ev.target&&ev.target.closest&&ev.target.closest('#sp-close');
+  if(!btn)return;
+  const side=typeof window.__shActivePersonaSide==='function'?window.__shActivePersonaSide():window.__shTrialPersonalitySide;
+  if(typeof window.__shApplyPersonality==='function')window.__shApplyPersonality(side);
+ },false);
+ // 操作陣営を切り替えた場合も、次の試合開始時に必ずその陣営の保存済み人格を装備する。
+ const original=window.startMatch;
+ if(typeof original==='function'&&!original.__shTrialPersonaBound){
+  const wrapped=function(h){
+   const chosen=h==='ivy'?'ivy':'flab';
+   window.__shSelectedHunter=chosen;
+   if(typeof window.__shApplyPersonality==='function')window.__shApplyPersonality(
+    typeof window.playerRole!=='undefined'&&window.playerRole==='hunter'?'hunter':'survivor'
+   );
+   return original.call(this,chosen);
+  };
+  wrapped.__shTrialPersonaBound=true;
+  window.startMatch=wrapped;
+ }
+})();
+</script>
 </body>
 <script id="soul-hunt-ai-hunter-pallet-break-v1">
 (function(){
