@@ -2985,7 +2985,7 @@ function monitor(){
    if(hp===1&&near>350)fireMid('dr_2','負傷時の隠密',4,'rescue',1.08,30);
    if(typeof chairs!=='undefined'&&chairs.some(ch=>ch.occupant&&dist(own,ch)<135))fireMid('down_0','救助準備',3,'rescue',1.06,20);
    const allies=all.filter(v=>v!==own);
-   allies.forEach((v,i)=>{const key=v.id??i,down=!!v.down,was=midState.lastDown.get(key);if(was===true&&!down){fireMid('down_1','救助後の奮起',3,'speed',1.07,30);fireMid('down_2','救助後の反応',4,'rescue',1.08,35);}midState.lastDown.set(key,down);const hpNow=Number(v.hp)||0,old=midState.lastHeal.get(key);if(old===1&&hpNow>=2)fireMid('dl_1','治療完了の連携',3,'speed',1.05,25);midState.lastHeal.set(key,hpNow);});
+   allies.forEach((v,i)=>{const key=v.id??i,down=!!v.down,was=midState.lastDown.get(key);if(was===true&&!down){fireMid('down_1','救助後の奮起',3,'speed',1.07,30);}midState.lastDown.set(key,down);const hpNow=Number(v.hp)||0,old=midState.lastHeal.get(key);if(old===1&&hpNow>=2)fireMid('dl_1','治療完了の連携',3,'speed',1.05,25);midState.lastHeal.set(key,hpNow);});
    if(allies.some(v=>v.beingHealed&&v.hp===1))fireMid('dl_0','治療の手際',4,'rescue',1.07,24);
    if(allies.some(v=>v.hp===1&&!v.down&&dist(own,v)<170))fireMid('dl_2','仲間への共鳴',4,'decode',1.04,26);
    if(own.decodeTarget){const p=Number(own.decodeTarget.p)||0;fireMid('left_0','暗号機への集中',3,'decode',1.04,25);if(p>=90)fireMid('left_2','仕上げの精度',3,'decode',1.06,30);}
@@ -4734,7 +4734,7 @@ function effects(side,build){
  });
  return e;
 }
-window.__shGetRescueChairRecoveryBonus=()=>{if(activeSide!=='survivor')return 0;const b=active('survivor'),r=rank(b,'down_2');return r?(.1+.2*r):0;};
+window.__shGetRescueChairRecoveryBonus=()=>{const b=active('survivor'),r=rank(b,'down_2');return r?(.1+.2*r):0;};
 function apply(sideOverride){const side=sideOverride||((typeof playerRole!=='undefined'&&playerRole==='hunter')?'hunter':'survivor');const b=active(side);window.__shPersonaEffects=effects(side,b);window.__shEquippedPersonality={side,id:b.id,name:b.name,signature:JSON.stringify(b.points||{}),effects:window.__shPersonaEffects};return window.__shPersonaEffects;}
 window.__shGetPersonality=()=>({data,equipped:window.__shEquippedPersonality,effects:apply()});
 const home=$('sh-home-menu');if(home){const grid=home.querySelector('.sh-menu-grid');if(grid){let card=home.querySelector('#sh-menu-personality');if(!card){card=document.createElement('button');card.type='button';card.id='sh-menu-personality';card.className='sh-menu-card';card.innerHTML='<strong>🧭 人格</strong><span>陣営別・複数保存・8方向人格</span><em>設定</em>';grid.appendChild(card);}}}
