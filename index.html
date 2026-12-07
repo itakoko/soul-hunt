@@ -1267,15 +1267,15 @@ function aiClearance(px,py,r=16){
   return c;
 }
 function aiLineBlocked(from,to){
-  const dist=Math.hypot(to.x-from.x,to.y-from.y),n=Math.max(1,Math.ceil(dist/18));
+  const dist=Math.hypot(to.x-from.x,to.y-from.y),n=Math.max(1,Math.ceil(dist/32));
   for(let i=1;i<=n;i++){const t=i/n,x=from.x+(to.x-from.x)*t,y=from.y+(to.y-from.y)*t;if(circleBlocked(x,y,16))return true;}
   return false;
 }
 function aiPickWaypoint(a,from,target,speed=1){
   const candidates=[],base=Math.atan2(target.y-from.y,target.x-from.x);
   // 正面だけでなく左右へ大きく回り込む。壁際の往復を防ぐため複数距離を評価。
-  const angles=[0,.28,-.28,.55,-.55,.9,-.9,1.25,-1.25,1.57,-1.57,2.15,-2.15,Math.PI];
-  const radii=[55,95,145,205,270];
+  const angles=[0,.5,-.5,1,-1,1.57,-1.57,Math.PI];
+  const radii=[70,145,220];
   for(const ad of angles){
     const ang=base+ad;
     for(const mul of radii){
@@ -2776,12 +2776,12 @@ body.ui-smartphone .ui77-chair b{font-size:7px}
 if(window.__soulHuntPalletVaultHealV2)return;
 window.__soulHuntPalletVaultHealV2=true;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-function nearestDownPallet(actor){if(state!=='play'||!actor||actor.down||actor.soul||actor.carried||actor.vaulting||actor.palletVaulting||actor.palletDropLock>0)return null;return boards.filter(b=>b.down&&!b.broken&&!b.falling&&!b.breaking).map(b=>({b,c:{x:b.x+b.w/2,y:b.y+b.h/2,horizontal:b.w>=b.h}})).filter(q=>{const along=q.c.horizontal?Math.abs(actor.x-q.c.x):Math.abs(actor.y-q.c.y);const across=q.c.horizontal?Math.abs(actor.y-q.c.y):Math.abs(actor.x-q.c.x);return along<=52&&across>=18&&across<=68;}).sort((a,b)=>dist(actor,a.c)-dist(actor,b.c))[0]||null;}
+function nearestDownPallet(actor){if(state!=='play'||!actor||actor.down||actor.soul||actor.carried||actor.vaulting||actor.palletVaulting||actor.palletDropLock>0)return null;let best=null,bestDistance=Infinity;for(const b of boards){if(!b.down||b.broken||b.falling||b.breaking)continue;const c={x:b.x+b.w/2,y:b.y+b.h/2,horizontal:b.w>=b.h};const along=c.horizontal?Math.abs(actor.x-c.x):Math.abs(actor.y-c.y);const across=c.horizontal?Math.abs(actor.y-c.y):Math.abs(actor.x-c.x);if(along>52||across<18||across>68)continue;const distance=dist(actor,c);if(distance<bestDistance){bestDistance=distance;best={b,c};}}return best;}
 function palletVaultInfo(actor){const found=nearestDownPallet(actor);if(!found)return null;const b=found.b,c=found.c,horizontal=c.horizontal;const side=horizontal?Math.sign(actor.y-c.y):Math.sign(actor.x-c.x);if(!side)return null;const dest=horizontal?{x:actor.x,y:c.y-side*58}:{x:c.x-side*58,y:actor.y};if(block(dest.x,dest.y,actor))return null;return{found,dest,label:horizontal?(side>0?'板を乗り越える ↑':'板を乗り越える ↓'):(side>0?'板を乗り越える ←':'板を乗り越える →')};}
 function beginPalletVault(actor){const info=palletVaultInfo(actor);if(!info)return false;const b=info.found.b;actor.palletVaulting={board:b,sx:actor.x,sy:actor.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration:.72,arc:0};actor.decodeTarget=null;actor.beingHealed=false;actor.selfHealing=false;if(typeof say==='function'&&actor===S)say('倒れた板を乗り越え中…');return true;}
 window.nearestSoulHuntDownPallet=nearestDownPallet;window.beginSoulHuntPalletVault=beginPalletVault;
 window.updateSoulHuntPalletVaulting=function(dt){for(const actor of SURVIVORS()){const q=actor&&actor.palletVaulting;if(!q)continue;q.elapsed=Math.min(q.duration,q.elapsed+dt);const t=q.elapsed/q.duration,e=t*t*(3-2*t);actor.x=q.sx+(q.ex-q.sx)*e;actor.y=q.sy+(q.ey-q.sy)*e;q.arc=Math.sin(Math.PI*t)*24;if(t>=1){actor.x=q.ex;actor.y=q.ey;actor.palletVaulting=null;actor.vaultLand=.2;if(actor===S&&typeof say==='function')say('板を乗り越えました');}}};
-const btn=document.createElement('button');btn.id='sh-survivor-pallet-vault';btn.type='button';btn.textContent='板を乗り越える';Object.assign(btn.style,{display:'none',position:'fixed',left:'50%',bottom:'calc(178px + env(safe-area-inset-bottom))',transform:'translateX(-50%)',zIndex:47,width:'138px',height:'48px',borderRadius:'12px',background:'linear-gradient(145deg,#b77b42,#704326)',border:'2px solid #ffe1a8',color:'#fff',fontWeight:900,textShadow:'0 1px 3px #000',boxShadow:'0 4px 16px #0008',pointerEvents:'auto'});document.body.appendChild(btn);btn.addEventListener('click',()=>{if(!beginPalletVault(S)&&typeof say==='function')say('板の正面近くに移動してください');});setInterval(()=>{const info=palletVaultInfo(S);btn.style.display=playerRole==='survivor'&&info?'block':'none';if(info)btn.textContent=info.label;if(S&&S.palletVaulting)btn.style.display='none';},120);
+const btn=document.createElement('button');btn.id='sh-survivor-pallet-vault';btn.type='button';btn.textContent='板を乗り越える';Object.assign(btn.style,{display:'none',position:'fixed',left:'50%',bottom:'calc(178px + env(safe-area-inset-bottom))',transform:'translateX(-50%)',zIndex:47,width:'138px',height:'48px',borderRadius:'12px',background:'linear-gradient(145deg,#b77b42,#704326)',border:'2px solid #ffe1a8',color:'#fff',fontWeight:900,textShadow:'0 1px 3px #000',boxShadow:'0 4px 16px #0008',pointerEvents:'auto'});document.body.appendChild(btn);btn.addEventListener('click',()=>{if(!beginPalletVault(S)&&typeof say==='function')say('板の正面近くに移動してください');});setInterval(()=>{const info=palletVaultInfo(S);btn.style.display=playerRole==='survivor'&&info?'block':'none';if(info)btn.textContent=info.label;if(S&&S.palletVaulting)btn.style.display='none';},300);
 })();
 </script>
 
@@ -3530,7 +3530,10 @@ body.ui-smartphone .sh84-status{font-size:8px}
    const list=typeof SURVIVORS==='function'?SURVIVORS():[];
    roster.innerHTML=list.map((v,i)=>{
     const hp=Math.max(0,Math.min(2,Number(v.hp)||0));
-    const name=typeof survivorName==='function'?survivorName(v):'サバイバー'+(i+1);
+    const characterId=(v===S&&playerRole==='survivor')?survivorVisual:(v.role||((v===ALLY2)?survivor2Visual:''));
+  const characterName=(SURVIVOR_INFO[characterId]&&SURVIVOR_INFO[characterId].name)||((typeof survivorName==='function')?survivorName(v):'サバイバー'+(i+1));
+  const accountName=v.aiAccountName||(v===S&&playerRole==='survivor'?'あなた':'');
+  const name=characterName+(accountName?' <small class="ui78-account-name">'+accountName+'</small>':'');
     const status=v.escaped?'脱出済み':v.down?(v.carried?'運搬中':v.beingHealed?'治療中':v.selfHealing?'自己治療中':'ダウン'):v.soul?'魂操作中': '行動中';
     return '<div class="sh84-card"><div class="sh84-head"><span>'+name+'</span><span>'+hp+'/2 HP</span></div><div class="sh84-track"><div class="sh84-fill" style="width:'+(hp/2*100)+'%"></div></div><div class="sh84-status">'+status+'</div></div>';
    }).join('');
@@ -3560,16 +3563,32 @@ body.ui-smartphone .sh84-status{font-size:8px}
     if(!target.ai || typeof target.ai!=='object'){
       target.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:target.x,lastY:target.y,turn:1,avoid:null,escapeSide:1,soulTarget:null,autoSkillCD:0};
     }
+    if(state!=='play'||target.alive===false||target.escaped||target.down||target.carried||target.vaulting||target.palletVaulting||target.rescueProgress>0||Number(target.hp)<=0)return;
     const bx=Number(target.x)||0,by=Number(target.y)||0;
     try{priorAllyAI(dt,target);}catch(err){window.soulHuntAllyAIError=String(err);}
-    if(state!=='play'||target.alive===false||target.escaped||target.down||Number(target.hp)<=0)return;
+    if(state!=='play'||target.alive===false||target.escaped||target.down||target.carried||target.vaulting||target.palletVaulting||target.rescueProgress>0||Number(target.hp)<=0)return;
     const moved=Math.hypot(target.x-bx,target.y-by);
     target._shIdle=moved<0.08?(Number(target._shIdle)||0)+dt:0;
     if(target._shIdle<0.55)return;
-    const nearTask=cps.some(q=>!q.done&&d(target,q)<95);
-    const nearGate=ciphersReady()&&d(target,nearestGateTo(target))<105;
     const threatened=Math.hypot(target.x-HN.x,target.y-HN.y)<430||HN.attack>0||HN.attackRecovery>0;
-    if((nearTask||nearGate)&&!threatened){target._shIdle=0;return;}
+    // A nearby cipher/gate is not proof of progress. Only suppress recovery while
+    // the assigned task is measurably advancing; otherwise the AI can freeze forever.
+    const aiState=target.ai||{};
+    const activeTask=aiState.decodeTarget&&!aiState.decodeTarget.done?aiState.decodeTarget:null;
+    if(!threatened&&aiState.mode==='decode'&&activeTask&&d(target,activeTask)<95){
+      const progress=Number(activeTask.p)||0;
+      if(target._shTaskRef!==activeTask||progress>(Number(target._shTaskProgress)||0)+0.001){
+        target._shTaskRef=activeTask;target._shTaskProgress=progress;target._shTaskIdle=0;target._shIdle=0;return;
+      }
+      target._shTaskIdle=(Number(target._shTaskIdle)||0)+dt;
+      if(target._shTaskIdle<1.0){target._shIdle=0;return;}
+    }else if(!threatened&&aiState.mode==='gate'&&ciphersReady()&&d(target,nearestGateTo(target))<125){
+      const gateProgress=Number(target.gate)||0;
+      if(gateProgress>(Number(target._shGateProgress)||0)+0.01){target._shGateProgress=gateProgress;target._shGateIdle=0;target._shIdle=0;return;}
+      target._shGateIdle=(Number(target._shGateIdle)||0)+dt;
+      if(target._shGateIdle<1.0){target._shIdle=0;return;}
+    }
+    target._shTaskIdle=0;target._shGateIdle=0;
     let destination;
     if(d(target,HN)<330){
       const dx=target.x-HN.x,dy=target.y-HN.y,l=Math.hypot(dx,dy)||1;
@@ -3662,6 +3681,8 @@ body.hunter-player #sh-hunter-condition{display:none!important}
 body.hunter-player #ui78-hunter-roster{display:flex!important;right:max(10px,env(safe-area-inset-right))!important;left:auto!important;top:max(10px,env(safe-area-inset-top))!important;width:min(205px,29vw)!important}
 body.hunter-player #ui31-left{display:none!important}
 .ui78-chair-wrap{margin-top:5px;padding-top:4px;border-top:1px solid #ffffff20}
+.ui78-account-name{display:block;margin-top:2px;font-size:8px;font-weight:600;opacity:.72;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ui78-head>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:normal;line-height:1.15}
 .ui78-chair-label{font-size:9px;font-weight:900;color:#ffe1a1;margin-bottom:3px}
 .ui78-chair-track{height:7px;border-radius:99px;background:#ffffff22;overflow:hidden}
 .ui78-chair-fill{height:100%;background:linear-gradient(90deg,#e6c36a,#e87555);border-radius:99px}
@@ -3716,7 +3737,7 @@ body.ui-smartphone .ui78-chair-label,body.ui-smartphone .ui78-condition{font-siz
    if(typeof S!=='undefined'&&S)list.push(S);
    source.forEach(v=>{if(v&&!list.includes(v))list.push(v);});
    const markup=list.map((v,i)=>renderCard(v,i,role==='hunter')).join('')||'<section class="ui78-card">サバイバーはいません</section>';
-   // Avoid tearing/rebuilding the cards on every polling tick; this prevents visible flicker.
+   // Only replace markup when visible state changes; poll at a lower rate to reduce mobile DOM work.
    if(markup!==lastMarkup){roster.innerHTML=markup;lastMarkup=markup;}
   }catch(e){window.soulHuntRosterV87Error=String(e);}
  }
