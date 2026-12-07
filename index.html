@@ -4719,7 +4719,7 @@ const overlay=document.createElement('section');overlay.id='sh-persona-overlay';
  </div>`;document.body.appendChild(overlay);
 const $p=id=>overlay.querySelector('#'+id);
 function cooldownMark(side,key){
- const always=new Set(['survivor:down_2','survivor:ur_2','survivor:dr_0','survivor:dr_2','survivor:left_0','survivor:left_2','hunter:ur_2','hunter:dr_2','hunter:down_1','hunter:ul_0','hunter:ul_2']);
+ const always=new Set(['survivor:ur_2','survivor:dr_0','survivor:dr_2','survivor:left_0','survivor:left_2','hunter:ur_2','hunter:dr_2','hunter:down_1','hunter:ul_0','hunter:ul_2']);
  const cd={
  'survivor:up_0':25,'survivor:up_1':30,'survivor:up_2':35,'survivor:ur_0':25,'survivor:ur_1':30,
  'survivor:right_0':28,'survivor:right_1':22,'survivor:right_2':25,'survivor:dr_1':28,
@@ -4731,6 +4731,7 @@ function cooldownMark(side,key){
  'hunter:left_0':30,'hunter:left_1':0,'hunter:left_2':30,'hunter:ul_1':25
  };
  const k=side+':'+key;
+ if(k==='survivor:down_2')return '↻ 被弾ごとに判定';
  if(always.has(k))return '∞ 条件中ずっと';
  if(cd[k]===0)return '↻ 条件成立時';
  return cd[k]?'⏱ '+cd[k]+'秒':'— 個別CDなし';
