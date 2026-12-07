@@ -1304,7 +1304,7 @@ function aiSteerAround(o,target,speed,dt,a){
   for(const dist of [22,42,70,105]){
     if(circleBlocked(o.x+ux*dist,o.y+uy*dist,16)){blocked=true;if(dist<=42)nearBlock=true;break;}
   }
-  if(!a.waypoint || now>a.sideUntil || Math.hypot(target.x-a.waypoint.x,target.y-a.waypoint.y)>125 || blocked){
+  if(!a.waypoint || now>a.sideUntil || Math.hypot(target.x-a.waypoint.x,target.y-a.waypoint.y)>125 || (blocked&&a.waypoint&&circleBlocked(a.waypoint.x,a.waypoint.y,16))){
     if(blocked){
       // 左右の回り込みを交互に試して、同じ側を延々と旋回しない。
       const sideSign=a.turn||1;
@@ -3563,10 +3563,10 @@ body.ui-smartphone .sh84-status{font-size:8px}
     if(!target.ai || typeof target.ai!=='object'){
       target.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:target.x,lastY:target.y,turn:1,avoid:null,escapeSide:1,soulTarget:null,autoSkillCD:0};
     }
-    if(state!=='play'||target.alive===false||target.escaped||target.down||target.carried||target.vaulting||target.palletVaulting||target.rescueProgress>0||Number(target.hp)<=0)return;
+    if(state!=='play'||target.alive===false||target.escaped||target.down||target.carried||target.vaulting||target.palletVaulting||target.soul||target.doctorActive||target.selfHealing||target.beingHealed||target.rescueProgress>0||Number(target.hp)<=0)return;
     const bx=Number(target.x)||0,by=Number(target.y)||0;
     try{priorAllyAI(dt,target);}catch(err){window.soulHuntAllyAIError=String(err);}
-    if(state!=='play'||target.alive===false||target.escaped||target.down||target.carried||target.vaulting||target.palletVaulting||target.rescueProgress>0||Number(target.hp)<=0)return;
+    if(state!=='play'||target.alive===false||target.escaped||target.down||target.carried||target.vaulting||target.palletVaulting||target.soul||target.doctorActive||target.selfHealing||target.beingHealed||target.rescueProgress>0||Number(target.hp)<=0)return;
     const moved=Math.hypot(target.x-bx,target.y-by);
     target._shIdle=moved<0.08?(Number(target._shIdle)||0)+dt:0;
     if(target._shIdle<0.55)return;
