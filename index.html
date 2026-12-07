@@ -2929,7 +2929,7 @@ function dist(a,b){return Math.hypot((Number(a.x)||0)-(Number(b.x)||0),(Number(a
 function monitor(){
  try{
   const playing=typeof state!=='undefined'&&state==='play';
-  if(!playing){hud.style.display='none';return;}
+  if(!playing){hud.style.display='none';if(statusPanel)statusPanel.style.display='none';return;}
   equip();const side=window.__shEquippedPersonality?.side||playerRole;
   const e=window.__shPersonaEffects;if(!e)return;
   const t=now(),all=typeof SURVIVORS==='function'?SURVIVORS():[],own=typeof S!=='undefined'?S:null;
