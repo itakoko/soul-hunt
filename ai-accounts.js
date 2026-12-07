@@ -24,6 +24,22 @@ function attach(entity,account,role){if(!entity||!account)return;entity.aiAccoun
 let active=[],recorded=false,activeMatchId=0,preparedHunter=null;
 function bindMatch(){active=[];recorded=false;activeMatchId++;const used=new Set();if(playerRole==='survivor'){const h=preparedHunter||choose('hunter',used);preparedHunter=null;if(h){used.add(h.id);active.push({account:h,role:'hunter',entity:AI.hunter});} [ALLY2,ALLY3,ALLY4].forEach(v=>{const a=choose('survivor',used);if(a){used.add(a.id);active.push({account:a,role:'survivor',entity:v});attach(v,a,'survivor');}});if(h){attach(AI.hunter,h,'hunter');const own=h.inventory.characters.hunter;window.__shAIHunterCharacter=own.includes(h.equipped.hunterCharacter)?h.equipped.hunterCharacter:own[0];}}else{[S,ALLY2,ALLY3,ALLY4].forEach(v=>{const a=choose('survivor',used);if(a){used.add(a.id);active.push({account:a,role:'survivor',entity:v});attach(v,a,'survivor');}});const a=active.find(x=>x.entity===S)?.account;if(a&&AI?.survivor)attach(AI.survivor,a,'survivor');window.__shAIHunterCharacter=null;}active.forEach(x=>{x.account.lastPlayedAt=Date.now();});save();window.__shActiveAIAccounts=active.map(x=>({id:x.account.id,name:x.account.name,role:x.role}));}
 function recordMatch(result){if(recorded||!result)return;recorded=true;const winner=result.winner;active.forEach(({account:a,role})=>{const won=winner===role;a.stats.matches++;a.roleStats[role].matches++;if(winner==='draw'){a.stats.draws++;a.xp+=8;a.currency+=8;}else if(won){a.stats.wins++;a.roleStats[role].wins++;a.xp+=28;a.currency+=22;a.rankPoints+=role==='hunter'?18:20;}else{a.stats.losses++;a.xp+=12;a.currency+=10;a.rankPoints=Math.max(0,a.rankPoints-4);}const ent=active.find(x=>x.account===a)?.entity;if(role==='survivor'&&ent?.escaped)a.stats.escapes++;if(role==='hunter')a.stats.eliminations+=Number(result.eliminated)||0;const key=role==='survivor'?'survivorCharacter':'hunterCharacter',char=a.equipped[key];a.mastery[role][char]=(a.mastery[role][char]||0)+1;const old=a.level;a.level=1+Math.floor(Math.sqrt(a.xp/35));if(a.level>old)a.currency+=a.level-old;a.history.unshift({date:Date.now(),role,winner,won,escaped:result.escaped,eliminated:result.eliminated});a.history=a.history.slice(0,12);});db.lastMatch={id:activeMatchId,date:Date.now(),winner,accounts:active.map(x=>x.account.id)};save();}
+const oldStart=window.startMatch;
+if(typeof oldStart==='function')window.startMatch=function(h){
+ preparedHunter=playerRole==='survivor'?choose('hunter',new Set()):null;
+ const chosen=preparedHunter?(preparedHunter.equipped.hunterCharacter||preparedHunter.inventory.characters.hunter[0]):h;
+ const out=oldStart.call(this,chosen);
+ bindMatch();
+ return out;
+};
+const oldName=window.survivorName;
+if(typeof oldName==='function')window.survivorName=function(v){const a=v&&v.aiAccountId?get(v.aiAccountId):null;return a?a.name:oldName.apply(this,arguments);};
+const oldUpdate=window.update;
+if(typeof oldUpdate==='function')window.update=function(dt){
+ const out=oldUpdate.apply(this,arguments);
+ if(window.__shMatchResult&&!recorded)recordMatch(window.__shMatchResult);
+ return out;
+};
 function grant(id,kind,itemId){const a=get(id);if(!a||!['outfits','accessories','pets','carryItems'].includes(kind)||!itemId)return false;if(!a.inventory[kind].includes(itemId))a.inventory[kind].push(itemId);save();return true;}
 function owns(id,kind,itemId){const a=get(id);return !!a&&Array.isArray(a.inventory?.[kind])&&a.inventory[kind].includes(itemId);}
 function purchase(id,kind,itemId,cost){const a=get(id);if(!a||!Number.isFinite(cost)||cost<0||!['outfits','accessories','pets','carryItems'].includes(kind)||a.currency<cost||a.inventory[kind].includes(itemId))return false;a.currency-=cost;a.inventory[kind].push(itemId);save();return true;}
