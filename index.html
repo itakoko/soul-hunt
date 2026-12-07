@@ -2830,7 +2830,7 @@ const profiles={
  'hunter:flab':{label:'ハンター：四魂師 フラバルー',ids:flabIds},
  'hunter:ivy':{label:'ハンター：魂葬師 アイヴィ',ids:ivyIds}
 };
-let store={profiles:{}},profileKey='survivor:itako',editing=false,selected='skill',drag=null,copyCount=0,originalDisplays=new Map(),originalStyleAttrs=new Map();
+let store={profiles:{},builtins:{}},profileKey='survivor:itako',editing=false,selected='skill',drag=null,copyCount=0,originalDisplays=new Map(),originalStyleAttrs=new Map();
 let undoStack=[],redoStack=[],historyApplying=false;
 function cloneProfile(){return JSON.parse(JSON.stringify(current()));}
 function syncHistoryButtons(){const u=$('sh-layout-undo'),r=$('sh-layout-redo');if(u)u.disabled=!undoStack.length;if(r)r.disabled=!redoStack.length;}
@@ -2863,11 +2863,12 @@ function defaultLayoutFor(ids){
 function normalizedProfile(profile){const out=JSON.parse(JSON.stringify(profile||{items:{},copies:[]}));out.normalized=true;Object.values(out.items||{}).forEach(it=>{it.x=it.x/innerWidth*100;it.y=it.y/innerHeight*100;});(out.copies||[]).forEach(it=>{it.x=it.x/innerWidth*100;it.y=it.y/innerHeight*100;});return out;}
 function runtimeDefaultProfile(saved){const out=JSON.parse(JSON.stringify(saved||{items:{},copies:[]}));if(out.normalized){Object.values(out.items||{}).forEach(it=>{it.x=it.x/100*innerWidth;it.y=it.y/100*innerHeight;});(out.copies||[]).forEach(it=>{it.x=it.x/100*innerWidth;it.y=it.y/100*innerHeight;});}return out;}
 function defaultLabel(id){const el=element(id);const names={'sh-board-action':'板倒し','sh-survivor-pallet-vault':'板乗り越え','sh-heal-action':'味方治療','sh-selfheal-action':'自己治療','sh-rescue-action':'救助','act':'収集・解読','skill':'能力'};return names[id]||(el?(el.textContent||id).trim().slice(0,12):id);}
-function characterDefaultProfile(){const saved=store.defaults&&store.defaults[profileKey];if(saved)return runtimeDefaultProfile(saved);return {items:defaultLayoutFor(allProfileIds()),copies:[]};}
+function builtInCharacterProfile(){const saved=store.builtins&&store.builtins[profileKey];if(saved)return runtimeDefaultProfile(saved);return {items:defaultLayoutFor(allProfileIds()),copies:[]};}
+function characterDefaultProfile(){const saved=store.defaults&&store.defaults[profileKey];if(saved)return runtimeDefaultProfile(saved);return builtInCharacterProfile();}
 function renderDefaultPreview(){const box=$('sh-layout-default-preview');if(!box)return;const saved=store.defaults&&store.defaults[profileKey],p=characterDefaultProfile();const coords=it=>({x:it.x/innerWidth*100,y:it.y/innerHeight*100});let html='<div class="sh-default-stage">';Object.entries(p.items||{}).forEach(([id,it])=>{const q=coords(it);html+='<span class="sh-default-chip" style="left:'+q.x+'%;top:'+q.y+'%">'+defaultLabel(id)+'</span>';});html+='</div><small>'+(saved?'このキャラクター専用デフォルト（保存済み）':'このキャラクター専用の初期配置')+' ／ '+Object.keys(p.items||{}).length+'個のボタン</small>';box.innerHTML=html;}
 function applyDefaultLayout(){recordHistory();const d=current(),base=characterDefaultProfile();d.items=JSON.parse(JSON.stringify(base.items||{}));d.copies=JSON.parse(JSON.stringify(base.copies||[]));document.querySelectorAll('.sh-layout-copy').forEach(e=>e.remove());(d.copies||[]).forEach(createCopy);allProfileIds().forEach(id=>{const el=element(id);if(el&&d.items[id])apply(el,d.items[id]);});selected=allProfileIds()[0];refreshTargets();syncPanel();save();renderDefaultPreview();}
 function saveCurrentAsDefault(){allProfileIds().forEach(id=>{const el=element(id);if(el)item(id,el);});if(!store.defaults)store.defaults={};store.defaults[profileKey]=normalizedProfile(cloneProfile());save();renderDefaultPreview();const b=$('sh-layout-set-default');if(b){const old=b.textContent;b.textContent='このキャラクターのデフォルトに設定しました';setTimeout(()=>{b.textContent=old;},1300);}}
-try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&v.profiles)store=v;else{const old=JSON.parse(localStorage.getItem(legacyKey)||'null');if(old&&old.items)store.profiles['survivor:itako']=old;}}catch(e){}
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&v.profiles){store=v;store.builtins=store.builtins||{};}else{const old=JSON.parse(localStorage.getItem(legacyKey)||'null');if(old&&old.items)store.profiles['survivor:itako']=old;}}catch(e){}
 if(!store.hunterPresetVersion){if(store.defaults){delete store.defaults['hunter:flab'];delete store.defaults['hunter:ivy'];}store.hunterPresetVersion=2;save();}
 function current(){return store.profiles[profileKey]||(store.profiles[profileKey]={items:{},copies:[]});}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(store));}catch(e){}}
@@ -2889,9 +2890,8 @@ body.ui-smartphone.soul-hunt-in-match #hunterSkills{width:min(300px,58vw)!import
 .sh-layout-selected{outline:3px solid #ffd45b!important;outline-offset:2px!important}
 .sh-layout-copy{z-index:165!important}
 body.sh-layout-editing button[data-sh-layout-id],body.sh-layout-editing button[data-sh-layout-copy]{touch-action:none!important;cursor:move!important;z-index:185!important}
-body.sh-layout-editing #hunterSkills{display:grid!important;z-index:184!important;pointer-events:none!important;width:min(395px,46vw)!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important;padding:10px!important;box-sizing:border-box;right:max(12px,env(safe-area-inset-right))!important;bottom:max(12px,env(safe-area-inset-bottom))!important}
+body.sh-layout-editing #hunterSkills{display:block!important;position:static!important;width:0!important;height:0!important;min-width:0!important;min-height:0!important;grid-template-columns:none!important;gap:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;box-shadow:none!important;overflow:visible!important;pointer-events:none!important;right:auto!important;bottom:auto!important}
 body.sh-layout-editing #hunterSkills button{min-height:44px!important;border-radius:12px!important;font-size:11px!important;padding:6px!important}
-body.ui-smartphone.sh-layout-editing #hunterSkills{width:min(300px,58vw)!important;gap:6px!important;padding:7px!important}
 body.ui-smartphone.sh-layout-editing #hunterSkills button{min-height:38px!important;font-size:10px!important}
 #sh-layout-default-preview{margin-top:8px;padding:7px;border:1px solid #ffffff35;border-radius:9px;background:#091321;color:#fff}#sh-layout-default-preview .sh-default-stage{position:relative;width:100%;height:112px;margin:6px 0;background:linear-gradient(90deg,#ffffff0a 1px,transparent 1px),linear-gradient(#ffffff0a 1px,transparent 1px);background-size:10% 20%;border:1px solid #ffffff22;border-radius:7px;overflow:hidden}#sh-layout-default-preview .sh-default-chip{position:absolute;transform:translate(-50%,-50%);max-width:29%;padding:2px 4px;border-radius:4px;background:#36577c;color:#fff;font-size:9px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1px solid #ffffff70}#sh-layout-default-preview .sh-default-copy{background:#74513c}#sh-layout-default-preview small{font-size:10px;color:#cbd5e1}
 
@@ -2936,8 +2936,18 @@ function syncProfileElements(){
  const d=current(),measured=new Map();
  ids.forEach(id=>{
   const el=element(id);if(!el)return;
-  if(!(d.items&&d.items[id]))measured.set(id,item(id,el));
+  const r=el.getBoundingClientRect(),cs=getComputedStyle(el),w=r.width||parseFloat(cs.width)||68,h=r.height||parseFloat(cs.height)||48;
+  let x=r.width?r.left+r.width/2:innerWidth*.82,y=r.height?r.top+r.height/2:innerHeight*.78;
+  if(!r.width){const right=parseFloat(cs.right),left=parseFloat(cs.left);if(Number.isFinite(right))x=innerWidth-right-w/2;else if(Number.isFinite(left))x=left+w/2;}
+  if(!r.height){const bottom=parseFloat(cs.bottom),top=parseFloat(cs.top);if(Number.isFinite(bottom))y=innerHeight-bottom-h/2;else if(Number.isFinite(top))y=top+h/2;}
+  measured.set(id,{x,y,w,h,scale:1});
  });
+ // Keep a separate immutable factory snapshot before applying any user-saved positions.
+ // This makes Reset independent from both the editable profile and the custom default.
+ if(isHunter&&!(store.builtins&&store.builtins[profileKey])){
+  const factoryItems={};measured.forEach((it,id)=>{factoryItems[id]=JSON.parse(JSON.stringify(it));});
+  store.builtins=store.builtins||{};store.builtins[profileKey]=normalizedProfile({items:factoryItems,copies:[]});save();
+ }
  ids.forEach(id=>{
   const el=element(id);if(!el)return;
   register(el,id);
@@ -2969,7 +2979,7 @@ function restoreActiveHunterProfile(){
  const hs=$('hunterSkills');if(hs)hs.style.setProperty('display','grid','important');
  profileKey=activeKey;
  const saved=store.profiles[activeKey]&&store.profiles[activeKey].items||{};
- const base=defaultLayoutFor(activeIds);
+ const base=builtInCharacterProfile().items||{};
  activeIds.forEach(id=>{const el=element(id);if(!el)return;const it=saved[id]||base[id];if(it)apply(el,it);});
 }
 function closeEditor(){editing=false;drag=null;document.body.classList.remove('sh-layout-editing');screen.style.display='none';document.querySelectorAll('.sh-layout-selected').forEach(e=>e.classList.remove('sh-layout-selected'));restoreVisibility();restoreActiveHunterProfile();save();toggle.style.display='block';}
@@ -2982,7 +2992,14 @@ $('sh-layout-copy').addEventListener('click',()=>{recordHistory();const it=curre
 $('sh-layout-remove-copy').addEventListener('click',()=>{if(!selected.startsWith('copy-'))return;recordHistory();const d=current(),idx=(d.copies||[]).findIndex(c=>c.key===selected);if(idx<0)return;const removed=d.copies.splice(idx,1)[0];document.querySelectorAll('[data-sh-copy-key="'+removed.key+'"]').forEach(el=>el.remove());selected=removed.source;refreshTargets();syncPanel();save();});
 $('sh-layout-default').addEventListener('click',applyDefaultLayout);$('sh-layout-set-default').addEventListener('click',saveCurrentAsDefault);
 $('sh-layout-undo').addEventListener('click',undoEdit);$('sh-layout-redo').addEventListener('click',redoEdit);
-function resetCharacterToBuiltInLayout(){applyDefaultLayout();}
+function resetCharacterToBuiltInLayout(){
+ recordHistory();const d=current(),base=builtInCharacterProfile();
+ d.items=JSON.parse(JSON.stringify(base.items||{}));d.copies=[];
+ document.querySelectorAll('.sh-layout-copy').forEach(e=>e.remove());
+ if(store.defaults)delete store.defaults[profileKey];
+ allProfileIds().forEach(id=>{const el=element(id);if(el&&d.items[id])apply(el,d.items[id]);});
+ selected=allProfileIds()[0];refreshTargets();syncPanel();save();renderDefaultPreview();
+}
 $('sh-layout-reset').addEventListener('click',()=>{if(!confirm('このキャラクターの配置をゲーム標準の初期配置に戻しますか？'))return;resetCharacterToBuiltInLayout();});
 document.addEventListener('pointermove',e=>{if(!drag||!editing)return;const it=drag.copy||item(drag.id,drag.el);it.x=Math.max(0,Math.min(innerWidth,e.clientX-drag.dx));it.y=Math.max(0,Math.min(innerHeight,e.clientY-drag.dy));apply(drag.el,it);if(drag.id===selected)syncPanel();});
 document.addEventListener('pointerup',()=>{if(drag){save();drag=null;}syncHistoryButtons();});
