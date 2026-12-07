@@ -1484,7 +1484,7 @@ if(playerRole==='survivor'){
   if(d({x:S.sx,y:S.sy},S)>S.range){S.soul=false;S.en=Math.max(0,S.en-12);document.getElementById('soul').textContent='魂化';say('魂が離れすぎたため本体へ帰還！魂はその場に残ります');}
   if(S.en<=0){S.soul=false;document.getElementById('soul').textContent='魂化';say('魂力切れ！魂はその場に残ります');}
   }
- }else if(S.bindTimer<=0&&!S.down&&!S.vaulting&&!S.palletVaulting&&S.palletDropLock<=0){if(S.elbowDash>0){/* 肘当ての移動は専用処理 */}else{let base=(S.eq==='走者'&&S.cd>0?165:112.5);if((S.hitBoost||0)>0)base*=1.22;if(survivorVisual==='gambler'){base*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)base*=0.8;}if(survivorVisual==='doctor')base*=0.95;if(survivorVisual==='mercenary')base*=1+(S.adrenaline>0?0.18:0);if(hunterVisual==='flab'&&flabColorAt(S)==='red')base*=0.75;if(HN.possession>0||S.possessedByIvy)base*=0.8;let moving=Math.hypot(input.x,input.y)>.08;if(moving){S.faceX=input.x;S.faceY=input.y;}if(survivorVisual==='gambler'&&moving)S.en=Math.max(0,S.en-(S.gamblerFailure>0?5:1.5)*dt);if(survivorVisual==='gambler'&&S.en<=0){input.x=0;input.y=0;}else moveSmart(S,input.x,input.y,base,dt);}}
+ }else if(S.bindTimer<=0&&!S.down&&!S.vaulting&&!S.palletVaulting&&S.palletDropLock<=0){if(S.elbowDash>0){/* 肘当ての移動は専用処理 */}else{let base=(S.eq==='走者'&&S.cd>0?165:112.5);if((S.hitBoost||0)>0)base*=1.22;if(survivorVisual==='gambler'){base*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)base*=0.8;}if(survivorVisual==='doctor')base*=0.95;if(survivorVisual==='mercenary')base*=1+(S.adrenaline>0?0.18:0);if(hunterVisual==='flab'&&flabColorAt(S)==='red')base*=0.75;if(HN.possession>0||S.possessedByIvy)base*=0.8;let moving=Math.hypot(input.x,input.y)>.08;if(moving){S.faceX=input.x;S.faceY=input.y;}if(survivorVisual==='gambler'&&moving)S.en=Math.max(0,S.en-(S.gamblerFailure>0?5:1.5)*dt);if(survivorVisual==='gambler'&&S.en<=0){input.x=0;input.y=0;}else moveSmart(S,input.x,input.y,base*(window.__shPersonaEffects?.speed||1),dt);}}
 
 }else{
   // S1 is not player-controlled in hunter matches. Its AI is advanced once
@@ -2909,7 +2909,7 @@ const hud=document.createElement('div');hud.id='sh-persona-trigger';document.bod
 let equippedId='',base={speed:1,decode:1,recovery:1,attackRange:1},prev={hp:null,stun:0,attackPhase:'idle',hit:false,down:new Map(),heal:new Map(),chair:new Map(),decode:0};
 const timers={},cooldowns={};let farTime=0,nearTime=0,aloneTime=0,clusterTime=0,decodeSeen=new WeakSet();
 function now(){return performance.now()/1000;}
-function activeTalent(id){return !!(window.__shEquippedPersonality&&window.__shEquippedPersonality.side==='survivor'?window.__shGetPersonality?.().data?.survivor?.builds?.some(b=>b.id===window.__shEquippedPersonality.id&&b.points?.[id+'_f']):window.__shGetPersonality?.().data?.hunter?.builds?.some(b=>b.id===window.__shEquippedPersonality.id&&b.points?.[id+'_f']));}
+function activeTalent(id){try{const q=window.__shEquippedPersonality;if(!q)return false;const store=JSON.parse(localStorage.getItem('sh-personality-v2')||'{}');const slot=store[q.side];const b=slot?.builds?.find(x=>x.id===q.id);return !!b?.points?.[id+'_f'];}catch(e){return false;}}
 function equip(){
  const q=window.__shEquippedPersonality,e=window.__shPersonaEffects;
  if(!q||!e)return;
@@ -2960,7 +2960,7 @@ function monitor(){
    if(hunter.attackState?.hitConfirmed&&!prev.hit)fire('dr','恐怖の一撃',8,'recovery',.72);
    if(prev.attackPhase==='recovery'&&phase==='idle')fire('dl','素早い立て直し',4,'speed',1.22);
    prev.attackPhase=phase;prev.hit=!!hunter.attackState?.hitConfirmed;
-   living.forEach((v,i)=>{const key=v.id??i,down=!!v.down,was=prev.down.get(key);if(!was&&down)fire('ur','追跡の勝利',7,'speed',1.22);prev.down.set(key,down);const chair=Number(v.chairProgress)||0,old=prev.chair.get(key)||0;if(chair>0&&old<=0)fire('down','逃さぬ拘束',6,'speed',1.16);prev.chair.set(key,chair);});
+   all.forEach((v,i)=>{const key=v.id??i,down=!!v.down,was=prev.down.get(key);if(!was&&down)fire('ur','追跡の勝利',7,'speed',1.22);prev.down.set(key,down);const chair=Number(v.chairProgress)||0,old=prev.chair.get(key)||0;if(chair>0&&old<=0)fire('down','逃さぬ拘束',6,'speed',1.16);prev.chair.set(key,chair);});
   }
   let labels=[];let speed=1,decode=1,recovery=1,range=1;
   Object.keys(timers).forEach(k=>{const a=timers[k];if(a.until<=t){delete timers[k];return;}labels.push(a.label+' '+Math.max(0,a.until-t).toFixed(1)+'秒');if(a.boostType==='speed')speed=Math.max(speed,a.boost);if(a.boostType==='decode')decode=Math.max(decode,a.boost);if(a.boostType==='recovery')recovery=Math.min(recovery,a.boost);if(a.boostType==='range')range=Math.max(range,a.boost);});
