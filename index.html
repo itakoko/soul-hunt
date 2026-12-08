@@ -5253,3 +5253,91 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
  document.head.appendChild(style);
 })();
 </script>
+
+<script id="soul-hunt-launch-recovery-v1">
+(function(){
+ 'use strict';
+ const $=id=>document.getElementById(id);
+ const home=$('sh-home-menu'),select=$('hunterSelect');
+ if(!home||!select)return;
+ let selectedHunter='flab';
+ const setRole=role=>{try{if(typeof window.__shSetPlayerRole==='function')window.__shSetPlayerRole(role);}catch(e){console.error('[Soul Hunt] role recovery',e);}};
+ const setSurvivor=role=>{try{if(typeof window.__shPickSurvivor==='function')window.__shPickSurvivor(role);else if(typeof pickSurvivor==='function')pickSurvivor(role);}catch(e){console.error('[Soul Hunt] survivor recovery',e);}};
+ function openLaunch(route){
+  home.style.display='none';select.style.display='flex';
+  select.style.position='fixed';select.style.inset='0';select.style.zIndex='999';
+  const title=$('sh-launch-title'),desc=$('sh-launch-description');
+  if(title)title.textContent=route==='match'?'通常戦（AI対戦）':'体験版';
+  if(desc)desc.textContent='操作する陣営・サバイバー・ハンターを選んでください';
+  setRole('survivor');selectedHunter='flab';setSurvivor('itako');
+  const f=$('pickFlab'),i=$('pickIvy');if(f)f.style.outline='2px solid #fff';if(i)i.style.outline='none';
+ }
+ const fallbackChars=[
+  {type:'survivor',name:'👻 いたこ',desc:'魂と本体を切り替え、霊を使った探索・移動・支援を行うサバイバー。'},
+  {type:'survivor',name:'🎲 ギャンブラー',desc:'一か八かの勝負に成功すると段階的に強化される。失敗時の弱体化と魂力管理が重要。'},
+  {type:'survivor',name:'🩺 医師',desc:'鎮静剤で自分を治療でき、解読も得意。治療中は移動せず安全を確保する必要がある。'},
+  {type:'survivor',name:'🛡️ 傭兵',desc:'肘当てによる短距離ダッシュと被弾後の加速が得意。解読速度は低い。'},
+  {type:'hunter',name:'🟣 四魂師 フラバルー',desc:'四つの魂を操作し、色の領域と陣形でサバイバーの移動経路を制御するハンター。'},
+  {type:'hunter',name:'🌸 魂葬師 アイヴィ',desc:'魂への憑依と感情の石を使い、呪い・追跡・転移でサバイバーを追い詰めるハンター。'}
+ ];
+ function ensureBook(){
+  let book=$('sh-encyclopedia');
+  if(!book){
+   book=document.createElement('div');book.id='sh-encyclopedia';
+   book.innerHTML='<div class="sh-book"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>キャラクター能力図鑑</h2><button type="button" id="sh-encyclopedia-close">閉じる</button></div><div class="sh-intro">キャラクターの物語と能力</div><div class="sh-tabs"><button type="button" data-filter="all">すべて</button><button type="button" data-filter="survivor">サバイバー</button><button type="button" data-filter="hunter">ハンター</button></div><div class="sh-grid" id="sh-encyclopedia-grid"></div></div>';
+   document.body.appendChild(book);
+  }
+  let grid=book.querySelector('#sh-encyclopedia-grid');
+  if(!grid){grid=document.createElement('div');grid.id='sh-encyclopedia-grid';grid.className='sh-grid';book.querySelector('.sh-book')?.appendChild(grid);}
+  if(!grid.children.length){
+   grid.dataset.shRecovery='1';
+   fallbackChars.forEach(ch=>{const card=document.createElement('article');card.className='sh-char';card.dataset.type=ch.type;const heading=document.createElement('h3');heading.textContent=ch.name;const desc=document.createElement('p');desc.textContent=ch.desc;card.append(heading,desc);grid.appendChild(card);});
+  }
+  const close=$('sh-encyclopedia-close');
+  if(close&&!close.dataset.shRecovery){close.dataset.shRecovery='1';close.addEventListener('click',()=>{book.style.display='none';book.style.pointerEvents='none';});}
+  if(!book.dataset.shRecoveryTabs){
+   book.dataset.shRecoveryTabs='1';
+   book.querySelectorAll('[data-filter]').forEach(tab=>tab.addEventListener('click',()=>{
+    if(grid.dataset.shRecovery!=='1')return;
+    const f=tab.dataset.filter;
+    [...grid.children].forEach(card=>card.style.display=f==='all'||card.dataset.type===f?'':'none');
+   }));
+  }
+  return book;
+ }
+ function openBook(){const book=ensureBook();book.style.display='flex';book.style.pointerEvents='auto';book.style.zIndex='1100';}
+ function openOverlay(id){const el=$(id);if(el){el.style.display='flex';el.style.pointerEvents='auto';}}
+ function closeOverlay(id){const el=$(id);if(el){el.style.display='none';el.style.pointerEvents='none';}}
+ const handled=new Set(['sh-menu-match','sh-menu-demo','sh-menu-book','sh-menu-updates','sh-menu-balance','roleSurvivor','roleHunter','pickItako','pickGambler','pickDoctor','pickMercenary','pickFlab','pickIvy','sh-launch-start','sh-demo-back','sh-balance-close','sh-update-back','sh-encyclopedia-close']);
+ document.addEventListener('click',function(e){
+  const button=e.target&&e.target.closest?e.target.closest('button'):null;
+  if(!button||!handled.has(button.id))return;
+  e.preventDefault();e.stopImmediatePropagation();
+  switch(button.id){
+   case 'sh-menu-match':openLaunch('match');break;
+   case 'sh-menu-demo':openLaunch('trial');break;
+   case 'sh-menu-book':openBook();break;
+   case 'sh-menu-updates':openOverlay('sh-update-log');break;
+   case 'sh-menu-balance':openOverlay('sh-balance-overlay');break;
+   case 'roleSurvivor':setRole('survivor');button.style.outline='2px solid #fff';if($('roleHunter'))$('roleHunter').style.outline='none';break;
+   case 'roleHunter':setRole('hunter');button.style.outline='2px solid #fff';if($('roleSurvivor'))$('roleSurvivor').style.outline='none';break;
+   case 'pickItako':case 'pickGambler':case 'pickDoctor':case 'pickMercenary':setSurvivor(({pickItako:'itako',pickGambler:'gambler',pickDoctor:'doctor',pickMercenary:'mercenary'})[button.id]);break;
+   case 'pickFlab':selectedHunter='flab';button.style.outline='2px solid #fff';if($('pickIvy'))$('pickIvy').style.outline='none';break;
+   case 'pickIvy':selectedHunter='ivy';button.style.outline='2px solid #fff';if($('pickFlab'))$('pickFlab').style.outline='none';break;
+   case 'sh-launch-start':
+    if(typeof window.startMatch==='function'){home.style.display='none';window.startMatch(selectedHunter);}
+    else alert('試合本体を読み込めませんでした。再読み込みしても直らない場合は公開版の更新を確認してください。');
+    break;
+   case 'sh-demo-back':select.style.display='none';home.style.display='flex';break;
+   case 'sh-balance-close':closeOverlay('sh-balance-overlay');break;
+   case 'sh-update-back':closeOverlay('sh-update-log');break;
+   case 'sh-encyclopedia-close':closeOverlay('sh-encyclopedia');break;
+  }
+ },true);
+ const style=document.createElement('style');style.id='soul-hunt-launch-recovery-style-v1';
+ style.textContent='#sh-home-menu{z-index:1000!important;pointer-events:auto!important}#sh-home-menu button{pointer-events:auto!important;touch-action:manipulation}#hunterSelect{z-index:999}#sh-encyclopedia{z-index:1100}#sh-update-log,#sh-balance-overlay{z-index:1200}#sh-encyclopedia[style*="display: none"],#sh-update-log[style*="display: none"],#sh-balance-overlay[style*="display: none"],#sh-audio-panel[style*="display: none"],#sh-persona-overlay[style*="display: none"]{pointer-events:none!important}';
+ document.head.appendChild(style);
+ ['sh-encyclopedia','sh-update-log','sh-balance-overlay','sh-audio-panel','sh-persona-overlay'].forEach(id=>{const el=$(id);if(el&&getComputedStyle(el).display==='none')el.style.pointerEvents='none';});
+ if(!document.body.classList.contains('soul-hunt-in-match')&&home.style.display==='')home.style.display='flex';
+})();
+</script>
