@@ -2896,19 +2896,19 @@ body.ui-smartphone #ui78-hunter-roster .ui78-condition{font-size:7px!important}
 'use strict';
 if(window.__shPersonaConditionalV1)return;window.__shPersonaConditionalV1=true;
 const survivorTriggerText={
- up:'乗り越え完了：移動速度上昇（3秒・再発動25秒）。チェイス継続でも発動（再発動30秒）。',
+ up:'フライホイール効果：専用ボタンで短時間の攻撃回避。',
  ur:'負傷中にハンターが遠い：解読補助（5秒・再発動25秒）。自己治療中は治療補助（3秒・再発動30秒）。',
- right:'板気絶・窓着地・攻撃準備を検知し、板気絶延長または短時間加速。',
+ right:'中治り：5台目の暗号機完成から2秒後、自身を回復して短時間加速。',
  dr:'ハンター遠方では解読補助、近距離で静止すると短時間加速。',
- down:'拘束中の味方への接近、味方のダウン解除で救助・移動を補助。',
+ down:'危機一髪：救助成功時、救助した側と救助された側を一定時間保護。',
  dl:'味方の治療中・治療完了・負傷味方への接近で連携効果。',
- left:'解読中・進捗90%以上で解読補助。最終天賦「仲直り」は5台完成後に回復。',
+ left:'膝蓋腱反射：窓・板の乗り越え完了後に短時間加速。',
  ul:'ハンターが200以内へ接近：移動速度+20%（4秒）。再発動30秒。'
 };
 const hunterTriggerText={
- up:'近距離での追跡継続、移動中の標的、見失った直後に加速。',
+ up:'閉鎖空間：窓を乗り越えた後、その窓を20秒間封鎖。',
  ur:'ダウン・運搬・ダウン者付近で次の標的への移行を補助。',
- right:'攻撃準備中は射程、気絶終了後は硬直、命中後は移動を補助。',
+ right:'裏向きカード：試合開始120秒後、選択中の補助特質を一度切り替える。',
  dr:'攻撃命中時は硬直短縮、空振り時は追撃加速。',
  down:'ダウン・拘束状況で制圧補助。最終天賦「引き留める」はゲート開放後に強化。',
  dl:'攻撃後硬直・板破壊・気絶からの復帰時に加速。',
@@ -2953,7 +2953,7 @@ function monitor(){
   const persistent={speed:0,decode:0,recovery:0,range:0,rescue:0};
   if(side==='survivor'&&own){
    const hp=Number(own.hp)||0;
-   // 仲直り：5台目完成から2秒後、操作中で負傷状態ならHPを全回復。ダウン中は発動しない。
+   // 中治り：5台目完成から2秒後、操作中で負傷状態ならHPを全回復。ダウン中は発動しない。
    if(activeTalent('right')&&typeof ciphersReady==='function'&&ciphersReady()){
     window.__shReconcileAt=window.__shReconcileAt||t+2;
     if(t>=window.__shReconcileAt&&!window.__shReconciled){window.__shReconciled=true;if(!own.down&&Number(own.hp)<2){own.hp=2;own.hitInvuln=Math.max(Number(own.hitInvuln)||0,1.5);own.hitBoost=Math.max(Number(own.hitBoost)||0,5);if(typeof say==='function')say('中治り：暗号機完成後に回復した');}}
@@ -2969,7 +2969,7 @@ function monitor(){
    if(farTime>=3){if(fire('dr','影に潜む',5,'speed',1.14))farTime=0;}
    if(near<200&&prev.nearHunter!==true)fire('ul','勝機を見抜く',4,'speed',1.20);
    prev.nearHunter=near<200;
-   all.forEach((v,i)=>{if(v===own)return;const key=v.id??i,was=prev.down.get(key);const down=!!v.down;if(was===true&&!down)fire('down','最後の希望',5,'speed',1.25);prev.down.set(key,down);const hpNow=Number(v.hp)||0,old=prev.heal.get(key);if(old===1&&hpNow>=2)fire('dl','完璧な連携',4,'speed',1.20);prev.heal.set(key,hpNow);});
+   all.forEach((v,i)=>{if(v===own)return;const key=v.id??i,was=prev.down.get(key);const down=!!v.down;if(was===true&&!down){}prev.down.set(key,down);const hpNow=Number(v.hp)||0,old=prev.heal.get(key);if(old===1&&hpNow>=2)fire('dl','完璧な連携',4,'speed',1.20);prev.heal.set(key,hpNow);});
    const target=own.decodeTarget;if(target){const p=Number(target.p)||0;if(p>=99.8&&!decodeSeen.has(target)){decodeSeen.add(target);}}
   }else if(side==='hunter'&&hunter){
    const living=all.filter(v=>v&&!v.down&&!v.escaped&&v.alive!==false);
