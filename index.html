@@ -2992,7 +2992,7 @@ function monitor(){
    const near=hunter?dist(own,hunter):9999,moving=Math.hypot(input?.x||0,input?.y||0)>.08;
    midState.survivorChase=near<260&&moving?midState.survivorChase+.12:0;midState.stationary=!moving?midState.stationary+.12:0;
    const hp=Number(own.hp)||0;if(midState.lastHp!==null&&hp<midState.lastHp)fireMid('up_2','負傷後の逃走',3,'speed',1.07,35);midState.lastHp=hp;
-   if(own.vaultLand>0&&!midState.lastVault){fireMid('up_0','乗り越え後の加速',3,'speed',1.04,25);fireMid('right_1','窓際の反撃',2.5,'speed',1.05,22);}midState.lastVault=own.vaultLand>0;
+   if(own.vaultLand>0&&!midState.lastVault){fireMid('up_0','乗り越え後の加速',3,'speed',1.04,25);}midState.lastVault=own.vaultLand>0;
    if(midState.survivorChase>=2.5){if(fireMid('up_1','追跡適応・メイン効果',3,'speed',1.04,30)){timers.mid_up_1_base={until:now()+4,label:'追跡適応・基本効果',boostType:'speed',boost:1.05};}midState.survivorChase=0;}
    // 状態・距離を条件にする効果は、条件中だけ常時適用する。再発動タイマーは持たせない。
    if(hp===1&&near>300){const r=midRank('ur_0');persistent.decode=Math.max(persistent.decode,.03*r/3);}
@@ -4934,7 +4934,7 @@ function cooldownMark(side,key){
 ]);
  const cd={
  'survivor:up_0':25,'survivor:up_1':30,'survivor:up_2':35,'survivor:ur_0':25,'survivor:ur_1':30,
- 'survivor:right_0':28,'survivor:right_1':22,'survivor:right_2':25,'survivor:dr_1':28,
+ 'survivor:right_0':28,'survivor:right_1':0,'survivor:right_2':25,'survivor:dr_1':28,
  'survivor:down_0':20,'survivor:down_1':30,'survivor:dl_0':24,'survivor:dl_1':25,'survivor:dl_2':26,
  'survivor:left_1':0,'survivor:ul_0':20,'survivor:ul_1':28,'survivor:ul_2':28,
  'hunter:up_0':25,'hunter:up_1':22,'hunter:up_2':28,'hunter:ur_0':28,'hunter:ur_1':30,
@@ -4944,6 +4944,7 @@ function cooldownMark(side,key){
  };
  const k=side+':'+key;
  if(k==='survivor:down_2')return '↻ 被弾ごとに判定';
+ if(k==='survivor:right_1')return '∞ 乗り越えごと';
  if(always.has(k))return '∞ 条件中ずっと';
  if(cd[k]===0)return '↻ 条件成立時';
  return cd[k]?'⏱ '+cd[k]+'秒':'— 個別CDなし';
@@ -4975,7 +4976,7 @@ function talentStatLabel(side,key){
  const names={
  'survivor:up_0':'乗り越え後の移動速度','survivor:up_1':'チェイス中の移動速度','survivor:up_2':'被弾後の移動速度',
  'survivor:ur_0':'解読速度','survivor:ur_1':'自己治療中の治療速度','survivor:ur_2':'ダウン味方付近の救助速度',
- 'survivor:right_0':'板気絶時間','survivor:right_1':'乗り越え後の移動速度','survivor:right_2':'危機回避時の移動速度',
+ 'survivor:right_0':'板気絶時間','survivor:right_1':'乗り越え所要時間の短縮','survivor:right_2':'危機回避時の移動速度',
  'survivor:dr_0':'遠距離での解読速度','survivor:dr_1':'静止中の移動速度','survivor:dr_2':'負傷時の救助速度',
  'survivor:down_0':'拘束者付近の救助速度','survivor:down_1':'救助後の移動速度','survivor:down_2':'救助対象への保護',
  'survivor:dl_0':'味方治療中の救助・治療速度','survivor:dl_1':'治療完了後の移動速度','survivor:dl_2':'負傷味方付近の解読速度',
@@ -5001,7 +5002,7 @@ function talentRankStat(side,key){
  'survivor:ur_1':['治療速度 +1.7%（自己治療中）','治療速度 +3.3%（自己治療中）','治療速度 +5%（自己治療中）'],
  'survivor:ur_2':['救助速度 +2.3%（ダウン味方180以内）','救助速度 +4.7%（ダウン味方180以内）','救助速度 +7%（ダウン味方180以内）'],
  'survivor:right_0':['板気絶 +0.04秒','板気絶 +0.08秒','板気絶 +0.12秒'],
- 'survivor:right_1':['移動速度 +1.7%（2.5秒）','移動速度 +3.3%（2.5秒）','移動速度 +5%（2.5秒）'],
+ 'survivor:right_1':['乗り越え所要時間 -3.5%','乗り越え所要時間 -7%','乗り越え所要時間 -10.5%'],
  'survivor:right_2':['移動速度 +1.7%（2秒）','移動速度 +3.3%（2秒）','移動速度 +5%（2秒）'],
  'survivor:dr_0':['解読速度 +1.3%（条件中）','解読速度 +2.7%（条件中）','解読速度 +4%（条件中）'],
  'survivor:dr_1':['移動速度 +1.7%（3秒）','移動速度 +3.3%（3秒）','移動速度 +5%（3秒）'],
