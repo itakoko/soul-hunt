@@ -1502,8 +1502,8 @@ if(playerRole==='survivor'){
     const attackBusy=updateHunterAttack(dt);
     if(attackBusy && HN.attackState.phase==='windup'){
       // Wind-up: keep the hunter stationary until the hit check resolves.
-    }else if(attackBusy && HN.attackState.phase==='recovery' && HN.attackState.hitConfirmed){
-      // Confirmed hit recovery: movement remains locked until recovery ends.
+    }else if(attackBusy && HN.attackState.phase==='recovery' && (HN.attackState.hitConfirmed || HN.attackState.chairHit)){
+      // Confirmed hit or chair-strike recovery: movement remains locked until recovery ends.
     }else if(hunterVisual==='flab' && HN.fourControl){
       moveSelectedFlabSoul(dt);
     }else if(HN.soul){
