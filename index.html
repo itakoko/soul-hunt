@@ -3192,6 +3192,37 @@ setInterval(tick,100);
 })();
 </script>
 
+
+<script id="soul-hunt-personality-information-effects-v1">
+(function(){
+'use strict';
+if(window.__shPersonaInformationEffectsV1)return;window.__shPersonaInformationEffectsV1=true;
+const seen=new Map(),cool={};
+const t=()=>performance.now()/1000;
+function rank(side,key){try{const q=window.__shEquippedPersonality;if(!q||q.side!==side)return 0;const d=JSON.parse(localStorage.getItem('sh-personality-v2')||'{}')[side],b=d?.builds?.find(x=>x.id===q.id);return Math.max(0,Math.min(3,Number(b?.points?.[key])||0));}catch(e){return 0;}}
+function fire(key,cd,msg){if(t()<(cool[key]||0))return;cool[key]=t()+cd;if(typeof say==='function')say('人格：'+msg);}
+function tick(){
+ if(typeof state==='undefined'||state!=='play'){seen.clear();Object.keys(cool).forEach(k=>delete cool[k]);return;}
+ const side=window.__shEquippedPersonality?.side||((typeof playerRole!=='undefined'&&playerRole==='hunter')?'hunter':'survivor');
+ const own=typeof S!=='undefined'?S:null,h=typeof HN!=='undefined'?HN:null,all=typeof SURVIVORS==='function'?SURVIVORS():[];
+ if(side==='survivor'&&playerRole==='survivor'&&own&&h){
+  const nearDown=all.filter(v=>v!==own&&v.down&&!v.escaped&&Math.hypot(v.x-own.x,v.y-own.y)<180);
+  if(rank(side,'ur_2')&&nearDown.length)fire('surv-ur2',12,'近くにダウンした味方がいます');
+  const dist=Math.hypot(own.x-h.x,own.y-h.y),still=typeof input!=='undefined'&&Math.hypot(input.x||0,input.y||0)<.08;
+  if(rank(side,'dr_1')&&still&&dist<300)fire('surv-dr1',15,'静止中にハンターの接近を察知');
+  if(rank(side,'down_1')){
+   for(const v of all){const k='rescue:'+String(v.id);const was=seen.get(k);if(was===true&&!v.down&&!v.escaped&&v.hp>0){v.hitInvuln=Math.max(Number(v.hitInvuln)||0,.35+.2*rank(side,'down_1'));fire('surv-down1',20,'救助後の保護');}seen.set(k,!!v.down);}
+  }
+ }else if(side==='hunter'&&playerRole==='hunter'&&h){
+  const living=all.filter(v=>v&&!v.down&&!v.escaped&&v.alive!==false);
+  if(rank(side,'ul_1')){const injured=living.find(v=>Number(v.hp)===1&&Math.hypot(v.x-h.x,v.y-h.y)<240);if(injured)fire('hunter-ul1',16,'近くに負傷したサバイバーがいます');}
+  if(rank(side,'down_1')){const chaired=all.find(v=>Number(v.chairProgress)>0&&Math.hypot(v.x-h.x,v.y-h.y)<220);if(chaired)fire('hunter-down1',18,'拘束中のサバイバーが近くにいます');}
+ }
+}
+setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=String(e);}},250);
+})();
+</script>
+
 </body>
 <script id="soul-hunt-ai-hunter-pallet-break-v1">
 (function(){
