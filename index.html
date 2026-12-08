@@ -4954,7 +4954,7 @@ function branchButtons(){const wheel=$p('sp-wheel');wheel.querySelectorAll('.sp-
  for(let n=0;n<3;n++){const r=12+n*13,el=document.createElement('button'),lv=rank(b,id+'_'+n),unlocked=n===0||rank(b,id+'_'+(n-1))===3;el.className='sp-node'+(lv?' on':'');el.style.left=(50+dx*r)+'%';el.style.top=(50+dy*r)+'%';el.textContent=[n1,n2,n3][n]+' '+lv+'/3';el.dataset.cd=cooldownMark(activeSide,id+'_'+n);el.disabled=!unlocked;el.title=[n1,n2,n3][n]+'：'+lv+'/3段階。＋で強化、右側の−で1段階戻せます。各段階で効果が強くなります。'+(n===0?'':('前段階を3/3にすると解放'));el.onclick=()=>{const current=rank(b,id+'_'+n);if(!unlocked)return;if(current<3&&used(b)+5<=MAX){pts[id+'_'+n]=current+1;save();render();}};wheel.appendChild(el);}
  const f=document.createElement('button');f.className='sp-node final'+(pts[id+'_f']?' on':'');f.style.left=(50+dx*46)+'%';f.style.top=(50+dy*46)+'%';f.textContent=(pts[id+'_f']?'★ ':'◇ ')+fin;f.dataset.cd=activeSide==='survivor'?(id==='left'?'↻ 完成時':id==='right'?'⏱ 40秒':'⏱ '+({up:35,ur:40,right:35,dr:35,down:30,dl:30,ul:30}[id]||30)+'秒'):(id==='left'?'∞ 常時発動':id==='down'?'∞ ゲート開放後':'⏱ '+({up:35,ur:40,right:35,dr:35,down:30,dl:30,ul:30}[id]||30)+'秒');f.title=fin+' ・30pt ・ '+f.dataset.cd;f.disabled=!(rank(b,id+'_0')===3&&rank(b,id+'_1')===3&&rank(b,id+'_2')===3)||(!pts[id+'_f']&&(count>=4||used(b)+30>MAX));f.onclick=()=>{if(pts[id+'_f'])delete pts[id+'_f'];else pts[id+'_f']=true;save();render();};wheel.appendChild(f);
  });
- $p('sp-legend').innerHTML=defsNow.map(d=>{const id=d[0],r0=rank(b,id+'_0'),r1=rank(b,id+'_1'),r2=rank(b,id+'_2'),final=!!pts[id+'_f'];const detail=talentDetails(activeSide,id);const trigger=window.__shPersonaTriggerText?.[activeSide]?.[id]||'';const line=(key,name,lv,desc,n)=>{const branch=key.split('_')[0],unlocked=n===0||rank(b,branch+'_'+(n-1))===3,canAdd=unlocked&&lv<3&&used(b)+5<=MAX,steps=talentRankStat(activeSide,branch,n),meter='<span class="sp-rank-meter" aria-label="段階 '+lv+'/3">'+[1,2,3].map(v=>'<i class="'+(lv>=v?'filled':'')+'">'+v+'</i>').join('')+'</span>',statNames=talentStatLabel(activeSide,branch),progress='<div class="sp-stage-values"><div>段階1：'+statNames[n]+' '+steps[0]+'</div><div>段階2：'+statNames[n]+' '+steps[1]+'</div><div>段階3：'+statNames[n]+' '+steps[2]+'</div></div><small class="sp-cooldown-mark">再発動：'+cooldownMark(activeSide,key)+'</small>';return '<div class="sp-talent-line"><b>'+name+' '+lv+'/3</b>'+meter+progress+'<div class="sp-talent-trigger">発動条件：'+desc+'</div><button type="button" class="sp-inc" data-inc="'+key+'" '+(!canAdd?'disabled':'')+' aria-label="'+name+'を1段階上げる">＋</button><button type="button" class="sp-dec" data-dec="'+key+'" '+(lv<=0?'disabled':'')+' aria-label="'+name+'を1段階下げる">−</button></div>';};return '<div class="sp-branch"><h3>'+d[1]+'：'+d[2]+'（'+d[3]+'）</h3><div>'+line(id+'_0',d[4],r0,detail[0],0)+line(id+'_1',d[5],r1,detail[1],1)+line(id+'_2',d[6],r2,detail[2],2)+'<div class="sp-talent-line"><b>最終天賦：'+d[7]+'</b> '+(final?'（取得済）':'（未取得）')+'<div>'+detail[3]+'</div></div>'+(trigger?'<div class="sp-talent-line"><b>発動条件：</b>'+trigger+'</div>':'')+'</div></div>';}).join('');$p('sp-legend').querySelectorAll('[data-inc]').forEach(btn=>btn.addEventListener('click',()=>{const key=btn.dataset.inc,branch=key.split('_')[0],idx=Number(key.slice(-1)),level=rank(b,key),unlocked=idx===0||rank(b,branch+'_'+(idx-1))===3;if(!unlocked||level>=3||used(b)+5>MAX)return;pts[key]=level+1;save();render();}));$p('sp-legend').querySelectorAll('[data-dec]').forEach(btn=>btn.addEventListener('click',()=>{const key=btn.dataset.dec,branch=key.split('_')[0],level=rank(b,key);if(!level)return;const idx=Number(key.slice(-1));if(level===1)delete pts[key];else pts[key]=level-1;for(let j=idx+1;j<3;j++)delete pts[branch+'_'+j];delete pts[branch+'_f'];save();render();}));
+ $p('sp-legend').innerHTML=defsNow.map(d=>{const id=d[0],r0=rank(b,id+'_0'),r1=rank(b,id+'_1'),r2=rank(b,id+'_2'),final=!!pts[id+'_f'];const detail=talentDetails(activeSide,id);const trigger=window.__shPersonaTriggerText?.[activeSide]?.[id]||'';const line=(key,name,lv,desc,n)=>{const branch=key.split('_')[0],unlocked=n===0||rank(b,branch+'_'+(n-1))===3,canAdd=unlocked&&lv<3&&used(b)+5<=MAX,steps=talentRankStat(activeSide,key),meter='<span class="sp-rank-meter" aria-label="段階 '+lv+'/3">'+[1,2,3].map(v=>'<i class="'+(lv>=v?'filled':'')+'">'+v+'</i>').join('')+'</span>',statNames=talentStatLabel(activeSide,branch),progress='<div class="sp-stage-values"><div>段階1：'+statNames[n]+' '+steps[0]+'</div><div>段階2：'+statNames[n]+' '+steps[1]+'</div><div>段階3：'+statNames[n]+' '+steps[2]+'</div></div><small class="sp-cooldown-mark">再発動：'+cooldownMark(activeSide,key)+'</small>';return '<div class="sp-talent-line"><b>'+name+' '+lv+'/3</b>'+meter+progress+'<div class="sp-talent-trigger">発動条件：'+desc+'</div><button type="button" class="sp-inc" data-inc="'+key+'" '+(!canAdd?'disabled':'')+' aria-label="'+name+'を1段階上げる">＋</button><button type="button" class="sp-dec" data-dec="'+key+'" '+(lv<=0?'disabled':'')+' aria-label="'+name+'を1段階下げる">−</button></div>';};return '<div class="sp-branch"><h3>'+d[1]+'：'+d[2]+'（'+d[3]+'）</h3><div>'+line(id+'_0',d[4],r0,detail[0],0)+line(id+'_1',d[5],r1,detail[1],1)+line(id+'_2',d[6],r2,detail[2],2)+'<div class="sp-talent-line"><b>最終天賦：'+d[7]+'</b> '+(final?'（取得済）':'（未取得）')+'<div>'+detail[3]+'</div></div>'+(trigger?'<div class="sp-talent-line"><b>発動条件：</b>'+trigger+'</div>':'')+'</div></div>';}).join('');$p('sp-legend').querySelectorAll('[data-inc]').forEach(btn=>btn.addEventListener('click',()=>{const key=btn.dataset.inc,branch=key.split('_')[0],idx=Number(key.slice(-1)),level=rank(b,key),unlocked=idx===0||rank(b,branch+'_'+(idx-1))===3;if(!unlocked||level>=3||used(b)+5>MAX)return;pts[key]=level+1;save();render();}));$p('sp-legend').querySelectorAll('[data-dec]').forEach(btn=>btn.addEventListener('click',()=>{const key=btn.dataset.dec,branch=key.split('_')[0],level=rank(b,key);if(!level)return;const idx=Number(key.slice(-1));if(level===1)delete pts[key];else pts[key]=level-1;for(let j=idx+1;j<3;j++)delete pts[branch+'_'+j];delete pts[branch+'_f'];save();render();}));
  $p('sp-points').textContent=(MAX-used(b))+' / 300 pt 残り';$p('sp-final-count').textContent='最終天賦 '+count+'/4';$p('sp-center').innerHTML=activeSide==='survivor'?'SURVIVOR<br>'+used(b)+'/300':'HUNTER<br>'+used(b)+'/300';
 }
 function render(){const d=sideData(activeSide),b=active(activeSide);$p('sp-build').innerHTML=d.builds.map(x=>'<option value="'+x.id+'">'+x.name+'</option>').join('');$p('sp-build').value=b.id;branchButtons();$p('sp-survivor').classList.toggle('selected',activeSide==='survivor');$p('sp-hunter').classList.toggle('selected',activeSide==='hunter');}
@@ -4971,29 +4971,79 @@ window.__shActivePersonaSide=()=>activeSide;
 function syncTrialPersonalityButtons(){const a=$('sh-trial-survivor-personality'),b=$('sh-trial-hunter-personality');if(a)a.textContent='🧭 サバイバー人格：'+active('survivor').name;if(b)b.textContent='🧭 ハンター人格：'+active('hunter').name;}
 const selectPanel=$('hunterSelect')?.querySelector('.panel');
 if(selectPanel&&!$('sh-trial-personality-controls')){const controls=document.createElement('div');controls.id='sh-trial-personality-controls';controls.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 auto 12px;max-width:440px';controls.innerHTML='<button id="sh-trial-survivor-personality" type="button" style="position:static;min-height:42px;border-radius:10px;background:#315d79;color:#fff;font-weight:800">🧭 サバイバー人格</button><button id="sh-trial-hunter-personality" type="button" style="position:static;min-height:42px;border-radius:10px;background:#68445f;color:#fff;font-weight:800">🧭 ハンター人格</button>';const roles=$('roleChoices');if(roles)roles.insertAdjacentElement('afterend',controls);else selectPanel.prepend(controls);$('sh-trial-survivor-personality').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();show('survivor');});$('sh-trial-hunter-personality').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();show('hunter');});syncTrialPersonalityButtons();}
-function talentStatLabel(side,id){return ['効果','効果','効果'];}
-function talentRankStat(side,id,stage){
- const V={
- 'survivor:up':['移動速度 +3%（4秒）','移動速度 +5%（5秒）','移動速度 +7%（6秒）'],
- 'survivor:ur':['解読速度 +3%（条件中）','治療速度 +5%（治療中）','救助・治療速度 +6%（味方180以内）'],
- 'survivor:right':['板気絶時間 +5%（1回）','乗り越え速度 +4%（1回）','回避猶予 0.20秒（1回）'],
- 'survivor:dr':['解読速度 +3%（ハンター350以上）','移動速度 +4%（発動後3秒）','治療・救助速度 +5%（条件中）'],
- 'survivor:down':['救助速度 +4%（拘束者135以内）','移動速度 +4%・保護 +0.5秒（救助後）','ハンター攻撃後硬直 +4%（拘束者がいる間）'],
- 'survivor:dl':['治療速度 +4%（治療中）','移動速度 +4%（治療完了後4秒）','解読速度 +3%（負傷味方170以内）'],
- 'survivor:left':['解読速度 +3%（解読中）','移動速度 +4%（暗号機完成後4秒）','解読進捗 +0.45%（90%以上で1回）'],
- 'survivor:ul':['接近警告範囲 +10%（常時判定）','解読速度 +3%（ハンター180以内）','移動速度 +5%（負傷味方150以内・4秒）'],
- 'hunter:up':['移動速度 +3%（追跡3秒後・4秒）','移動速度 +4%（移動中の標的・4秒）','最寄り生存者の距離を通知（再通知24秒）'],
- 'hunter:ur':['移動速度 +4%（ダウン後4秒）','移動速度 +3%（運搬中）','攻撃範囲 +4%（ダウン者180以内）'],
- 'hunter:right':['攻撃範囲 +3%（攻撃準備中）','気絶後の移動補助 +1.55秒（1回）','攻撃後の追撃移行 +4%（命中後）'],
- 'hunter:dr':['攻撃後硬直 -3%（命中後）','移動速度 +1.4秒（空振り後）','攻撃間合い +3%（140以内）'],
- 'hunter:down':['移動速度 +4%（ダウン後4秒）','椅子周辺の索敵範囲 +5%（拘束中）','次の攻撃準備時間 -4%（拘束開始後）'],
- 'hunter:dl':['再始動時間 -3%（攻撃後）','板破壊後の移動速度 +4%（4秒）','気絶終了後の移動速度 +4%（4秒）'],
- 'hunter:left':['索敵範囲 +5%（標的260以上・3秒後）','暗号機完成位置の手掛かりを通知（再通知なし）','ゲート開放後の移動速度 +5%（条件中）'],
- 'hunter:ul':['攻撃間合い +3%（2人以上260以内）','負傷者への追跡速度 +4%（240以内）','攻撃後硬直 -3%（3人以上260以内）']
+function talentStatLabel(side,key){
+ const names={
+ 'survivor:up_0':'乗り越え後の移動速度','survivor:up_1':'チェイス中の移動速度','survivor:up_2':'被弾後の移動速度',
+ 'survivor:ur_0':'解読速度','survivor:ur_1':'自己治療中の治療速度','survivor:ur_2':'ダウン味方付近の救助速度',
+ 'survivor:right_0':'板気絶時間','survivor:right_1':'乗り越え後の移動速度','survivor:right_2':'危機回避時の移動速度',
+ 'survivor:dr_0':'遠距離での解読速度','survivor:dr_1':'静止中の移動速度','survivor:dr_2':'負傷時の救助速度',
+ 'survivor:down_0':'拘束者付近の救助速度','survivor:down_1':'救助後の移動速度','survivor:down_2':'救助対象への保護',
+ 'survivor:dl_0':'味方治療中の救助・治療速度','survivor:dl_1':'治療完了後の移動速度','survivor:dl_2':'負傷味方付近の解読速度',
+ 'survivor:left_0':'解読中の解読速度','survivor:left_1':'暗号機完成後の移動速度','survivor:left_2':'高進捗暗号機の解読補助',
+ 'survivor:ul_0':'ハンター接近時の移動速度','survivor:ul_1':'危険下の解読速度','survivor:ul_2':'負傷味方付近の移動速度',
+ 'hunter:up_0':'追跡中の移動速度','hunter:up_1':'移動中の標的への移動速度','hunter:up_2':'追跡再開時の移動速度',
+ 'hunter:ur_0':'ダウン獲得後の移動速度','hunter:ur_1':'運搬中の移動速度','hunter:ur_2':'ダウン者付近の攻撃射程',
+ 'hunter:right_0':'攻撃準備中の攻撃射程','hunter:right_1':'気絶終了後の攻撃後硬直','hunter:right_2':'命中後の移動速度',
+ 'hunter:dr_0':'攻撃命中後の攻撃後硬直','hunter:dr_1':'空振り後の移動速度','hunter:dr_2':'至近距離の攻撃射程',
+ 'hunter:down_0':'ダウン獲得後の移動速度','hunter:down_1':'拘束者付近の移動速度','hunter:down_2':'拘束開始後の攻撃後硬直',
+ 'hunter:dl_0':'攻撃後の移動速度','hunter:dl_1':'板破壊後の移動速度','hunter:dl_2':'気絶終了後の移動速度',
+ 'hunter:left_0':'索敵巡回中の移動速度','hunter:left_1':'暗号機完成時の索敵情報','hunter:left_2':'ゲート開放後の攻撃後硬直',
+ 'hunter:ul_0':'複数人付近の攻撃射程','hunter:ul_1':'負傷者への追跡速度','hunter:ul_2':'複数人接近時の攻撃後硬直'
  };
- const key=side+':'+id,base=V[key]||['効果量 +3%（4秒）','効果量 +5%（5秒）','効果量 +7%（6秒）'];
- const scale=[1,1.5,2];
- return base.map((v,i)=>v);
+ return names[side+':'+key]||'効果';
+}
+function talentRankStat(side,key){
+ const V={
+ 'survivor:up_0':['移動速度 +3%（3秒）','移動速度 +4%（3秒）','移動速度 +5%（3秒）'],
+ 'survivor:up_1':['移動速度 +3%（3秒）','移動速度 +4%（3秒）','移動速度 +5%（3秒）'],
+ 'survivor:up_2':['移動速度 +4%（3秒）','移動速度 +5%（3秒）','移動速度 +7%（3秒）'],
+ 'survivor:ur_0':['解読速度 +1%（条件中）','解読速度 +2%（条件中）','解読速度 +3%（条件中）'],
+ 'survivor:ur_1':['治療速度 +1.7%（自己治療中）','治療速度 +3.3%（自己治療中）','治療速度 +5%（自己治療中）'],
+ 'survivor:ur_2':['救助速度 +2.3%（ダウン味方180以内）','救助速度 +4.7%（ダウン味方180以内）','救助速度 +7%（ダウン味方180以内）'],
+ 'survivor:right_0':['板気絶 +0.04秒','板気絶 +0.08秒','板気絶 +0.12秒'],
+ 'survivor:right_1':['移動速度 +1.7%（2.5秒）','移動速度 +3.3%（2.5秒）','移動速度 +5%（2.5秒）'],
+ 'survivor:right_2':['移動速度 +1.7%（2秒）','移動速度 +3.3%（2秒）','移動速度 +5%（2秒）'],
+ 'survivor:dr_0':['解読速度 +1.3%（条件中）','解読速度 +2.7%（条件中）','解読速度 +4%（条件中）'],
+ 'survivor:dr_1':['移動速度 +1.7%（3秒）','移動速度 +3.3%（3秒）','移動速度 +5%（3秒）'],
+ 'survivor:dr_2':['救助・治療速度 +2.7%（条件中）','救助・治療速度 +5.3%（条件中）','救助・治療速度 +8%（条件中）'],
+ 'survivor:down_0':['救助速度 +1.3%（拘束者135以内）','救助速度 +2.7%（拘束者135以内）','救助速度 +4%（拘束者135以内）'],
+ 'survivor:down_1':['移動速度 +2.3%（救助後3秒）','移動速度 +4.7%（救助後3秒）','移動速度 +7%（救助後3秒）'],
+ 'survivor:down_2':['保護時間 +0.1秒','保護時間 +0.2秒','保護時間 +0.3秒'],
+ 'survivor:dl_0':['治療速度 +1.3%（味方治療中）','治療速度 +2.7%（味方治療中）','治療速度 +4%（味方治療中）'],
+ 'survivor:dl_1':['移動速度 +1.7%（治療完了後3秒）','移動速度 +3.3%（治療完了後3秒）','移動速度 +5%（治療完了後3秒）'],
+ 'survivor:dl_2':['解読速度 +1%（負傷味方170以内）','解読速度 +2%（負傷味方170以内）','解読速度 +3%（負傷味方170以内）'],
+ 'survivor:left_0':['解読速度 +1.3%（解読中）','解読速度 +2.7%（解読中）','解読速度 +4%（解読中）'],
+ 'survivor:left_1':['移動速度 +2%（暗号機完成後3秒）','移動速度 +4%（暗号機完成後3秒）','移動速度 +6%（暗号機完成後3秒）'],
+ 'survivor:left_2':['解読速度 +2%（進捗90%以上）','解読速度 +4%（進捗90%以上）','解読速度 +6%（進捗90%以上）'],
+ 'survivor:ul_0':['移動速度 +1%（ハンター300以内）','移動速度 +2%（ハンター300以内）','移動速度 +3%（ハンター300以内）'],
+ 'survivor:ul_1':['解読速度 +1%（ハンター180以内）','解読速度 +2%（ハンター180以内）','解読速度 +3%（ハンター180以内）'],
+ 'survivor:ul_2':['移動速度 +1.7%（負傷味方150以内）','移動速度 +3.3%（負傷味方150以内）','移動速度 +5%（負傷味方150以内）'],
+ 'hunter:up_0':['移動速度 +1.7%（追跡3秒後・4秒）','移動速度 +3.3%（追跡3秒後・4秒）','移動速度 +5%（追跡3秒後・4秒）'],
+ 'hunter:up_1':['移動速度 +1.3%（標的移動中・3秒）','移動速度 +2.7%（標的移動中・3秒）','移動速度 +4%（標的移動中・3秒）'],
+ 'hunter:up_2':['移動速度 +2%（追跡再開・4秒）','移動速度 +4%（追跡再開・4秒）','移動速度 +6%（追跡再開・4秒）'],
+ 'hunter:ur_0':['移動速度 +2.3%（ダウン後4秒）','移動速度 +4.7%（ダウン後4秒）','移動速度 +7%（ダウン後4秒）'],
+ 'hunter:ur_1':['移動速度 +1.7%（運搬中3秒）','移動速度 +3.3%（運搬中3秒）','移動速度 +5%（運搬中3秒）'],
+ 'hunter:ur_2':['攻撃射程 +1.3%（ダウン者180以内）','攻撃射程 +2.7%（ダウン者180以内）','攻撃射程 +4%（ダウン者180以内）'],
+ 'hunter:right_0':['攻撃射程 +1.3%（攻撃準備中）','攻撃射程 +2.7%（攻撃準備中）','攻撃射程 +4%（攻撃準備中）'],
+ 'hunter:right_1':['攻撃後硬直 -3.3%（気絶終了後3秒）','攻撃後硬直 -6.7%（気絶終了後3秒）','攻撃後硬直 -10%（気絶終了後3秒）'],
+ 'hunter:right_2':['移動速度 +1.7%（命中後3秒）','移動速度 +3.3%（命中後3秒）','移動速度 +5%（命中後3秒）'],
+ 'hunter:dr_0':['攻撃後硬直 -2.7%（命中後3秒）','攻撃後硬直 -5.3%（命中後3秒）','攻撃後硬直 -8%（命中後3秒）'],
+ 'hunter:dr_1':['移動速度 +1.7%（空振り後3秒）','移動速度 +3.3%（空振り後3秒）','移動速度 +5%（空振り後3秒）'],
+ 'hunter:dr_2':['攻撃射程 +1%（140以内）','攻撃射程 +2%（140以内）','攻撃射程 +3%（140以内）'],
+ 'hunter:down_0':['移動速度 +2%（ダウン後4秒）','移動速度 +4%（ダウン後4秒）','移動速度 +6%（ダウン後4秒）'],
+ 'hunter:down_1':['移動速度 +1.3%（拘束者220以内）','移動速度 +2.7%（拘束者220以内）','移動速度 +4%（拘束者220以内）'],
+ 'hunter:down_2':['攻撃後硬直 -2.7%（拘束開始後4秒）','攻撃後硬直 -5.3%（拘束開始後4秒）','攻撃後硬直 -8%（拘束開始後4秒）'],
+ 'hunter:dl_0':['移動速度 +1.7%（攻撃後3秒）','移動速度 +3.3%（攻撃後3秒）','移動速度 +5%（攻撃後3秒）'],
+ 'hunter:dl_1':['移動速度 +2%（板破壊後3秒）','移動速度 +4%（板破壊後3秒）','移動速度 +6%（板破壊後3秒）'],
+ 'hunter:dl_2':['移動速度 +1.7%（気絶終了後2秒）','移動速度 +3.3%（気絶終了後2秒）','移動速度 +5%（気絶終了後2秒）'],
+ 'hunter:left_0':['移動速度 +1.7%（索敵巡回4秒）','移動速度 +3.3%（索敵巡回4秒）','移動速度 +5%（索敵巡回4秒）'],
+ 'hunter:left_1':['暗号機完成位置の手掛かりを通知','通知精度・範囲を強化','通知精度・範囲をさらに強化'],
+ 'hunter:left_2':['攻撃後硬直 -2.7%（ゲート開放中）','攻撃後硬直 -5.3%（ゲート開放中）','攻撃後硬直 -8%（ゲート開放中）'],
+ 'hunter:ul_0':['攻撃射程 +1%（2人以上260以内）','攻撃射程 +2%（2人以上260以内）','攻撃射程 +3%（2人以上260以内）'],
+ 'hunter:ul_1':['移動速度 +1.3%（負傷者240以内）','移動速度 +2.7%（負傷者240以内）','移動速度 +4%（負傷者240以内）'],
+ 'hunter:ul_2':['攻撃後硬直 -2.7%（3人以上260以内）','攻撃後硬直 -5.3%（3人以上260以内）','攻撃後硬直 -8%（3人以上260以内）']
+ };
+ return V[side+':'+key]||['効果未設定','効果未設定','効果未設定'];
 }
 function talentDetails(side,id){
  const S={
