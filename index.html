@@ -443,7 +443,7 @@ body.soul-hunt-in-match #knob{background:linear-gradient(145deg,#ffffffed,#aeb9c
 <button id="uiModeToggle" type="button" aria-label="UIモード切替">UI：スマホ</button>
 <div class="hunterChoices"><button class="hunterChoice" id="pickFlab"><div class="mini" id="miniFlab">四魂師</div><strong>四魂師 フラバルー</strong><span>4つの魂・4色領域・フォーメーション</span></button><button class="hunterChoice" id="pickIvy"><div class="mini" id="miniIvy"></div><strong>魂葬師 アイヴィ</strong><span>魂憑依・魂石・感情転移で戦場を支配</span></button></div></div></div><canvas id="c"></canvas><div id="hud"></div><div id="role">操作：サバイバー</div><div id="curseUI"><div>呪い <span id="cursePct">0%</span></div><div id="curseTrack"><div id="curseFill"></div></div></div><div id="charPortrait"><span id="hunterPortraitLabel">💀 四魂師 フラバルー</span></div><div id="survivorPortrait"><span id="survivorPortraitLabel">👻 いたこ</span></div><div id="msg">SOUL HUNT Prototype 1</div>
 <div id="joy"><div id="knob"></div></div>
-<button id="soul" type="button" style="display:block">魂化</button><button id="soulReturn" type="button" style="display:none">魂を本体へ戻す</button><button id="act" style="display:none">収集</button><button id="skill">能力</button><div id="survivorAbilityStatus" style="display:none;position:fixed;right:12px;bottom:198px;z-index:5;max-width:210px;padding:8px 10px;border-radius:10px;background:#101827e8;border:1px solid #ffffff44;font-size:11px;line-height:1.5;pointer-events:none"></div><button id="gamblerGiveUp" style="display:none;right:135px;bottom:70px;width:120px;height:42px;border-radius:10px">勝ち逃げを放棄</button>
+<button id="soul" type="button" style="display:block">魂化</button><button id="soulReturn" type="button" style="display:none">魂を本体へ戻す</button><button id="act" style="display:none">収集</button><button id="skill">能力</button><button id="sh-flywheel-action" type="button" style="display:none;right:18px;bottom:420px;width:112px;height:52px;border-radius:12px;background:#28765d;border:2px solid #b5f3d9;color:#fff;font-weight:900;z-index:48">フライホイール</button><div id="survivorAbilityStatus" style="display:none;position:fixed;right:12px;bottom:198px;z-index:5;max-width:210px;padding:8px 10px;border-radius:10px;background:#101827e8;border:1px solid #ffffff44;font-size:11px;line-height:1.5;pointer-events:none"></div><button id="gamblerGiveUp" style="display:none;right:135px;bottom:70px;width:120px;height:42px;border-radius:10px">勝ち逃げを放棄</button>
 <button id="spirit">霊選択</button><button id="mirror" style="display:none">魂鏡</button><button id="gate" style="display:none">脱出</button><button id="interact" style="display:none;right:135px;bottom:185px;width:80px;height:55px;border-radius:12px;background:#7b633e">操作</button><button id="stoneBreak" style="display:none;right:135px;bottom:255px;width:80px;height:48px;border-radius:12px;background:#66446f">石を破壊</button><button id="sh-vault-action" style="display:none;position:fixed;right:18px;bottom:185px;z-index:43;width:112px;height:50px;border-radius:12px;background:#426b91;color:white;font-weight:900">窓を乗り越える</button><button id="sh-board-action" style="display:none;position:fixed;right:18px;bottom:185px;z-index:42;width:104px;height:50px;border-radius:12px;background:#765a39;color:white;font-weight:900">板を倒す</button><button id="sh-heal-action" style="display:none;position:fixed;right:18px;bottom:242px;z-index:42;width:104px;height:50px;border-radius:12px;background:#397b67;color:white;font-weight:900">味方を治療</button><button id="sh-selfheal-action" style="display:none;position:fixed;right:18px;bottom:299px;z-index:42;width:104px;height:50px;border-radius:12px;background:#386b9a;color:white;font-weight:900">自己治療</button><button id="sh-rescue-action" style="display:none;position:fixed;right:18px;bottom:356px;z-index:42;width:104px;height:50px;border-radius:12px;background:#9a6540;color:white;font-weight:900">味方を救助</button><div id="hunterSkills" style="display:none;position:fixed;right:8px;bottom:12px;z-index:6;width:min(260px,46vw);grid-template-columns:1fr 1fr;gap:6px"><button id="hSoul" style="position:static;width:auto;height:42px;border-radius:10px">4魂を操作</button><button id="hSoulReturn" style="position:static;width:auto;height:42px;border-radius:10px;background:#315f86">魂を本体へ戻す</button><div id="flabSoulSelect" style="display:none;grid-column:1/3;grid-template-columns:repeat(4,1fr);gap:5px"><button class="flabPick" data-soul="0" style="position:static;width:auto;height:36px;border-radius:9px">A</button><button class="flabPick" data-soul="1" style="position:static;width:auto;height:36px;border-radius:9px">B</button><button class="flabPick" data-soul="2" style="position:static;width:auto;height:36px;border-radius:9px">C</button><button class="flabPick" data-soul="3" style="position:static;width:auto;height:36px;border-radius:9px">D</button></div><button id="hSoulMove" style="position:static;width:auto;height:42px;border-radius:10px">四魂の移動</button><button id="hFormation" style="position:static;width:auto;height:42px;border-radius:10px">フォーメーション</button><button id="hAttack" style="position:static;width:auto;height:42px;border-radius:10px;background:#9e3845">攻撃</button><button id="hPossess" style="position:static;width:auto;height:42px;border-radius:10px;background:#6f4b72">魂憑依</button><button id="hSoulDepend" style="position:static;width:auto;height:42px;border-radius:10px">魂依存（範囲300）</button><button id="hSoulStone" style="position:static;width:auto;height:42px;border-radius:10px">魂石</button><button id="hTransfer" style="position:static;width:auto;height:42px;border-radius:10px">感情転移</button><button id="hTrack" style="position:static;width:auto;height:42px;border-radius:10px">追跡変更</button><button id="hCarry" style="position:static;width:auto;height:42px;border-radius:10px">石の運搬</button></div>
 <script>
 const c=document.getElementById('c'),x=c.getContext('2d');let W,H;
@@ -923,16 +923,7 @@ function applyHunterDamage(victim,amount=1){
  if(!Number.isFinite(damage)||damage<=0)return false;
  const invuln=Number(victim.hitInvuln)||0;
  if(invuln>0)return false;
- // フライホイール効果：操作中サバイバーのみ、攻撃1回を無効化。40秒再発動。
- if(victim===S&&window.__shEquippedPersonality?.side==='survivor'){
-  try{const store=JSON.parse(localStorage.getItem('sh-personality-v2')||'{}'),slot=store.survivor,b=slot?.builds?.find(q=>q.id===window.__shEquippedPersonality.id);
-   if(b?.points?.right_f&&performance.now()>=(window.__shFlywheelNextAt||0)){
-    window.__shFlywheelNextAt=performance.now()+40000;victim.hitInvuln=1.2;victim.hitBoost=3;
-    if(typeof say==='function')say('フライホイール効果！攻撃を無効化');
-    return false;
-   }
-  }catch(e){}
- }
+ // フライホイールは専用ボタンで先行発動する。被弾時の自動発動は行わない。
  const hp=Number(victim.hp);
  if(!Number.isFinite(hp)||hp<=0){victim.hp=0;victim.down=true;return false;}
  victim.hp=Math.max(0,Math.min(2,hp)-Math.min(2,damage));
@@ -3272,6 +3263,71 @@ if(typeof oldSecond==='function')window.updateSecondSurvivorAI=function(dt,targe
 })();
 </script>
 
+
+<script id="soul-hunt-flywheel-active-v1">
+(function(){
+'use strict';
+if(window.__shFlywheelActiveV1)return;window.__shFlywheelActiveV1=true;
+const btn=document.getElementById('sh-flywheel-action');
+if(!btn)return;
+const hasFlywheel=()=>{
+ try{
+  const q=window.__shEquippedPersonality;
+  if(!q||q.side!=='survivor')return false;
+  const store=JSON.parse(localStorage.getItem('sh-personality-v2')||'{}');
+  const b=store.survivor?.builds?.find(x=>x.id===q.id);
+  return !!b?.points?.right_f;
+ }catch(e){return false;}
+};
+const readyAt=()=>Number(window.__shFlywheelNextAt)||0;
+function useFlywheel(){
+ if(typeof state==='undefined'||state!=='play'||playerRole!=='survivor'||!hasFlywheel())return false;
+ if(!S||S.down||S.hp<=0||S.soul||S.carried||S.bindTimer>0||S.doctorActive||S.elbowDash>0)return false;
+ const now=performance.now(),next=readyAt();
+ if(now<next){if(typeof say==='function')say('フライホイールはあと '+Math.ceil((next-now)/1000)+' 秒で使用できます');return false;}
+ let dx=Number(S.faceX)||0,dy=Number(S.faceY)||0;
+ if(typeof input!=='undefined'&&Math.hypot(input.x,input.y)>.08){dx=input.x;dy=input.y;}
+ let len=Math.hypot(dx,dy);
+ if(len<.08){dx=1;dy=0;len=1;}
+ dx/=len;dy/=len;
+ // 3.5m相当の短い前方ダッシュ。障害物判定は通常移動と同じmoveSmartを通す。
+ S.flywheelDash={dx,dy,remaining:.4};
+ S.hitInvuln=Math.max(Number(S.hitInvuln)||0,.44);
+ S.hitBoost=Math.max(Number(S.hitBoost)||0,.4);
+ window.__shFlywheelNextAt=now+150000;
+ if(typeof say==='function')say('フライホイール効果！前方へ回避');
+ return true;
+}
+btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();useFlywheel();});
+window.__shUseFlywheel=useFlywheel;
+const oldStart=window.startMatch;
+if(typeof oldStart==='function')window.startMatch=function(){
+ window.__shFlywheelNextAt=performance.now()+50000;
+ if(S)S.flywheelDash=null;
+ const r=oldStart.apply(this,arguments);
+ return r;
+};
+const oldUpdate=window.update;
+if(typeof oldUpdate==='function')window.update=function(dt){
+ const r=oldUpdate.apply(this,arguments);
+ const owned=typeof state!=='undefined'&&state==='play'&&playerRole==='survivor'&&hasFlywheel();
+ btn.style.display=owned?'block':'none';
+ if(owned){
+  const left=Math.max(0,readyAt()-performance.now());
+  btn.disabled=left>0;
+  btn.textContent=left>0?'準備中 '+Math.ceil(left/1000)+'秒':'フライホイール';
+  btn.style.opacity=left>0?'.58':'1';
+ }
+ if(owned&&S&&S.flywheelDash){
+  const q=S.flywheelDash,step=Math.min(Math.max(0,Number(dt)||0),q.remaining);
+  if(step>0&&typeof moveSmart==='function')moveSmart(S,q.dx,q.dy,260,step);
+  q.remaining-=step;
+  if(q.remaining<=0)S.flywheelDash=null;
+ }
+ return r;
+};
+})();
+</script>
 </html>
 <script id="soul-hunt-control-layout-v1">
 (function(){
@@ -3279,7 +3335,7 @@ if(typeof oldSecond==='function')window.updateSecondSurvivorAI=function(dt,targe
 if(window.__shControlEditorV2)return;window.__shControlEditorV2=true;
 const KEY='soul-hunt-control-layout-v2';
 const legacyKey='soul-hunt-control-layout-v1';
-const survivorCommonIds=['soul','soulReturn','act','skill','mirror','gate','stoneBreak','sh-board-action','sh-survivor-pallet-vault','sh-heal-action','sh-selfheal-action','sh-rescue-action'];
+const survivorCommonIds=['soul','soulReturn','act','skill','sh-flywheel-action','mirror','gate','stoneBreak','sh-board-action','sh-survivor-pallet-vault','sh-heal-action','sh-selfheal-action','sh-rescue-action'];
 const survivorIds=[...survivorCommonIds,'spirit','gamblerGiveUp'];
 const itakoIds=[...survivorCommonIds,'spirit'];
 const gamblerIds=[...survivorCommonIds,'gamblerGiveUp'];
@@ -3360,7 +3416,15 @@ body.ui-smartphone.sh-layout-editing #hunterSkills button{min-height:38px!import
 `;
 style.textContent+=`
 .sp-node{font-size:8px!important;min-width:0}.sp-node:disabled{opacity:.22;filter:grayscale(1)}.sp-branch h3{color:#f5d99a}
-`;document.head.appendChild(style);
+`;
+style.textContent+=`
+/* Keep the layout editor control away from the survivor status stack in the upper-left. */
+#sh-layout-toggle{left:50%!important;right:auto!important;top:max(52px,env(safe-area-inset-top))!important;transform:translateX(-50%)!important}
+body.ui-smartphone #sh-layout-toggle{left:50%!important;right:auto!important;top:max(48px,env(safe-area-inset-top))!important;transform:translateX(-50%)!important}
+#sh-flywheel-action{touch-action:manipulation;box-shadow:0 4px 14px #0008}
+#sh-flywheel-action:disabled{opacity:.58;filter:saturate(.55)}
+`;
+document.head.appendChild(style);
 const toggle=document.createElement('button');toggle.id='sh-layout-toggle';toggle.type='button';toggle.textContent='ボタン配置';
 const screen=document.createElement('div');screen.id='sh-layout-screen';
 screen.innerHTML='<div id="sh-layout-toolbar"><div class="sh-head"><span>ボタン配置設定</span><button id="sh-layout-close">閉じる</button></div><label>陣営 <select id="sh-layout-side"><option value="survivor">サバイバー</option><option value="hunter">ハンター</option></select></label><label>キャラクター <select id="sh-layout-character"></select></label><label>ボタン <select id="sh-layout-target"></select></label><div class="sh-row"><label>横位置 <input id="sh-layout-x" type="range" min="0" max="100" value="80"></label><label>縦位置 <input id="sh-layout-y" type="range" min="0" max="100" value="80"></label><label>大きさ <input id="sh-layout-size" type="range" min="35" max="220" value="100"></label></div><div class="sh-row"><button id="sh-layout-copy">同じボタンを追加</button><button id="sh-layout-remove-copy" disabled>選択した複製を削除</button><button id="sh-layout-default">デフォルトを適用</button><button id="sh-layout-set-default">現在の配置をデフォルトに設定</button><button id="sh-layout-undo" disabled>↶ 一つ戻る</button><button id="sh-layout-redo" disabled>↷ 一つ進む</button><button id="sh-layout-reset">このキャラの配置をリセット</button></div><small>画面上のボタンを直接ドラッグして配置できます。対戦前でも編集・保存できます。キャラクターごとに別々に保存されます。</small><div id="sh-layout-default-preview"><b>現在のデフォルト配置</b></div></div>';
