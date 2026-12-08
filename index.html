@@ -4963,29 +4963,29 @@ window.__shActivePersonaSide=()=>activeSide;
 function syncTrialPersonalityButtons(){const a=$('sh-trial-survivor-personality'),b=$('sh-trial-hunter-personality');if(a)a.textContent='🧭 サバイバー人格：'+active('survivor').name;if(b)b.textContent='🧭 ハンター人格：'+active('hunter').name;}
 const selectPanel=$('hunterSelect')?.querySelector('.panel');
 if(selectPanel&&!$('sh-trial-personality-controls')){const controls=document.createElement('div');controls.id='sh-trial-personality-controls';controls.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 auto 12px;max-width:440px';controls.innerHTML='<button id="sh-trial-survivor-personality" type="button" style="position:static;min-height:42px;border-radius:10px;background:#315d79;color:#fff;font-weight:800">🧭 サバイバー人格</button><button id="sh-trial-hunter-personality" type="button" style="position:static;min-height:42px;border-radius:10px;background:#68445f;color:#fff;font-weight:800">🧭 ハンター人格</button>';const roles=$('roleChoices');if(roles)roles.insertAdjacentElement('afterend',controls);else selectPanel.prepend(controls);$('sh-trial-survivor-personality').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();show('survivor');});$('sh-trial-hunter-personality').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();show('hunter');});syncTrialPersonalityButtons();}
-function talentStatLabel(side,id){return ['固有効果','固有効果','固有効果'];}
+function talentStatLabel(side,id){return ['効果','効果','効果'];}
 function talentRankStat(side,id,stage){
- const key=side+':'+id;
- const labels={
- 'survivor:up':['乗り越え後の移動速度上昇','チェイス継続中の移動速度上昇','被弾後の移動速度上昇'],
- 'survivor:ur':['負傷・遠距離時の解読補助','自己治療中の治療補助','ダウン味方付近で救助・治療補助'],
- 'survivor:right':['板気絶時間延長','窓着地後の移動速度上昇','攻撃予備動作中の回避猶予'],
- 'survivor:dr':['ハンター遠距離時の解読補助','近距離で静止した後の移動補助','負傷・遠距離時の救助・治療補助'],
- 'survivor:down':['拘束中の味方付近で救助補助','救助後の移動補助と追加保護','拘束中の味方がいる時にハンターの攻撃後硬直を延長'],
- 'survivor:dl':['味方治療中の治療補助','味方治療完了後の移動補助','負傷味方付近で解読補助'],
- 'survivor:left':['解読中の解読補助','暗号機完成後の移動補助','90%以上の解読進捗を補助'],
- 'survivor:ul':['ハンター接近警告と移動補助','ハンター接近中の解読を補助','負傷味方への救援移動を補助'],
- 'hunter:up':['追跡継続中の移動補助','移動中の標的への追跡補助','標的を見失った時に最寄りの生存者への手掛かり'],
- 'hunter:ur':['ダウン直後の移動補助','運搬中の移動補助','ダウン者付近で攻撃範囲を補助'],
- 'hunter:right':['攻撃準備中の攻撃範囲を補助','板気絶からの復帰を補助','攻撃命中後の追撃移行を補助'],
- 'hunter:dr':['攻撃命中後の硬直を短縮','空振り後の追撃移行を補助','至近距離で攻撃間合いを補助'],
- 'hunter:down':['ダウン後の巡回移動を補助','拘束中の椅子周辺の制圧を補助','拘束開始時に次の攻撃機会を補助'],
- 'hunter:dl':['攻撃後硬直終了時の再始動を補助','板破壊後の追跡移行を補助','板気絶終了後の反撃を補助'],
- 'hunter:left':['標的が遠い時の索敵巡回を補助','暗号機完成時に状況の手掛かり','ゲート開放後の制圧行動を補助'],
- 'hunter:ul':['複数人接近時の攻撃間合いを補助','負傷者への追跡を補助','複数人接近時の攻撃後硬直を短縮']
+ const V={
+ 'survivor:up':['移動速度 +3%（4秒）','移動速度 +5%（5秒）','移動速度 +7%（6秒）'],
+ 'survivor:ur':['解読速度 +3%（条件中）','治療速度 +5%（治療中）','救助・治療速度 +6%（味方180以内）'],
+ 'survivor:right':['板気絶時間 +5%（1回）','乗り越え速度 +4%（1回）','回避猶予 0.20秒（1回）'],
+ 'survivor:dr':['解読速度 +3%（ハンター350以上）','移動速度 +4%（発動後3秒）','治療・救助速度 +5%（条件中）'],
+ 'survivor:down':['救助速度 +4%（拘束者135以内）','移動速度 +4%・保護 +0.5秒（救助後）','ハンター攻撃後硬直 +4%（拘束者がいる間）'],
+ 'survivor:dl':['治療速度 +4%（治療中）','移動速度 +4%（治療完了後4秒）','解読速度 +3%（負傷味方170以内）'],
+ 'survivor:left':['解読速度 +3%（解読中）','移動速度 +4%（暗号機完成後4秒）','解読進捗 +0.45%（90%以上で1回）'],
+ 'survivor:ul':['接近警告範囲 +10%（常時判定）','解読速度 +3%（ハンター180以内）','移動速度 +5%（負傷味方150以内・4秒）'],
+ 'hunter:up':['移動速度 +3%（追跡3秒後・4秒）','移動速度 +4%（移動中の標的・4秒）','最寄り生存者の距離を通知（再通知24秒）'],
+ 'hunter:ur':['移動速度 +4%（ダウン後4秒）','移動速度 +3%（運搬中）','攻撃範囲 +4%（ダウン者180以内）'],
+ 'hunter:right':['攻撃範囲 +3%（攻撃準備中）','気絶後の移動補助 +1.55秒（1回）','攻撃後の追撃移行 +4%（命中後）'],
+ 'hunter:dr':['攻撃後硬直 -3%（命中後）','移動速度 +1.4秒（空振り後）','攻撃間合い +3%（140以内）'],
+ 'hunter:down':['移動速度 +4%（ダウン後4秒）','椅子周辺の索敵範囲 +5%（拘束中）','次の攻撃準備時間 -4%（拘束開始後）'],
+ 'hunter:dl':['再始動時間 -3%（攻撃後）','板破壊後の移動速度 +4%（4秒）','気絶終了後の移動速度 +4%（4秒）'],
+ 'hunter:left':['索敵範囲 +5%（標的260以上・3秒後）','暗号機完成位置の手掛かりを通知（再通知なし）','ゲート開放後の移動速度 +5%（条件中）'],
+ 'hunter:ul':['攻撃間合い +3%（2人以上260以内）','負傷者への追跡速度 +4%（240以内）','攻撃後硬直 -3%（3人以上260以内）']
  };
- const phrase=labels[key]||['固有効果','固有効果','固有効果'];
- return phrase.map((v,i)=>v+'（段階'+(i+1)+'・効果量 '+['小','中','大'][i]+'）');
+ const key=side+':'+id,base=V[key]||['効果量 +3%（4秒）','効果量 +5%（5秒）','効果量 +7%（6秒）'];
+ const scale=[1,1.5,2];
+ return base.map((v,i)=>v);
 }
 function talentDetails(side,id){
  const S={
