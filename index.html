@@ -2961,7 +2961,8 @@ function monitor(){
    }else{window.__shReconcileAt=0;window.__shReconciled=false;}
    if(prev.hp!==null&&hp<prev.hp)fire('up','窮地の加速・被弾',5,'speed',1.22);
    if(own.vaultLand>0&&!midState.lastVault)fireFinalExtra('up','vault','窮地の加速・乗り越え',3,'speed',1.10,25);
-   finalChaseTime=near<260&&moving?finalChaseTime+.12:0;
+   const finalNear=hunter?dist(own,hunter):9999,finalMoving=Math.hypot(input?.x||0,input?.y||0)>.08;
+   finalChaseTime=finalNear<260&&finalMoving?finalChaseTime+.12:0;
    if(finalChaseTime>=2.5){fireFinalExtra('up','chase','窮地の加速・チェイス継続',3,'speed',1.08,30);finalChaseTime=0;}
    prev.hp=hp;
    const near= hunter?dist(own,hunter):9999;
