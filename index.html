@@ -427,6 +427,7 @@ body.soul-hunt-in-match #knob{background:linear-gradient(145deg,#ffffffed,#aeb9c
   </div>
 </div>
 
+<div id="sh-hunter-presence" aria-live="polite"><div class="sh-presence-heading"><span>ハンターの存在感</span><strong id="sh-presence-level">0 / 2段階</strong></div><div class="sh-presence-track"><div id="sh-presence-fill"></div></div><div id="sh-presence-detail">有効ヒット 0 / 5</div></div>
 <div id="hunterSelect"><div class="panel"><h1>ハンターを選択</h1><p>対戦相手と操作キャラクターを選択してください</p><div id="roleChoices" style="display:flex;gap:10px;justify-content:center;margin:0 0 14px"><button id="roleSurvivor" type="button" style="position:static;padding:10px 14px;border-radius:10px;background:#315d9a;color:#fff">サバイバーを操作</button><button id="roleHunter" type="button" style="position:static;padding:10px 14px;border-radius:10px;background:#633b58;color:#fff">ハンターを操作</button></div>
 <div id="survivorChoices" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;max-width:440px;margin:0 auto 14px">
 <button id="pickItako" type="button" style="position:static;padding:10px 8px;border-radius:10px;background:#315d9a;color:#fff">👻 いたこ</button>
@@ -2184,6 +2185,12 @@ function updateSoulHuntUI31(){
         document.getElementById('ui31-presence-text').textContent='存在感 '+level+' / 2';
         document.getElementById('ui31-presence-next').textContent=level===0?('次の段階まで '+Math.max(0,2-hits)+'回の有効ヒット'):level===1?('次の段階まで '+Math.max(0,5-hits)+'回の有効ヒット'):'最大段階';
         const left=document.getElementById('ui31-left');if(left){left.style.left='max(10px, env(safe-area-inset-left))';left.style.right='auto';}
+        const presenceFill=document.getElementById('sh-presence-fill');
+        const presenceLevel=document.getElementById('sh-presence-level');
+        const presenceDetail=document.getElementById('sh-presence-detail');
+        if(presenceFill)presenceFill.style.width=(Math.min(5,hits)/5*100)+'%';
+        if(presenceLevel)presenceLevel.textContent=level+' / 2段階';
+        if(presenceDetail)presenceDetail.textContent=level>=2?'最大段階・有効ヒット '+hits+'回':level===1?'第2段階まで あと '+Math.max(0,5-hits)+'回（有効ヒット '+hits+'/5）':'第1段階まで あと '+Math.max(0,2-hits)+'回（有効ヒット '+hits+'/5）';
       }else{const left=document.getElementById('ui31-left');if(left){left.style.left='auto';left.style.right='max(12px, env(safe-area-inset-right))';}}
     }
     const sr=document.getElementById('soulReturn');
@@ -3866,6 +3873,18 @@ body.ui-smartphone .sh84-status{font-size:8px}
 (function(){const open=document.getElementById('sh-menu-updates'),log=document.getElementById('sh-update-log'),back=document.getElementById('sh-update-back');if(!open||!log||!back)return;open.addEventListener('click',()=>{log.style.display='flex';});back.addEventListener('click',()=>{log.style.display='none';});log.addEventListener('click',e=>{if(e.target===log)log.style.display='none';});})();
 </script>
 
+<style id="soul-hunt-presence-hud-v90">
+#sh-hunter-presence{position:fixed;z-index:45;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:none;width:min(205px,34vw);box-sizing:border-box;padding:9px 11px;border:1px solid rgba(204,174,255,.62);border-radius:11px;background:linear-gradient(145deg,rgba(38,27,62,.97),rgba(10,12,24,.95));box-shadow:0 5px 18px #0008;color:#fff;pointer-events:none;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
+body.hunter-player #sh-hunter-presence{display:block!important}
+.sh-presence-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;font-weight:800}
+#sh-presence-level{font-size:12px;color:#e4ceff;white-space:nowrap}
+.sh-presence-track{height:8px;margin-top:7px;border-radius:99px;overflow:hidden;background:#ffffff25}
+#sh-presence-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#9864dc,#e2c5ff);transition:width .18s ease}
+#sh-presence-detail{margin-top:5px;color:#ded3f0;font-size:10px;line-height:1.35}
+body.ui-smartphone #sh-hunter-presence{left:max(7px,env(safe-area-inset-left));top:max(7px,env(safe-area-inset-top));width:min(164px,43vw);padding:7px 8px}
+body.ui-smartphone .sh-presence-heading{font-size:10px}
+body.ui-smartphone #sh-presence-level{font-size:11px}
+</style>
 <style id="soul-hunt-hunter-condition-hud-v86">
 /* Hunter-only compact status: replaces the survivor-1 bottom overlays. */
 body.hunter-player #curseUI,body.hunter-player #ui31-colors{display:none!important}
