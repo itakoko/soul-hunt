@@ -4874,25 +4874,8 @@ function talentDetails(side,id){
 function effects(side,build){
  const e={speed:1,decode:1,palletStun:0,attackRange:1,recovery:1,rescue:1,chair:1,stealth:1,tracking:1,presenceGain:false};
  const pts=build?.points||{};
- // 中間天賦は条件成立時のメイン効果のみ発動。常時の副次ステータス補正は付与しない。
- defs[side].forEach(d=>{
-  const id=d[0],f=!!pts[id+'_f'];
-  if(side==='survivor'){
-   if(id==='right')e.palletStun+=(f?.12:0);
-   if(id==='down')e.rescue+=(f?.05:0);
-   if(id==='left')e.decode+=(f?.045:0);
-   if(id==='up')e.speed+=(f?.025:0);
-   if(id==='dr')e.speed+=(f?.025:0);
-   if(id==='ul')e.speed+=(f?.025:0);
-  }else{
-   if(id==='right')e.attackRange+=(f?.035:0);
-   if(id==='dr')e.recovery-=(f?.035:0);
-   if(id==='down')e.chair+=(f?.04:0);
-   if(id==='up')e.speed+=(f?.018:0);
-   if(id==='ur')e.speed+=(f?.018:0);
-   if(id==='ul')e.attackRange+=(f?.002:0);if(id==='left'&&f)e.presenceGain=true;
-  }
- });
+ // 最終天賦はそれぞれ固有の条件発動で処理する。未説明の常時ステータス補正は付けない。
+ if(side==='hunter'&&pts.left_f)e.presenceGain=true;
  return e;
 }
 window.__shGetRescueChairRecoveryBonus=()=>{const b=active('survivor'),r=rank(b,'down_2');return r?(.1+.2*r):0;};
