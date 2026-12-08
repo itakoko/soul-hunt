@@ -1067,7 +1067,7 @@ function updateHunterAttack(dt){
       const hitTarget=a.targetId?SURVIVORS().find(v=>String(v.id)===String(a.targetId)):null;
       if(a.targetId)a.hitConfirmed=!!resolveHunterAttack(a.targetId,a.originX,a.originY,a.dirX,a.dirY);
       if(!a.targetId&&!a.hitConfirmed){const chair=window.soulHuntTeamState?.getChairInAttack?.(a.originX,a.originY,a.dirX,a.dirY,hunterNormalAttackRange(),hunterAttackHalfAngle(),window.SOUL_HUNT_BALANCE.hunter.closeAttackRadius);if(chair){a.chairHitConfirmed=true;a.chairTargetId=chair.id;say('ケバブ！ロケットチェアに攻撃が命中。救助のチャンス！');}}
-      if(a.hitConfirmed&&playerRole==='survivor'&&hitTarget===S){const chairBonus=SURVIVORS().some(v=>v!==S&&Number(v.chairProgress)>0)?(Number(window.__shGetRescueChairRecoveryBonus?.())||0):0;const riskBonus=Number(window.__shRiskReturnBonus)||0;if(chairBonus>0)a.recovery+=chairBonus;if(riskBonus>0&&!SURVIVORS().some(v=>Number(v.chairProgress)>0))a.recovery+=riskBonus;}
+      if(a.hitConfirmed&&playerRole==='survivor'){const hasChairedSurvivor=SURVIVORS().some(v=>Number(v.chairProgress)>0);const chairBonus=hitTarget===S&&hasChairedSurvivor?(Number(window.__shGetRescueChairRecoveryBonus?.())||0):0;const riskBonus=Number(window.__shRiskReturnBonus)||0;if(chairBonus>0)a.recovery+=chairBonus;if(riskBonus>0&&!hasChairedSurvivor)a.recovery+=riskBonus;}
       if(!a.hitConfirmed&&!a.targetId&&!a.chairHitConfirmed){const evader=SURVIVORS().filter(v=>!v.down&&d({x:a.originX,y:a.originY},v)<155).sort((u,v)=>d({x:a.originX,y:a.originY},u)-d({x:a.originX,y:a.originY},v))[0];if(evader)evader.hitBoost=Math.max(Number(evader.hitBoost)||0,1.5);}
       HN.attackTargetId=null;
       HN.attackRecovery=a.recovery;
