@@ -2925,8 +2925,12 @@ const statusStyle=document.createElement('style');statusStyle.textContent='#sh-p
 const hud=document.createElement('div');hud.id='sh-persona-trigger';document.body.appendChild(hud);
 const statusPanel=document.createElement('section');statusPanel.id='sh-persona-status';statusPanel.className='ui31-box';statusPanel.style.display='none';statusPanel.innerHTML='<div class="sh-persona-status-title">◷ 試合中の人格クールタイム</div><div class="sh-persona-status-list"></div>';const statusHost=document.getElementById('ui31-left');if(statusHost)statusHost.appendChild(statusPanel);else document.body.appendChild(statusPanel);
 let equippedId='',equippedSignature='',base={speed:1,decode:1,recovery:1,attackRange:1},prev={hp:null,stun:0,attackPhase:'idle',hit:false,down:new Map(),heal:new Map(),chair:new Map(),decode:0};
-const timers={},cooldowns={},midCooldowns={};let farTime=0,nearTime=0,aloneTime=0,clusterTime=0,decodeSeen=new WeakSet();const midState={survivorChase:0,riskReturnTime:0,hunterChase:0,stationary:0,lastClose:0,lastStun:0,lastVault:false,lastHp:null,lastPhase:'idle',lastHit:false,lastDown:new Map(),lastChair:new Map(),lastHeal:new Map(),lastPallet:false};
+const timers={},cooldowns={},midCooldowns={};let farTime=0,nearTime=0,aloneTime=0,clusterTime=0,decodeSeen=new WeakSet();const midState={survivorChase:0,riskReturnTime:0,hunterChase:0,stationary:0,lastClose:0,lastStun:0,lastVault:false,lastHp:null,lastPhase:'idle',lastHit:false,lastDown:new Map(),lastChair:new Map(),lastHeal:new Map(),lastPallet:false,lastTick:0,lastX:null,lastY:null};
 function now(){return performance.now()/1000;}
+// Identity Vのメートル値をSOUL HUNTの座標へ換算する。
+// IDV標準サバイバー走行速度3.8m/sと、SOUL HUNT基準移動速度112.5units/sの
+// 「同じ距離を走る時間」を一致させる。両ゲームの座標値を直接同一視しない。
+function identityVRangeUnits(meters){const idvRun=3.8;const soulRun=Number(window.SOUL_HUNT_BALANCE?.survivor?.baseMove)||112.5;return Math.max(0,Number(meters)||0)/idvRun*soulRun;}
 function activeTalent(id){try{const q=window.__shEquippedPersonality;if(!q)return false;const store=JSON.parse(localStorage.getItem('sh-personality-v2')||'{}');const slot=store[q.side];const b=slot?.builds?.find(x=>x.id===q.id);return !!b?.points?.[id+'_f'];}catch(e){return false;}}
 function equip(){
  const q=window.__shEquippedPersonality,e=window.__shPersonaEffects;
@@ -2946,10 +2950,10 @@ function dist(a,b){return Math.hypot((Number(a.x)||0)-(Number(b.x)||0),(Number(a
 function monitor(){
  try{
   const playing=typeof state!=='undefined'&&state==='play';
-  if(!playing){window.__shReconcileAt=0;window.__shReconciled=false;window.__shFlywheelNextAt=0;hud.style.display='none';if(statusPanel)statusPanel.style.display='none';Object.keys(timers).forEach(k=>delete timers[k]);Object.keys(cooldowns).forEach(k=>delete cooldowns[k]);Object.keys(midCooldowns).forEach(k=>delete midCooldowns[k]);farTime=nearTime=aloneTime=clusterTime=0;midState.survivorChase=midState.riskReturnTime=midState.hunterChase=midState.stationary=midState.lastClose=midState.lastStun=0;window.__shRiskReturnBonus=0;midState.lastVault=false;midState.lastHp=null;midState.lastPhase='idle';midState.lastHit=false;midState.lastDown.clear();midState.lastChair.clear();midState.lastHeal.clear();midState.lastPallet=false;return;}
+  if(!playing){window.__shReconcileAt=0;window.__shReconciled=false;window.__shFlywheelNextAt=0;hud.style.display='none';if(statusPanel)statusPanel.style.display='none';Object.keys(timers).forEach(k=>delete timers[k]);Object.keys(cooldowns).forEach(k=>delete cooldowns[k]);Object.keys(midCooldowns).forEach(k=>delete midCooldowns[k]);farTime=nearTime=aloneTime=clusterTime=0;midState.survivorChase=midState.riskReturnTime=midState.hunterChase=midState.stationary=midState.lastClose=midState.lastStun=0;midState.lastTick=0;midState.lastX=midState.lastY=null;window.__shRiskReturnBonus=0;midState.lastVault=false;midState.lastHp=null;midState.lastPhase='idle';midState.lastHit=false;midState.lastDown.clear();midState.lastChair.clear();midState.lastHeal.clear();midState.lastPallet=false;return;}
   equip();const side=window.__shEquippedPersonality?.side||playerRole;
   const e=window.__shPersonaEffects;if(!e)return;
-  const t=now(),all=typeof SURVIVORS==='function'?SURVIVORS():[],own=typeof S!=='undefined'?S:null;
+  const t=now(),dt=midState.lastTick?Math.min(.5,Math.max(0,t-midState.lastTick)):.12;midState.lastTick=t;const all=typeof SURVIVORS==='function'?SURVIVORS():[],own=typeof S!=='undefined'?S:null;
   const hunter=typeof HN!=='undefined'?HN:null;
   // 条件を満たしている間だけ継続する人格効果。毎フレーム再計算し、条件解除で即座に消える。
   const persistent={speed:0,decode:0,recovery:0,range:0,rescue:0};
@@ -2993,11 +2997,14 @@ function monitor(){
    all.forEach((v,i)=>{const key=v.id??i,down=!!v.down,was=prev.down.get(key);if(!was&&down)fire('ur','追跡の勝利',7,'speed',1.22);prev.down.set(key,down);const chair=Number(v.chairProgress)||0,old=prev.chair.get(key)||0;if(chair>0&&old<=0){}prev.chair.set(key,chair);});
   }
   if(side==='survivor'&&own){
-   const near=hunter?dist(own,hunter):9999,moving=Math.hypot(input?.x||0,input?.y||0)>.08;
-   midState.survivorChase=near<260&&moving?midState.survivorChase+.12:0;midState.stationary=!moving?midState.stationary+.12:0;if(midState.survivorChase>=3){if(fireMid('up_0','ウェーバーの法則',3.5,'speed',1.20,99999))midState.survivorChase=0;}
+   const hunterPosition=hunter?(hunter.soul?{x:hunter.sx,y:hunter.sy}:hunter):null,near=hunterPosition?dist(own,hunterPosition):9999;
+   const moved=midState.lastX!==null&&midState.lastY!==null?Math.hypot(own.x-midState.lastX,own.y-midState.lastY):0;midState.lastX=own.x;midState.lastY=own.y;
+   const moving=Math.hypot(input?.x||0,input?.y||0)>.08&&moved>Math.max(.5,(Number(window.SOUL_HUNT_BALANCE?.survivor?.baseMove)||112.5)*dt*.08);
+   const weberRange=identityVRangeUnits(18),riskRevenueRange=identityVRangeUnits(15);
+   midState.survivorChase=near<=weberRange&&moving?midState.survivorChase+dt:0;midState.stationary=!moving?midState.stationary+dt:0;if(midState.survivorChase>=3){if(fireMid('up_0','ウェーバーの法則',3.5,'speed',1.20,99999))midState.survivorChase=0;}
    const hp=Number(own.hp)||0;if(midState.lastHp!==null&&hp<midState.lastHp)fireMid('up_2','負傷後の逃走',3,'speed',1.07,35);midState.lastHp=hp;
    midState.lastVault=own.vaultLand>0;
-   if(near<260&&!all.some(v=>Number(v.chairProgress)>0))midState.riskReturnTime+=.12;else midState.riskReturnTime=0;window.__shRiskReturnBonus=midState.riskReturnTime>=10?([0,0.04,0.08,0.12][midRank('up_1')]||0):0;
+   if(near<=riskRevenueRange&&!all.some(v=>Number(v.chairProgress)>0))midState.riskReturnTime+=dt;else midState.riskReturnTime=0;window.__shRiskReturnBonus=midState.riskReturnTime>=10?([0,0.04,0.08,0.12][midRank('up_1')]||0):0;
    // 状態・距離を条件にする効果は、条件中だけ常時適用する。再発動タイマーは持たせない。
    if(hp===1&&near>300){const r=midRank('ur_0');persistent.decode=Math.max(persistent.decode,.03*r/3);}
    if(own.selfHealing){const r=midRank('ur_1');persistent.rescue=Math.max(persistent.rescue,.05*r/3);}
@@ -5087,8 +5094,8 @@ function talentStatLabel(side,key){
 }
 function talentRankStat(side,key){
  const V={
- 'survivor:up_0':['移動速度 +10%（ハンター18m以内で追跡3秒・3.5秒）','移動速度 +15%（ハンター18m以内で追跡3秒・3.5秒）','移動速度 +20%（ハンター18m以内で追跡3秒・3.5秒）'],
- 'survivor:up_1':['攻撃後硬直 +0.04秒（ハンター15m以内に10秒・椅子拘束中は無効）','攻撃後硬直 +0.08秒（ハンター15m以内に10秒・椅子拘束中は無効）','攻撃後硬直 +0.12秒（ハンター15m以内に10秒・椅子拘束中は無効）'],
+ 'survivor:up_0':['移動速度 +10%（18m相当：約533units以内で追跡3秒・3.5秒）','移動速度 +15%（18m相当：約533units以内で追跡3秒・3.5秒）','移動速度 +20%（18m相当：約533units以内で追跡3秒・3.5秒）'], 
+ 'survivor:up_1':['攻撃後硬直 +0.04秒（15m相当：約444units以内に10秒・椅子拘束中は無効）','攻撃後硬直 +0.08秒（15m相当：約444units以内に10秒・椅子拘束中は無効）','攻撃後硬直 +0.12秒（15m相当：約444units以内に10秒・椅子拘束中は無効）'], 
  'survivor:up_2':['移動速度 +2.3%（3秒）','移動速度 +4.7%（3秒）','移動速度 +7%（3秒）'],
  'survivor:ur_0':['解読速度 +1%（条件中）','解読速度 +2%（条件中）','解読速度 +3%（条件中）'],
  'survivor:ur_1':['治療速度 +1.7%（自己治療中）','治療速度 +3.3%（自己治療中）','治療速度 +5%（自己治療中）'],
@@ -5140,8 +5147,8 @@ function talentRankStat(side,key){
 }
 function talentDetails(side,id){
  const S={
- 'up_0':['ハンターが約18m以内にいる状態で追跡を3秒継続','移動速度が10/15/20%上昇（3.5秒・対戦中1回）','発動後は同じ対戦中に再発動しない'],
- 'up_1':['ハンターが約15m以内に10秒間留まり、味方が椅子に拘束されていない時','ハンターの攻撃後硬直をランクに応じて0.04/0.08/0.12秒延長','ハンターが範囲外へ出る、または味方が椅子に拘束されると蓄積をリセット'],
+ 'up_0':['ハンターが18m相当の換算範囲（約533 SOUL HUNT units）以内にいる状態で、実際に移動しながら追跡を3秒継続','移動速度が10/15/20%上昇（3.5秒・対戦中1回）','18mはIDV基準走行速度3.8m/sとSOUL HUNT基準速度112.5units/sの移動時間比で換算。発動後は再発動しない'], 
+ 'up_1':['ハンターが15m相当の換算範囲（約444 SOUL HUNT units）以内に10秒間留まり、味方が椅子に拘束されていない時','ハンターの攻撃後硬直をランクに応じて0.04/0.08/0.12秒延長','ハンターが換算範囲外へ出る、または味方が椅子に拘束されると蓄積をリセット'], 
  'up_2':['自身のHPが減少した瞬間','被弾後に移動速度上昇（3秒・再発動35秒）','段階に応じて加速量が上昇'],
  'ur_0':['負傷中かつハンターが300より遠い間','解読速度上昇（条件中は常時発動）','ハンターが近づくと効果解除'],
  'ur_1':['自己治療を行っている間','自己治療速度上昇（治療中は常時発動）','自己治療を中断すると効果解除'],
