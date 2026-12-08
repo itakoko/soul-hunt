@@ -2994,8 +2994,9 @@ function monitor(){
    const hp=Number(own.hp)||0;if(midState.lastHp!==null&&hp<midState.lastHp)fireMid('up_2','負傷後の逃走',3,'speed',1.07,35);midState.lastHp=hp;
    if(own.vaultLand>0&&!midState.lastVault){fireMid('up_0','乗り越え後の加速',3,'speed',1.04,25);fireMid('right_1','窓際の反撃',2.5,'speed',1.05,22);}midState.lastVault=own.vaultLand>0;
    if(midState.survivorChase>=2.5){if(fireMid('up_1','追跡適応・メイン効果',3,'speed',1.04,30)){timers.mid_up_1_base={until:now()+4,label:'追跡適応・基本効果',boostType:'speed',boost:1.05};}midState.survivorChase=0;}
-   if(hp===1&&near>300)fireMid('ur_0','負傷時の集中',5,'decode',1.05,25);
-   if(own.selfHealing)fireMid('ur_1','自己治療の心得',3,'rescue',1.08,30);
+   // 状態・距離を条件にする効果は、条件中だけ常時適用する。再発動タイマーは持たせない。
+   if(hp===1&&near>300){const r=midRank('ur_0');persistent.decode=Math.max(persistent.decode,.03*r/3);}
+   if(own.selfHealing){const r=midRank('ur_1');persistent.rescue=Math.max(persistent.rescue,.05*r/3);}
    if(all.some(v=>v!==own&&v.down&&dist(own,v)<180)){const r=midRank('ur_2');persistent.rescue=Math.max(persistent.rescue,.07*r/3);}
    if(hunter&&Number(hunter.stun)>0&&midState.lastStun<=0)fireMid('right_0','板当ての熟練',2,'palletStun',.12,28);midState.lastStun=Number(hunter?.stun)||0;
    if(near>350){const r=midRank('dr_0');persistent.decode=Math.max(persistent.decode,.04*r/3);}
@@ -3019,6 +3020,9 @@ function monitor(){
    living.forEach((v,i)=>{const key=v.id??i,down=!!v.down,was=midState.lastDown.get(key);if(!was&&down){fireMid('ur_0','捕獲後の加速',4,'speed',1.07,28);fireMid('down_0','拘束後の巡回',4,'speed',1.06,25);}midState.lastDown.set(key,down);const chair=Number(v.chairProgress)||0,old=midState.lastChair.get(key)||0;if(chair>0&&old<=0)fireMid('down_2','拘束の圧力',4,'recovery',.92,30);midState.lastChair.set(key,chair);});
    if(hunter.carrying||hunter.carryTarget||hunter.balloonTarget)fireMid('ur_1','運搬の慣れ',3,'speed',1.05,30);
    if(all.some(v=>v.down&&dist(hunter,v)<180)){const r=midRank('ur_2');persistent.range=Math.max(persistent.range,.04*r/3);}
+   if(living.some(v=>v.hp===1&&dist(hunter,v)<240)){const r=midRank('ul_1');persistent.speed=Math.max(persistent.speed,.04*r/3);}
+   if(close>=3){const r=midRank('ul_2');persistent.recovery=Math.min(persistent.recovery,-.08*r/3);}
+   if(all.some(v=>v.gateOpened)){const r=midRank('left_2');persistent.recovery=Math.min(persistent.recovery,-.08*r/3);}
    const phase=hunter.attackState?.phase||'idle';
    if(phase==='windup')fireMid('right_0','攻撃準備',1.2,'range',1.04,20);
    if(midState.lastStun>0&&Number(hunter.stun)<=0)fireMid('right_1','気絶からの復帰',3,'recovery',.90,25);
@@ -3032,8 +3036,7 @@ function monitor(){
    if(midState.lastStun>0&&Number(hunter.stun)<=0)fireMid('dl_2','気絶後の反撃',2,'speed',1.05,25);
    if(close===0&&aloneTime>=3)fireMid('left_0','索敵の巡回',4,'speed',1.05,30);
    if(close>=2){const r=midRank('ul_0');persistent.range=Math.max(persistent.range,.03*r/3);}
-   if(living.some(v=>v.hp===1&&dist(hunter,v)<240))fireMid('ul_1','負傷者の追跡',3,'speed',1.05,25);
-   if(close>=3){const r=midRank('ul_2');persistent.recovery=Math.min(persistent.recovery,-.08*r/3);}if(all.some(v=>v.gateOpened))fireMid('left_2','終盤の制圧',5,'recovery',.92,30);
+   // 負傷者との距離・複数人の包囲・ゲート開放は継続条件として上で毎フレーム判定する。
    midState.lastPhase=phase;midState.lastHit=!!hunter.attackState?.hitConfirmed;midState.lastStun=Number(hunter.stun)||0;midState.lastPallet=!!hunter.palletBreaking;
   }
   let labels=[];let speed=1,speedAdd=0,decode=1,recovery=1,range=1,rescue=1,chair=1,palletStun=0;
@@ -4923,7 +4926,12 @@ const overlay=document.createElement('section');overlay.id='sh-persona-overlay';
  </div>`;document.body.appendChild(overlay);
 const $p=id=>overlay.querySelector('#'+id);
 function cooldownMark(side,key){
- const always=new Set(['survivor:ur_2','survivor:dr_0','survivor:dr_2','survivor:left_0','survivor:left_2','hunter:ur_2','hunter:dr_2','hunter:down_1','hunter:ul_0','hunter:ul_2']);
+ const always=new Set([
+  'survivor:ur_0','survivor:ur_1','survivor:ur_2',
+  'survivor:dr_0','survivor:dr_2','survivor:dl_0','survivor:dl_2',
+  'survivor:left_0','survivor:left_2','survivor:ul_1','survivor:ul_2',
+  'hunter:ur_2','hunter:dr_2','hunter:down_1','hunter:ul_0','hunter:ul_1','hunter:ul_2','hunter:left_2'
+]);
  const cd={
  'survivor:up_0':25,'survivor:up_1':30,'survivor:up_2':35,'survivor:ur_0':25,'survivor:ur_1':30,
  'survivor:right_0':28,'survivor:right_1':22,'survivor:right_2':25,'survivor:dr_1':28,
