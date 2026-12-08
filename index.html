@@ -2906,7 +2906,7 @@ const survivorTriggerText={
  ul:'ハンターが200以内へ接近：移動速度+20%（4秒）。再発動30秒。'
 };
 const hunterTriggerText={
- up:'閉鎖空間：窓を乗り越えた後、その窓を20秒間封鎖。',
+ up:'閉鎖空間：窓乗り越え速度+10%。乗り越えた窓を20秒間封鎖し、再度乗り越えると封鎖時間を更新。',
  ur:'ダウン・運搬・ダウン者付近で次の標的への移行を補助。',
  right:'裏向きカード：試合開始120秒後、選択中の補助特質を一度切り替える。',
  dr:'攻撃命中時は硬直短縮、空振り時は追撃加速。',
@@ -4677,7 +4677,7 @@ function hunterVaultInfo(){
 function beginHunterVault(){
  const info=hunterVaultInfo();
  if(!info)return false;
- const duration=hunterVisual==='ivy'?1.48:1.27;
+ const baseDuration=hunterVisual==='ivy'?1.48:1.27;const duration=window.__shHasPersonalityFinal?.('hunter','up',HN)?baseDuration/1.1:baseDuration;
  HN.hunterVaulting={sx:HN.x,sy:HN.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration,arc:0,window:info.window};
  HN.attackState.phase='idle';HN.attack=0;HN.attackRecovery=Math.max(HN.attackRecovery||0,0);
  HN.decodeTarget=null;
@@ -4725,7 +4725,7 @@ const oldAI=window.aiHunterDecision;
 if(typeof oldAI==='function')window.aiHunterDecision=function(dt){
  if(state==='play'&&playerRole==='survivor'&&AI&&AI.hunter&&!HN.hunterVaulting){
   const info=windowVaultInfo(HN);
-  if(info&&(AI.hunter.stuck||0)>.45){HN.hunterVaulting={sx:HN.x,sy:HN.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration:hunterVisual==='ivy'?1.48:1.27,arc:0,window:info.window};AI.hunter.stuck=0;AI.hunter.waypoint=null;return;}
+  if(info&&(AI.hunter.stuck||0)>.45){HN.hunterVaulting={sx:HN.x,sy:HN.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration:(window.__shHasPersonalityFinal?.('hunter','up',HN)?(hunterVisual==='ivy'?1.48:1.27)/1.1:(hunterVisual==='ivy'?1.48:1.27)),arc:0,window:info.window};AI.hunter.stuck=0;AI.hunter.waypoint=null;return;}
  }
  return oldAI.apply(this,arguments);
 };
@@ -4840,7 +4840,7 @@ function maybeAIHunterVault(){
  const w=info.window,cx=w.x+w.w/2,cy=w.y+w.h/2;
  const targetSide=info.horizontal?target.y-cy:target.x-cx;
  if(!targetSide||info.side*targetSide>=0)return false;
- const duration=hunterVisual==='ivy'?1.48:1.27;
+ const baseDuration=hunterVisual==='ivy'?1.48:1.27;const duration=window.__shHasPersonalityFinal?.('hunter','up',HN)?baseDuration/1.1:baseDuration;
  HN.hunterVaulting={sx:HN.x,sy:HN.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration,arc:0,window:w};
  if(AI&&AI.hunter){AI.hunter.stuck=0;AI.hunter.waypoint=null;AI.hunter.nav=null;}
  return true;
@@ -4961,7 +4961,7 @@ const defs={
  ['ul','左上','洞察','警戒・判断','接近警戒','危険下の解読','救援への意志','生存本能','ハンター接近や味方の危機を察知して行動を補助']
  ],
  hunter:[
- ['up','上','窓封鎖','窓・チェイス妨害','追跡の持続','動く獲物への反応','追跡再開','閉鎖空間','窓を乗り越えた後、その窓を一定時間サバイバーが使えなくする'],
+ ['up','上','窓封鎖','窓・チェイス妨害','追跡の持続','動く獲物への反応','追跡再開','閉鎖空間','ハンターの窓乗り越え速度が10%上昇し、乗り越えた窓を20秒間封鎖する'],
  ['ur','右上','捕獲','ダウン・運搬','捕獲後の加速','運搬の慣れ','倒れた獲物の追跡','狩場の支配','ダウン後の運搬・次の標的への移行を補助'],
  ['right','右','補助特質','切り替え・戦術','攻撃準備','気絶からの復帰','命中後の立て直し','裏向きカード','試合中に選択した補助特質を一度切り替える'],
  ['dr','右下','圧力','命中・硬直','命中の圧力','空振りからの追撃','近距離の間合い','恐怖の一撃','命中・空振りを起点に次の攻撃機会を作る'],
@@ -5190,7 +5190,7 @@ function talentDetails(side,id){
  };
  const source=side==='survivor'?S:H;
  const rows=['_0','_1','_2'].map(suffix=>source[id+suffix]||['条件未設定','効果未設定','動作未実装の可能性あり']);
- return [rows[0][0]+'。'+rows[0][1],rows[1][0]+'。'+rows[1][1],rows[2][0]+'。'+rows[2][1],(side==='survivor'?({up:'フライホイール効果：専用ボタンで短時間の攻撃回避を行う。',ur:'不屈の魂：負傷中にハンターが近くにいる時、短時間の移動速度上昇。',right:'中治り：5台目完成後に回復し、短時間加速。',dr:'影に潜む：ハンターから離れている時間に応じて隠密補助が発動。',down:'危機一髪：救助した側と救助された側に一定時間の保護を付与する。',dl:'治療共鳴：味方の治療完了をきっかけに移動速度上昇。',left:'膝蓋腱反射：窓・板の乗り越え完了後に短時間加速。',ul:'生存本能：ハンター接近時に短時間の移動速度上昇.'})[id]:({up:'閉鎖空間：ハンターが窓を乗り越えた後、その窓を20秒間サバイバーが使用できなくする。',ur:'狩場の支配：サバイバーをダウンさせた時に移動速度上昇。',right:'裏向きカード：補助特質を選択・切り替える機能と連動する。',dr:'恐怖の一撃：攻撃命中後に攻撃後硬直を短縮。',down:'引き留める：脱出ゲート開放後、移動速度と攻撃射程を強化。',dl:'狩人の効率：攻撃後硬直終了時に移動速度上昇。',left:'傲慢：試合中に存在感を段階的に獲得。最大1000。',ul:'完全包囲：複数のサバイバーが近くにいる時に移動速度上昇.'})[id]||'最終天賦の説明未設定')];
+ return [rows[0][0]+'。'+rows[0][1],rows[1][0]+'。'+rows[1][1],rows[2][0]+'。'+rows[2][1],(side==='survivor'?({up:'フライホイール効果：専用ボタンで短時間の攻撃回避を行う。',ur:'不屈の魂：負傷中にハンターが近くにいる時、短時間の移動速度上昇。',right:'中治り：5台目完成後に回復し、短時間加速。',dr:'影に潜む：ハンターから離れている時間に応じて隠密補助が発動。',down:'危機一髪：救助した側と救助された側に一定時間の保護を付与する。',dl:'治療共鳴：味方の治療完了をきっかけに移動速度上昇。',left:'膝蓋腱反射：窓・板の乗り越え完了後に短時間加速。',ul:'生存本能：ハンター接近時に短時間の移動速度上昇.'})[id]:({up:'閉鎖空間：窓乗り越え速度+10%。乗り越えた窓を20秒間封鎖し、再度乗り越えると封鎖時間を更新。',ur:'狩場の支配：サバイバーをダウンさせた時に移動速度上昇。',right:'裏向きカード：補助特質を選択・切り替える機能と連動する。',dr:'恐怖の一撃：攻撃命中後に攻撃後硬直を短縮。',down:'引き留める：脱出ゲート開放後、移動速度と攻撃射程を強化。',dl:'狩人の効率：攻撃後硬直終了時に移動速度上昇。',left:'傲慢：試合中に存在感を段階的に獲得。最大1000。',ul:'完全包囲：複数のサバイバーが近くにいる時に移動速度上昇.'})[id]||'最終天賦の説明未設定')];
 }
 function effects(side,build){
  const e={speed:1,decode:1,palletStun:0,attackRange:1,recovery:1,rescue:1,chair:1,stealth:1,tracking:1,presenceGain:false};
