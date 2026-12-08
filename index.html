@@ -3447,6 +3447,37 @@ let lastVault=false,kneeReadyAt=0,recoveryAt=0,recovered=false;
 setInterval(()=>{try{if(typeof state==='undefined'||state!=='play'||typeof playerRole==='undefined'||playerRole!=='survivor'||!window.S){lastVault=false;recoveryAt=0;recovered=false;return;}const own=S,now=performance.now(),landed=Number(own.vaultLand)>0;if(landed&&!lastVault&&window.__shHasPersonalityFinal('survivor','left',own)&&now>=kneeReadyAt){own.hitBoost=Math.max(Number(own.hitBoost)||0,3);kneeReadyAt=now+25000;if(typeof say==='function')say('膝蓋腱反射：乗り越え後に加速');}lastVault=landed;if(typeof ciphersReady==='function'&&ciphersReady()&&window.__shHasPersonalityFinal('survivor','right',own)){if(!recoveryAt)recoveryAt=now+2000;if(now>=recoveryAt&&!recovered){recovered=true;if(!own.down&&Number(own.hp)<2){own.hp=2;own.hitInvuln=Math.max(Number(own.hitInvuln)||0,1.5);own.hitBoost=Math.max(Number(own.hitBoost)||0,5);if(typeof say==='function')say('中治り：暗号機完成後に回復');}}}else{recoveryAt=0;recovered=false;}}catch(e){window.__shCardinalTalentError=String(e);}},100);
 })();
 </script>
+
+<script id="soul-hunt-supplementary-traits-v1">
+(function(){
+'use strict';
+if(window.__shSupplementaryTraitsV1)return;window.__shSupplementaryTraitsV1=true;
+const root=document.getElementById('hunterSkills');if(!root)return;
+const select=document.createElement('select');select.id='sh-supplementary-select';select.setAttribute('aria-label','補助特質');
+select.innerHTML='<option value="excitement">補助特質：興奮</option><option value="teleport">補助特質：瞬間移動</option>';
+Object.assign(select.style,{gridColumn:'1/3',width:'100%',minHeight:'40px',borderRadius:'9px',padding:'6px',background:'#17263a',color:'#fff',border:'1px solid #ffffff55',fontWeight:'800'});
+const use=document.createElement('button');use.id='sh-supplementary-use';use.type='button';use.textContent='補助特質を使用';use.style.cssText='position:static;grid-column:1/3;width:100%;min-height:40px;border-radius:9px;background:#365d83;color:#fff;font-weight:900';
+const card=document.createElement('button');card.id='sh-backside-card';card.type='button';card.textContent='裏向きカード';card.style.cssText='display:none;position:static;grid-column:1/3;width:100%;min-height:40px;border-radius:9px;background:#8a6932;color:#fff;font-weight:900';
+root.append(select,use,card);
+let startedAt=0,usedCard=false,cdUntil=0,traitCooldown=0;
+const now=()=>performance.now();
+function active(){return typeof state!=='undefined'&&state==='play'&&typeof playerRole!=='undefined'&&playerRole==='hunter';}
+function announce(t){if(typeof say==='function')say('補助特質：'+t);}
+function refresh(){const on=active();select.style.display=on?'block':'none';use.style.display=on?'block':'none';const owns=!!window.__shHasPersonalityFinal?.('hunter','right',HN);card.style.display=on&&owns?'block':'none';if(card.style.display==='block'){const remain=Math.max(0,120-(now()-startedAt)/1000);card.disabled=usedCard||remain>0;card.textContent=usedCard?'裏向きカード 使用済み':remain>0?'裏向きカード（あと '+Math.ceil(remain)+'秒）':'裏向きカード：補助特質を変更';}}
+function useTrait(){if(!active()||!HN||now()<traitCooldown){if(now()<traitCooldown)announce('再使用まで '+Math.ceil((traitCooldown-now())/1000)+' 秒');return false;}
+ const value=select.value;
+ if(value==='excitement'){HN.stun=0;HN.supplementaryImmunity=5;traitCooldown=now()+60000;announce('興奮！気絶を解除し、5秒間気絶を防ぐ');return true;}
+ const target=window.soulHuntTeamState?.getSupplementaryTeleportTarget?.(HN.x,HN.y);if(!target){announce('瞬間移動できる未開放ゲートがありません');return false;}
+ const safe=typeof findSafeHunterBodyPoint==='function'?findSafeHunterBodyPoint(target.x,target.y):target;if(!safe){announce('移動先を確保できません');return false;}
+ HN.x=safe.x;HN.y=safe.y;HN.sx=HN.x;HN.sy=HN.y;HN.attackState.phase='idle';HN.attackState.targetId=null;HN.attackState.elapsed=0;HN.attack=0;HN.attackRecovery=0;HN.hunterVaulting=null;traitCooldown=now()+90000;announce('瞬間移動！最寄りの未開放ゲートへ移動');return true;
+}
+use.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();useTrait();});
+card.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();if(!active()||usedCard||!window.__shHasPersonalityFinal?.('hunter','right',HN)||(now()-startedAt)<120000)return;select.value=select.value==='excitement'?'teleport':'excitement';usedCard=true;announce('裏向きカードで補助特質を「'+(select.value==='excitement'?'興奮':'瞬間移動')+'」に変更');refresh();});
+const oldStart=window.startMatch;if(typeof oldStart==='function')window.startMatch=function(){startedAt=now();usedCard=false;traitCooldown=0;HN.supplementaryImmunity=0;return oldStart.apply(this,arguments);};
+const oldUpdate=window.update;if(typeof oldUpdate==='function')window.update=function(dt){const out=oldUpdate.apply(this,arguments);if(HN&&Number(HN.supplementaryImmunity)>0){HN.supplementaryImmunity=Math.max(0,Number(HN.supplementaryImmunity)-Math.max(0,Number(dt)||0));HN.stun=0;}refresh();return out;};
+refresh();
+})();
+</script>
 </html>
 <script id="soul-hunt-control-layout-v1">
 (function(){
@@ -3770,6 +3801,7 @@ const oldDraw=draw;draw=function(){oldDraw();if(state!=='play')return;const cs=w
 window.soulHuntTeamState={
  get survivors(){return all().map(v=>({id:v.id,hp:v.hp,down:!!v.down,chair:!!chairOf(v),chairProgress:v.chairProgress||0}));},
  get gates(){return gates.map(g=>({progress:g.p,open:g.open}));},
+ getSupplementaryTeleportTarget(x,y){const g=gates.filter(q=>!q.open).sort((a,b)=>Math.hypot(a.x-x,a.y-y)-Math.hypot(b.x-x,b.y-y))[0];return g?{x:g.x,y:g.y}:null;},
  getChairProgress(v){const c=chairOf(v);return c?Math.max(0,Math.min(60,Number(v.chairProgress)||0)):null;},
  getChairInAttack(originX,originY,dirX,dirY,maxRange,halfAngle,closeRadius){const len=Math.hypot(dirX,dirY)||1,fx=dirX/len,fy=dirY/len;return chairs.filter(ch=>!!ch.occupant).filter(ch=>{const dx=ch.x-originX,dy=ch.y-originY,dist=Math.hypot(dx,dy);if(!Number.isFinite(dist))return false;if(dist<=closeRadius)return true;const forward=dx*fx+dy*fy,side=Math.abs(dx*fy-dy*fx);return forward>=0&&forward<=maxRange&&side<=Math.max(5,forward*Math.tan(halfAngle));}).sort((a,b)=>Math.hypot(a.x-originX,a.y-originY)-Math.hypot(b.x-originX,b.y-originY))[0]||null;},
  getRescueTarget(v){const c=chairs.filter(q=>q.occupant&&q.occupant!==v).sort((a,b)=>d(v,a)-d(v,b))[0];if(!c)return null;const candidates=all().filter(a=>(a!==S||playerRole==='hunter')&&!a.down&&a.hp>0&&!a.escaped&&!a.carried&&(!a.rescueProgress||a===v)).sort((a,b)=>d(a,c)-d(b,c));if(!candidates.includes(v))return null;const primary=candidates[0];const primaryCaution=Number(primary?.ai?.profile?.traits?.caution)||.5;const primaryThreat=!!(primary&&((Number(primary._hitFleeTimer)||0)>0||d(primary,HN)<(255+primaryCaution*90)||HN.attack>0||HN.attackRecovery>0));if(primary!==v&&!(primaryThreat&&candidates[1]===v))return null;return{x:c.x,y:c.y,chairProgress:Number(c.occupant.chairProgress)||0,occupant:c.occupant,backup:primary!==v};},
