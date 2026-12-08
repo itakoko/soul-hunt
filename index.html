@@ -5041,3 +5041,36 @@ if(typeof priorStart==='function')window.startMatch=function(){
 window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
 })();
 </script>
+
+<script id="soul-hunt-settings-hub-v1">
+(function(){
+ 'use strict';
+ if(window.__shSettingsHubV1)return;
+ window.__shSettingsHubV1=true;
+ const $=id=>document.getElementById(id);
+ const gear=$('sh-audio-open'),panel=$('sh-audio-panel'),toggle=$('sh-layout-toggle');
+ if(!gear||!panel)return;
+ gear.textContent='⚙️';
+ gear.setAttribute('aria-label','ゲーム設定');
+ gear.title='ゲーム設定';
+ const heading=panel.querySelector('h2');
+ if(heading)heading.textContent='ゲーム設定';
+ const intro=panel.querySelector('p');
+ if(intro)intro.textContent='音量や試合中の操作ボタンを設定できます。';
+ const actions=panel.querySelector('.sh-audio-actions');
+ if(actions&&!$('sh-open-layout-settings')){
+  const layout=document.createElement('button');
+  layout.type='button';layout.id='sh-open-layout-settings';
+  layout.textContent='ボタン配置を変更';
+  layout.style.cssText='width:100%;min-height:46px;margin-top:12px;border-radius:10px;background:#315f78;color:#fff;font-weight:800;border:1px solid #ffffff44';
+  actions.insertAdjacentElement('beforebegin',layout);
+  layout.addEventListener('click',()=>{
+   panel.style.display='none';
+   if(toggle)toggle.click();
+  });
+ }
+ const style=document.createElement('style');
+ style.textContent='#sh-layout-toggle{display:none!important}#sh-audio-open{font-size:21px!important}#sh-open-layout-settings{display:block!important}';
+ document.head.appendChild(style);
+})();
+</script>
