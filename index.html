@@ -3874,14 +3874,14 @@ body.ui-smartphone .sh84-status{font-size:8px}
 </script>
 
 <style id="soul-hunt-presence-hud-v90">
-#sh-hunter-presence{position:fixed;z-index:45;left:max(10px,env(safe-area-inset-left));top:max(10px,env(safe-area-inset-top));display:none;width:min(205px,34vw);box-sizing:border-box;padding:9px 11px;border:1px solid rgba(204,174,255,.62);border-radius:11px;background:linear-gradient(145deg,rgba(38,27,62,.97),rgba(10,12,24,.95));box-shadow:0 5px 18px #0008;color:#fff;pointer-events:none;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
+#sh-hunter-presence{position:fixed;z-index:70;left:max(10px,env(safe-area-inset-left));top:116px;display:none;width:min(205px,34vw);box-sizing:border-box;padding:10px 12px;border:1px solid rgba(204,174,255,.68);border-radius:13px;background:linear-gradient(145deg,rgba(38,27,62,.98),rgba(10,12,24,.97));box-shadow:0 6px 20px #0009;color:#fff;pointer-events:none;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif}
 body.hunter-player #sh-hunter-presence{display:block!important}
 .sh-presence-heading{display:flex;justify-content:space-between;align-items:center;gap:6px;font-size:11px;font-weight:800}
 #sh-presence-level{font-size:12px;color:#e4ceff;white-space:nowrap}
 .sh-presence-track{height:8px;margin-top:7px;border-radius:99px;overflow:hidden;background:#ffffff25}
 #sh-presence-fill{height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#9864dc,#e2c5ff);transition:width .18s ease}
-#sh-presence-detail{margin-top:5px;color:#ded3f0;font-size:10px;line-height:1.35}
-body.ui-smartphone #sh-hunter-presence{left:max(7px,env(safe-area-inset-left));top:max(7px,env(safe-area-inset-top));width:min(164px,43vw);padding:7px 8px}
+#sh-presence-detail{margin-top:6px;color:#ded3f0;font-size:10px;line-height:1.45}#sh-hunter-presence .sh-presence-heading span{letter-spacing:.04em}#sh-hunter-presence .sh-presence-track{height:10px;background:linear-gradient(90deg,#ffffff20 0 49.5%,#ffffff55 49.5% 50.5%,#ffffff20 50.5%)}#sh-presence-fill{background:linear-gradient(90deg,#9864dc,#d8b5ff)}
+body.ui-smartphone #sh-hunter-presence{left:max(7px,env(safe-area-inset-left));top:116px;width:min(164px,43vw);padding:8px 9px}
 body.ui-smartphone .sh-presence-heading{font-size:10px}
 body.ui-smartphone #sh-presence-level{font-size:11px}
 </style>
@@ -4690,7 +4690,7 @@ const defs={
  ['dr','右下','威圧','圧力','命中の圧力','空振りからの追撃','近距離の間合い','恐怖の一撃','命中・空振り時に発動'],
  ['down','下','拘束','制圧','拘束後の巡回','椅子周辺の制圧','拘束の圧力','逃さぬ拘束','拘束状況に応じて発動'],
  ['dl','左下','効率','判断','攻撃後の再始動','板破壊後の加速','気絶後の反撃','狩人の効率','行動復帰時に発動'],
- ['left','左','技巧','動作','索敵の巡回','暗号機完成への反応','終盤の制圧','素早い立て直し','試合進行に応じて発動'],
+ ['left','左','存在感','成長','索敵の巡回','暗号機完成への反応','終盤の制圧','傲慢','試合開始後、時間経過で存在感を自動獲得。最大1000。'],
  ['ul','左上','戦略','盤面','複数人への圧力','負傷者の追跡','包囲の完成','完全包囲','複数人の位置関係で発動']
  ]};
 function fresh(name){return {id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,points:{},created:Date.now()};}
@@ -4849,13 +4849,13 @@ function talentDetails(side,id){
  dr:['攻撃が命中した瞬間','攻撃準備後に攻撃が外れた時','サバイバーが140以内にいる間','攻撃命中時：攻撃後硬直を28%短縮（8秒）。再発動35秒'],
  down:['サバイバーがダウン状態になった瞬間','ロケットチェア拘束中のサバイバーが220以内にいる間','サバイバーのロケットチェア拘束が始まった瞬間','サバイバーのロケットチェア拘束開始時：移動速度 +16%（6秒）。再発動30秒'],
  dl:['攻撃後硬直が終了した瞬間','板破壊動作が終了した瞬間','気絶状態が終了した瞬間','攻撃後硬直が終了した時：移動速度 +22%（4秒）。再発動30秒'],
- left:['生存中のサバイバーが260以内にいない状態が3秒続いた時','暗号機完成が通知された時','ゲートが開いた後','生存者が260以内にいない状態が3秒継続：移動速度 +18%（6秒）。再発動35秒'],
+ left:['生存中のサバイバーが260以内にいない状態が3秒続いた時','暗号機完成が通知された時','ゲートが開いた後','試合開始後5秒ごとに存在感を自動獲得。第1段階到達前は毎秒10、第1段階到達後は条件に応じて毎秒6.6または3.3。傲慢による獲得上限1000。'],
  ul:['生存中のサバイバーが260以内に2人以上いる間','負傷したサバイバーが240以内にいる時','生存中のサバイバーが260以内に3人以上いる間','生存者が260以内に2人以上いる状態が約0.6秒継続：移動速度 +18%（5秒）。再発動30秒']
  };
  return (side==='survivor'?S:H)[id]||['未設定','未設定','未設定','未設定'];
 }
 function effects(side,build){
- const e={speed:1,decode:1,palletStun:0,attackRange:1,recovery:1,rescue:1,chair:1,stealth:1,tracking:1};
+ const e={speed:1,decode:1,palletStun:0,attackRange:1,recovery:1,rescue:1,chair:1,stealth:1,tracking:1,presenceGain:false};
  const pts=build?.points||{};
  // 中間天賦は条件成立時のメイン効果のみ発動。常時の副次ステータス補正は付与しない。
  defs[side].forEach(d=>{
@@ -4873,7 +4873,7 @@ function effects(side,build){
    if(id==='down')e.chair+=(f?.04:0);
    if(id==='up')e.speed+=(f?.018:0);
    if(id==='ur')e.speed+=(f?.018:0);
-   if(id==='ul')e.attackRange+=(f?.002:0);
+   if(id==='ul')e.attackRange+=(f?.002:0);if(id==='left'&&f)e.presenceGain=true;
   }
  });
  return e;
@@ -4896,3 +4896,59 @@ const priorUpdate=window.update;if(typeof priorUpdate==='function')window.update
 </script>
 
 
+
+<style id="soul-hunt-presence-hud-v91">
+/* Keep the hunter presence panel in its own left-side lane, below the layout control. */
+#sh-hunter-presence{top:116px!important;left:max(10px,env(safe-area-inset-left))!important;right:auto!important}
+body.ui-smartphone #sh-hunter-presence{top:116px!important;left:max(7px,env(safe-area-inset-left))!important;width:min(164px,43vw)!important}
+body.hunter-player #ui31-presence{display:none!important}
+</style>
+<script id="soul-hunt-arrogance-presence-v1">
+(function(){
+'use strict';
+if(window.__shArrogancePresenceV1)return;window.__shArrogancePresenceV1=true;
+let elapsed=0,points=0;
+function equipped(){return !!(window.__shPersonaEffects&&window.__shPersonaEffects.presenceGain);}
+function updatePresenceHud(){
+ const box=document.getElementById('sh-hunter-presence');
+ if(!box||typeof playerRole==='undefined'||playerRole!=='hunter')return;
+ const level=Math.max(0,Math.min(2,Number(presence)||0));
+ const hits=Math.max(0,Number(HN&&HN.hitCount)||0);
+ const enabled=equipped();
+ let progress=level>=2?1:level===0?Math.max(Math.min(hits/2,1),enabled?points/500:0):Math.max(Math.min((hits-2)/3,1),enabled?Math.max(0,points-500)/500:0);
+ const fill=document.getElementById('sh-presence-fill');
+ const label=document.getElementById('sh-presence-level');
+ const detail=document.getElementById('sh-presence-detail');
+ if(fill)fill.style.width=(level>=2?100:(level*50+progress*50))+'%';
+ if(label)label.textContent=level+' / 2段階';
+ if(detail){
+  const next=level===0?'第1段階まで':'第2段階まで';
+  const hitText=level>=2?'最大段階・有効ヒット '+hits+'回':next+'：有効ヒット '+hits+'回';
+  detail.textContent=hitText+(enabled?' ／ 傲慢 '+Math.floor(points)+'/1000':'');
+ }
+}
+const priorUpdate=window.update;
+if(typeof priorUpdate==='function')window.update=function(dt){
+ const result=priorUpdate.apply(this,arguments);
+ if(typeof playerRole!=='undefined'&&playerRole==='hunter'&&equipped()&&typeof state!=='undefined'&&state==='play'){
+  const delta=Math.max(0,Math.min(.1,Number(dt)||0));
+  elapsed+=delta;
+  const hits=Math.max(0,Number(HN&&HN.hitCount)||0);
+  const rate=points<500?10:(hits*500<1000?6.6:3.3);
+  points=Math.min(1000,points+rate*delta);
+  const talentLevel=points>=1000?2:(points>=500?1:0);
+  presence=Math.max(Number(presence)||0,talentLevel);
+ }
+ updatePresenceHud();
+ return result;
+};
+const priorStart=window.startMatch;
+if(typeof priorStart==='function')window.startMatch=function(){
+ elapsed=0;points=0;
+ const result=priorStart.apply(this,arguments);
+ updatePresenceHud();
+ return result;
+};
+window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
+})();
+</script>
