@@ -3094,10 +3094,13 @@ setInterval(monitor,120);
  document.addEventListener('click',function(ev){
   const btn=ev.target&&ev.target.closest&&ev.target.closest('#pickFlab,#pickIvy');
   if(!btn)return;
-  ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
   const chosen=btn.id==='pickIvy'?'ivy':'flab';
+  // startMatch may be scoped inside the original game script. If it is not
+  // exposed on window, leave the event untouched so the button's own handler runs.
+  if(typeof window.startMatch!=='function')return;
+  ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
   window.__shSelectedHunter=chosen;
-  if(typeof window.startMatch==='function')window.startMatch(chosen);
+  window.startMatch(chosen);
  },true);
  // 体験版の人格ボタンは、対象陣営を明示して編集画面を開く。
  document.addEventListener('click',function(ev){
