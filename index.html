@@ -3459,7 +3459,7 @@ setup.style.cssText='max-width:440px;margin:0 auto 14px;padding:10px 12px;border
 setup.innerHTML='<label for="sh-supplementary-select" style="display:block;margin-bottom:6px;color:#f2f5fb;font-size:13px;font-weight:900">ハンターの補助特質（試合開始前に選択）</label><div style="color:#aebbd0;font-size:11px;margin-bottom:8px">試合開始後は固定されます。裏向きカードを装備している場合のみ、試合中に一度だけ変更できます。</div>';
 const select=document.createElement('select');select.id='sh-supplementary-select';select.setAttribute('aria-label','試合前の補助特質選択');
 select.innerHTML='<option value="excitement">興奮</option><option value="teleport">瞬間移動</option>';
-select.style.cssText='display:block;width:100%;min-height:42px;border-radius:9px;padding:7px 10px;background:#17263a;color:#fff;border:1pxpx solid #ffffff55;font-weight:800;font-size:14px';
+select.style.cssText='display:block;width:100%;min-height:42px;border-radius:9px;padding:7px 10px;background:#17263a;color:#fff;border:1px solid #ffffff55;font-weight:800;font-size:14px';
 setup.appendChild(select);roleChoices.after(setup);
 /* 追加ボタンは hunterSkills のグリッドに入れず、独立レイヤーに配置する。
    これにより既存スキルボタンの行数・高さ・位置を一切変えない。 */
