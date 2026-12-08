@@ -3002,15 +3002,15 @@ function monitor(){
    if(near>350){const r=midRank('dr_0');persistent.decode=Math.max(persistent.decode,.04*r/3);}
    if(near<300&&!moving&&midState.stationary>=2)fireMid('dr_1','気配を読む',3,'speed',1.05,28);if(near<150&&hunter?.attackState?.phase==='windup')fireMid('right_2','危機回避',2,'speed',1.05,25);
    if(hp===1&&near>350){const r=midRank('dr_2');persistent.rescue=Math.max(persistent.rescue,.08*r/3);}
-   if(typeof chairs!=='undefined'&&chairs.some(ch=>ch.occupant&&dist(own,ch)<135))fireMid('down_0','救助準備',3,'rescue',1.06,20);
+   if(typeof chairs!=='undefined'&&chairs.some(ch=>ch.occupant&&dist(own,ch)<135)){const r=midRank('down_0');persistent.rescue=Math.max(persistent.rescue,.04*r/3);}
    const allies=all.filter(v=>v!==own);
    allies.forEach((v,i)=>{const key=v.id??i,down=!!v.down,was=midState.lastDown.get(key);if(was===true&&!down){fireMid('down_1','救助後の奮起',3,'speed',1.07,30);}midState.lastDown.set(key,down);const hpNow=Number(v.hp)||0,old=midState.lastHeal.get(key);if(old===1&&hpNow>=2)fireMid('dl_1','治療完了の連携',3,'speed',1.05,25);midState.lastHeal.set(key,hpNow);});
-   if(allies.some(v=>v.beingHealed&&v.hp===1))fireMid('dl_0','治療の手際',4,'rescue',1.07,24);
-   if(allies.some(v=>v.hp===1&&!v.down&&dist(own,v)<170))fireMid('dl_2','仲間への共鳴',4,'decode',1.04,26);
+   if(allies.some(v=>v.beingHealed&&v.hp===1)){const r=midRank('dl_0');persistent.rescue=Math.max(persistent.rescue,.04*r/3);}
+   if(allies.some(v=>v.hp===1&&!v.down&&dist(own,v)<170)){const r=midRank('dl_2');persistent.decode=Math.max(persistent.decode,.03*r/3);}
    if(own.decodeTarget){const p=Number(own.decodeTarget.p)||0;const r0=midRank('left_0'),r2=midRank('left_2');persistent.decode=Math.max(persistent.decode,.04*r0/3);if(p>=90)persistent.decode=Math.max(persistent.decode,.06*r2/3);}
    if(near<300)fireMid('ul_0','接近警戒',2,'speed',1.03,20);
-   if(near<180&&own.decodeTarget)fireMid('ul_1','危険下の解読',2,'speed',1.06,28);
-   if(allies.some(v=>v.hp===1&&!v.down&&dist(own,v)<150))fireMid('ul_2','救援への意志',3,'speed',1.06,28);
+   if(near<180&&own.decodeTarget){const r=midRank('ul_1');persistent.decode=Math.max(persistent.decode,.03*r/3);}
+   if(allies.some(v=>v.hp===1&&!v.down&&dist(own,v)<150)){const r=midRank('ul_2');persistent.speed=Math.max(persistent.speed,.05*r/3);}
   }else if(side==='hunter'&&hunter){
    const living=all.filter(v=>v&&!v.down&&!v.escaped&&v.alive!==false),distances=living.map(v=>dist(hunter,v)),close=distances.filter(x=>x<260).length;
    midState.hunterChase=close?midState.hunterChase+.12:0;
