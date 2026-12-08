@@ -1065,7 +1065,7 @@ function updateHunterAttack(dt){
       const hitTarget=a.targetId?SURVIVORS().find(v=>String(v.id)===String(a.targetId)):null;
       if(a.targetId)a.hitConfirmed=!!resolveHunterAttack(a.targetId,a.originX,a.originY,a.dirX,a.dirY);
       if(!a.targetId&&!a.hitConfirmed){const chair=window.soulHuntTeamState?.getChairInAttack?.(a.originX,a.originY,a.dirX,a.dirY,hunterNormalAttackRange(),hunterAttackHalfAngle(),window.SOUL_HUNT_BALANCE.hunter.closeAttackRadius);if(chair){a.chairHitConfirmed=true;a.chairTargetId=chair.id;say('ケバブ！ロケットチェアに攻撃が命中。救助のチャンス！');}}
-      if(a.hitConfirmed&&playerRole==='survivor'&&hitTarget===S&&SURVIVORS().some(v=>v!==S&&Number(v.chairProgress)>0)){const bonus=Number(window.__shGetRescueChairRecoveryBonus?.())||0;if(bonus>0)a.recovery+=bonus;}
+      if(a.hitConfirmed&&playerRole==='survivor'&&hitTarget===S){const chairBonus=SURVIVORS().some(v=>v!==S&&Number(v.chairProgress)>0)?(Number(window.__shGetRescueChairRecoveryBonus?.())||0):0;const riskBonus=Number(window.__shRiskReturnBonus)||0;if(chairBonus>0)a.recovery+=chairBonus;if(riskBonus>0&&!SURVIVORS().some(v=>Number(v.chairProgress)>0))a.recovery+=riskBonus;}
       if(!a.hitConfirmed&&!a.targetId&&!a.chairHitConfirmed){const evader=SURVIVORS().filter(v=>!v.down&&d({x:a.originX,y:a.originY},v)<155).sort((u,v)=>d({x:a.originX,y:a.originY},u)-d({x:a.originX,y:a.originY},v))[0];if(evader)evader.hitBoost=Math.max(Number(evader.hitBoost)||0,1.5);}
       HN.attackTargetId=null;
       HN.attackRecovery=a.recovery;
@@ -2923,7 +2923,7 @@ const statusStyle=document.createElement('style');statusStyle.textContent='#sh-p
 const hud=document.createElement('div');hud.id='sh-persona-trigger';document.body.appendChild(hud);
 const statusPanel=document.createElement('section');statusPanel.id='sh-persona-status';statusPanel.className='ui31-box';statusPanel.style.display='none';statusPanel.innerHTML='<div class="sh-persona-status-title">◷ 試合中の人格クールタイム</div><div class="sh-persona-status-list"></div>';const statusHost=document.getElementById('ui31-left');if(statusHost)statusHost.appendChild(statusPanel);else document.body.appendChild(statusPanel);
 let equippedId='',equippedSignature='',base={speed:1,decode:1,recovery:1,attackRange:1},prev={hp:null,stun:0,attackPhase:'idle',hit:false,down:new Map(),heal:new Map(),chair:new Map(),decode:0};
-const timers={},cooldowns={},midCooldowns={};let farTime=0,nearTime=0,aloneTime=0,clusterTime=0,decodeSeen=new WeakSet();const midState={survivorChase:0,hunterChase:0,stationary:0,lastClose:0,lastStun:0,lastVault:false,lastHp:null,lastPhase:'idle',lastHit:false,lastDown:new Map(),lastChair:new Map(),lastHeal:new Map(),lastPallet:false};
+const timers={},cooldowns={},midCooldowns={};let farTime=0,nearTime=0,aloneTime=0,clusterTime=0,decodeSeen=new WeakSet();const midState={survivorChase:0,riskReturnTime:0,hunterChase:0,stationary:0,lastClose:0,lastStun:0,lastVault:false,lastHp:null,lastPhase:'idle',lastHit:false,lastDown:new Map(),lastChair:new Map(),lastHeal:new Map(),lastPallet:false};
 function now(){return performance.now()/1000;}
 function activeTalent(id){try{const q=window.__shEquippedPersonality;if(!q)return false;const store=JSON.parse(localStorage.getItem('sh-personality-v2')||'{}');const slot=store[q.side];const b=slot?.builds?.find(x=>x.id===q.id);return !!b?.points?.[id+'_f'];}catch(e){return false;}}
 function equip(){
@@ -2944,7 +2944,7 @@ function dist(a,b){return Math.hypot((Number(a.x)||0)-(Number(b.x)||0),(Number(a
 function monitor(){
  try{
   const playing=typeof state!=='undefined'&&state==='play';
-  if(!playing){window.__shReconcileAt=0;window.__shReconciled=false;window.__shFlywheelNextAt=0;hud.style.display='none';if(statusPanel)statusPanel.style.display='none';Object.keys(timers).forEach(k=>delete timers[k]);Object.keys(cooldowns).forEach(k=>delete cooldowns[k]);Object.keys(midCooldowns).forEach(k=>delete midCooldowns[k]);farTime=nearTime=aloneTime=clusterTime=0;midState.survivorChase=midState.hunterChase=midState.stationary=midState.lastClose=midState.lastStun=0;midState.lastVault=false;midState.lastHp=null;midState.lastPhase='idle';midState.lastHit=false;midState.lastDown.clear();midState.lastChair.clear();midState.lastHeal.clear();midState.lastPallet=false;return;}
+  if(!playing){window.__shReconcileAt=0;window.__shReconciled=false;window.__shFlywheelNextAt=0;hud.style.display='none';if(statusPanel)statusPanel.style.display='none';Object.keys(timers).forEach(k=>delete timers[k]);Object.keys(cooldowns).forEach(k=>delete cooldowns[k]);Object.keys(midCooldowns).forEach(k=>delete midCooldowns[k]);farTime=nearTime=aloneTime=clusterTime=0;midState.survivorChase=midState.riskReturnTime=midState.hunterChase=midState.stationary=midState.lastClose=midState.lastStun=0;window.__shRiskReturnBonus=0;midState.lastVault=false;midState.lastHp=null;midState.lastPhase='idle';midState.lastHit=false;midState.lastDown.clear();midState.lastChair.clear();midState.lastHeal.clear();midState.lastPallet=false;return;}
   equip();const side=window.__shEquippedPersonality?.side||playerRole;
   const e=window.__shPersonaEffects;if(!e)return;
   const t=now(),all=typeof SURVIVORS==='function'?SURVIVORS():[],own=typeof S!=='undefined'?S:null;
@@ -2995,7 +2995,7 @@ function monitor(){
    midState.survivorChase=near<260&&moving?midState.survivorChase+.12:0;midState.stationary=!moving?midState.stationary+.12:0;
    const hp=Number(own.hp)||0;if(midState.lastHp!==null&&hp<midState.lastHp)fireMid('up_2','負傷後の逃走',3,'speed',1.07,35);midState.lastHp=hp;
    if(own.vaultLand>0&&!midState.lastVault){fireMid('up_0','乗り越え後の加速',3,'speed',1.04,25);}midState.lastVault=own.vaultLand>0;
-   if(midState.survivorChase>=2.5){fireMid('up_1','追跡適応',4,'speed',1.05,30);midState.survivorChase=0;}
+   if(near<260&&!all.some(v=>Number(v.chairProgress)>0))midState.riskReturnTime+=.12;else midState.riskReturnTime=0;window.__shRiskReturnBonus=midState.riskReturnTime>=10?0.04*midRank('up_1')/3:0;
    // 状態・距離を条件にする効果は、条件中だけ常時適用する。再発動タイマーは持たせない。
    if(hp===1&&near>300){const r=midRank('ur_0');persistent.decode=Math.max(persistent.decode,.03*r/3);}
    if(own.selfHealing){const r=midRank('ur_1');persistent.rescue=Math.max(persistent.rescue,.05*r/3);}
@@ -4951,7 +4951,7 @@ const $=id=>document.getElementById(id),KEY='sh-personality-v2',MAX=300;
 const old=(()=>{try{return JSON.parse(localStorage.getItem('sh-personality-v1')||'{}')}catch(e){return {}}})();
 const defs={
  survivor:[
- ['up','上','回避','回避・無効化','板当ての熟練','窓際の反撃','危機回避','フライホイール効果','専用ボタンで短時間の攻撃回避を行う'],
+ ['up','上','回避','追撃・リスク管理','ウェーバーの法則','リスク収益','群集心理','フライホイール効果','専用ボタンで短時間の攻撃回避を行う'],
  ['ur','右上','生存','負傷・回復','負傷時の集中','自己治療の心得','仲間を見捨てない','不屈の魂','負傷中の立て直しと回復機会を作る'],
  ['right','右','解読・回復','暗号機完成・回復','暗号機への集中','暗号機完成後の加速','仕上げの精度','中治り','5台目の暗号機完成後、自身を回復して短時間加速する'],
  ['dr','右下','隠密','潜伏・気配','静かな集中','気配を読む','負傷時の隠密','影に潜む','ハンターとの距離を利用して解読・潜伏を支援'],
@@ -5085,7 +5085,7 @@ function talentStatLabel(side,key){
 function talentRankStat(side,key){
  const V={
  'survivor:up_0':['移動速度 +1.3%（乗り越え後3秒）','移動速度 +2.7%（乗り越え後3秒）','移動速度 +4%（乗り越え後3秒）'],
- 'survivor:up_1':['移動速度 +1.7%（追跡継続後4秒）','移動速度 +3.3%（追跡継続後4秒）','移動速度 +5%（追跡継続後4秒）'],
+ 'survivor:up_1':['攻撃後硬直 +0.04秒（ハンター15m以内に10秒・椅子拘束中は無効）','攻撃後硬直 +0.08秒（ハンター15m以内に10秒・椅子拘束中は無効）','攻撃後硬直 +0.12秒（ハンター15m以内に10秒・椅子拘束中は無効）'],
  'survivor:up_2':['移動速度 +4%（3秒）','移動速度 +5%（3秒）','移動速度 +7%（3秒）'],
  'survivor:ur_0':['解読速度 +1%（条件中）','解読速度 +2%（条件中）','解読速度 +3%（条件中）'],
  'survivor:ur_1':['治療速度 +1.7%（自己治療中）','治療速度 +3.3%（自己治療中）','治療速度 +5%（自己治療中）'],
@@ -5138,7 +5138,7 @@ function talentRankStat(side,key){
 function talentDetails(side,id){
  const S={
  'up_0':['窓または板の乗り越えを完了した瞬間','乗り越え完了後に移動速度上昇（3秒・再発動25秒）','乗り越えを繰り返しても再発動待ち中は発動しない'],
- 'up_1':['ハンターが260以内にいて移動を2.5秒継続した時','チェイス継続中に移動速度上昇（4秒・再発動30秒）','チェイスが途切れると継続時間の計測をやり直す'],
+ 'up_1':['ハンターが約15m以内に10秒間留まり、味方が椅子に拘束されていない時','ハンターの攻撃後硬直をランクに応じて0.04/0.08/0.12秒延長','ハンターが範囲外へ出る、または味方が椅子に拘束されると蓄積をリセット'],
  'up_2':['自身のHPが減少した瞬間','被弾後に移動速度上昇（3秒・再発動35秒）','段階に応じて加速量が上昇'],
  'ur_0':['負傷中かつハンターが300より遠い間','解読速度上昇（条件中は常時発動）','ハンターが近づくと効果解除'],
  'ur_1':['自己治療を行っている間','自己治療速度上昇（治療中は常時発動）','自己治療を中断すると効果解除'],
