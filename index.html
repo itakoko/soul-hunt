@@ -5199,7 +5199,7 @@ function effects(side,build){
  if(side==='hunter'&&pts.left_f)e.presenceGain=true;
  return e;
 }
-window.__shGetRescueChairRecoveryBonus=()=>{const b=active('survivor'),r=rank(b,'down_2');return r?.1*r:0;};
+window.__shGetRescueChairRecoveryBonus=()=>{const b=active('survivor'),r=rank(b,'down_2');return r?0.1*r:0;};
 function apply(sideOverride){const side=sideOverride||((typeof playerRole!=='undefined'&&playerRole==='hunter')?'hunter':'survivor');const b=active(side);window.__shPersonaEffects=effects(side,b);window.__shEquippedPersonality={side,id:b.id,name:b.name,signature:JSON.stringify(b.points||{}),effects:window.__shPersonaEffects};return window.__shPersonaEffects;}
 window.__shGetPersonality=()=>({data,equipped:window.__shEquippedPersonality,effects:apply()});
 const home=$('sh-home-menu');if(home){const grid=home.querySelector('.sh-menu-grid');if(grid){let card=home.querySelector('#sh-menu-personality');if(!card){card=document.createElement('button');card.type='button';card.id='sh-menu-personality';card.className='sh-menu-card';card.innerHTML='<strong>🧭 人格</strong><span>陣営別・複数保存・8方向人格</span><em>設定</em>';grid.appendChild(card);}}}
