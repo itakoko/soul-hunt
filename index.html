@@ -3448,10 +3448,10 @@ setInterval(()=>{try{if(typeof state==='undefined'||state!=='play'||typeof playe
 })();
 </script>
 
-<script id="soul-hunt-supplementary-traits-v2">
+<script id="soul-hunt-supplementary-traits-v3">
 (function(){
 'use strict';
-if(window.__shSupplementaryTraitsV2)return;window.__shSupplementaryTraitsV2=true;
+if(window.__shSupplementaryTraitsV3)return;window.__shSupplementaryTraitsV3=true;
 const root=document.getElementById('hunterSkills'),chooser=document.getElementById('hunterSelect'),roleChoices=document.getElementById('roleChoices');
 if(!root||!chooser||!roleChoices)return;
 const setup=document.createElement('section');setup.id='sh-supplementary-setup';
@@ -3459,13 +3459,17 @@ setup.style.cssText='max-width:440px;margin:0 auto 14px;padding:10px 12px;border
 setup.innerHTML='<label for="sh-supplementary-select" style="display:block;margin-bottom:6px;color:#f2f5fb;font-size:13px;font-weight:900">ハンターの補助特質（試合開始前に選択）</label><div style="color:#aebbd0;font-size:11px;margin-bottom:8px">試合開始後は固定されます。裏向きカードを装備している場合のみ、試合中に一度だけ変更できます。</div>';
 const select=document.createElement('select');select.id='sh-supplementary-select';select.setAttribute('aria-label','試合前の補助特質選択');
 select.innerHTML='<option value="excitement">興奮</option><option value="teleport">瞬間移動</option>';
-select.style.cssText='display:block;width:100%;min-height:42px;border-radius:9px;padding:7px 10px;background:#17263a;color:#fff;border:1px solid #ffffff55;font-weight:800;font-size:14px';
+select.style.cssText='display:block;width:100%;min-height:42px;border-radius:9px;padding:7px 10px;background:#17263a;color:#fff;border:1pxpx solid #ffffff55;font-weight:800;font-size:14px';
 setup.appendChild(select);roleChoices.after(setup);
+/* 追加ボタンは hunterSkills のグリッドに入れず、独立レイヤーに配置する。
+   これにより既存スキルボタンの行数・高さ・位置を一切変えない。 */
+const controls=document.createElement('div');controls.id='sh-supplementary-controls';
+controls.style.cssText='position:fixed;z-index:12;display:none;grid-template-columns:1fr;gap:6px;width:118px;pointer-events:auto';
 const use=document.createElement('button');use.id='sh-supplementary-use';use.type='button';use.textContent='興奮を使用';
-use.style.cssText='display:none;position:static;grid-column:1/3;width:100%;min-height:44px;border-radius:10px;background:#365d83;color:#fff;font-weight:900';
+use.style.cssText='position:static;width:100%;min-height:42px;border-radius:10px;background:#365d83;color:#fff;font-size:11px;font-weight:900;white-space:normal';
 const card=document.createElement('button');card.id='sh-backside-card';card.type='button';card.textContent='裏向きカード';
-card.style.cssText='display:none;position:static;grid-column:1/3;width:100%;min-height:44px;border-radius:10px;background:#8a6932;color:#fff;font-weight:900';
-root.append(use,card);
+card.style.cssText='position:static;width:100%;min-height:42px;border-radius:10px;background:#8a6932;color:#fff;font-size:11px;font-weight:900;white-space:normal';
+controls.append(use,card);document.body.appendChild(controls);
 const KEY='sh-hunter-supplementary-trait-v1';let selectedTrait='excitement';
 try{const saved=localStorage.getItem(KEY);if(saved==='teleport'||saved==='excitement')selectedTrait=saved;}catch(e){}
 select.value=selectedTrait;
@@ -3474,6 +3478,17 @@ let startedAt=0,usedCard=false,traitCooldown=0;const now=()=>performance.now();
 function active(){return typeof state!=='undefined'&&state==='play'&&typeof playerRole!=='undefined'&&playerRole==='hunter';}
 function announce(t){if(typeof say==='function')say('補助特質：'+t);}
 function ownsBackside(){return !!window.__shHasPersonalityFinal?.('hunter','right',HN);}
+function placeControls(){
+ if(!active()){controls.style.display='none';return;}
+ const r=root.getBoundingClientRect();if(!r.width||!r.height)return;
+ const w=118,h=90,gap=8;
+ let left=r.left-w-gap,top=r.bottom-h;
+ /* 狭い画面では左側に置かず、パネルの直上へ退避する。 */
+ if(left<150){left=Math.max(8,Math.min(innerWidth-w-8,r.right-w));top=r.top-h-gap;}
+ left=Math.max(8,Math.min(innerWidth-w-8,left));
+ top=Math.max(8,Math.min(innerHeight-h-8,top));
+ controls.style.left=Math.round(left)+'px';controls.style.top=Math.round(top)+'px';
+}
 function refresh(){
  const playing=typeof state!=='undefined'&&state==='play';
  setup.style.display=!playing&&playerRole==='hunter'?'block':'none';
@@ -3481,6 +3496,7 @@ function refresh(){
  if(on&&HN)use.textContent=(HN.supplementaryTrait==='teleport'?'瞬間移動':'興奮')+'を使用';
  const hasCard=on&&ownsBackside();card.style.display=hasCard?'block':'none';
  if(hasCard){const remain=Math.max(0,120-(now()-startedAt)/1000);card.disabled=usedCard||remain>0;card.textContent=usedCard?'裏向きカード 使用済み':remain>0?'裏向きカード（あと '+Math.ceil(remain)+'秒）':'裏向きカード：特質を切り替え';}
+ controls.style.display=on?'grid':'none';if(on)placeControls();
 }
 function useTrait(){
  if(!active()||!HN)return false;
@@ -3503,7 +3519,7 @@ if(typeof oldStart==='function')window.startMatch=function(){const result=oldSta
 const oldUpdate=window.update;
 if(typeof oldUpdate==='function')window.update=function(dt){const out=oldUpdate.apply(this,arguments);if(HN&&Number(HN.supplementaryImmunity)>0){HN.supplementaryImmunity=Math.max(0,Number(HN.supplementaryImmunity)-Math.max(0,Number(dt)||0));HN.stun=0;}refresh();return out;};
 document.getElementById('roleHunter')?.addEventListener('click',refresh);document.getElementById('roleSurvivor')?.addEventListener('click',refresh);
-setInterval(refresh,250);refresh();
+window.addEventListener('resize',placeControls);setInterval(refresh,250);refresh();
 })();
 </script>
 </html>
