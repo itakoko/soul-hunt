@@ -1502,8 +1502,8 @@ if(playerRole==='survivor'){
     const attackBusy=updateHunterAttack(dt);
     if(attackBusy && HN.attackState.phase==='windup'){
       // Wind-up: keep the hunter stationary until the hit check resolves.
-    }else if(attackBusy && HN.attackState.phase==='recovery' && (HN.attackState.hitConfirmed || HN.attackState.chairHit)){
-      // Confirmed hit or chair-strike recovery: movement remains locked until recovery ends.
+    }else if(attackBusy && HN.attackState.phase==='recovery' && HN.attackState.hitConfirmed){
+      // Confirmed hit recovery: movement remains locked until recovery ends.
     }else if(hunterVisual==='flab' && HN.fourControl){
       moveSelectedFlabSoul(dt);
     }else if(HN.soul){
@@ -2076,9 +2076,6 @@ function updateHunterSkillLabels(){
 function startMatch(h){hunterVisual=h;state='play';S.gate=0;S.gateOpened=false;S.role=survivorVisual;survivorSoulReturnCD=0;hunterSoulReturnCD=0;syncSurvivorPair();S.soul=false;S.sx=S.x;S.sy=S.y;S.soulInitialized=false;document.body.classList.toggle('hunter-player',playerRole==='hunter');document.body.classList.toggle('survivor-player',playerRole==='survivor');flabInitSoulOffsets();SURVIVORS().forEach(v=>{if(v)v.flabColors=[];});HN.fourActive=false;HN.fourTimer=0;HN.fourRotation=0;HN.colorMarks=[];HN.areaTimers={green:0,purple:0,cipher:0};HN.survivorSkillLocked=false;HN.fourControl=false;HN.selectedSoul=0;HN.soul=false;HN.attack=0;HN.attackHit=false;HN.attackRecovery=0;HN.attackTargetId=null;HN.attackStartX=HN.x;HN.attackStartY=HN.y;HN.attackState={phase:'idle',targetId:null,elapsed:0,duration:0,recovery:0,originX:HN.x,originY:HN.y,hitConfirmed:false};HN.hitCount=0;presence=0;S.gamblerStacks=0;S.gamblerCD=0;S.gamblerPending=false;S.gamblerNextCost=45;S.gamblerFailure=0;S.gamblerReveal=0;S.doctorProgress=0;S.doctorCharges=0;S.doctorActive=false;S.elbowCharges=3;S.elbowDash=0;S.elbowCooldown=0;S.faceX=1;S.faceY=0;S.adrenaline=0;AI.survivor={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:S.x,lastY:S.y};S.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:S.x,lastY:S.y,turn:1,avoid:null,escapeSide:1,soulTarget:null};resetAlly2();resetExtraSurvivors();const cameraStart=playerRole==='hunter'?hunterControlledPosition():S;CAMERA_AUTH.x=Number.isFinite(cameraStart.x)?cameraStart.x:HN.x;CAMERA_AUTH.y=Number.isFinite(cameraStart.y)?cameraStart.y:HN.y;CAMERA_AUTH.owner=playerRole==='hunter'?'hunter':'s1';AI.hunter={mode:'approach',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,lastX:HN.x,lastY:HN.y};document.getElementById('hunterSelect').style.display='none';c.style.display='block';document.getElementById('role').textContent='操作：'+(playerRole==='hunter'?(h==='ivy'?'魂葬師 アイヴィ':'四魂師 フラバルー'):(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name);document.getElementById('survivorPortraitLabel').textContent=(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name+(playerRole==='survivor'?' ＋ 仲間AI':'');document.getElementById('hunterPortraitLabel').textContent=(h==='ivy'?'🌸 魂葬師 アイヴィ':'🟣 四魂師 フラバルー');document.getElementById('hunterSkills').style.display=playerRole==='hunter'?'grid':'none';document.getElementById('hSoul').style.display=playerRole==='hunter'?'block':'none';document.getElementById('soul').style.display=playerRole==='survivor'?'block':'none';document.getElementById('soul').textContent='魂化';document.getElementById('act').style.display='none';document.getElementById('interact').style.display='none';document.getElementById('gate').style.display='none';document.getElementById('mirror').style.display='none';document.getElementById('stoneBreak').style.display='none';document.getElementById('curseUI').style.display=h==='ivy'?'block':'none';const hunterShared=['hSoul','hSoulReturn','hAttack'];const flabOnly=['hSoulMove','hFormation'];const ivyOnly=['hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];for(const id of [...hunterShared,...flabOnly,...ivyOnly]){const el=document.getElementById(id);if(el)el.style.display='none';}if(playerRole==='hunter'){for(const id of hunterShared)document.getElementById(id).style.display='block';for(const id of (h==='ivy'?ivyOnly:flabOnly))document.getElementById(id).style.display='block';const fs=document.getElementById('flabSoulSelect');if(fs)fs.style.display=h==='flab'?'grid':'none';}say((h==='ivy'?'魂葬師 アイヴィ':'四魂師 フラバルー')+(playerRole==='hunter'?'を操作します':'が対戦相手です'));}
 for(const id of ['miniFlab','miniIvy']){const el=document.getElementById(id);if(el){el.style.display='flex';el.style.alignItems='center';el.style.justifyContent='center';el.style.fontSize='24px';el.style.letterSpacing='0.12em';el.style.color=id==='miniFlab'?'#d7b4e8':'#ead7d2';}}
 function pickSurvivor(role){survivorVisual=role;syncSurvivorPair();updateSurvivorSelection();}
-// Expose the existing selection/start functions for the trial-mode bridge.
-window.pickSurvivor=(role)=>pickSurvivor(role);
-window.startMatch=(hunter)=>startMatch(hunter==='ivy'?'ivy':'flab');
 document.getElementById('pickItako').addEventListener('click',()=>pickSurvivor('itako'));document.getElementById('pickGambler').addEventListener('click',()=>pickSurvivor('gambler'));document.getElementById('pickDoctor').addEventListener('click',()=>pickSurvivor('doctor'));document.getElementById('pickMercenary').addEventListener('click',()=>pickSurvivor('mercenary'));updateSurvivorSelection();document.getElementById('gamblerGiveUp').addEventListener('click',gamblerGiveUp);document.getElementById('pickFlab').addEventListener('click',()=>startMatch('flab'));document.getElementById('pickIvy').addEventListener('click',()=>startMatch('ivy'));document.getElementById('hSoulMove').addEventListener('click',playerFlabMoveSouls);document.querySelectorAll('.flabPick').forEach(b=>b.addEventListener('click',()=>selectFlabSoul(+b.dataset.soul)));document.getElementById('hFormation').addEventListener('click',playerFlabFormation);document.getElementById('hSoul').addEventListener('click',hunterSoulToggle);document.getElementById('hSoulReturn').addEventListener('click',returnHunterSoulToBody);document.getElementById('soulReturn').addEventListener('click',returnSurvivorSoulToBody);document.getElementById('hAttack').addEventListener('click',hunterAttack);document.getElementById('hPossess').addEventListener('click',playerIvyPossess);document.getElementById('hSoulDepend').addEventListener('click',playerIvySoulDepend);document.getElementById('hSoulStone').addEventListener('click',playerIvySoulStone);document.getElementById('hTransfer').addEventListener('click',playerIvyTransfer);document.getElementById('hTrack').addEventListener('click',playerIvyTrack);document.getElementById('hCarry').addEventListener('click',playerIvyCarry);
 (function keepExactlyOneSoulDependButton(){
  const clean=()=>{
@@ -2257,20 +2254,20 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
 (function(){
   const rs=document.getElementById('roleSurvivor'), rh=document.getElementById('roleHunter');
   function chooseRole(role){
-    if(role!=='survivor'&&role!=='hunter')return;
     playerRole=role;
-    const sc=document.getElementById('survivorChoices');
-    if(sc)sc.style.display=role==='survivor'?'grid':'none';
+    const sc=document.getElementById('survivorChoices'); if(sc)sc.style.display=role==='survivor'?'grid':'none';
     if(rs)rs.style.outline=role==='survivor'?'2px solid #fff':'none';
     if(rh)rh.style.outline=role==='hunter'?'2px solid #fff':'none';
     const msg=document.getElementById('msg');
-    if(msg)msg.textContent=role==='hunter'?'ハンターを操作：ハンターを選択':'サバイバーを操作：キャラクターを選択';
+    if(msg)msg.textContent=role==='hunter'?'ハンターを操作：ハンターを選択':'いたこを操作：ハンターを選択';
   }
-  // Do not cancel pointerdown: on Android this can suppress the follow-up click.
-  // Use the normal click activation path for mouse, touch and keyboard alike.
-  if(rs)rs.addEventListener('click',()=>chooseRole('survivor'));
-  if(rh)rh.addEventListener('click',()=>chooseRole('hunter'));
-  window.__shChoosePlayerRole=chooseRole;
+  function bind(el,role){
+    if(!el)return;
+    const f=e=>{e.preventDefault();e.stopPropagation();chooseRole(role)};
+    el.addEventListener('pointerdown',f,{passive:false});
+    el.addEventListener('click',f,{passive:false});
+  }
+  bind(rs,'survivor'); bind(rh,'hunter');
   chooseRole('survivor');
 })();
 </script>
@@ -3097,12 +3094,10 @@ setInterval(monitor,120);
  document.addEventListener('click',function(ev){
   const btn=ev.target&&ev.target.closest&&ev.target.closest('#pickFlab,#pickIvy');
   if(!btn)return;
-  const chosen=btn.id==='pickIvy'?'ivy':'flab';
-  // The main game script explicitly exposes this bridge after defining startMatch.
-  if(typeof window.startMatch!=='function')return;
   ev.preventDefault();ev.stopPropagation();ev.stopImmediatePropagation();
+  const chosen=btn.id==='pickIvy'?'ivy':'flab';
   window.__shSelectedHunter=chosen;
-  window.startMatch(chosen);
+  if(typeof window.startMatch==='function')window.startMatch(chosen);
  },true);
  // 体験版の人格ボタンは、対象陣営を明示して編集画面を開く。
  document.addEventListener('click',function(ev){
