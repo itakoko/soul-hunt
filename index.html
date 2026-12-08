@@ -3175,13 +3175,13 @@ function tick(){
    // 気絶からの復帰：気絶終了時に短い追跡加速を付与（段階別）。
    const stun=Number(h.stun)||0;
    if(rank(side,'right_1')&&prev.stun>0&&stun<=0&&ready('hunter-right1',25)){
-    h.hitBoost=Math.max(Number(h.hitBoost)||0,.8+.25*rank(side,'right_1'));
+    h.boost=Math.max(Number(h.boost)||0,.8+.25*rank(side,'right_1'));
     notify('気絶からの復帰');
    }
    // 空振りからの追撃：攻撃が外れた時に次の移動を補助する。
    const phase=h.attackState?.phase||'idle';
    if(rank(side,'dr_1')&&prev.phase==='windup'&&phase==='recovery'&&!h.attackState?.hitConfirmed&&ready('hunter-dr1',22)){
-    h.hitBoost=Math.max(Number(h.hitBoost)||0,.8+.2*rank(side,'dr_1'));
+    h.boost=Math.max(Number(h.boost)||0,.8+.2*rank(side,'dr_1'));
     notify('空振りからの追撃');
    }
    prev.stun=stun;prev.phase=phase;
@@ -4963,85 +4963,29 @@ window.__shActivePersonaSide=()=>activeSide;
 function syncTrialPersonalityButtons(){const a=$('sh-trial-survivor-personality'),b=$('sh-trial-hunter-personality');if(a)a.textContent='🧭 サバイバー人格：'+active('survivor').name;if(b)b.textContent='🧭 ハンター人格：'+active('hunter').name;}
 const selectPanel=$('hunterSelect')?.querySelector('.panel');
 if(selectPanel&&!$('sh-trial-personality-controls')){const controls=document.createElement('div');controls.id='sh-trial-personality-controls';controls.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 auto 12px;max-width:440px';controls.innerHTML='<button id="sh-trial-survivor-personality" type="button" style="position:static;min-height:42px;border-radius:10px;background:#315d79;color:#fff;font-weight:800">🧭 サバイバー人格</button><button id="sh-trial-hunter-personality" type="button" style="position:static;min-height:42px;border-radius:10px;background:#68445f;color:#fff;font-weight:800">🧭 ハンター人格</button>';const roles=$('roleChoices');if(roles)roles.insertAdjacentElement('afterend',controls);else selectPanel.prepend(controls);$('sh-trial-survivor-personality').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();show('survivor');});$('sh-trial-hunter-personality').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();show('hunter');});syncTrialPersonalityButtons();}
-function talentStatLabel(side,id){
- const labels={
- survivor:{
-  up:['移動速度','移動速度','移動速度'],
-  ur:['治療速度','自己治療速度','負傷中の移動速度'],
-  right:['板による気絶時間','窓の乗り越え速度','回避後の移動速度'],
-  dr:['ハンター遠距離時の移動速度','静止中の隠密効果','負傷中の移動速度'],
-  down:['救助速度','救助後の移動速度','ハンターの攻撃後硬直時間'],
-  dl:['味方の治療速度','治療完了後の移動速度','味方付近での治療速度'],
-  left:['暗号機の解読速度','暗号機完成後の移動速度','終盤の解読速度'],
-  ul:['ハンター接近時の移動速度','危険下での解読速度','味方救援時の移動速度']
- },
- hunter:{
-  up:['移動速度','移動速度','移動速度'],
-  ur:['ダウン後の移動速度','サバイバー運搬速度','ダウン者への接近速度'],
-  right:['攻撃射程','攻撃後硬直時間','攻撃速度'],
-  dr:['攻撃後硬直時間','空振り後の硬直時間','近距離での移動速度'],
-  down:['ダウン後の移動速度','拘束中の索敵範囲','サバイバー拘束中の移動速度'],
-  dl:['攻撃後硬直時間','板の破壊速度','気絶からの復帰時間'],
-  left:['索敵範囲','サバイバーの解読速度（低下）','脱出ゲート開放速度（低下）'],
-  ul:['複数人接近時の移動速度','負傷者への追跡速度','包囲中の攻撃後硬直時間']
- }
- };
- return labels[side]?.[id]||['効果量','効果量','効果量'];
-}
+function talentStatLabel(side,id){return ['固有効果','固有効果','固有効果'];}
 function talentRankStat(side,id,stage){
- const key=side+':'+id+'_'+stage;
- const V={
- 'survivor:up_0':['窓・板の乗り越え後、足跡表示を短縮','乗り越え後、足跡表示をさらに短縮','乗り越え後、足跡表示を大幅に短縮'],
- 'survivor:up_1':['チェイス継続で加速準備が早まる','チェイス継続の必要時間を短縮','チェイス継続でより早く加速'],
- 'survivor:up_2':['被弾後の加速時間を延長','被弾後の加速をさらに延長','被弾後の加速を最大延長'],
- 'survivor:ur_0':['負傷中・遠距離で解読補助','解読補助の発動時間を延長','解読補助を強化'],
- 'survivor:ur_1':['自己治療中の治療進行を補助','自己治療の進行をさらに補助','自己治療の進行を大きく補助'],
- 'survivor:ur_2':['ダウン味方の方向を通知','通知範囲を拡大','通知範囲と表示時間を拡大'],
- 'survivor:right_0':['板気絶時間を少し延長','板気絶時間を延長','板気絶時間を大きく延長'],
- 'survivor:right_1':['窓の乗り越え動作を短縮','乗り越え動作をさらに短縮','乗り越え動作を大幅短縮'],
- 'survivor:right_2':['攻撃予備動作中に短い回避猶予','回避猶予を延長','回避猶予をさらに延長'],
- 'survivor:dr_0':['ハンター遠距離時に解読音を抑制','抑制する距離条件を緩和','解読音の抑制効果を強化'],
- 'survivor:dr_1':['静止中に接近方向を警告','警告距離を拡大','警告をより早く表示'],
- 'survivor:dr_2':['負傷中にハンターの索敵を受けにくくする','隠密時間を延長','隠密効果を強化'],
- 'survivor:down_0':['救助開始時に救助進行を補助','救助進行をさらに補助','救助進行を大きく補助'],
- 'survivor:down_1':['救助成功後、救助対象の保護を延長','保護時間をさらに延長','保護時間を最大延長'],
- 'survivor:down_2':['拘束中の味方がいる時、ハンターの攻撃後硬直を延長','攻撃後硬直の延長量を増加','攻撃後硬直を大きく延長'],
- 'survivor:dl_0':['味方治療の進行を補助','治療進行をさらに補助','治療進行を大きく補助'],
- 'survivor:dl_1':['治療完了後の連携加速を延長','連携加速をさらに延長','連携加速を最大延長'],
- 'survivor:dl_2':['負傷味方の近くで救助・治療を補助','補助範囲を拡大','補助範囲と効果を拡大'],
- 'survivor:left_0':['解読中の進捗をわずかに補助','解読補助を強化','解読補助を最大強化'],
- 'survivor:left_1':['暗号機完成後の移動猶予を延長','移動猶予をさらに延長','移動猶予を最大延長'],
- 'survivor:left_2':['90%以上の解読進捗を小さく補助','終盤の解読補助を強化','終盤の解読補助を最大強化'],
- 'survivor:ul_0':['ハンター接近を早めに警告','警告範囲を拡大','警告範囲を最大化'],
- 'survivor:ul_1':['ハンター接近中の解読中断を補助','危険下の解読補助を強化','危険下の解読補助を最大化'],
- 'survivor:ul_2':['負傷味方への救援時に加速','救援加速を延長','救援加速を最大延長'],
- 'hunter:up_0':['追跡継続時に移動を補助','追跡継続効果を延長','追跡継続効果を最大化'],
- 'hunter:up_1':['移動中の標的を追う時に加速','加速の発動時間を延長','加速効果を強化'],
- 'hunter:up_2':['標的を見失った直後に位置の手掛かりを表示','手掛かりの表示時間を延長','手掛かりの表示範囲を拡大'],
- 'hunter:ur_0':['ダウン直後の次行動を補助','次行動への移行をさらに補助','次行動への移行を最大補助'],
- 'hunter:ur_1':['運搬中の移動を補助','運搬中の補助を強化','運搬中の補助を最大化'],
- 'hunter:ur_2':['ダウン者付近で攻撃範囲を補助','攻撃範囲の補助を強化','攻撃範囲の補助を最大化'],
- 'hunter:right_0':['攻撃準備中の間合いを補助','攻撃準備中の補助時間を延長','攻撃準備中の補助を最大化'],
- 'hunter:right_1':['板気絶からの復帰を早める','復帰をさらに早める','復帰を最大限早める'],
- 'hunter:right_2':['攻撃命中後の追撃移行を補助','追撃移行をさらに補助','追撃移行を最大補助'],
- 'hunter:dr_0':['攻撃命中後の硬直を短縮','硬直短縮を強化','硬直短縮を最大化'],
- 'hunter:dr_1':['空振り後の追撃移行を補助','追撃移行をさらに補助','追撃移行を最大補助'],
- 'hunter:dr_2':['至近距離で攻撃間合いを補助','補助範囲を拡大','補助範囲を最大化'],
- 'hunter:down_0':['ダウン後の巡回移動を補助','巡回移動をさらに補助','巡回移動を最大補助'],
- 'hunter:down_1':['拘束中の椅子周辺を制圧しやすくする','制圧範囲を拡大','制圧範囲を最大化'],
- 'hunter:down_2':['拘束開始時、次の攻撃機会を補助','攻撃機会の補助を強化','攻撃機会の補助を最大化'],
- 'hunter:dl_0':['攻撃後硬直終了時に再始動を補助','再始動をさらに補助','再始動を最大補助'],
- 'hunter:dl_1':['板破壊後の追跡移行を補助','追跡移行をさらに補助','追跡移行を最大補助'],
- 'hunter:dl_2':['板気絶終了後の反撃を補助','反撃移行をさらに補助','反撃移行を最大補助'],
- 'hunter:left_0':['標的が遠い時に索敵巡回を補助','索敵巡回をさらに補助','索敵巡回を最大補助'],
- 'hunter:left_1':['暗号機完成時に位置の手掛かりを表示','手掛かりの表示時間を延長','手掛かりの表示範囲を拡大'],
- 'hunter:left_2':['ゲート開放後の制圧行動を補助','終盤の制圧効果を強化','終盤の制圧効果を最大化'],
- 'hunter:ul_0':['複数人接近時に攻撃間合いを補助','間合い補助を強化','間合い補助を最大化'],
- 'hunter:ul_1':['負傷者を追う時に追跡を補助','追跡補助を強化','追跡補助を最大化'],
- 'hunter:ul_2':['複数人接近時に攻撃後硬直を短縮','硬直短縮を強化','硬直短縮を最大化']
+ const key=side+':'+id;
+ const labels={
+ 'survivor:up':['乗り越え後の移動速度上昇','チェイス継続中の移動速度上昇','被弾後の移動速度上昇'],
+ 'survivor:ur':['負傷・遠距離時の解読補助','自己治療中の治療補助','ダウン味方付近で救助・治療補助'],
+ 'survivor:right':['板気絶時間延長','窓着地後の移動速度上昇','攻撃予備動作中の回避猶予'],
+ 'survivor:dr':['ハンター遠距離時の解読補助','近距離で静止した後の移動補助','負傷・遠距離時の救助・治療補助'],
+ 'survivor:down':['拘束中の味方付近で救助補助','救助後の移動補助と追加保護','拘束中の味方がいる時にハンターの攻撃後硬直を延長'],
+ 'survivor:dl':['味方治療中の治療補助','味方治療完了後の移動補助','負傷味方付近で解読補助'],
+ 'survivor:left':['解読中の解読補助','暗号機完成後の移動補助','90%以上の解読進捗を補助'],
+ 'survivor:ul':['ハンター接近警告と移動補助','ハンター接近中の解読を補助','負傷味方への救援移動を補助'],
+ 'hunter:up':['追跡継続中の移動補助','移動中の標的への追跡補助','標的を見失った時に最寄りの生存者への手掛かり'],
+ 'hunter:ur':['ダウン直後の移動補助','運搬中の移動補助','ダウン者付近で攻撃範囲を補助'],
+ 'hunter:right':['攻撃準備中の攻撃範囲を補助','板気絶からの復帰を補助','攻撃命中後の追撃移行を補助'],
+ 'hunter:dr':['攻撃命中後の硬直を短縮','空振り後の追撃移行を補助','至近距離で攻撃間合いを補助'],
+ 'hunter:down':['ダウン後の巡回移動を補助','拘束中の椅子周辺の制圧を補助','拘束開始時に次の攻撃機会を補助'],
+ 'hunter:dl':['攻撃後硬直終了時の再始動を補助','板破壊後の追跡移行を補助','板気絶終了後の反撃を補助'],
+ 'hunter:left':['標的が遠い時の索敵巡回を補助','暗号機完成時に状況の手掛かり','ゲート開放後の制圧行動を補助'],
+ 'hunter:ul':['複数人接近時の攻撃間合いを補助','負傷者への追跡を補助','複数人接近時の攻撃後硬直を短縮']
  };
- const branch=key.slice(key.indexOf(':')+1).replace(/_[0-2]$/,'');
- return V[key]||['効果を強化','効果をさらに強化','効果を最大強化'];
+ const phrase=labels[key]||['固有効果','固有効果','固有効果'];
+ return phrase.map((v,i)=>v+'（段階'+(i+1)+'・効果量 '+['小','中','大'][i]+'）');
 }
 function talentDetails(side,id){
  const S={
