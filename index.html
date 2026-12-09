@@ -929,8 +929,9 @@ function applyHunterDamage(victim,amount=1){
  const invuln=Number(victim.hitInvuln)||0;
  if(invuln>0)return false;
  // 働きに見合った報酬（2026年11月調整）：最後の暗号機を実際に解読している間だけ、攻撃を1回防ぐ。
- if(window.__shGetPersonalityRank?.('survivor','right_0',victim)>0&&victim.decodeTarget&&typeof ciphersDoneCount==='function'&&typeof REQUIRED_CIPHERS==='number'&&ciphersDoneCount()===REQUIRED_CIPHERS-1&&!victim._shWellEarnedTriggered){
-  victim._shWellEarnedTriggered=true;victim.decodeTarget=null;
+ const activeDecodeTarget=victim.decodeTarget||victim.ai?.decodeTarget;
+ if(window.__shGetPersonalityRank?.('survivor','right_0',victim)>0&&activeDecodeTarget&&typeof ciphersDoneCount==='function'&&typeof REQUIRED_CIPHERS==='number'&&ciphersDoneCount()===REQUIRED_CIPHERS-1&&!victim._shWellEarnedTriggered){
+  victim._shWellEarnedTriggered=true;victim.decodeTarget=null;if(victim.ai)victim.ai.decodeTarget=null;
   if(typeof say==='function')say('働きに見合った報酬：最後の暗号機の解読中に攻撃を1回防いだ！');
   return true;
  }
@@ -1675,6 +1676,7 @@ if(Number(A.kneeJerkBoostUntil)>performance.now())speed*=Number(A.kneeJerkMultip
 else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
     if(A.role==='doctor'&&A.doctorActive)return;
     if(A.role==='doctor')speed*=0.95;
+    const wellEarnedRank=window.__shGetPersonalityRank?.('survivor','right_0',A)||0;if(wellEarnedRank>0&&Number(A._shWellEarnedSpeedUntil)>performance.now())speed*=1+0.25*wellEarnedRank/3;
     if(A.role==='mercenary')speed*=1+(A.adrenaline>0?0.18:0);
     if(A.role==='gambler'){
       speed*=1+0.04*A.gamblerStacks;
@@ -1756,7 +1758,7 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
       const spirit=spirits.find(q=>!q.got&&d({x:A.x,y:A.y},q)<55 && A.en>7);
       if(spirit){spirit.got=true;A.have.push(spirit.t);A.eq=spirit.t;A.en=Math.max(0,A.en-7);}
       const q=a.mode==='decode'?((a.decodeTarget&&!a.decodeTarget.done)?a.decodeTarget:cps.filter(z=>!z.done).sort((u,v)=>Math.hypot(A.x-u.x,A.y-u.y)-Math.hypot(A.x-v.x,A.y-v.y))[0]):null;
-      if(q&&d(A,q)<82&&Number(q._shSealedUntil||0)<=performance.now()/1000){const bal=window.SOUL_HUNT_BALANCE.survivor;const rate=bal.decodeRate[A.role]||1;q.p=Math.min(100,(q.p||0)+(100/bal.decodeBaseSeconds)*dt*rate*(A.aiPersonalityEffects?.decode||1)*(window.__shHunterDecodePenalty||1)*((Number(A.hp)===1&&window.__shGetPersonalityRank?.('hunter','up_0',HN)>0)?.95:1)*(window.__shMiddleDecode||1));if(q.p>=100){q.p=100;q.done=true;if(a.decodeTarget===q)a.decodeTarget=null;}}
+      if(q&&d(A,q)<82&&Number(q._shSealedUntil||0)<=performance.now()/1000){const bal=window.SOUL_HUNT_BALANCE.survivor;const rate=bal.decodeRate[A.role]||1;q.p=Math.min(100,(q.p||0)+(100/bal.decodeBaseSeconds)*dt*rate*(A.aiPersonalityEffects?.decode||1)*(window.__shHunterDecodePenalty||1)*((Number(A.hp)===1&&window.__shGetPersonalityRank?.('hunter','up_0',HN)>0)?.95:1)*(window.__shMiddleDecode||1));if(q.p>=100){q.p=100;q.done=true;const wellEarnedRank=window.__shGetPersonalityRank?.('survivor','right_0',A)||0;if(wellEarnedRank>0)A._shWellEarnedSpeedUntil=performance.now()+4000;if(a.decodeTarget===q)a.decodeTarget=null;}}
       if(a.mode==='gate'&&ciphersReady()&&d(A,nearestGateTo(A))<120){if((Number(A.gate)||0)<100){A.gate=Math.min(100,(Number(A.gate)||0)+6.25*dt);if(A.gate>=100){A.gate=100;A.gateOpened=true;}}else{A.escaped=true;A.alive=false;}}
     }
   }
