@@ -27,3 +27,18 @@ jobs:
           node-version: "22"
       - name: Validate inline JavaScript and personality contracts
         run: python3 scripts/validate-inline-scripts.py
+      - name: Install Playwright
+        run: npm install --no-save --no-package-lock playwright@1.56.1
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Start local test server
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 >/tmp/soul-hunt-http.log 2>&1 &
+          for attempt in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:4173/index.html >/dev/null; then exit 0; fi
+            sleep 1
+          done
+          cat /tmp/soul-hunt-http.log
+          exit 1
+      - name: Run browser smoke tests
+        run: node tests/smoke.mjs
