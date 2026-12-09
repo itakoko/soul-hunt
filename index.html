@@ -1109,12 +1109,12 @@ function updateHunterAttack(dt){
           nearby.forEach(v=>{v._shRevealedUntil=Math.max(Number(v._shRevealedUntil)||0,until);});
           const reduction=[0,.04,.08,.12][Math.max(0,Math.min(3,skittishRank))]||0;
           a.recovery=Math.max(.15,a.recovery*(1-reduction));
-          say('傷弓之鳥：近くのサバイバーを4秒間表示');
+          say('傷弓之鳥：近くのサバイバーを'+Math.round(revealMs/1000)+'秒間表示');
         }
       }
       if(!a.targetId&&!a.hitConfirmed){const chair=window.soulHuntTeamState?.getChairInAttack?.(a.originX,a.originY,a.dirX,a.dirY,hunterNormalAttackRange(),hunterAttackHalfAngle(),window.SOUL_HUNT_BALANCE.hunter.closeAttackRadius);if(chair){a.chairHitConfirmed=true;a.chairTargetId=chair.id;say('ケバブ！ロケットチェアに攻撃が命中。救助のチャンス！');}}
-      if(a.hitConfirmed&&playerRole==='survivor'){const hasChairedSurvivor=SURVIVORS().some(v=>Number(v.chairProgress)>0);const chairBonus=hitTarget===S&&hasChairedSurvivor?(Number(window.__shGetRescueChairRecoveryBonus?.())||0):0;const riskBonus=Number(window.__shRiskReturnBonus)||0;if(chairBonus>0)a.recovery+=chairBonus;if(riskBonus>0&&!hasChairedSurvivor)a.recovery+=riskBonus;}
-      if(!a.hitConfirmed&&playerRole==='hunter'&&window.__shEquippedPersonality?.side==='hunter'&&window.__shGetPersonalityRank?.('hunter','left_2',HN)>0&&!SURVIVORS().some(v=>Number(v.chairProgress)>0)){const nearby=SURVIVORS().filter(v=>v&&!v.down&&!v.escaped&&d(HN,v)<(window.__shIdentityVRangeUnits?.(24)||710)).length;const r=Math.max(0,Math.min(3,Number(window.__shGetPersonalityRank('hunter','left_2',HN))||0));if(nearby>0){const base=[0,.10,.20,.30][r];const extra=Math.max(0,nearby-1)*.05;a.recovery*=Math.max(.6,1-Math.min(.4,base+extra));}}
+      if(a.hitConfirmed&&playerRole==='survivor'){const hasChairedSurvivor=SURVIVORS().some(v=>Number(v.chairProgress)>0);const riskBonus=Number(window.__shRiskReturnBonus)||0;if(riskBonus>0&&!hasChairedSurvivor)a.recovery+=riskBonus;}
+      
       if(!a.hitConfirmed&&!a.targetId&&!a.chairHitConfirmed){const evader=SURVIVORS().filter(v=>!v.down&&d({x:a.originX,y:a.originY},v)<155).sort((u,v)=>d({x:a.originX,y:a.originY},u)-d({x:a.originX,y:a.originY},v))[0];if(evader)evader.hitBoost=Math.max(Number(evader.hitBoost)||0,1.5);}
       HN.attackTargetId=null;
       HN.attackRecovery=a.recovery;
@@ -5351,7 +5351,7 @@ function talentStatLabel(side,key){
  'survivor:up_0':'追撃中の移動速度','survivor:up_1':'ハンターの攻撃後硬直','survivor:up_2':'被弾加速の持続時間',
  'survivor:right_0':'暗号機完了後の移動速度・防御','survivor:right_1':'非解読時の解読速度','survivor:right_2':'未完了暗号機の索敵',
  'survivor:down_0':'ロケットチェア付近の救助・治療速度','survivor:down_1':'味方の復帰・救助後の移動速度と保護','survivor:down_2':'追跡終了時のハンター位置表示',
- 'survivor:left_0':'負傷中の窓乗り越え速度','survivor:left_1':'負傷した味方へ向かう移動速度','survivor:left_2':'治療速度と中断後の自動治療',
+ 'survivor:left_0':'負傷中の窓乗り越え速度','survivor:left_1':'負傷した味方へ向かう移動速度','survivor:left_2':'板乗り越え速度・治療速度と中断後の自動治療',
  'hunter:up_0':'負傷者本人の解読速度低下','hunter:up_1':'追撃離脱後の移動速度','hunter:up_2':'負傷・ダウン・拘束者数に応じた解読速度低下',
  'hunter:right_0':'試合開始時の暗号機封鎖時間','hunter:right_1':'通電時の全員強調表示時間','hunter:right_2':'存在感解放前の健康者数に応じた移動速度',
  'hunter:down_0':'通電後のスキルダメージ補正','hunter:down_1':'運搬中のもがき抑制・降ろし時の進度調整','hunter:down_2':'通常攻撃命中時の周囲サバイバー表示と硬直短縮',
@@ -5372,9 +5372,9 @@ function talentRankStat(side,key){
  'survivor:down_0':['救助速度 +1.3%','救助速度 +2.7%','救助速度 +4%'],
  'survivor:down_1':['移動速度 +2.3%（3秒）・保護0.55秒','移動速度 +4.7%（3秒）・保護0.75秒','移動速度 +7%（3秒）・保護0.95秒'],
  'survivor:down_2':['5秒追跡された後、警戒範囲を離れるとハンターを5秒表示','同効果。ハンター側の再発動防止40秒','同効果。ハンター側の再発動防止40秒'],
- 'survivor:left_0':['負傷中の操作速度 +6%','負傷中の操作速度 +9%','負傷中の操作速度 +12%'],
+ 'survivor:left_0':['負傷中の窓乗り越え速度 +6%','負傷中の窓乗り越え速度 +9%','負傷中の窓乗り越え速度 +12%'],
  'survivor:left_1':['負傷味方へ向かう移動速度 +4%','負傷味方へ向かう移動速度 +6%','負傷味方へ向かう移動速度 +8%'],
-  'survivor:left_2':['治療速度 +4%。中断した治療進捗の50%を自動継続','治療速度 +7%。中断した治療進捗の50%を自動継続','治療速度 +10%。中断した治療進捗の50%を自動継続'],
+  'survivor:left_2':['板乗り越え+3.5%。治療速度+4%。中断進捗の50%を自動継続','板乗り越え+7%。治療速度+7%。中断進捗の50%を自動継続','板乗り越え+10.5%。治療速度+10%。中断進捗の50%を自動継続'],
   'survivor:down_2':['追跡終了後ハンターを3秒表示（再発動60秒）','追跡終了後ハンターを4秒表示（再発動50秒）','追跡終了後ハンターを5秒表示（再発動40秒）'],
  'survivor:left_2':['倒れた板の乗り越え速度 +3.5%','倒れた板の乗り越え速度 +7%','倒れた板の乗り越え速度 +10.5%'],
  'hunter:up_0':['負傷者の解読速度 -3%','負傷者の解読速度 -4%','負傷者の解読速度 -5%'],
@@ -5406,8 +5406,8 @@ function talentDetails(side,id){
  down_1:['味方がダウン状態から復帰した時','移動速度+2.3/4.7/7%（3秒）と保護0.55/0.75/0.95秒','再発動30秒'],
  down_2:['ハンターの警戒範囲内で5秒間追跡される','警戒範囲を離れ、追跡が終わるとハンターを3/4/5秒間表示','再発動60/50/40秒'],
  left_0:['自身が負傷している間','窓の乗り越え速度6/9/12%上昇','健康状態に戻ると解除'],
- left_1:['味方がダウンし、ハンターが16m相当より遠い','移動速度6.7/13.3/20%上昇（最大6秒）','ハンターが近づく、または味方が起き上がると解除'],
- left_2:['倒れた板を乗り越える時','乗り越え動作が3.5/7/10.5%速くなる','倒れた板の乗り越えにのみ適用'],
+ left_1:['負傷し、ハンターに追われていない味方へ向かって移動中','移動速度+4/6/8%（距離に応じて変化）','対象が変わる・追われる・離れると解除'],
+ left_2:['倒れた板を乗り越える時、または味方を治療中・治療を中断した時','板乗り越え速度+3.5/7/10.5%。治療速度+4/7/10%。中断進捗の50%を自動継続','対象が回復するか進捗がなくなると自動継続終了'],
  ur_0:['負傷中かつハンターが300より遠い間','解読速度+1/2/3%','距離条件が外れると解除'],ur_1:['自己治療中','自己治療速度+1.7/3.3/5%','治療を止めると解除'],ur_2:['ダウンした味方が180以内','救助速度+2.3/4.7/7%','味方が範囲外へ出ると解除'],dr_0:['ハンターが350より遠い間','解読速度+1.3/2.7/4%','距離条件が外れると解除'],dr_1:['ハンター300以内で2秒静止','危険を察知し通知','移動すると解除'],dr_2:['負傷中かつハンターが350より遠い','救助・治療速度+2.7/5.3/8%','距離条件が外れると解除'],dl_0:['負傷した味方が治療を受けている間','治療・救助速度+1.3/2.7/4%','治療終了で解除'],dl_1:['味方の治療完了時','移動速度+1.7/3.3/5%（3秒）','再発動25秒'],dl_2:['負傷味方が170以内','解読速度+1/2/3%','距離条件が外れると解除'],ul_0:['ハンターが300以内に入った時','接近警戒を通知','再発動20秒'],ul_1:['ハンター180以内で解読中','解読速度+1/2/3%','距離条件が外れると解除'],ul_2:['負傷味方が150以内','移動速度+1.7/3.3/5%','距離条件が外れると解除']
  };
  const H={
@@ -5438,7 +5438,7 @@ function effects(side,build){
  if(side==='hunter'&&pts.left_f)e.presenceGain=true;
  return e;
 }
-window.__shGetRescueChairRecoveryBonus=()=>{const b=active('survivor'),r=rank(b,'down_2');return r?0.1*r:0;};
+
 function apply(sideOverride){const side=sideOverride||((typeof playerRole!=='undefined'&&playerRole==='hunter')?'hunter':'survivor');const b=active(side);window.__shPersonaEffects=effects(side,b);window.__shEquippedPersonality={side,id:b.id,name:b.name,signature:JSON.stringify(b.points||{}),effects:window.__shPersonaEffects};return window.__shPersonaEffects;}
 window.__shGetPersonality=()=>({data,equipped:window.__shEquippedPersonality,effects:apply()});
 const home=$('sh-home-menu');if(home){const grid=home.querySelector('.sh-menu-grid');if(grid){let card=home.querySelector('#sh-menu-personality');if(!card){card=document.createElement('button');card.type='button';card.id='sh-menu-personality';card.className='sh-menu-card';card.innerHTML='<strong>🧭 人格</strong><span>陣営別・複数保存・8方向人格</span><em>設定</em>';grid.appendChild(card);}}}
