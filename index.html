@@ -3118,14 +3118,14 @@ function monitor(){
    const chairedApproach=all.filter(v=>v!==own&&Number(v.chairProgress)>0).map(v=>({v,key:v.id??v,distance:dist(own,v)})).sort((a,b)=>a.distance-b.distance)[0];
    if(chairedApproach){const previous=Number(own._shChairApproachDistance);if(own._shChairApproachTarget===chairedApproach.key&&moving&&Number.isFinite(previous)&&chairedApproach.distance<previous-.05&&chairedApproach.distance<identityVRangeUnits(18)){const r=midRank('down_2');persistent.speed=Math.max(persistent.speed,[0,.04,.06,.08][r]||0);}own._shChairApproachDistance=chairedApproach.distance;own._shChairApproachTarget=chairedApproach.key;}else{own._shChairApproachDistance=null;own._shChairApproachTarget=null;}
    const allies=all.filter(v=>v!==own);
-   allies.forEach((v,i)=>{const key=v.id??i,down=!!v.down,was=midState.lastDown.get(key);if(was===true&&!down){const rank=midRank('down_1');if(fireMid('down_1','救助後の奮起',3,'speed',1.07,30)){own.hitInvuln=Math.max(Number(own.hitInvuln)||0,[0,.55,.75,.95][rank]||0);}}if(was!==true&&down&&hunter&&dist(own,hunter)>identityVRangeUnits(16)){const empathyRank=midRank('left_1');if(empathyRank)midState.empathyUntil=t+6;}midState.lastDown.set(key,down);const hpNow=Number(v.hp)||0,old=midState.lastHeal.get(key);if(old===1&&hpNow>=2)fireMid('dl_1','治療完了の連携',3,'speed',1.05,25);midState.lastHeal.set(key,hpNow);});
+   allies.forEach((v,i)=>{const key=v.id??i,down=!!v.down,was=midState.lastDown.get(key);if(was===true&&!down){const rank=midRank('down_1');if(fireMid('down_1','救助後の奮起',3,'speed',1.07,30)){own.hitInvuln=Math.max(Number(own.hitInvuln)||0,[0,.55,.75,.95][rank]||0);}}midState.lastDown.set(key,down);const hpNow=Number(v.hp)||0,old=midState.lastHeal.get(key);if(old===1&&hpNow>=2)fireMid('dl_1','治療完了の連携',3,'speed',1.05,25);midState.lastHeal.set(key,hpNow);});
    if(allies.some(v=>v.beingHealed&&v.hp===1)){const r=midRank('dl_0');persistent.rescue=Math.max(persistent.rescue,.04*r/3);}
    if(allies.some(v=>v.hp===1&&!v.down&&dist(own,v)<170)){const r=midRank('dl_2');persistent.decode=Math.max(persistent.decode,.03*r/3);}
    
    if(near<300)fireMid('ul_0','接近警戒',2,'speed',1.03,20);
    if(near<180&&own.decodeTarget){const r=midRank('ul_1');persistent.decode=Math.max(persistent.decode,.03*r/3);}
    if(allies.some(v=>v.hp===1&&!v.down&&dist(own,v)<150)){const r=midRank('ul_2');persistent.speed=Math.max(persistent.speed,.05*r/3);}
-   if(midState.empathyUntil>t&&allies.some(v=>v.down)&&hunter&&dist(own,hunter)>identityVRangeUnits(16)){const r=midRank('left_1');persistent.speed=Math.max(persistent.speed,.20*r/3);}else if(!allies.some(v=>v.down)||!hunter||dist(own,hunter)<=identityVRangeUnits(16))midState.empathyUntil=0;
+   
   }else if(side==='hunter'&&hunter){
    const living=all.filter(v=>v&&!v.down&&!v.escaped&&v.alive!==false),distances=living.map(v=>dist(hunter,v)),close=distances.filter(x=>x<identityVRangeUnits(18)).length;
    const pursuitActive=close>0&&hunter.attackState?.phase==='idle'&&!hunter.hunterVaulting&&!hunter.carrying&&!(Number(hunter.stun)>0);midState.hunterChase=pursuitActive?midState.hunterChase+dt:0;
@@ -3135,7 +3135,7 @@ function monitor(){
    if(all.some(v=>v.down&&dist(hunter,v)<180)){const r=midRank('ur_2');persistent.range=Math.max(persistent.range,.04*r/3);}
    if(living.some(v=>v.hp===1&&dist(hunter,v)<240)){const r=midRank('ul_1');persistent.speed=Math.max(persistent.speed,.04*r/3);}
    if(close>=3){const r=midRank('ul_2');persistent.recovery=Math.min(persistent.recovery,-.08*r/3);}
-   if(all.some(v=>v.gateOpened)){const r=midRank('left_2');persistent.recovery=Math.min(persistent.recovery,-.08*r/3);}
+   
    const phase=hunter.attackState?.phase||'idle';
    if(hunter.attackState?.hitConfirmed&&!midState.lastHit){fireMid('dr_0','命中の圧力',3,'recovery',.92,25);}
    if(midState.lastPhase==='windup'&&phase==='recovery'&&!hunter.attackState?.hitConfirmed)fireMid('dr_1','空振りからの追撃',3,'speed',1.05,22);
@@ -3157,7 +3157,7 @@ function monitor(){
   hud.style.display=labels.length?'block':'none';hud.textContent=labels.join('　／　');
   const rows=Object.keys(timers).map(k=>{const a=timers[k];if(a.until<=t)return null;const v=Number(a.boost)||1,type=a.boostType;let title='能力',pct=0,good=true;if(type==='speed'){title='移動速度';pct=Math.round(Math.abs(v-1)*100);good=v>=1;}else if(type==='decode'){title='解読速度';pct=Math.round(Math.abs(v-1)*100);good=v>=1;}else if(type==='recovery'){title='攻撃後硬直';pct=Math.round(Math.abs(v-1)*100);good=v<=1;}else if(type==='range'){title='攻撃射程';pct=Math.round(Math.abs(v-1)*100);good=v>=1;}else if(type==='rescue'){title='救助・治療速度';pct=Math.round(Math.abs(v-1)*100);good=v>=1;}else if(type==='chair'){title='拘束進行速度';pct=Math.round(Math.abs(v-1)*100);good=v>=1;}else if(type==='palletStun'){title='板気絶時間';pct=0;good=v>0;}const sign=good?'+':'−';return {good,kind:good?'バフ':'デバフ',label:a.label,title,amount:type==='palletStun'?' +'+Number(v).toFixed(2)+'秒':(pct?' '+sign+pct+'%':''),remain:Math.max(0,a.until-t).toFixed(1)};}).filter(Boolean);
   const persistentLabels=[];if(side==='hunter'){const revealed=all.filter(v=>Number(v._shRevealedUntil)>performance.now());if(revealed.length)persistentLabels.push('傷弓之鳥：'+revealed.map(v=>typeof survivorName==='function'?survivorName(v):(v.name||'サバイバー')).join('、'));}if(persistent.speed>0)persistentLabels.push('移動速度 +'+(persistent.speed*100).toFixed(1)+'%');if(persistent.decode>0)persistentLabels.push('解読速度 +'+(persistent.decode*100).toFixed(1)+'%');if(persistent.rescue>0)persistentLabels.push('救助・治療速度 +'+(persistent.rescue*100).toFixed(1)+'%');if(persistent.range>0)persistentLabels.push('攻撃射程 +'+(persistent.range*100).toFixed(1)+'%');if(persistent.recovery<0)persistentLabels.push('攻撃後硬直 '+(persistent.recovery*100).toFixed(1)+'%');
-  const midNames={survivor:{up_0:'ウェーバーの法則',up_1:'リスク収益',up_2:'カタルシス効果',ur_0:'負傷時の集中',ur_1:'自己治療の心得',ur_2:'仲間を見捨てない',right_0:'働きに見合った報酬',right_1:'孵化効果',right_2:'好奇心',dr_0:'静かな集中',dr_1:'気配を読む',dr_2:'負傷時の隠密',down_0:'救助準備',down_1:'救助後の奮起',down_2:'仲間を守る意志',dl_0:'治療の手際',dl_1:'治療完了の連携',dl_2:'仲間への共鳴',left_0:'防御機構',left_1:'共感',left_2:'仕上げの精度',ul_0:'接近警戒',ul_1:'危険下の解読',ul_2:'救援への意志'},hunter:{up_0:'悪化',up_1:'執念',up_2:'パニック',ur_0:'捕獲後の加速',ur_1:'運搬の慣れ',ur_2:'倒れた獲物の追跡',right_0:'封鎖',right_1:'アナウンス',right_2:'狩猟本能',dr_0:'命中の圧力',dr_1:'空振りからの追撃',dr_2:'近距離の間合い',down_0:'臨界点',down_1:'椅子周辺の制圧',down_2:'傷弓之鳥',dl_0:'攻撃後の再始動',dl_1:'板破壊後の加速',dl_2:'気絶後の反撃',left_0:'指名手配',left_1:'余勢',left_2:'終盤の制圧',ul_0:'複数人への圧力',ul_1:'負傷者の追跡',ul_2:'包囲の完成'}};
+  const midNames={survivor:{up_0:'ウェーバーの法則',up_1:'リスク収益',up_2:'カタルシス効果',ur_0:'負傷時の集中',ur_1:'自己治療の心得',ur_2:'仲間を見捨てない',right_0:'働きに見合った報酬',right_1:'孵化効果',right_2:'好奇心',dr_0:'静かな集中',dr_1:'気配を読む',dr_2:'負傷時の隠密',down_0:'救助準備',down_1:'救助後の奮起',down_2:'仲間を守る意志',dl_0:'治療の手際',dl_1:'治療完了の連携',dl_2:'仲間への共鳴',left_0:'防御機構',left_1:'一蓮托生',left_2:'愛着効果',ul_0:'接近警戒',ul_1:'危険下の解読',ul_2:'救援への意志'},hunter:{up_0:'悪化',up_1:'執念',up_2:'パニック',ur_0:'捕獲後の加速',ur_1:'運搬の慣れ',ur_2:'倒れた獲物の追跡',right_0:'封鎖',right_1:'アナウンス',right_2:'狩猟本能',dr_0:'命中の圧力',dr_1:'空振りからの追撃',dr_2:'近距離の間合い',down_0:'臨界点',down_1:'椅子周辺の制圧',down_2:'傷弓之鳥',dl_0:'攻撃後の再始動',dl_1:'板破壊後の加速',dl_2:'気絶後の反撃',left_0:'指名手配',left_1:'余勢',left_2:'掃除屋',ul_0:'複数人への圧力',ul_1:'負傷者の追跡',ul_2:'包囲の完成'}};
   const finalNames={survivor:{up:'フライホイール効果',ur:'不屈の魂',right:'中治り',dr:'影に潜む',down:'危機一髪',dl:'治療共鳴',left:'膝蓋腱反射',ul:'生存本能'},hunter:{up:'閉鎖空間',ur:'狩場の支配',right:'裏向きカード',dr:'恐怖の一撃',down:'引き留める',dl:'狩人の効率',left:'傲慢',ul:'完全包囲'}};
   const cooldownLabels=[];Object.keys(midCooldowns).forEach(k=>{const remain=Math.max(0,midCooldowns[k]-t);if(remain>0&&midRank(k)>0)cooldownLabels.push((midNames[side]?.[k]||k)+'：'+(remain>3600?'試合中1回':remain.toFixed(1)+'秒'));});Object.keys(cooldowns).forEach(k=>{const remain=Math.max(0,cooldowns[k]-t);if(remain>0&&activeTalent(k))cooldownLabels.push((finalNames[side]?.[k]||k)+'：'+remain.toFixed(1)+'秒');});
   if(statusPanel){statusPanel.style.display=playing?'block':'none';const list=statusPanel.querySelector('.sh-persona-status-list');if(list){list.innerHTML=(rows.length?rows.map(x=>'<div class="sh-persona-status-item '+(x.good?'':'debuff')+'"><b>'+(x.good?'▲ ':'▼ ')+x.kind+'：'+x.label+'</b><br>'+x.title+x.amount+' ・ 残り '+x.remain+'秒</div>').join(''):'')+(persistentLabels.length?'<div class="sh-persona-status-item"><b>◆ 条件付きで継続中</b><br>'+persistentLabels.join(' ／ ')+'<br>条件を満たしている間は継続</div>':'')+(cooldownLabels.length?'<div class="sh-persona-status-item sh-cooldown-list"><b>◷ 人格クールタイム</b><br>'+cooldownLabels.map(x=>'⏱ '+x).join('<br>')+'</div>':'')||'<div class="sh-persona-status-empty">現在クールタイム中の人格はありません<br>発動すると残り秒数をここに表示します</div>';}}
@@ -3259,12 +3259,7 @@ function tick(){
    prev.near=near;
    const stun=Number(h.stun)||0;
    prev.stun=Number(h.stun)||0;prev.phase=h.attackState?.phase||'idle';
-// 仕上げの精度：90%以降の解読を一度だけ小さく前進させる。
-   const target=own.decodeTarget;
-   if(rank(side,'left_2')&&target&&Number(target.p)>=90&&!prev.decode90.has(target)){
-    prev.decode90.add(target);target.p=Math.min(99.8,Number(target.p)+rank(side,'left_2')*.45);
-   }
-   // 救助後の奮起：救助された味方に段階別の追加保護時間。
+// 救助後の奮起：救助された味方に段階別の追加保護時間。
    for(const v of all){if(v!==own&&v.hitInvuln>0&&v.hp===1&&!v.down&&!prev.rescued.has(v)){prev.rescued.add(v);}}
    if(prev.hp!==null&&Number(own.hp)<prev.hp)prev.rescued.clear();prev.hp=Number(own.hp);
   }else if(side==='hunter'&&h&&playerRole==='hunter'){
@@ -4023,7 +4018,7 @@ for(const rescuer of all()){if((rescuer.rescueProgress||0)>0){const ch=chairs.fi
 if(tideTurner){const until=performance.now()+20000;saved.tideTurnerUntil=until;saved.tideTurnerDamage=0;rescuer.tideTurnerUntil=until;rescuer.tideTurnerDamage=0;rescuer.tideTurnerUsed=true;saved.hitInvuln=Math.max(Number(saved.hitInvuln)||0,.55);rescuer.hitInvuln=Math.max(Number(rescuer.hitInvuln)||0,.55);}
 else saved.hitInvuln=1.5;
 saved.hitStun=0;rescuer.rescueProgress=0;rescuer.rescueChairId=null;rescuer.rescueTarget=null;rescuer._shRescuedAt=performance.now()/1000;say(survivorName(saved)+'を救助！');}}}}
-for(const v of all()){if(v._healProgressHp===undefined)v._healProgressHp=v.hp;else if(v.hp!==v._healProgressHp){v.healProgress=0;v._healProgressHp=v.hp;}if(v.beingHealed&&!v.down&&v.hp===1&&v!==S){const healer=v.healBy==='ai'?all().find(a=>a.id===v.healerId):null;if(playerRole==='survivor'&&v.healBy==='player'&&(d(S,v)>=110||Math.hypot(input.x,input.y)>=.1)){v.beingHealed=false;}else if(v.healBy==='ai'&&(!healer||d(healer,v)>=110||Math.hypot(healer.x-(healer.healAnchorX??healer.x),healer.y-(healer.healAnchorY??healer.y))>2)){v.beingHealed=false;if(healer)healer.healingTarget=null;}else{v.healProgress=(v.healProgress||0)+dt;if(v.healProgress>=17/(window.__shPersonaEffects?.rescue||1)){v.hp=2;v.beingHealed=false;v.healProgress=0;if(healer)healer.healingTarget=null;v.healerId=null;say(survivorName(v)+'の治療完了！');}}}if(!v.down)continue;v.downSince=(v.downSince||0)+dt;const ch=chairOf(v);if(ch){const rescueInProgress=all().some(r=>r!==v&&r.rescueTarget===v&&(r.rescueProgress||0)>0);if(rescueInProgress)continue;v.selfHealing=false;v.beingHealed=false;v.healProgress=0;v.selfHealUsed=true;v.chairProgress=(v.chairProgress||0)+dt;if(v.chairProgress>=60/(window.__shPersonaEffects?.chair||1))out(v);continue;}if((v!==S||playerRole==='hunter')&&!v.selfHealUsed&&!v.selfHealing&&!v.beingHealed&&!v.carried&&v.downSince>=3){v.selfHealUsed=true;v.selfHealing=true;v.healProgress=0;}if(v.carried){v.selfHealing=false;v.beingHealed=false;}if(v.selfHealing&&!v.carried){v.healProgress+=dt;if(v.healProgress>=20){v.selfHealing=false;v.beingHealed=false;v.down=false;v.hp=1;v.downSince=0;v.healProgress=0;v.hitInvuln=1.5;say('自己治療完了！');}}if(v.beingHealed&&v.down&&(v.healBy==='player'&&playerRole==='survivor'||v.healBy==='ai')){const healer=v.healBy==='ai'?all().find(a=>a.id===v.healerId):S;const invalid=!healer||d(healer,v)>=110||(v.healBy==='player'&&Math.hypot(input.x,input.y)>.1)||(v.healBy==='ai'&&Math.hypot(healer.x-(healer.healAnchorX??healer.x),healer.y-(healer.healAnchorY??healer.y))>2);if(invalid){v.beingHealed=false;if(healer&&v.healBy==='ai')healer.healingTarget=null;v.healerId=null;}else v.healProgress=(v.healProgress||0)+dt;if(v.down&&v.beingHealed&&v.healProgress>=17){v.beingHealed=false;v.down=false;v.hp=1;v.healProgress=0;if(healer&&v.healBy==='ai')healer.healingTarget=null;v.healerId=null;say(survivorName(v)+'の治療完了！');}}}
+for(const v of all()){if(v._healProgressHp===undefined)v._healProgressHp=v.hp;else if(v.hp!==v._healProgressHp){v.healProgress=0;v._healProgressHp=v.hp;}if(v.beingHealed&&!v.down&&v.hp===1&&v!==S){const healer=v.healBy==='ai'?all().find(a=>a.id===v.healerId):null;if(playerRole==='survivor'&&v.healBy==='player'&&(d(S,v)>=110||Math.hypot(input.x,input.y)>=.1)){v.beingHealed=false;}else if(v.healBy==='ai'&&(!healer||d(healer,v)>=110||Math.hypot(healer.x-(healer.healAnchorX??healer.x),healer.y-(healer.healAnchorY??healer.y))>2)){v.beingHealed=false;if(healer)healer.healingTarget=null;}else{v.healProgress=(v.healProgress||0)+dt*(v._shStreetSweeperActive?1/1.3:1)*(1+([0,.04,.07,.10][Math.max(0,Math.min(3,Number(window.__shGetPersonalityRank?.('survivor','left_2',healer))||0))]||0));if(v.healProgress>=17/(window.__shPersonaEffects?.rescue||1)){v.hp=2;v.beingHealed=false;v.healProgress=0;if(healer)healer.healingTarget=null;v.healerId=null;say(survivorName(v)+'の治療完了！');}}}if(!v.down)continue;v.downSince=(v.downSince||0)+dt;const ch=chairOf(v);if(ch){const rescueInProgress=all().some(r=>r!==v&&r.rescueTarget===v&&(r.rescueProgress||0)>0);if(rescueInProgress)continue;v.selfHealing=false;v.beingHealed=false;v.healProgress=0;v.selfHealUsed=true;v.chairProgress=(v.chairProgress||0)+dt;if(v.chairProgress>=60/(window.__shPersonaEffects?.chair||1))out(v);continue;}if((v!==S||playerRole==='hunter')&&!v.selfHealUsed&&!v.selfHealing&&!v.beingHealed&&!v.carried&&v.downSince>=3){v.selfHealUsed=true;v.selfHealing=true;v.healProgress=0;}if(v.carried){v.selfHealing=false;v.beingHealed=false;}if(v.selfHealing&&!v.carried){v.healProgress+=dt*(v._shStreetSweeperActive?1/1.3:1);if(v.healProgress>=20){v.selfHealing=false;v.beingHealed=false;v.down=false;v.hp=1;v.downSince=0;v.healProgress=0;v.hitInvuln=1.5;say('自己治療完了！');}}if(v.beingHealed&&v.down&&(v.healBy==='player'&&playerRole==='survivor'||v.healBy==='ai')){const healer=v.healBy==='ai'?all().find(a=>a.id===v.healerId):S;const invalid=!healer||d(healer,v)>=110||(v.healBy==='player'&&Math.hypot(input.x,input.y)>.1)||(v.healBy==='ai'&&Math.hypot(healer.x-(healer.healAnchorX??healer.x),healer.y-(healer.healAnchorY??healer.y))>2);if(invalid){v.beingHealed=false;if(healer&&v.healBy==='ai')healer.healingTarget=null;v.healerId=null;}else v.healProgress=(v.healProgress||0)+dt*(v._shStreetSweeperActive?1/1.3:1)*(1+([0,.04,.07,.10][Math.max(0,Math.min(3,Number(window.__shGetPersonalityRank?.('survivor','left_2',healer))||0))]||0));if(v.down&&v.beingHealed&&v.healProgress>=17){v.beingHealed=false;v.down=false;v.hp=1;v.healProgress=0;if(healer&&v.healBy==='ai')healer.healingTarget=null;v.healerId=null;say(survivorName(v)+'の治療完了！');}}}
 for(const v of [ALLY2,ALLY3,ALLY4]){if(v.down||v.hp<=0||v.escaped)continue;const ch=near(v,chairs.filter(q=>q.occupant));const rescueCandidates=ch?all().filter(a=>(a!==S||playerRole==='hunter')&&!a.down&&a.hp>0&&!a.escaped&&!a.carried&&!a.rescueProgress).sort((a,b)=>d(a,ch)-d(b,ch)) : [];const primary=rescueCandidates[0];const primaryCaution=Number(primary?.ai?.profile?.traits?.caution)||.5;const primaryThreat=!!(primary&&((Number(primary._hitFleeTimer)||0)>0||d(primary,HN)<(255+primaryCaution*90)||HN.attack>0||HN.attackRecovery>0));const assignedRescuer=primaryThreat?rescueCandidates[1]:primary;if(ch&&ch.occupant!==v&&d(v,ch)<125&&(assignedRescuer===v||v.rescueProgress>0)){if(!v.rescueProgress)rescue(ch,v);continue;}const down=near(v,all().filter(q=>q!==v&&q.down&&!chairOf(q)&&!q.carried&&!q.selfHealing));if(down&&d(v,down)<88&&d(HN,v)>175&&!down.beingHealed){down.beingHealed=true;down.healBy='ai';if(down._healProgressHp!==down.hp){down.healProgress=0;down._healProgressHp=down.hp;}}else if(down&&down.beingHealed&&down.healBy==='ai'&&d(v,down)<110){down.healProgress=(down.healProgress||0)+dt;if(down.healProgress>=17){down.beingHealed=false;down.down=false;down.hp=1;down.downSince=0;down.healProgress=0;down.healBy=null;say('仲間を治療しました');}}}
 if(ciphersReady()&&gateWork&&!S.down&&Math.hypot(input.x,input.y)<.1){const g=near(S,gates);if(g&&d(S,g)<125){g.p=Math.min(16,g.p+dt);if(g.p>=16){g.open=true;gateWork=false;say('脱出ゲート開放！');}}}else if(!ciphersReady())gateWork=false;
 if(playerRole==='hunter'){const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q))),ch=near(HN,chairs.filter(q=>!q.occupant));const canGrab=!!v&&d(HN,v)<105;const canPlace=!!carried&&!!ch&&d(HN,ch)<115;btn.style.display=carried?(canPlace?'block':'none'):(canGrab?'block':'none');btn.disabled=false;btn.textContent=carried?'ロケットチェアに座らせる':'ダウンを掴む';releaseBtn.style.display=carried?'block':'none';}else{releaseBtn.style.display='none';btn.style.display='none';const selfChair=chairOf(S),ch=near(S,chairs.filter(q=>q.occupant&&q.occupant!==S)),v=near(S,all().filter(q=>q!==S&&q.down&&!chairOf(q)&&!q.carried)),inj=near(S,all().filter(q=>q!==S&&!q.down&&!q.carried&&q.hp===1&&!q.beingHealed)),heal=v&&d(S,v)<105?v:inj&&d(S,inj)<105?inj:null,g=near(S,gates);const canBoard=!selfChair&&!S.down&&!S.soul&&boards.some(isSurvivorNearBoard);const canHeal=!!heal&&!selfChair&&!S.down&&!S.soul;const canSelfHeal=!!S.down&&!selfChair&&!S.selfHealUsed;const canRescue=!!ch&&d(S,ch)<120&&!selfChair&&!S.down&&!S.soul;boardAction.style.display=canBoard?'block':'none';healAction.style.display=canHeal?'block':'none';selfHealAction.style.display=canSelfHeal?'block':'none';rescueAction.style.display=canRescue?'block':'none';boardAction.disabled=!canBoard;healAction.disabled=!canHeal;selfHealAction.disabled=!canSelfHeal;rescueAction.disabled=!canRescue;rescueAction.textContent=S.rescueProgress>0?'救助中…':'味方を救助';document.getElementById('interact').style.display='none';}
@@ -5146,7 +5141,7 @@ const defs={
  ['dr','右下','隠密','潜伏・気配','静かな集中','気配を読む','負傷時の隠密','影に潜む','ハンターとの距離を利用して解読・潜伏を支援'],
  ['down','下','救助','救助・連携','火中の栗','救世主妄想','集団心理','危機一髪','救助成功時、救助者と救助された味方が20秒間ダウンせず、受けたダメージは終了時に適用'],
  ['dl','左下','協力','治療・連携','治療の手際','治療完了の連携','仲間への共鳴','治療共鳴','味方の治療・救助成功をきっかけに連携効果を発動'],
- ['left','左','チェイス','板・窓操作','防衛反応','尻に火','マッスルメモリー','膝蓋腱反射','窓・板乗り越え後3秒間移動速度50%上昇（各CT40秒）。追跡外は25%、追跡中なら終了後4秒間さらに8%上昇'],
+ ['left','左','チェイス・仲間支援','板・窓・治療','防御機構','一蓮托生','愛着効果','膝蓋腱反射','一蓮托生：18m以内の味方を表示し、負傷した味方へ向かう移動を補助。愛着効果：味方治療速度上昇、中断時も進捗の一部が自動継続'],
  ['ul','左上','洞察','警戒・判断','接近警戒','危険下の解読','救援への意志','生存本能','ハンター接近や味方の危機を察知して行動を補助']
  ],
  hunter:[
@@ -5156,7 +5151,7 @@ const defs={
  ['dr','右下','圧力','命中・硬直','命中の圧力','空振りからの追撃','近距離の間合い','恐怖の一撃','命中・空振りを起点に次の攻撃機会を作る'],
  ['down','下','攻撃','攻撃硬直・終盤強化','臨界点','愚弄','傷弓之鳥','引き留める','通電後120秒間、スキルの不足ダメージを通常攻撃相当に補正。傷弓之鳥は通常攻撃命中時、近くの別サバイバーを表示し硬直を短縮'],
  ['dl','左下','行動効率','硬直・復帰','攻撃後の再始動','板破壊後の加速','気絶後の反撃','狩人の効率','攻撃・板破壊・気絶からの復帰を早める'],
- ['left','左','索敵・妨害','索敵・制圧','指名手配','余勢','表現欲','傲慢','最初のサバイバー脱落後40秒間、16m以内にサバイバーがいない間は移動速度が上昇'],
+ ['left','左','索敵・妨害','索敵・治療妨害','指名手配','余勢','掃除屋','傲慢','掃除屋：30/45/60m以内で治療中のサバイバーを表示し、治療時間を30%延長。治療終了後も5秒表示'],
  ['ul','左上','包囲','複数人・追撃','複数人への圧力','負傷者の追跡','包囲の完成','完全包囲','複数人の位置関係を利用して圧力をかける']
  ]};
 function fresh(name){return {id:'p'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name,points:{},created:Date.now()};}
@@ -5481,7 +5476,7 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
   const now=performance.now(),out=[],seen=new Map(),add=(v,label,color,priority)=>{if(!v||!Number.isFinite(Number(v.x))||!Number.isFinite(Number(v.y)))return;const key=v.id!==undefined?v.id:v,old=seen.get(key);if(old){if((priority||1)>(old.priority||1)){old.label=label;old.color=color;old.priority=priority||1;}return;}const item={x:Number(v.x),y:Number(v.y),label,color,priority:priority||1};seen.set(key,item);out.push(item);};
   if(playerRole==='hunter'){
    const all=typeof SURVIVORS==='function'?SURVIVORS():[];
-   if(rank('hunter','right_1')>0)all.forEach(v=>{if(Number(v._shRevealedUntil)>now&&!v.escaped)add(v,typeof survivorName==='function'?survivorName(v):'サバイバー','#63d6ff',2);});
+   if(rank('hunter','right_1')>0||rank('hunter','down_2')>0||rank('hunter','left_2')>0)all.forEach(v=>{if(Number(v._shRevealedUntil)>now&&!v.escaped)add(v,typeof survivorName==='function'?survivorName(v):'サバイバー','#63d6ff',2);});
    if(rank('hunter','left_0')>0){const v=all.find(q=>Number(q._shWantedUntil)>now&&!q.escaped);if(v)add(v,'指名手配：'+(v._shWantedLabel||(typeof survivorName==='function'?survivorName(v):'サバイバー')),'#ffcf63',3);}
    const hunterPos=HN.soul?{x:HN.sx,y:HN.sy}:HN;
    if(rank('hunter','ul_1')>0){const injured=all.filter(v=>!v.down&&!v.escaped&&v.alive!==false&&Number(v.hp)===1&&dist(hunterPos,v)<240).sort((a,b)=>dist(hunterPos,a)-dist(hunterPos,b))[0];if(injured)add(injured,'負傷者：'+(typeof survivorName==='function'?survivorName(injured):'サバイバー'),'#ff8b8b',1);}
@@ -5492,6 +5487,12 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
    const dangerByAlert=rank('survivor','ul_0')>0&&range<=300;
    const dangerBySense=rank('survivor','dr_1')>0&&range<=300&&stillSince>0&&now-stillSince>=2000;
    if(dangerByAlert||dangerBySense)add(hunterPos,'ハンター','#ff7777');
+   if(rank('survivor','left_1')>0){
+    const allies=typeof SURVIVORS==='function'?SURVIVORS():[];
+    const mutualRange=Number(window.__shIdentityVRangeUnits?.(18))||600;
+    allies.filter(v=>v&&v!==S&&!v.escaped&&v.alive!==false&&dist(survivorPos,v)<=mutualRange)
+      .forEach(v=>add(v,'一蓮托生：'+(typeof survivorName==='function'?survivorName(v):'味方'),'#7de3b0',2));
+   }
    if(rank('survivor','right_2')>0&&!S.decodeTarget&&Array.isArray(window.__shCipherMachines)){
     const machines=window.__shCipherMachines.filter(q=>q&&!q.done);
     const completed=window.__shCipherMachines.filter(q=>q&&q.done).length;
@@ -5547,6 +5548,53 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
  const rank=(key)=>Math.max(0,Math.min(3,Number(window.__shGetPersonalityRank?.('hunter',key,HN))||0));
  const living=()=>all().filter(v=>v&&!v.escaped&&v.alive!==false&&Number(v.hp)>0);
  const range16=()=>Number(window.__shIdentityVRangeUnits?.(16))||533;
+ const range18=()=>Number(window.__shIdentityVRangeUnits?.(18))||600;
+ const survivorRank=(key,actor)=>Math.max(0,Math.min(3,Number(window.__shGetPersonalityRank?.('survivor',key,actor))||0));
+ function updateMutualSupport(){
+  const roster=all();
+  roster.forEach(actor=>{
+   actor._shMutualSupportMultiplier=1;
+   const r=survivorRank('left_1',actor);
+   if(!r){actor._shMutualSupportTargetId=null;actor._shMutualSupportPreviousDistance=null;return;}
+   const injured=roster.filter(v=>v&&v!==actor&&!v.down&&!v.escaped&&v.alive!==false&&Number(v.hp)===1);
+   if(!injured.length){actor._shMutualSupportTargetId=null;actor._shMutualSupportPreviousDistance=null;return;}
+   const target=injured.reduce((best,v)=>!best||Math.hypot(actor.x-v.x,actor.y-v.y)<Math.hypot(actor.x-best.x,actor.y-best.y)?v:best,null);
+   const distance=Math.hypot(actor.x-target.x,actor.y-target.y),targetId=target.id??target;
+   const toward=actor._shMutualSupportTargetId===targetId&&Number.isFinite(Number(actor._shMutualSupportPreviousDistance))&&distance<Number(actor._shMutualSupportPreviousDistance)-.05;
+   if(toward){const distanceScale=Math.max(0,Math.min(1,distance/range18()));actor._shMutualSupportMultiplier=1+.04+.04*(r/3)*distanceScale;}
+   actor._shMutualSupportTargetId=targetId;actor._shMutualSupportPreviousDistance=distance;
+  });
+ }
+ function updateStreetSweeper(){
+  const r=rank('left_2'),meters=[0,30,45,60][r]||0;
+  const radius=meters?Number(window.__shIdentityVRangeUnits?.(meters))||meters*33.3:0,t=now();
+  all().forEach(v=>{
+   const healing=!!(v.beingHealed||v.selfHealing);
+   const active=!!(r&&healing&&HN&&Math.hypot(v.x-HN.x,v.y-HN.y)<=radius);
+   v._shStreetSweeperActive=active;
+   if(active){v._shRevealedUntil=Math.max(Number(v._shRevealedUntil)||0,t+5000);v._shStreetSweeperWasInRange=true;}
+   if(v._shStreetSweeperWasHealing&&!healing&&v._shStreetSweeperWasInRange){v._shStreetSweeperRevealUntil=t+5000;v._shStreetSweeperWasInRange=false;}
+   v._shStreetSweeperWasHealing=healing;
+   if(Number(v._shStreetSweeperRevealUntil)>t)v._shRevealedUntil=Math.max(Number(v._shRevealedUntil)||0,Number(v._shStreetSweeperRevealUntil));
+  });
+ }
+ function snapshotHealing(){
+  const roster=all(),snap=new Map();
+  roster.forEach(v=>{const healer=v.healBy==='ai'?roster.find(a=>a.id===v.healerId):(typeof S!=='undefined'?S:null);snap.set(v,{being:!!v.beingHealed,rank:healer?survivorRank('left_2',healer):0});});
+  return snap;
+ }
+ function finishAttachment(snapshot,dt){
+  all().forEach(v=>{
+   const before=snapshot.get(v);
+   if(before&&before.being&&!v.beingHealed&&(v.down||Number(v.hp)===1)&&Number(v.healProgress)>0&&before.rank>0){v._shAttachmentAutoBudget=Math.max(Number(v._shAttachmentAutoBudget)||0,Number(v.healProgress)*.30);v._shAttachmentAuto=true;}
+   const budget=Number(v._shAttachmentAutoBudget)||0;
+   if(budget>0&&!v.beingHealed&&(v.down||Number(v.hp)===1)){
+    const add=Math.min(budget,17*.014*Math.max(0,Number(dt)||0));
+    v.healProgress=Math.min(17,(Number(v.healProgress)||0)+add);v._shAttachmentAutoBudget=Math.max(0,budget-add);
+    if(v.healProgress>=17){v.down=false;v.hp=2;v.healProgress=0;v.downSince=0;v._shAttachmentAutoBudget=0;v._shAttachmentAuto=false;v.hitInvuln=Math.max(Number(v.hitInvuln)||0,.5);if(v===S&&typeof say==='function')say('愛着効果：中断した治療が自動で完了しました');}
+   }else if(!v.down&&Number(v.hp)>=2){v._shAttachmentAutoBudget=0;v._shAttachmentAuto=false;}
+  });
+ }
  function updateAftereffect(){
   if(typeof state==='undefined'||state!=='play'||!HN){
    if(typeof HN!=='undefined'&&HN){HN._shAftereffectStartedAt=0;HN._shAftereffectMultiplier=1;HN._shAftereffectActive=false;}
@@ -5566,8 +5614,9 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
  const oldMoveSolid=window.moveSolid;
  if(typeof oldMoveSolid==='function'&&!oldMoveSolid.__shAftereffectWrapped){
   const wrapped=function(o,dx,dy,speed,dt){
-   const mult=o&&o===HN?Math.max(1,Number(HN._shAftereffectMultiplier)||1):1;
-   return oldMoveSolid.call(this,o,dx,dy,(Number(speed)||0)*mult,dt);
+   const aftereffect=o&&o===HN?Math.max(1,Number(HN._shAftereffectMultiplier)||1):1;
+   const mutual=o?Math.max(1,Number(o._shMutualSupportMultiplier)||1):1;
+   return oldMoveSolid.call(this,o,dx,dy,(Number(speed)||0)*aftereffect*mutual,dt);
   };
   wrapped.__shAftereffectWrapped=true;
   window.moveSolid=wrapped;
@@ -5575,8 +5624,9 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
  const oldAiMove=window.aiMoveSmart;
  if(typeof oldAiMove==='function'&&!oldAiMove.__shAftereffectWrapped){
   const wrapped=function(o,target,speed,dt,a){
-   const mult=o&&o===HN?Math.max(1,Number(HN._shAftereffectMultiplier)||1):1;
-   return oldAiMove.call(this,o,target,(Number(speed)||0)*mult,dt,a);
+   const aftereffect=o&&o===HN?Math.max(1,Number(HN._shAftereffectMultiplier)||1):1;
+   const mutual=o?Math.max(1,Number(o._shMutualSupportMultiplier)||1):1;
+   return oldAiMove.call(this,o,target,(Number(speed)||0)*aftereffect*mutual,dt,a);
   };
   wrapped.__shAftereffectWrapped=true;
   window.aiMoveSmart=wrapped;
@@ -5602,14 +5652,17 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
  const oldUpdate=window.update;
  if(typeof oldUpdate==='function'&&!oldUpdate.__shCurrentIdentityVTalentsWrapped){
   const wrapped=function(dt){
+   const healingSnapshot=snapshotHealing();
    if(typeof state!=='undefined'&&state==='play'&&HN){
     if(typeof ciphersReady==='function'&&ciphersReady()&&!Number(HN._shTippingPointGateAt))HN._shTippingPointGateAt=now();
-    updateAftereffect();
+    updateAftereffect();updateStreetSweeper();updateMutualSupport();
    }else if(HN){
     HN._shAftereffectStartedAt=0;HN._shAftereffectMultiplier=1;HN._shAftereffectActive=false;
     HN._shTippingPointGateAt=0;HN._shTippingPointNextAt=0;
    }
-   return oldUpdate.apply(this,arguments);
+   const result=oldUpdate.apply(this,arguments);
+   finishAttachment(healingSnapshot,dt);
+   return result;
   };
   wrapped.__shCurrentIdentityVTalentsWrapped=true;
   window.update=wrapped;
@@ -5622,6 +5675,7 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
     HN._shAftereffectStartedAt=0;HN._shAftereffectMultiplier=1;HN._shAftereffectActive=false;
     HN._shTippingPointGateAt=0;HN._shTippingPointNextAt=0;
    }
+   all().forEach(v=>{v._shAttachmentAutoBudget=0;v._shAttachmentAuto=false;v._shStreetSweeperActive=false;v._shStreetSweeperWasHealing=false;v._shStreetSweeperWasInRange=false;v._shStreetSweeperRevealUntil=0;v._shMutualSupportMultiplier=1;v._shMutualSupportTargetId=null;v._shMutualSupportPreviousDistance=null;});
    return result;
   };
   wrapped.__shCurrentIdentityVTalentsWrapped=true;
