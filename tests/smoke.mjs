@@ -15,6 +15,7 @@ async function checkRole(role) {
   await page.click("#pickFlab");
   await page.waitForFunction(expected => document.body.classList.contains(expected), `${role}-player`);
   await page.waitForFunction(() => typeof window.__shOpenPersonality === "function");
+  await page.waitForFunction(() => typeof window.updateSecondSurvivorAI === "function");
   for (const side of ["survivor", "hunter"]) {
     await page.evaluate(value => window.__shOpenPersonality(value), side);
     await page.waitForSelector("#sh-persona-overlay");

@@ -1497,7 +1497,7 @@ function update(dt){
  flabUpdateAreas(dt);
 if(state!=='play')return;
  if(hunterVisual==='ivy'&&Array.isArray(HN.stones)){HN.stones.forEach(st=>{st.ttl-=dt;st.age+=dt;});HN.stones=HN.stones.filter(st=>st.ttl>0);}
- updateVaulting(dt);if(window.updateSoulHuntPalletVaulting)window.updateSoulHuntPalletVaulting(dt);updateSecondSurvivorAI(dt);updateSecondSurvivorAI(dt,ALLY3);updateSecondSurvivorAI(dt,ALLY4);if(playerRole==='hunter')updateSecondSurvivorAI(dt,S);else updateSurvivorSpecial(S,dt,true); time-=dt;
+ updateVaulting(dt);if(window.updateSoulHuntPalletVaulting)window.updateSoulHuntPalletVaulting(dt);const updateAllyAI=window.updateSecondSurvivorAI;if(typeof updateAllyAI==='function'){updateAllyAI(dt,ALLY2);updateAllyAI(dt,ALLY3);updateAllyAI(dt,ALLY4);if(playerRole==='hunter')updateAllyAI(dt,S);}if(playerRole==='survivor')updateSurvivorSpecial(S,dt,true); time-=dt;
  survivorSoulReturnCD=Math.max(0,survivorSoulReturnCD-dt);hunterSoulReturnCD=Math.max(0,hunterSoulReturnCD-dt);
  SURVIVORS().forEach(v=>{v.palletDropLock=Math.max(0,(Number(v.palletDropLock)||0)-dt);v.hitInvuln=Math.max(0,(Number(v.hitInvuln)||0)-dt);v.hitFlash=Math.max(0,(Number(v.hitFlash)||0)-dt);v.hitStun=Math.max(0,(Number(v.hitStun)||0)-dt);v.hitBoost=Math.max(0,(Number(v.hitBoost)||0)-dt);}); if(playerRole==='survivor'){S.cd=Math.max(0,S.cd-dt); S.gamblerCD=Math.max(0,S.gamblerCD-dt); S.gamblerFailure=Math.max(0,S.gamblerFailure-dt); S.gamblerReveal=Math.max(0,S.gamblerReveal-dt); let movingNow=Math.hypot(input.x,input.y)>.08;let soulMovingNow=S.soul&&movingNow;let enRegen=5;if(survivorVisual==='gambler')enRegen*=1+0.015*S.gamblerStacks;if(!soulMovingNow&&!(survivorVisual==='gambler'&&movingNow))S.en=Math.min(100,S.en+enRegen*dt);}
 // 呪縛中は3秒間、操作を無効化してアイヴィ本体へ持続的に引き寄せる。
@@ -1783,6 +1783,8 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
   A.prevX=A.x;A.prevY=A.y;
   if(A.decoy){A.decoy.x+=A.decoy.dx*100*dt;A.decoy.y+=A.decoy.dy*100*dt;A.decoy.ttl-=dt;if(A.decoy.ttl<=0)A.decoy=null;}
 }
+// Export the AI updater explicitly so the main frame loop and later AI wrappers share one stable entry point.
+window.updateSecondSurvivorAI=updateSecondSurvivorAI;
 
 if(playerRole==='survivor'&&S.decoy){S.decoy.x+=S.decoy.dx*100*dt;S.decoy.y+=S.decoy.dy*100*dt;S.decoy.ttl-=dt;if(S.decoy.ttl<=0)S.decoy=null;}
 if(playerRole==='survivor'){
