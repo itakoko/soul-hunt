@@ -3092,6 +3092,116 @@ setInterval(monitor,120);
 })();
 </script>
 
+<script id="soul-hunt-cardinal-middle-talents-v1">
+(function(){
+'use strict';
+if(window.__shCardinalMiddleV1)return;window.__shCardinalMiddleV1=true;window.__shCardinalMidV2=true;
+const now=()=>performance.now()/1000,until={},cd={},seen={chair:new Map(),down:new Map(),hp:null,phase:'idle',hit:false,miss:false,decodeTarget:null,decodeTime:0,hatch:0,hatchActive:false,webber:0,obsession:0,firstOut:0};
+const rank=(side,key)=>Math.max(0,Math.min(3,Number(window.__shGetPersonalityRank?.(side,key))||0));
+const dist=(a,b)=>Math.hypot((Number(a?.x)||0)-(Number(b?.x)||0),(Number(a?.y)||0)-(Number(b?.y)||0));
+const meter=m=>window.__shIdentityVRangeUnits?.(m)||m*29.6;
+function active(side,key){return rank(side,key)>0;}
+function ready(key,seconds){const t=now();if(t<(cd[key]||0))return false;cd[key]=t+seconds;return true;}
+function boost(key,seconds,mult){until[key]={t:now()+seconds,mult};}
+function getBoost(key){const v=until[key];return v&&v.t>now()?v.mult:1;}
+function notify(msg){if(typeof say==='function')say('人格：'+msg);}
+function wrapCipherNotice(){
+ if(window.__shCardinalCipherNotice)return;window.__shCardinalCipherNotice=true;
+ const old=window.say;if(typeof old!=='function')return;
+ window.say=function(message){
+  if(window.__shEquippedPersonality?.side==='survivor'&&String(message).includes('暗号機完成')){
+   const r=rank('survivor','right_0');
+   if(r){boost('surv-well-earned',4,1.25);if(typeof ciphersReady==='function'&&ciphersReady()&&!window.__shWellEarnedFinalBlock){window.__shWellEarnedFinalBlock=true;if(typeof S!=='undefined')S.hitInvuln=Math.max(Number(S.hitInvuln)||0,.45);}}
+  }
+  return old.apply(this,arguments);
+ };
+}
+function applyVaultBonuses(actor,side){
+ if(!actor||!actor.vaulting||actor.vaulting.__shMidAdjusted)return;
+ const injured=side==='survivor'&&Number(actor.hp)===1;
+ const defence=injured?rank('survivor','left_0'):0, muscle=side==='survivor'?rank('survivor','left_2'):0;
+ const reduction=Math.min(.28,(defence*.03)+(muscle*.05));
+ if(reduction>0){actor.vaulting.duration=Math.max(.25,Number(actor.vaulting.duration||.8)*(1-reduction));actor.vaulting.__shMidAdjusted=true;}
+}
+function tick(){
+ if(typeof state==='undefined'||state!=='play'){window.__shRiskReturnBonus=0;window.__shHunterDecodePenalty=1;window.__shPersonaMiddleStatus='';seen.hp=null;seen.webber=0;seen.hatch=0;seen.hatchActive=false;seen.obsession=0;seen.firstOut=0;Object.keys(until).forEach(k=>delete until[k]);Object.keys(cd).forEach(k=>delete cd[k]);return;}
+ const side=window.__shEquippedPersonality?.side||((typeof playerRole!=='undefined'&&playerRole==='hunter')?'hunter':'survivor');
+ const e=window.__shPersonaEffects;if(!e)return;
+ const all=typeof SURVIVORS==='function'?SURVIVORS():[],own=typeof S!=='undefined'?S:null,h=typeof HN!=='undefined'?HN:null,t=now();
+ e.speed=1;e.decode=1;e.rescue=1;e.recovery=1;e.chair=1;
+ window.__shRiskReturnBonus=0;window.__shHunterDecodePenalty=1;
+ const status=[];
+ if(side==='survivor'&&own&&h){
+  const hpos=h.soul?{x:h.sx,y:h.sy}:h,near=dist(own,hpos),moving=typeof input!=='undefined'&&Math.hypot(input.x||0,input.y||0)>.08;
+  const weber=rank(side,'up_0');
+  seen.webber=near<=meter(18)&&moving?seen.webber+0.12:0;
+  if(weber&&seen.webber>=3&&ready('weber',99999)){boost('weber',3.5,[0,1.10,1.15,1.20][weber]);seen.webber=0;notify('ウェーバーの法則');}
+  const risk=rank(side,'up_1');
+  if(risk&&near<=meter(15)&&!all.some(v=>Number(v.chairProgress)>0))seen.risk=(seen.risk||0)+.12;else seen.risk=0;
+  window.__shRiskReturnBonus=seen.risk>=10?[0,.04,.08,.12][risk]:0;
+  if(seen.risk>=10)status.push('リスク収益：ハンター攻撃後硬直+'+window.__shRiskReturnBonus.toFixed(2)+'秒');
+  const hp=Number(own.hp)||0;if(seen.hp!==null&&hp<seen.hp&&rank(side,'up_2')){own.hitBoost=Math.max(Number(own.hitBoost)||0,3+.3);status.push('カタルシス効果：被弾加速+0.3秒');}seen.hp=hp;
+  e.speed*=getBoost('surv-well-earned');
+  if(own.rescueProgress>0&&rank(side,'down_0'))e.rescue*=1.4;
+  const chair=all.find(v=>v!==own&&Number(v.chairProgress)>0&&!v.escaped);
+  if(chair&&rank(side,'down_2')){const d=dist(own,chair),r=rank(side,'down_2'),pct=[0,.04,.06,.08][r];if(d<=meter(24))e.speed*=1+pct*Math.max(.25,Math.min(1,d/meter(24)));status.push('集団心理：救助へ向かう移動補助');}
+  if(rank(side,'right_1')){
+   if(all.some(v=>Number(v.chairProgress)>0))seen.hatchActive=true;
+   if(seen.hatchActive&&!own.decodeTarget)seen.hatch=Math.min(12,seen.hatch+.12);
+   if(own.decodeTarget){e.decode*=1+seen.hatch/100;seen.decodeTime+=.12;if(seen.decodeTime>=10){seen.hatch=0;seen.decodeTime=0;seen.hatchActive=false;}}
+   else if(seen.decodeTarget){seen.hatch=0;seen.decodeTime=0;seen.decodeTarget=null;}
+   if(own.decodeTarget!==seen.decodeTarget){if(!own.decodeTarget){seen.hatch=0;seen.decodeTime=0;seen.hatchActive=false;}seen.decodeTarget=own.decodeTarget;}
+   if(seen.hatch>0)status.push('孵化効果：解読速度+'+seen.hatch.toFixed(0)+'%');
+  }
+  if(rank(side,'down_1')){
+   for(const ch of (typeof chairs!=='undefined'?chairs:[])){
+    const id=ch.id,was=seen.chair.get(id)||null,occupant=ch.occupant||null;
+    if(was&&was!==occupant&&was!==own&&occupant===null&&own.rescueTarget===null&&dist(own,ch)<meter(4)&&ready('savior-delusion',25)){
+     boost('savior-delusion',3,[0,1.05,1.10,1.15][rank(side,'down_1')]);notify('救世主妄想');}
+    seen.chair.set(id,occupant);
+   }
+  }
+  if(rank(side,'left_1')&&near<=meter(12)){seen.palletHeat=(seen.palletHeat||0)+.12;if(seen.palletHeat>=8)status.push('尻に火：板を倒す速度+'+([0,8,14,20][rank(side,'left_1')])+'%');}else seen.palletHeat=0;
+  if(rank(side,'left_0')||rank(side,'left_2')){for(const v of all)applyVaultBonuses(v,'survivor');}
+  if(rank(side,'right_2')){const target=(typeof cps!=='undefined'?cps:[]).filter(q=>!q.done).sort((a,b)=>dist(own,a)-dist(own,b))[0];if(target)status.push('好奇心：最寄り未完了暗号機まで '+Math.round(dist(own,target))+' units');}
+ }else if(side==='hunter'&&h){
+  const living=all.filter(v=>v&&!v.down&&!v.escaped&&v.alive!==false),affected=all.filter(v=>v&&(Number(v.hp)===1||v.down||Number(v.chairProgress)>0)).length;
+  if(rank(side,'up_0')&&living.some(v=>Number(v.hp)===1))window.__shHunterDecodePenalty*=.95;
+  if(rank(side,'up_2')&&affected)window.__shHunterDecodePenalty*=Math.max(.85,1-.025*affected);
+  if(window.__shHunterDecodePenalty<1)status.push('悪化・パニック：サバイバー行動速度-'+Math.round((1-window.__shHunterDecodePenalty)*100)+'%');
+  const close=living.filter(v=>dist(h,v)<=meter(16));
+  if(close.length===0&&seen.obsession>0){seen.obsession+=.12;if(seen.obsession>=1&&rank(side,'up_1'))boost('hunter-obsession',15,1.05);}
+  else seen.obsession=0;
+  if(getBoost('hunter-obsession')>1)status.push('執念：移動速度+5%');
+  if(living.some(v=>Number(v.chairProgress)>0)&&rank(side,'down_1'))e.speed*=1+[0,.03,.04,.05][rank(side,'down_1')];
+  if(rank(side,'right_2')&&Number(h.presence||0)<500&&!(close.length>0)){
+   const healthy=living.filter(v=>Number(v.hp)>=2).length;e.speed*=1+healthy*[0,.01,.015,.02][rank(side,'right_2')];
+  }
+  if(rank(side,'right_1')&&typeof ciphersReady==='function'&&ciphersReady()&&!seen.announced){seen.announced=true;all.forEach(v=>v._shRevealedUntil=performance.now()+5000);status.push('アナウンス：全サバイバーを5秒表示');}
+  if(rank(side,'left_0')){const downed=all.filter(v=>v.down&&!v.escaped&&dist(h,v)<=meter(18));downed.forEach(v=>v._shRevealedUntil=Math.max(Number(v._shRevealedUntil)||0,performance.now()+250));if(downed.length)status.push('鹿狩り：ダウン者を表示中');}
+  if(rank(side,'down_0')&&h.attackState?.phase==='recovery')h.attackState.recovery=Math.max(Number(h.attackState.recovery)||0,Number(h.attackState.recovery)||0);
+  if(rank(side,'down_2')){const distinct=all.filter(v=>v.down||Number(v.chairProgress)>0).length;status.push('枯木を倒す：ダウン獲得人数 '+distinct+'/4');}
+  if(rank(side,'left_2')&&h.attackState?.phase==='recovery'&&!h.attackState.hitConfirmed)h.attackState.recovery=Math.max(0,Number(h.attackState.recovery)||0);
+ }
+ Object.keys(until).forEach(k=>{if(until[k].t<=t)delete until[k];});
+ if(side==='survivor'&&own){e.speed*=getBoost('savior-delusion');}
+ window.__shPersonaMiddleStatus=status.join(' ・ ');
+}
+const oldUpdateVault=window.updateVaulting;
+if(typeof oldUpdateVault==='function'&&!oldUpdateVault.__shMiddleVaultWrapped){
+ const wrapped=function(dt){if(typeof SURVIVORS==='function')SURVIVORS().forEach(v=>applyVaultBonuses(v,window.__shEquippedPersonality?.side||'survivor'));return oldUpdateVault.apply(this,arguments);};
+ wrapped.__shMiddleVaultWrapped=true;window.updateVaulting=wrapped;
+}
+const oldPalletVault=window.updateSoulHuntPalletVaulting;
+if(typeof oldPalletVault==='function'&&!oldPalletVault.__shMiddlePalletWrapped){
+ const wrapped=function(dt){if(typeof SURVIVORS==='function')SURVIVORS().forEach(v=>applyVaultBonuses(v,window.__shEquippedPersonality?.side||'survivor'));return oldPalletVault.apply(this,arguments);};
+ wrapped.__shMiddlePalletWrapped=true;window.updateSoulHuntPalletVaulting=wrapped;
+}
+const status=document.createElement('div');status.id='sh-cardinal-middle-status';status.style.cssText='position:fixed;left:12px;bottom:12px;z-index:11900;max-width:min(68vw,360px);padding:6px 9px;border-radius:8px;background:#111827dd;border:1px solid #ffffff44;color:#ffe2a2;font:700 10px/1.4 system-ui,sans-serif;pointer-events:none;display:none';document.body.appendChild(status);
+wrapCipherNotice();
+setInterval(()=>{try{tick();const show=typeof state!=='undefined'&&state==='play'&&!!window.__shPersonaMiddleStatus;status.style.display=show?'block':'none';status.textContent=window.__shPersonaMiddleStatus||'';}catch(e){window.__shCardinalMiddleError=String(e);}},120);
+})();
+</script>
 <script id="soul-hunt-personality-home-click-fix">
 (function(){
  'use strict';
