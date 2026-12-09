@@ -69,6 +69,10 @@ def main():
         "window.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI",
         "AI.hunter",
         "aiHunter.aiPersonalityBuild||aiHunter.profile?.personalityBuild",
+        "soul-hunt-current-identityv-talents-v1",
+        "__shTippingPointNextAt",
+        "__shAftereffectMultiplier",
+        "傷弓之鳥：近くのサバイバーを4秒間表示",
     ]
     absent = [item for item in required if item not in source]
     if absent:
