@@ -5545,7 +5545,7 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
  const now=()=>performance.now();
  const all=()=>typeof SURVIVORS==='function'?SURVIVORS():[];
  const rank=(key)=>Math.max(0,Math.min(3,Number(window.__shGetPersonalityRank?.('hunter',key,HN))||0));
- const living=()=>all().filter(v=>v&&!v.down&&!v.escaped&&v.alive!==false&&Number(v.hp)>0);
+ const living=()=>all().filter(v=>v&&!v.escaped&&v.alive!==false&&Number(v.hp)>0);
  const range16=()=>Number(window.__shIdentityVRangeUnits?.(16))||533;
  function updateAftereffect(){
   if(typeof state==='undefined'||state!=='play'||!HN){
