@@ -3108,7 +3108,7 @@ setInterval(monitor,120);
 (function(){
 'use strict';
 if(window.__shCardinalMiddleV1)return;window.__shCardinalMiddleV1=true;window.__shCardinalMidV2=true;
-const now=()=>performance.now()/1000,until={},cd={},seen={chair:new Map(),down:new Map(),hunterDownIds:new Set(),hp:null,phase:'idle',hit:false,miss:false,decodeTarget:null,decodeTime:0,hatch:0,hatchActive:false,webber:0,obsession:0,lastClose:false,firstOut:0,sealApplied:false};
+const now=()=>performance.now()/1000,until={},cd={},seen={chair:new Map(),down:new Map(),hunterDownIds:new Set(),hp:null,phase:'idle',hit:false,miss:false,decodeTarget:null,decodeTime:0,hatch:0,hatchActive:false,webber:0,obsession:0,lastClose:false,firstOut:0,sealApplied:false,empathyUntil:0,empathyTarget:null};
 const rank=(side,key)=>Math.max(0,Math.min(3,Number(window.__shGetPersonalityRank?.(side,key))||0));
 const dist=(a,b)=>Math.hypot((Number(a?.x)||0)-(Number(b?.x)||0),(Number(a?.y)||0)-(Number(b?.y)||0));
 const meter=m=>window.__shIdentityVRangeUnits?.(m)||m*29.6;
@@ -3142,7 +3142,7 @@ function applyVaultBonuses(actor,side){
  if(reduction>0){actor.vaulting.duration=Math.max(.25,Number(actor.vaulting.duration||.8)*(1-reduction));actor.vaulting.__shMidAdjusted=true;}
 }
 function tick(){
- if(typeof state==='undefined'||state!=='play'){window.__shRiskReturnBonus=0;window.__shHunterDecodePenalty=1;window.__shMiddleSpeed=1;window.__shMiddleDecode=1;window.__shMiddleRescue=1;window.__shPersonaMiddleStatus='';seen.hp=null;seen.webber=0;seen.hatch=0;seen.hatchActive=false;seen.obsession=0;seen.lastClose=false;seen.firstOut=0;seen.sealApplied=false;seen.hunterDownIds.clear();Object.keys(until).forEach(k=>delete until[k]);Object.keys(cd).forEach(k=>delete cd[k]);return;}
+ if(typeof state==='undefined'||state!=='play'){window.__shRiskReturnBonus=0;window.__shHunterDecodePenalty=1;window.__shMiddleSpeed=1;window.__shMiddleDecode=1;window.__shMiddleRescue=1;window.__shPersonaMiddleStatus='';seen.hp=null;seen.webber=0;seen.hatch=0;seen.hatchActive=false;seen.obsession=0;seen.lastClose=false;seen.firstOut=0;seen.sealApplied=false;seen.hunterDownIds.clear();seen.down.clear();seen.empathyUntil=0;seen.empathyTarget=null;Object.keys(until).forEach(k=>delete until[k]);Object.keys(cd).forEach(k=>delete cd[k]);return;}
  const side=window.__shEquippedPersonality?.side||((typeof playerRole!=='undefined'&&playerRole==='hunter')?'hunter':'survivor');
  const e=window.__shPersonaEffects;if(!e)return;
  const all=typeof SURVIVORS==='function'?SURVIVORS():[],own=typeof S!=='undefined'?S:null,h=typeof HN!=='undefined'?HN:null,t=now();
@@ -3181,7 +3181,20 @@ function tick(){
     seen.chair.set(id,occupant);
    }
   }
-  if(rank(side,'left_1')&&near<=meter(18)){seen.palletHeat=(seen.palletHeat||0)+.12;if(seen.palletHeat>=8){own._shPalletDropSpeed=[0,1.08,1.14,1.20][rank(side,'left_1')];status.push('尻に火：板を倒す速度+'+([0,8,14,20][rank(side,'left_1')])+'%');}}else{seen.palletHeat=0;own._shPalletDropSpeed=1;}
+  // 共感：味方がダウンした時に6秒間+20%。ハンターが16m以内に来るか、対象が回復すると終了。CT30秒。
+  own._shPalletDropSpeed=1;
+  const empathyRank=rank(side,'left_1');
+  for(let i=0;i<all.length;i++){
+   const ally=all[i];if(!ally||ally===own)continue;
+   const id=String(ally.id??i),was=seen.down.get(id),isDown=!!ally.down;
+   if(empathyRank&&was===false&&isDown&&ready('empathy',30)){seen.empathyUntil=t+6;seen.empathyTarget=id;}
+   seen.down.set(id,isDown);
+  }
+  if(seen.empathyUntil>t){
+   const target=all.find((ally,i)=>String(ally?.id??i)===seen.empathyTarget);
+   if(near<=meter(16)||!target||!target.down){seen.empathyUntil=0;seen.empathyTarget=null;}
+   else{window.__shMiddleSpeed*=1.20;status.push('共感：移動速度+20%');}
+  }
   if(rank(side,'left_0')||rank(side,'left_2')){for(const v of all)applyVaultBonuses(v,'survivor');}
   if(rank(side,'right_2')){const target=(typeof cps!=='undefined'?cps:[]).filter(q=>!q.done).sort((a,b)=>dist(own,a)-dist(own,b))[0];if(target)status.push('好奇心：最寄り未完了暗号機まで '+Math.round(dist(own,target))+' units');}
  }else if(side==='hunter'&&h){
