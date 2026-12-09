@@ -1534,7 +1534,7 @@ else if(Number(S.kneeJerkTailUntil)>performance.now())base*=1.08;if(survivorVisu
       if(Math.hypot(input.x,input.y)>.08){const fl=Math.hypot(input.x,input.y);HN.dirX=input.x/fl;HN.dirY=input.y/fl;}
       let ox=HN.x,oy=HN.y;
       let obj={get x(){return ox},set x(v){ox=v},get y(){return oy},set y(v){oy=v}};
-      moveSmart(obj,input.x,input.y,(HN.fourActive?window.SOUL_HUNT_BALANCE.hunter.boostMove:(HN.boost>0?window.SOUL_HUNT_BALANCE.hunter.boostMove:window.SOUL_HUNT_BALANCE.hunter.baseMove))*(window.__shPersonaEffects?.speed||1),dt);
+      moveSmart(obj,input.x,input.y,(HN.fourActive?window.SOUL_HUNT_BALANCE.hunter.boostMove:(HN.boost>0?window.SOUL_HUNT_BALANCE.hunter.boostMove:window.SOUL_HUNT_BALANCE.hunter.baseMove))*(window.__shPersonaEffects?.speed||1)*(window.__shMiddleSpeed||1),dt);
       HN.x=ox;HN.y=oy;
     }
   }
@@ -3177,7 +3177,7 @@ function tick(){
   if(close.length>0){seen.lastClose=true;seen.obsession=0;delete until['hunter-obsession'];}
   else if(seen.lastClose){seen.lastClose=false;seen.obsession=.12;}
   else if(seen.obsession>0){seen.obsession+=.12;if(seen.obsession>=1&&rank(side,'up_1'))boost('hunter-obsession',15,1.05);}
-  if(getBoost('hunter-obsession')>1)status.push('執念：移動速度+5%');
+  if(getBoost('hunter-obsession')>1){window.__shMiddleSpeed*=getBoost('hunter-obsession');status.push('執念：移動速度+5%');}
   if(living.some(v=>Number(v.chairProgress)>0)&&rank(side,'down_1'))window.__shMiddleSpeed*=1+[0,.03,.04,.05][rank(side,'down_1')];
   if(rank(side,'right_2')&&(typeof presence==='undefined'||Number(presence)<500)&&!(close.length>0)){
    const healthy=living.filter(v=>Number(v.hp)>=2).length;window.__shMiddleSpeed*=1+healthy*[0,.01,.015,.02][rank(side,'right_2')];
@@ -3185,8 +3185,7 @@ function tick(){
   if(rank(side,'right_0')&&!seen.sealApplied&&Array.isArray(cps)&&cps.length){const farthest=cps.filter(q=>!q.done).sort((a,b)=>dist(h,b)-dist(h,a))[0];if(farthest){farthest._shSealedUntil=performance.now()/1000+30;seen.sealApplied=true;status.push('封鎖：最遠の暗号機を30秒封鎖');}}
   if(rank(side,'right_1')&&typeof ciphersReady==='function'&&ciphersReady()&&!seen.announced){seen.announced=true;all.forEach(v=>v._shRevealedUntil=performance.now()+5000);status.push('アナウンス：全サバイバーを5秒表示');}
   if(rank(side,'left_0')){const downed=all.filter(v=>v.down&&!v.escaped&&dist(h,v)<=meter(18));downed.forEach(v=>v._shRevealedUntil=Math.max(Number(v._shRevealedUntil)||0,performance.now()+250));if(downed.length)status.push('鹿狩り：ダウン者を表示中');}
-  if(rank(side,'down_0')&&h.attackState?.phase==='recovery')window.__shHunterRecoveryMultiplier=.95;
-  else window.__shHunterRecoveryMultiplier=1;
+  window.__shHunterRecoveryMultiplier=rank(side,'down_0')?.95:1;
   all.forEach(v=>{const k=String(v.id);if(v&&(v.down||Number(v.chairProgress)>0)&&!seen.hunterDownIds.has(k))seen.hunterDownIds.add(k);});
   if(rank(side,'down_2')){const unique=seen.hunterDownIds.size,need=rank(side,'down_2')===1?2:rank(side,'down_2')===2?3:4;window.__shHunterPermanentRecoveryBonus=unique>=need?[0,.05,.10,.15][rank(side,'down_2')]:0;}else window.__shHunterPermanentRecoveryBonus=0;
   if(rank(side,'down_2')){const distinct=all.filter(v=>v.down||Number(v.chairProgress)>0).length;status.push('枯木を倒す：ダウン獲得人数 '+distinct+'/4');}
