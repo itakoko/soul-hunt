@@ -65,6 +65,8 @@ def main():
         "__shGetPersonalityRank",
         "__shHasPersonalityFinal",
         "soul-hunt-arrogance-presence-v1",
+        "AI.hunter",
+        "aiHunter.aiPersonalityBuild||aiHunter.profile?.personalityBuild",
     ]
     absent = [item for item in required if item not in source]
     if absent:

@@ -3502,7 +3502,11 @@ if(typeof oldUpdate==='function')window.update=function(dt){
 if(window.__shCardinalFinalTalentsV2)return;window.__shCardinalFinalTalentsV2=true;
 window.__shHasPersonalityFinal=function(side,id,actor){
  try{
-  const build=actor&&(actor.aiPersonalityBuild||actor.profile?.personalityBuild);
+  let build=actor&&(actor.aiPersonalityBuild||actor.profile?.personalityBuild);
+  // The AI hunter controller (AI.hunter) owns the loadout; HN is the in-match actor.
+  if(!build&&side==='hunter'&&actor===HN&&typeof playerRole!=='undefined'&&playerRole!=='hunter'&&typeof AI!=='undefined'&&AI?.hunter){
+   const aiHunter=AI.hunter;build=aiHunter.aiPersonalityBuild||aiHunter.profile?.personalityBuild;
+  }
   if(build&&build.points)return !!build.points[id+'_f'];
   const q=window.__shEquippedPersonality;if(!q||q.side!==side)return false;
   const store=JSON.parse(localStorage.getItem('sh-personality-v2')||'{}');
@@ -5137,7 +5141,7 @@ function sideData(side){if(!data[side])data[side]={builds:[],active:null};if(!Ar
 function normalizeBuild(b){b.points=b.points||{};Object.keys(b.points).forEach(k=>{if(/_(0|1|2)$/.test(k)&&b.points[k]===true)b.points[k]=3;else if(/_(0|1|2)$/.test(k)&&b.points[k]===false)delete b.points[k];});return b;}
 function active(side){const d=sideData(side);return normalizeBuild(d.builds.find(b=>b.id===d.active)||d.builds[0]);}
 function rank(b,key){return Math.max(0,Math.min(3,Number(b.points?.[key])||0));}
-window.__shGetPersonalityRank=(side,key,actor)=>{try{const aiBuild=actor&&(actor.aiPersonalityBuild||actor.profile?.personalityBuild);if(aiBuild&&aiBuild.points)return rank(aiBuild,key);const q=window.__shEquippedPersonality;if(!q||q.side!==side)return 0;const store=JSON.parse(localStorage.getItem(KEY)||'{}'),build=store[side]?.builds?.find(x=>x.id===q.id);return rank(build,key);}catch(e){return 0;}};
+window.__shGetPersonalityRank=(side,key,actor)=>{try{let aiBuild=actor&&(actor.aiPersonalityBuild||actor.profile?.personalityBuild);if(!aiBuild&&side==='hunter'&&actor===HN&&typeof playerRole!=='undefined'&&playerRole!=='hunter'&&typeof AI!=='undefined'&&AI?.hunter){const aiHunter=AI.hunter;aiBuild=aiHunter.aiPersonalityBuild||aiHunter.profile?.personalityBuild;}if(aiBuild&&aiBuild.points)return rank(aiBuild,key);const q=window.__shEquippedPersonality;if(!q||q.side!==side)return 0;const store=JSON.parse(localStorage.getItem(KEY)||'{}'),build=store[side]?.builds?.find(x=>x.id===q.id);return rank(build,key);}catch(e){return 0;}};
 function used(b){return Object.entries(b.points||{}).reduce((n,[k,v])=>n+(k.endsWith('_f')?(v?30:0):(/_(0|1|2)$/.test(k)?Math.max(0,Math.min(3,Number(v)||0))*5:0)),0);}
 function finals(b){return defs[activeSide].filter(x=>b.points[x[0]+'_f']).length;}
 let activeSide='survivor',editing=null;
