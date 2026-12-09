@@ -640,6 +640,17 @@ function nearestSurvivorToHunter(){const arr=SURVIVORS();return arr.length?arr.r
 const GATES=[{x:70,y:1000},{x:3050,y:1760}]; function survivorGatePoint(){let best=GATES[0];for(const g of GATES)if(d(S,g)<d(S,best))best=g;return best;} function nearestGateTo(o){let best=GATES[0];for(const g of GATES)if(d(o,g)<d(o,best))best=g;return best;}
 function ciphersDoneCount(){return cps.filter(q=>q.done).length;}
 function ciphersReady(){return ciphersDoneCount()>=REQUIRED_CIPHERS;}
+// 最後の暗号機を完成させた本人にだけ、4秒間・1回限りの攻撃防止を付与する。
+function grantWellEarned(actor){
+ if(!actor||ciphersDoneCount()<REQUIRED_CIPHERS)return false;
+ const rank=Number(window.__shGetPersonalityRank?.('survivor','right_0',actor))||0;
+ if(rank<=0||actor._shWellEarnedTriggered)return false;
+ actor._shWellEarnedTriggered=true;
+ actor._shWellEarnedShieldUntil=performance.now()+4000;
+ actor._shWellEarnedShieldSpent=false;
+ if(typeof say==='function')say('働きに見合った報酬：4秒間、次の攻撃を1回防ぐ！');
+ return true;
+}
 function hit(px,py,o){let qx=clamp(px,o.x,o.x+o.w),qy=clamp(py,o.y,o.y+o.h);return Math.hypot(px-qx,py-qy)<15}
 function block(a,b,actor=null){
  if(walls.some(o=>hit(a,b,o)))return true;
@@ -928,13 +939,13 @@ function applyHunterDamage(victim,amount=1){
  if(attacker&&Number(attacker._shDetentionUntil)>attackNow)damage=Math.min(2,damage*2);
  const invuln=Number(victim.hitInvuln)||0;
  if(invuln>0)return false;
- // 働きに見合った報酬（2026年11月調整）：最後の暗号機を実際に解読している間だけ、攻撃を1回防ぐ。
- const activeDecodeTarget=victim.decodeTarget||victim.ai?.decodeTarget;
- if(window.__shGetPersonalityRank?.('survivor','right_0',victim)>0&&activeDecodeTarget&&typeof ciphersDoneCount==='function'&&typeof REQUIRED_CIPHERS==='number'&&ciphersDoneCount()===REQUIRED_CIPHERS-1&&!victim._shWellEarnedTriggered){
-  victim._shWellEarnedTriggered=true;victim.decodeTarget=null;if(victim.ai)victim.ai.decodeTarget=null;
-  if(typeof say==='function')say('働きに見合った報酬：最後の暗号機の解読中に攻撃を1回防いだ！');
+ // 最後の暗号機完成時に付与された4秒間の1回限りの攻撃防止。
+ if(Number(victim._shWellEarnedShieldUntil)>attackNow&&!victim._shWellEarnedShieldSpent){
+  victim._shWellEarnedShieldSpent=true;victim._shWellEarnedShieldUntil=0;victim.hitInvuln=Math.max(Number(victim.hitInvuln)||0,.55);victim.hitFlash=.22;
+  if(typeof say==='function')say('働きに見合った報酬：攻撃を1回防いだ！');
   return true;
  }
+ if(Number(victim._shWellEarnedShieldUntil)<=attackNow)victim._shWellEarnedShieldUntil=0;
  // カタルシス効果：通常被弾後の加速時間をランクごとに延長する。
  const catharsisRank=window.__shGetPersonalityRank?.('survivor','up_2',victim)||0;
  // フライホイールは専用ボタンで先行発動する。被弾時の自動発動は行わない。
@@ -1505,7 +1516,7 @@ if(playerRole==='survivor'&&S.decodeTarget){
    S.decodeTarget=null;
  }else{
    const bal=window.SOUL_HUNT_BALANCE.survivor;const decodeRate=bal.decodeRate[survivorVisual]||1;decoding.p=Math.min(100,(Number(decoding.p)||0)+(100/bal.decodeBaseSeconds)*decodeRate*(window.__shPersonaEffects?.decode||1)*(window.__shMiddleDecode||1)*dt);
-   if(decoding.p>=100){decoding.p=100;decoding.done=true;S.decodeTarget=null;say('暗号機完成！');}
+   if(decoding.p>=100){decoding.p=100;decoding.done=true;S.decodeTarget=null;grantWellEarned(S);say('暗号機完成！');}
  }
 }
 if(playerRole==='survivor'){
@@ -1608,7 +1619,7 @@ function allyActFor(target=ALLY2){
     return false;
   }
   const q=cps.find(q=>!q.done&&d(A,q)<75);
-  if(q){q.p=(q.p||0)+7;if(q.p>=100){q.done=true;q.p=100;}return true;}
+  if(q){q.p=(q.p||0)+7;if(q.p>=100){q.done=true;q.p=100;grantWellEarned(A);}return true;}
   return false;
 }
 function updateSecondSurvivorAI(dt,target=ALLY2){
@@ -1676,7 +1687,7 @@ if(Number(A.kneeJerkBoostUntil)>performance.now())speed*=Number(A.kneeJerkMultip
 else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
     if(A.role==='doctor'&&A.doctorActive)return;
     if(A.role==='doctor')speed*=0.95;
-    const wellEarnedRank=window.__shGetPersonalityRank?.('survivor','right_0',A)||0;if(wellEarnedRank>0&&Number(A._shWellEarnedSpeedUntil)>performance.now())speed*=1+0.25*wellEarnedRank/3;
+    
     if(A.role==='mercenary')speed*=1+(A.adrenaline>0?0.18:0);
     if(A.role==='gambler'){
       speed*=1+0.04*A.gamblerStacks;
@@ -1758,7 +1769,7 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
       const spirit=spirits.find(q=>!q.got&&d({x:A.x,y:A.y},q)<55 && A.en>7);
       if(spirit){spirit.got=true;A.have.push(spirit.t);A.eq=spirit.t;A.en=Math.max(0,A.en-7);}
       const q=a.mode==='decode'?((a.decodeTarget&&!a.decodeTarget.done)?a.decodeTarget:cps.filter(z=>!z.done).sort((u,v)=>Math.hypot(A.x-u.x,A.y-u.y)-Math.hypot(A.x-v.x,A.y-v.y))[0]):null;
-      if(q&&d(A,q)<82&&Number(q._shSealedUntil||0)<=performance.now()/1000){const bal=window.SOUL_HUNT_BALANCE.survivor;const rate=bal.decodeRate[A.role]||1;q.p=Math.min(100,(q.p||0)+(100/bal.decodeBaseSeconds)*dt*rate*(A.aiPersonalityEffects?.decode||1)*(window.__shHunterDecodePenalty||1)*((Number(A.hp)===1&&window.__shGetPersonalityRank?.('hunter','up_0',HN)>0)?.95:1)*(window.__shMiddleDecode||1));if(q.p>=100){q.p=100;q.done=true;const wellEarnedRank=window.__shGetPersonalityRank?.('survivor','right_0',A)||0;if(wellEarnedRank>0)A._shWellEarnedSpeedUntil=performance.now()+4000;if(a.decodeTarget===q)a.decodeTarget=null;}}
+      if(q&&d(A,q)<82&&Number(q._shSealedUntil||0)<=performance.now()/1000){const bal=window.SOUL_HUNT_BALANCE.survivor;const rate=bal.decodeRate[A.role]||1;q.p=Math.min(100,(q.p||0)+(100/bal.decodeBaseSeconds)*dt*rate*(A.aiPersonalityEffects?.decode||1)*(window.__shHunterDecodePenalty||1)*((Number(A.hp)===1&&window.__shGetPersonalityRank?.('hunter','up_0',HN)>0)?.95:1)*(window.__shMiddleDecode||1));if(q.p>=100){q.p=100;q.done=true;grantWellEarned(A);if(a.decodeTarget===q)a.decodeTarget=null;}}
       if(a.mode==='gate'&&ciphersReady()&&d(A,nearestGateTo(A))<120){if((Number(A.gate)||0)<100){A.gate=Math.min(100,(Number(A.gate)||0)+6.25*dt);if(A.gate>=100){A.gate=100;A.gateOpened=true;}}else{A.escaped=true;A.alive=false;}}
     }
   }
@@ -2425,7 +2436,7 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
     // Automatic decode while the CPU body is in range. This keeps AI from just standing at machines.
     if(!threat){
       const q=cps.filter(z=>!z.done).sort((u,v)=>Math.hypot(S.x-u.x,S.y-u.y)-Math.hypot(S.x-v.x,S.y-v.y))[0];
-      if(q && Math.hypot(S.x-q.x,S.y-q.y)<82){const rate=survivorVisual==='mercenary'?0.85:(survivorVisual==='doctor'?1.05:1);q.p=(q.p||0)+1.25*dt*rate;if(q.p>=100){q.p=100;q.done=true;say('AIサバイバー：暗号機完成！');}}
+      if(q && Math.hypot(S.x-q.x,S.y-q.y)<82){const rate=survivorVisual==='mercenary'?0.85:(survivorVisual==='doctor'?1.05:1);q.p=(q.p||0)+1.25*dt*rate;if(q.p>=100){q.p=100;q.done=true;grantWellEarned(S);say('AIサバイバー：暗号機完成！');}}
     }
     if(ciphersReady()&&d(S,survivorGatePoint())<110){S.gate=Math.min(100,S.gate+24*dt);}
   };
@@ -2967,7 +2978,7 @@ function equip(){
  if(!q||!e)return;
  if(q.id!==equippedId||q.signature!==equippedSignature){equippedId=q.id;equippedSignature=q.signature||'';base={speed:Number(e.speed)||1,decode:Number(e.decode)||1,recovery:Number(e.recovery)||1,attackRange:Number(e.attackRange)||1,palletStun:Number(e.palletStun)||0,rescue:Number(e.rescue)||1,chair:Number(e.chair)||1};Object.keys(timers).forEach(k=>delete timers[k]);Object.keys(cooldowns).forEach(k=>delete cooldowns[k]);Object.keys(midCooldowns).forEach(k=>delete midCooldowns[k]);}
 }
-const originalSay=window.say;if(typeof originalSay==='function'){window.say=function(message){if(String(message).includes('暗号機完成')){if(window.__shEquippedPersonality?.side==='hunter')fireMid('left_1','暗号機完成への反応',4,'speed',1.06,0);if(window.__shEquippedPersonality?.side==='survivor')fireMid('right_0','働きに見合った報酬',4,'speed',1.25,0);}return originalSay.apply(this,arguments);};}
+const originalSay=window.say;if(typeof originalSay==='function'){window.say=function(message){if(String(message).includes('暗号機完成')&&window.__shEquippedPersonality?.side==='hunter')fireMid('left_1','暗号機完成への反応',4,'speed',1.06,0);return originalSay.apply(this,arguments);};}
 function fire(id,label,duration,boostType,boost){
  const t=now();if(!activeTalent(id)||t<(cooldowns[id]||0))return false;
  timers[id]={until:t+duration,label,boostType,boost};cooldowns[id]=t+({up:35,ur:40,right:35,dr:35,down:30,dl:30,left:35,ul:30}[id]||30);
