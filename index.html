@@ -2980,7 +2980,7 @@ const hunterTriggerText={
  dr:'攻撃命中時は硬直短縮、空振り時は追撃加速。',
  down:'臨界点：通電後120秒間、スキルの不足ダメージを通常攻撃相当まで補正（再使用30秒）。傷弓之鳥：通常攻撃命中時、拘束中の味方がいなければ16m以内の別サバイバーを4秒表示し、今回の硬直を短縮。',
  dl:'攻撃後硬直・板破壊・気絶からの復帰時に加速。',
- left:'指名手配：最初のロケットチェア拘束時に別の生存者1人を追跡対象にする。余勢：最初のサバイバー脱落後40秒間、16m以内にサバイバーがいない間は移動速度上昇。掃除屋：30/45/60m以内の治療中・治療を受けているサバイバーを表示し、治療時間を30%延長。治療完了後も5秒間表示。',
+ left:'指名手配：最初のロケットチェア拘束時に別の生存者1人を追跡対象にする。余勢：最初のサバイバー脱落後50秒間、16m以内にサバイバーがいない間は移動速度上昇。掃除屋：30/45/60m以内の治療中・治療を受けているサバイバーを表示し、治療時間を30%延長。治療完了後も5秒間表示。',
  ul:'複数人・負傷者・包囲状態に応じて圧力を強化。'
 };
 window.__shPersonaTriggerText={survivor:survivorTriggerText,hunter:hunterTriggerText};
@@ -5605,7 +5605,7 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
   const eliminated=all().some(v=>v&&v.alive===false&&!v.escaped);
   if(eliminated&&!Number(HN._shAftereffectStartedAt))HN._shAftereffectStartedAt=now();
   const started=Number(HN._shAftereffectStartedAt)||0;
-  const inWindow=started>0&&now()-started<40000;
+  const inWindow=started>0&&now()-started<50000;
   const nearby=living().some(v=>Math.hypot(v.x-HN.x,v.y-HN.y)<=range16());
   const bonus=[0,1.04,1.07,1.10][r]||1;
   HN._shAftereffectMultiplier=inWindow&&!nearby?bonus:1;
