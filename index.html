@@ -1865,7 +1865,11 @@ if(HN.skillTimer<=0 && !HN.soul){
    // 状況判断→経路選択→移動の順で処理。壁際の往復旋回を避ける。
    if(HN.attack<=0 && HN.attackRecovery<=0 && HN.stun<=0){
      const victim=nearestSurvivorToHunter(); if(!victim)return; const target={x:victim.x,y:victim.y};
-     const near=d(HN,target),attackRange=hunterNormalAttackRange()+12;
+     // 射程の外側で停止すると攻撃が届かないため、実際の攻撃判定より少し内側まで接近する。
+     const near=d(HN,target),attackRange=Math.max(
+       Number(window.SOUL_HUNT_BALANCE?.hunter?.closeAttackRadius)||0,
+       hunterNormalAttackRange()-8
+     );
      if(near<=attackRange){
        const dx=target.x-HN.x,dy=target.y-HN.y,len=Math.hypot(dx,dy);
        if(len>.001){HN.dirX=dx/len;HN.dirY=dy/len;}
