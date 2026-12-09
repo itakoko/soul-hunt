@@ -17,6 +17,36 @@ async function checkRole(role) {
   await page.waitForFunction(() => typeof window.__shOpenPersonality === "function");
   await page.waitForFunction(() => typeof window.updateSecondSurvivorAI === "function");
   await page.waitForFunction(() => typeof window.__shUpdateSecondSurvivorAIImpl === "function");
+  const aiTalentCheck = await page.evaluate(() => {
+    const active = window.SoulHuntAIAccounts?.getActive?.() || [];
+    const details = active.map(({ account, role, entity }) => {
+      const build = entity?.aiPersonalityBuild || entity?.profile?.personalityBuild;
+      const points = build?.points || {};
+      const branches = ["up", "ur", "right", "dr", "down", "dl", "left", "ul"]
+        .filter(dir => [0, 1, 2].every(n => Number(points[dir + "_" + n]) === 3));
+      const used = Object.entries(points).reduce((sum, [key, value]) =>
+        sum + (key.endsWith("_f") ? (value ? 30 : 0) :
+          (/_([0-2])$/.test(key) ? Math.max(0, Math.min(3, Number(value) || 0)) * 5 : 0)), 0);
+      const sample = branches[0];
+      return {
+        id: account?.id,
+        role,
+        hasBuild: !!build,
+        branchCount: branches.length,
+        rankResolves: !!sample && window.__shGetPersonalityRank(role, sample + "_0", entity) === 3,
+        finalCount: Object.keys(points).filter(key => key.endsWith("_f") && points[key]).length,
+        pointsUsed: used,
+        hasFinalResolver: typeof window.__shHasPersonalityFinal === "function"
+      };
+    });
+    return { count: active.length, details };
+  });
+  if (aiTalentCheck.count !== 4 ||
+      aiTalentCheck.details.some(x => !x.hasBuild || x.branchCount !== 4 ||
+        !x.rankResolves || x.finalCount < 1 || x.finalCount > 4 ||
+        x.pointsUsed > 300 || !x.hasFinalResolver)) {
+    throw new Error(`AI personality loadout invalid: ${JSON.stringify(aiTalentCheck)}`);
+  }
   for (const side of ["survivor", "hunter"]) {
     await page.evaluate(value => window.__shOpenPersonality(value), side);
     await page.waitForSelector("#sh-persona-overlay");
