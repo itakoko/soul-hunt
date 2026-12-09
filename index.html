@@ -1083,7 +1083,7 @@ function updateHunterAttack(dt){
       if(a.hitConfirmed&&skittishRank&&hitTarget){const revealRange=window.__shIdentityVRangeUnits?.(16)||474;const nearby=SURVIVORS().filter(v=>v&&v!==hitTarget&&!v.down&&!v.escaped&&d(HN,v)<=revealRange);if(nearby.length){a.recovery*=1-.10*skittishRank/3;nearby.forEach(v=>v._shRevealedUntil=performance.now()+4000);}}
       if(!a.targetId&&!a.hitConfirmed){const chair=window.soulHuntTeamState?.getChairInAttack?.(a.originX,a.originY,a.dirX,a.dirY,hunterNormalAttackRange(),hunterAttackHalfAngle(),window.SOUL_HUNT_BALANCE.hunter.closeAttackRadius);if(chair){a.chairHitConfirmed=true;a.chairTargetId=chair.id;say('ケバブ！ロケットチェアに攻撃が命中。救助のチャンス！');}}
       if(a.hitConfirmed&&playerRole==='survivor'){const hasChairedSurvivor=SURVIVORS().some(v=>Number(v.chairProgress)>0);const chairBonus=hitTarget===S&&hasChairedSurvivor?(Number(window.__shGetRescueChairRecoveryBonus?.())||0):0;const riskBonus=Number(window.__shRiskReturnBonus)||0;if(chairBonus>0)a.recovery+=chairBonus;if(riskBonus>0&&!hasChairedSurvivor)a.recovery+=riskBonus;}
-      if(!a.hitConfirmed&&playerRole==='hunter'&&window.__shEquippedPersonality?.side==='hunter'&&window.__shGetPersonalityRank?.('hunter','left_2',HN)>0&&!SURVIVORS().some(v=>Number(v.chairProgress)>0)){const nearby=SURVIVORS().filter(v=>v&&!v.down&&!v.escaped&&d(HN,v)<(window.__shIdentityVRangeUnits?.(24)||710)).length;const r=window.__shGetPersonalityRank('hunter','left_2',HN);a.recovery*=Math.max(.6,1-Math.min(.4,.10+.15*Math.max(0,nearby-1)));}
+      if(!a.hitConfirmed&&playerRole==='hunter'&&window.__shEquippedPersonality?.side==='hunter'&&window.__shGetPersonalityRank?.('hunter','left_2',HN)>0&&!SURVIVORS().some(v=>Number(v.chairProgress)>0)){const nearby=SURVIVORS().filter(v=>v&&!v.down&&!v.escaped&&d(HN,v)<(window.__shIdentityVRangeUnits?.(24)||710)).length;const r=Math.max(0,Math.min(3,Number(window.__shGetPersonalityRank('hunter','left_2',HN))||0));if(nearby>0){const base=[0,.10,.20,.30][r];const extra=Math.max(0,nearby-1)*.05;a.recovery*=Math.max(.6,1-Math.min(.4,base+extra));}}
       if(!a.hitConfirmed&&!a.targetId&&!a.chairHitConfirmed){const evader=SURVIVORS().filter(v=>!v.down&&d({x:a.originX,y:a.originY},v)<155).sort((u,v)=>d({x:a.originX,y:a.originY},u)-d({x:a.originX,y:a.originY},v))[0];if(evader)evader.hitBoost=Math.max(Number(evader.hitBoost)||0,1.5);}
       HN.attackTargetId=null;
       HN.attackRecovery=a.recovery;
@@ -3189,7 +3189,6 @@ function tick(){
   all.forEach(v=>{const k=String(v.id);if(v&&(v.down||Number(v.chairProgress)>0)&&!seen.hunterDownIds.has(k))seen.hunterDownIds.add(k);});
   if(rank(side,'down_2')){const unique=seen.hunterDownIds.size,need=rank(side,'down_2')===1?2:rank(side,'down_2')===2?3:4;window.__shHunterPermanentRecoveryBonus=unique>=need?[0,.05,.10,.15][rank(side,'down_2')]:0;}else window.__shHunterPermanentRecoveryBonus=0;
   if(rank(side,'down_2')){const distinct=all.filter(v=>v.down||Number(v.chairProgress)>0).length;status.push('枯木を倒す：ダウン獲得人数 '+distinct+'/4');}
-  if(rank(side,'left_2')&&h.attackState?.phase==='recovery'&&!h.attackState.hitConfirmed)h.attackState.recovery=Math.max(0,Number(h.attackState.recovery)||0);
  }
  Object.keys(until).forEach(k=>{if(until[k].t<=t)delete until[k];});
  if(side==='survivor'&&own){window.__shMiddleSpeed*=getBoost('savior-delusion');}
