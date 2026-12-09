@@ -87,6 +87,18 @@ def main():
         "const reduction=[0,.04,.08,.12]",
         "toward&&!targetChased",
         "if(machines.length===3)",
+        "soul-hunt-missing-identityv-talents-v1",
+        "_shRevealedToSurvivorsUntil",
+        "_shHerdBehaviorImmuneUntil=t+45000",
+        "_shNostalgicMultiplier=[0,1.04,1.07,1.10]",
+        "_shDistractionNextAt=t+15000",
+        "const dropBonus=[0,.18,.12,.06]",
+        "const struggleRate=[1,.95,.90,.85]",
+        "const eliminated=[S,ALLY2,ALLY3,ALLY4]",
+        "巨大ペンチ",
+        "懐旧癖",
+        "ディストラクション",
+        "群れの行動",
     ]
     absent = [item for item in required if item not in source]
     if absent:
