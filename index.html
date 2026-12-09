@@ -3026,7 +3026,7 @@ function monitor(){
    if(midRank('right_1')>0&&gateReady&&!midState.hunterGateAnnounced){const duration=[0,3,4,5][midRank('right_1')];all.forEach(v=>{if(v&&!v.escaped)v._shRevealedUntil=performance.now()+duration*1000;});midState.hunterGateAnnounced=true;timers.mid_right_1={until:now()+duration,label:'アナウンス',boostType:'none',boost:1};}
    // 狩猟本能：存在感第1段階の解放前、追撃前に健康な生存者数に応じて加速。
    const instinctRank=midRank('right_2'),healthyCount=living.filter(v=>Number(v.hp)>=2).length;
-   if(instinctRank>0&&Number(hunter.hitCount||0)<2&&!pursuitActive&&healthyCount>0){persistent.speed=Math.max(persistent.speed,healthyCount*[0,.005,.01,.015][instinctRank]);}
+   if(instinctRank>0&&Number(hunter.hitCount||0)<2&&!living.some(v=>dist(hunter,v)<=identityVRangeUnits(16))&&healthyCount>0){persistent.speed=Math.max(persistent.speed,healthyCount*[0,.005,.01,.015][instinctRank]);}
    // 悪化：負傷者本人の解読速度を段階別に低下。パニック：負傷・ダウン・拘束人数に応じ全員の解読速度を低下.
    const deteriorateRank=midRank('up_0');window.__shHunterDeteriorateRank=deteriorateRank;
    const panicRank=midRank('up_2'),panicAffected=all.filter(v=>v&&(Number(v.hp)===1||v.down||Number(v.chairProgress)>0)).length;
