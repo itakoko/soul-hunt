@@ -2990,7 +2990,7 @@ function dist(a,b){return Math.hypot((Number(a.x)||0)-(Number(b.x)||0),(Number(a
 function monitor(){
  try{
   const playing=typeof state!=='undefined'&&state==='play';
-  if(!playing){window.__shHunterDecodePenalty=1;window.__shHunterDeteriorateRank=0;if(typeof HN!=='undefined')HN._shHuntUntil=0;if(typeof SURVIVORS==='function')SURVIVORS().forEach(v=>{v._shRevealedUntil=0;});window.__shReconcileAt=0;window.__shReconciled=false;window.__shFlywheelNextAt=0;hud.style.display='none';if(statusPanel)statusPanel.style.display='none';Object.keys(timers).forEach(k=>delete timers[k]);Object.keys(cooldowns).forEach(k=>delete cooldowns[k]);Object.keys(midCooldowns).forEach(k=>delete midCooldowns[k]);farTime=nearTime=aloneTime=clusterTime=0;midState.survivorChase=midState.riskReturnTime=midState.hunterChase=midState.stationary=midState.lastClose=midState.lastStun=0;midState.lastTick=0;midState.lastX=midState.lastY=null;midState.brewingTime=midState.brewingDecodeTime=0;midState.brewingWasDecoding=false;midState.brewingTriggered=false;midState.empathyUntil=0;midState.firstEliminationTime=0;window.__shRiskReturnBonus=0;midState.lastVault=false;midState.lastHp=null;midState.lastPhase='idle';midState.lastHit=false;midState.lastDown.clear();midState.lastChair.clear();midState.lastHeal.clear();midState.lastPallet=false;midState.obsessionLastPursuit=false;midState.obsessionArmed=false;midState.obsessionQuiet=0;midState.obsessionUntil=0;if(midState.obsessionPositions)midState.obsessionPositions.clear();return;}
+  if(!playing){window.__shHunterDecodePenalty=1;window.__shHunterDeteriorateRank=0;if(typeof HN!=='undefined')HN._shHuntUntil=0;if(typeof SURVIVORS==='function')SURVIVORS().forEach(v=>{v._shRevealedUntil=0;});window.__shReconcileAt=0;window.__shReconciled=false;window.__shFlywheelNextAt=0;hud.style.display='none';if(statusPanel)statusPanel.style.display='none';Object.keys(timers).forEach(k=>delete timers[k]);Object.keys(cooldowns).forEach(k=>delete cooldowns[k]);Object.keys(midCooldowns).forEach(k=>delete midCooldowns[k]);farTime=nearTime=aloneTime=clusterTime=0;midState.survivorChase=midState.riskReturnTime=midState.hunterChase=midState.stationary=midState.lastClose=midState.lastStun=0;midState.lastTick=0;midState.lastX=midState.lastY=null;midState.brewingTime=midState.brewingDecodeTime=0;midState.brewingWasDecoding=false;midState.brewingTriggered=false;midState.empathyUntil=0;midState.firstEliminationTime=0;window.__shRiskReturnBonus=0;midState.lastVault=false;midState.lastHp=null;midState.lastPhase='idle';midState.lastHit=false;midState.lastDown.clear();midState.lastChair.clear();midState.lastHeal.clear();midState.lastPallet=false;midState.obsessionLastPursuit=false;midState.obsessionArmed=false;midState.obsessionQuiet=0;midState.obsessionMovingTime=0;midState.obsessionUntil=0;if(midState.obsessionPositions)midState.obsessionPositions.clear();return;}
   equip();const side=window.__shEquippedPersonality?.side||playerRole;
   if(side!=='hunter'){window.__shHunterDecodePenalty=1;window.__shHunterDeteriorateRank=0;}
   const e=window.__shPersonaEffects;if(!e)return;
@@ -3036,16 +3036,18 @@ function monitor(){
    const obsessionRange=identityVRangeUnits(16),positions=midState.obsessionPositions||(midState.obsessionPositions=new Map());
    let movingNear=false;const moveThreshold=Math.max(1,(Number(window.SOUL_HUNT_BALANCE?.survivor?.baseMove)||112.5)*dt*.08);
    living.forEach(v=>{const key=v.id??v,old=positions.get(key),moved=old?Math.hypot(v.x-old.x,v.y-old.y):0;if(dist(hunter,v)<=obsessionRange&&moved>moveThreshold)movingNear=true;positions.set(key,{x:v.x,y:v.y});});
-   const pursuitActive=close>0&&phase==='idle'&&!hunter.hunterVaulting&&!hunter.carrying&&!(Number(hunter.stun)>0);
+   const pursuitActive=distances.some(x=>x<=obsessionRange)&&phase==='idle'&&!hunter.hunterVaulting&&!hunter.carrying&&!(Number(hunter.stun)>0);
    if(midState.obsessionLastPursuit&&!pursuitActive){midState.obsessionArmed=true;midState.obsessionQuiet=0;}
-   if(pursuitActive){midState.obsessionArmed=false;midState.obsessionQuiet=0;midState.obsessionUntil=0;}
-   else if(midState.obsessionArmed){
-    if(movingNear){midState.obsessionQuiet=0;midState.obsessionUntil=0;}
-    else if(midState.obsessionUntil>t){persistent.speed=Math.max(persistent.speed,.05*(midRank('up_1')/3));}
-    else{midState.obsessionQuiet=(Number(midState.obsessionQuiet)||0)+dt;if(midState.obsessionQuiet>=1){midState.obsessionUntil=t+15;midState.obsessionArmed=false;persistent.speed=Math.max(persistent.speed,.05*(midRank('up_1')/3));}}
+   if(pursuitActive){midState.obsessionArmed=false;midState.obsessionQuiet=0;midState.obsessionMovingTime=0;midState.obsessionUntil=0;}
+   else if(midState.obsessionUntil>t){
+    if(movingNear){midState.obsessionMovingTime=(Number(midState.obsessionMovingTime)||0)+dt;if(midState.obsessionMovingTime>=1){midState.obsessionUntil=0;midState.obsessionMovingTime=0;}}
+    else midState.obsessionMovingTime=0;
+   }else if(midState.obsessionArmed){
+    if(movingNear)midState.obsessionQuiet=0;
+    else{midState.obsessionQuiet=(Number(midState.obsessionQuiet)||0)+dt;if(midState.obsessionQuiet>=1){midState.obsessionUntil=t+15;midState.obsessionArmed=false;midState.obsessionMovingTime=0;}}
    }
    midState.obsessionLastPursuit=pursuitActive;
-   if(midState.obsessionUntil>t&&!pursuitActive&&!movingNear)persistent.speed=Math.max(persistent.speed,.05*(midRank('up_1')/3));
+   if(midState.obsessionUntil>t)persistent.speed=Math.max(persistent.speed,.05*(midRank('up_1')/3));
    if(midState.obsessionUntil>0&&midState.obsessionUntil<=t)midState.obsessionUntil=0;
    // 右の最終天賦は裏向きカード。攻撃準備時の射程補正は付与しない。
    if(hunter.attackState?.hitConfirmed&&!prev.hit)fire('dr','恐怖の一撃',8,'recovery',.72);
