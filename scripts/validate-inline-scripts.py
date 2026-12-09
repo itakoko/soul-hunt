@@ -70,8 +70,8 @@ def main():
         "AI.hunter",
         "aiHunter.aiPersonalityBuild||aiHunter.profile?.personalityBuild",
         "soul-hunt-current-identityv-talents-v1",
-        "__shTippingPointNextAt",
-        "__shAftereffectMultiplier",
+        "_shTippingPointNextAt",
+        "_shAftereffectMultiplier",
         "傷弓之鳥：近くのサバイバーを4秒間表示",
     ]
     absent = [item for item in required if item not in source]
