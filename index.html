@@ -1494,6 +1494,7 @@ function aiHunterDecision(dt){
 }
 
 function update(dt){
+ if(typeof updateSecondSurvivorAI==='function')window.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI;
  flabUpdateAreas(dt);
 if(state!=='play')return;
  if(hunterVisual==='ivy'&&Array.isArray(HN.stones)){HN.stones.forEach(st=>{st.ttl-=dt;st.age+=dt;});HN.stones=HN.stones.filter(st=>st.ttl>0);}
@@ -1784,7 +1785,7 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
   if(A.decoy){A.decoy.x+=A.decoy.dx*100*dt;A.decoy.y+=A.decoy.dy*100*dt;A.decoy.ttl-=dt;if(A.decoy.ttl<=0)A.decoy=null;}
 }
 // Export the AI updater explicitly so the main frame loop and later AI wrappers share one stable entry point.
-window.updateSecondSurvivorAI=updateSecondSurvivorAI;
+window.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI;
 
 if(playerRole==='survivor'&&S.decoy){S.decoy.x+=S.decoy.dx*100*dt;S.decoy.y+=S.decoy.dy*100*dt;S.decoy.ttl-=dt;if(S.decoy.ttl<=0)S.decoy=null;}
 if(playerRole==='survivor'){
@@ -2204,6 +2205,17 @@ function updateIvyEmotionStoneFromPossession(){
   if(active && ivyPossessionMemory!==target) createIvyEmotionStoneFor(target);
   ivyPossessionMemory=active?target:null;
 }
+</script>
+<script id="soul-hunt-ai-updater-bridge-v1">
+(function(){
+ 'use strict';
+ if(window.__shAIUpdaterBridgeV1)return;window.__shAIUpdaterBridgeV1=true;
+ window.__shUpdateSecondSurvivorAIImpl=null;
+ window.updateSecondSurvivorAI=function(dt,target){
+  const impl=window.__shUpdateSecondSurvivorAIImpl;
+  if(typeof impl==='function')return impl(dt,target);
+ };
+})();
 </script>
 <script id="soul-hunt-ui-v31-js">
 function updateSoulHuntUI31(){
@@ -4240,8 +4252,8 @@ body.ui-smartphone .sh84-status{font-size:8px}
   };
 
   // Recover AI state if an ally's runtime data was partially reset.
-  const priorAllyAI=updateSecondSurvivorAI;
-  updateSecondSurvivorAI=function(dt,target=ALLY2){
+  const priorAllyAI=window.updateSecondSurvivorAI;
+  window.updateSecondSurvivorAI=function(dt,target=ALLY2){
     if(!target)return;
     if(target.alive===false && !target.escaped && Number(target.hp)>0 && !target.down)target.alive=true;
     if(!target.ai || typeof target.ai!=='object'){
