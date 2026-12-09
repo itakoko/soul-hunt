@@ -2,7 +2,7 @@ name: Validate Soul Hunt
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, deploy/personality-complete-20261209]
     paths:
       - "index.html"
       - "scripts/**"
