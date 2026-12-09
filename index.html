@@ -647,10 +647,10 @@ function grantWellEarned(actor){
  const rank=Number(window.__shGetPersonalityRank?.('survivor','right_0',actor))||0;
  if(rank<=0||actor._shWellEarnedTriggered)return false;
  actor._shWellEarnedTriggered=true;
- actor._shWellEarnedShieldUntil=performance.now()+4000;
- actor._shWellEarnedSpeedUntil=performance.now()+4000;
+ const shieldMs=[0,4000,5000,6000][rank]||4000;
+ actor._shWellEarnedShieldUntil=performance.now()+shieldMs;
  actor._shWellEarnedShieldSpent=false;
- if(typeof say==='function')say('働きに見合った報酬：4秒間、移動速度+25%。次の攻撃を1回防ぐ！');
+ if(typeof say==='function')say('働きに見合った報酬：'+Math.round(shieldMs/1000)+'秒間、次の攻撃を1回防ぐ！');
  return true;
 }
 function hit(px,py,o){let qx=clamp(px,o.x,o.x+o.w),qy=clamp(py,o.y,o.y+o.h);return Math.hypot(px-qx,py-qy)<15}
@@ -5707,8 +5707,7 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
   const wrapped=function(o,dx,dy,speed,dt){
    const aftereffect=o&&o===HN?Math.max(1,Number(HN._shAftereffectMultiplier)||1):1;
    const mutual=o?Math.max(1,Number(o._shMutualSupportMultiplier)||1):1;
-   const wellEarned=o&&Number(o._shWellEarnedSpeedUntil)>performance.now()?1.25:1;
-   return oldMoveSolid.call(this,o,dx,dy,(Number(speed)||0)*aftereffect*mutual*wellEarned,dt);
+   return oldMoveSolid.call(this,o,dx,dy,(Number(speed)||0)*aftereffect*mutual,dt);
   };
   wrapped.__shAftereffectWrapped=true;
   window.moveSolid=wrapped;
@@ -5718,8 +5717,7 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
   const wrapped=function(o,target,speed,dt,a){
    const aftereffect=o&&o===HN?Math.max(1,Number(HN._shAftereffectMultiplier)||1):1;
    const mutual=o?Math.max(1,Number(o._shMutualSupportMultiplier)||1):1;
-   const wellEarned=o&&Number(o._shWellEarnedSpeedUntil)>performance.now()?1.25:1;
-   return oldAiMove.call(this,o,target,(Number(speed)||0)*aftereffect*mutual*wellEarned,dt,a);
+   return oldAiMove.call(this,o,target,(Number(speed)||0)*aftereffect*mutual,dt,a);
   };
   wrapped.__shAftereffectWrapped=true;
   window.aiMoveSmart=wrapped;
