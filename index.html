@@ -1647,13 +1647,15 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
   A.cd=Math.max(0,A.cd-dt); A.gamblerCD=Math.max(0,A.gamblerCD-dt); A.gamblerFailure=Math.max(0,A.gamblerFailure-dt); A.gamblerReveal=Math.max(0,A.gamblerReveal-dt);
 
   // S2の魂・本体はSと完全に別オブジェクト。ここではAIだけが操作する。
-  const hunterPoint={x:HN.x,y:HN.y};
-  const bodyDist=d(A,hunterPoint);
+  const hunterBodyPoint={x:HN.x,y:HN.y};
+  const hunterPoint=HN.soul?{x:HN.sx,y:HN.sy}:hunterBodyPoint;
+  const bodyDist=d(A,hunterBodyPoint);
+  const threatDistance=Math.min(bodyDist,d(A,hunterPoint));
   const soulDist=A.soul?d({x:A.sx,y:A.sy},hunterPoint):bodyDist;
   const traits=a.profile?.traits||{caution:.5,teamwork:.5,efficiency:.5,skillUse:.5};
   a._hitFleeTimer=Math.max(0,(Number(a._hitFleeTimer)||0)-dt);
   const hitFlee=a._hitFleeTimer>0;
-  const threat=hitFlee || bodyDist<(255+(Number(traits.caution)||.5)*90) || HN.attack>0 || HN.attackRecovery>0 || A.bindTimer>0;
+  const threat=hitFlee || threatDistance<(255+(Number(traits.caution)||.5)*90) || HN.attack>0 || HN.attackRecovery>0 || A.bindTimer>0;
   if(threat&&bodyDist<390&&typeof window.beginWindowVault==='function'&&window.beginWindowVault(A)){a.mode='flee';return;}if(threat&&window.beginSoulHuntPalletVault&&window.beginSoulHuntPalletVault(A)){a.mode='flee';return;}
 
   // 呪縛：Sと同じく本体をハンター方向へ引き寄せる。
@@ -1699,7 +1701,8 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
 if(Number(A.borrowedTimeUntil)>performance.now())speed*=1.5;
 if(Number(A.kneeJerkBoostUntil)>performance.now())speed*=Number(A.kneeJerkMultiplier)||1.5;
 else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
-    if(A.role==='doctor'&&A.doctorActive)return;
+    if(A.role==='doctor'&&A.doctorActive&&!threat)return;
+    if(threat&&A.role==='doctor'&&A.doctorActive){A.doctorActive=false;A.doctorProgress=0;}
     if(A.role==='doctor')speed*=0.95;
     
     if(A.role==='mercenary')speed*=1+(A.adrenaline>0?0.18:0);
@@ -1721,7 +1724,8 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
     const rescueWait=false;
     if(threat&&!rescueCommit){
       a.mode='flee';
-      const dx=A.x-HN.x,dy=A.y-HN.y,l=Math.hypot(dx,dy)||1,side=a.turn||1;
+      let dx=A.x-hunterPoint.x,dy=A.y-hunterPoint.y,l=Math.hypot(dx,dy),side=a.turn||1;
+      if(l<1){const seed=String(A.id??'ai').split('').reduce((n,ch)=>n+ch.charCodeAt(0),0);const angle=(seed%8)*Math.PI/4;dx=Math.cos(angle);dy=Math.sin(angle);l=1;}
       target={x:A.x+dx/l*300-dy/l*110*side,y:A.y+dy/l*300+dx/l*110*side};
     }else if(rescueTarget){
       a.mode='rescue';target=rescueTarget;
@@ -1859,10 +1863,16 @@ if(HN.skillTimer<=0 && !HN.soul){
    }
  }else{
    // 状況判断→経路選択→移動の順で処理。壁際の往復旋回を避ける。
-   aiHunterDecision(dt);
    if(HN.attack<=0 && HN.attackRecovery<=0 && HN.stun<=0){
      const victim=nearestSurvivorToHunter(); if(!victim)return; const target={x:victim.x,y:victim.y};
-     aiMoveSmart(HN,target,HN.fourActive?190:(HN.boost>0?190:165),dt,AI.hunter);
+     const near=d(HN,target),attackRange=hunterNormalAttackRange()+12;
+     if(near<=attackRange){
+       const dx=target.x-HN.x,dy=target.y-HN.y,len=Math.hypot(dx,dy);
+       if(len>.001){HN.dirX=dx/len;HN.dirY=dy/len;}
+       AI.hunter.waypoint=null;AI.hunter.stuck=0;AI.hunter.mode='attack-position';
+     }else{
+       aiMoveSmart(HN,target,HN.fourActive?190:(HN.boost>0?190:165),dt,AI.hunter);
+     }
    }
  }
 }
