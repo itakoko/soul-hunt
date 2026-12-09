@@ -536,6 +536,7 @@ const wins=[
 {x:860,y:1554,w:44,h:90},{x:1960,y:1600,w:44,h:90}
 ];
 const cps=[{x:420,y:430},{x:1020,y:300},{x:1450,y:500},{x:2320,y:360},{x:2880,y:430},{x:180,y:920},{x:620,y:980},{x:1120,y:980},{x:1740,y:900},{x:2500,y:760},{x:900,y:1500},{x:1280,y:1500},{x:1700,y:1450},{x:2320,y:1250},{x:2920,y:1510}];
+window.__shCipherMachines=cps;
 const REQUIRED_CIPHERS=5;
 const spirits=[{x:520,y:520,t:'探索'},{x:1080,y:760,t:'走者'},{x:1840,y:1440,t:'癒し'},{x:620,y:1540,t:'欺き'}];
 const mirrors=[{x:100,y:100},{x:1600,y:100},{x:3050,y:100},{x:3050,y:1880},{x:100,y:1880}];
@@ -2965,7 +2966,7 @@ const statusStyle=document.createElement('style');statusStyle.textContent='#sh-p
 const hud=document.createElement('div');hud.id='sh-persona-trigger';document.body.appendChild(hud);
 const statusPanel=document.createElement('section');statusPanel.id='sh-persona-status';statusPanel.className='ui31-box';statusPanel.style.display='none';statusPanel.innerHTML='<div class="sh-persona-status-title">◷ 試合中の人格クールタイム</div><div class="sh-persona-status-list"></div>';const statusHost=document.getElementById('ui31-left');if(statusHost)statusHost.appendChild(statusPanel);else document.body.appendChild(statusPanel);
 let equippedId='',equippedSignature='',base={speed:1,decode:1,recovery:1,attackRange:1},prev={hp:null,stun:0,attackPhase:'idle',hit:false,down:new Map(),heal:new Map(),chair:new Map(),decode:0};
-const timers={},cooldowns={},midCooldowns={};let farTime=0,nearTime=0,aloneTime=0,clusterTime=0,decodeSeen=new WeakSet();const midState={survivorChase:0,riskReturnTime:0,hunterChase:0,stationary:0,lastClose:0,lastStun:0,lastVault:false,lastHp:null,lastPhase:'idle',lastHit:false,lastDown:new Map(),lastChair:new Map(),lastHeal:new Map(),lastPallet:false,lastTick:0,lastX:null,lastY:null,brewingTime:0,brewingDecodeTime:0,brewingWasDecoding:false,brewingTriggered:false,empathyUntil:0,firstEliminationTime:0};
+const timers={},cooldowns={},midCooldowns={};let farTime=0,nearTime=0,aloneTime=0,clusterTime=0,decodeSeen=new WeakSet();const midState={survivorChase:0,riskReturnTime:0,hunterChase:0,stationary:0,lastClose:0,lastStun:0,lastVault:false,lastHp:null,lastPhase:'idle',lastHit:false,lastDown:new Map(),lastChair:new Map(),lastHeal:new Map(),lastPallet:false,lastTick:0,lastX:null,lastY:null,brewingTime:0,brewingDecodeTime:0,brewingWasDecoding:false,brewingTriggered:false,empathyUntil:0,firstEliminationTime:0,hunterSealApplied:false,hunterGateAnnounced:false};
 function now(){return performance.now()/1000;}
 // Identity Vのメートル値をSOUL HUNTの座標へ換算する。
 // IDV標準サバイバー走行速度3.8m/sと、SOUL HUNT基準移動速度112.5units/sの
@@ -2990,7 +2991,7 @@ function dist(a,b){return Math.hypot((Number(a.x)||0)-(Number(b.x)||0),(Number(a
 function monitor(){
  try{
   const playing=typeof state!=='undefined'&&state==='play';
-  if(!playing){window.__shHunterDecodePenalty=1;window.__shHunterDeteriorateRank=0;if(typeof HN!=='undefined')HN._shHuntUntil=0;if(typeof SURVIVORS==='function')SURVIVORS().forEach(v=>{v._shRevealedUntil=0;});window.__shReconcileAt=0;window.__shReconciled=false;window.__shFlywheelNextAt=0;hud.style.display='none';if(statusPanel)statusPanel.style.display='none';Object.keys(timers).forEach(k=>delete timers[k]);Object.keys(cooldowns).forEach(k=>delete cooldowns[k]);Object.keys(midCooldowns).forEach(k=>delete midCooldowns[k]);farTime=nearTime=aloneTime=clusterTime=0;midState.survivorChase=midState.riskReturnTime=midState.hunterChase=midState.stationary=midState.lastClose=midState.lastStun=0;midState.lastTick=0;midState.lastX=midState.lastY=null;midState.brewingTime=midState.brewingDecodeTime=0;midState.brewingWasDecoding=false;midState.brewingTriggered=false;midState.empathyUntil=0;midState.firstEliminationTime=0;window.__shRiskReturnBonus=0;midState.lastVault=false;midState.lastHp=null;midState.lastPhase='idle';midState.lastHit=false;midState.lastDown.clear();midState.lastChair.clear();midState.lastHeal.clear();midState.lastPallet=false;midState.obsessionLastPursuit=false;midState.obsessionArmed=false;midState.obsessionQuiet=0;midState.obsessionMovingTime=0;midState.obsessionUntil=0;if(midState.obsessionPositions)midState.obsessionPositions.clear();return;}
+  if(!playing){window.__shHunterDecodePenalty=1;window.__shHunterDeteriorateRank=0;if(typeof HN!=='undefined')HN._shHuntUntil=0;if(typeof SURVIVORS==='function')SURVIVORS().forEach(v=>{v._shRevealedUntil=0;});window.__shReconcileAt=0;window.__shReconciled=false;window.__shFlywheelNextAt=0;hud.style.display='none';if(statusPanel)statusPanel.style.display='none';Object.keys(timers).forEach(k=>delete timers[k]);Object.keys(cooldowns).forEach(k=>delete cooldowns[k]);Object.keys(midCooldowns).forEach(k=>delete midCooldowns[k]);farTime=nearTime=aloneTime=clusterTime=0;midState.survivorChase=midState.riskReturnTime=midState.hunterChase=midState.stationary=midState.lastClose=midState.lastStun=0;midState.lastTick=0;midState.lastX=midState.lastY=null;midState.brewingTime=midState.brewingDecodeTime=0;midState.brewingWasDecoding=false;midState.brewingTriggered=false;midState.empathyUntil=0;midState.firstEliminationTime=0;midState.hunterSealApplied=false;midState.hunterGateAnnounced=false;window.__shRiskReturnBonus=0;midState.lastVault=false;midState.lastHp=null;midState.lastPhase='idle';midState.lastHit=false;midState.lastDown.clear();midState.lastChair.clear();midState.lastHeal.clear();midState.lastPallet=false;midState.obsessionLastPursuit=false;midState.obsessionArmed=false;midState.obsessionQuiet=0;midState.obsessionMovingTime=0;midState.obsessionUntil=0;if(midState.obsessionPositions)midState.obsessionPositions.clear();return;}
   equip();const side=window.__shEquippedPersonality?.side||playerRole;
   if(side!=='hunter'){window.__shHunterDecodePenalty=1;window.__shHunterDeteriorateRank=0;}
   const e=window.__shPersonaEffects;if(!e)return;
@@ -3017,7 +3018,16 @@ function monitor(){
    const target=own.decodeTarget;if(target){const p=Number(target.p)||0;if(p>=99.8&&!decodeSeen.has(target)){decodeSeen.add(target);}}
   }else if(side==='hunter'&&hunter){
    const living=all.filter(v=>v&&!v.down&&!v.escaped&&v.alive!==false);
-   // 悪化：負傷者本人の解読速度を段階別に低下。パニック：負傷・ダウン・拘束人数に応じ全員の解読速度を低下。
+   // 封鎖：試合開始時、最も遠い未完了暗号機を段階別の時間だけ封鎖。
+   const sealRank=midRank('right_0'),machines=window.__shCipherMachines;
+   if(sealRank>0&&!midState.hunterSealApplied&&Array.isArray(machines)&&machines.length){const candidates=machines.filter(q=>q&&!q.done);if(candidates.length){const target=candidates.reduce((best,q)=>!best||dist(hunter,q)>dist(hunter,best)?q:best,null);if(target){const duration=[0,20,25,30][sealRank];target._shSealedUntil=now()+duration;midState.hunterSealApplied=true;timers.mid_right_0={until:now()+duration,label:'封鎖',boostType:'none',boost:1};}}}
+   // アナウンス：暗号機5台完成時、全員を段階別の時間だけ強調表示。
+   const gateReady=Array.isArray(machines)&&machines.filter(q=>q&&q.done).length>=5;
+   if(midRank('right_1')>0&&gateReady&&!midState.hunterGateAnnounced){const duration=[0,3,4,5][midRank('right_1')];all.forEach(v=>{if(v&&!v.escaped)v._shRevealedUntil=performance.now()+duration*1000;});midState.hunterGateAnnounced=true;timers.mid_right_1={until:now()+duration,label:'アナウンス',boostType:'none',boost:1};}
+   // 狩猟本能：存在感第1段階の解放前、追撃前に健康な生存者数に応じて加速。
+   const instinctRank=midRank('right_2'),healthyCount=living.filter(v=>Number(v.hp)>=2).length;
+   if(instinctRank>0&&Number(hunter.hitCount||0)<2&&!pursuitActive&&healthyCount>0){persistent.speed=Math.max(persistent.speed,healthyCount*[0,.005,.01,.015][instinctRank]);}
+   // 悪化：負傷者本人の解読速度を段階別に低下。パニック：負傷・ダウン・拘束人数に応じ全員の解読速度を低下.
    const deteriorateRank=midRank('up_0');window.__shHunterDeteriorateRank=deteriorateRank;
    const panicRank=midRank('up_2'),panicAffected=all.filter(v=>v&&(Number(v.hp)===1||v.down||Number(v.chairProgress)>0)).length;
    const panicPer=[0,.015,.02,.025][panicRank]||0;window.__shHunterDecodePenalty=Math.max(.88,1-panicAffected*panicPer);
@@ -3099,9 +3109,7 @@ function monitor(){
    if(close>=3){const r=midRank('ul_2');persistent.recovery=Math.min(persistent.recovery,-.08*r/3);}
    if(all.some(v=>v.gateOpened)){const r=midRank('left_2');persistent.recovery=Math.min(persistent.recovery,-.08*r/3);}
    const phase=hunter.attackState?.phase||'idle';
-   if(phase==='windup')fireMid('right_0','攻撃準備',1.2,'range',1.04,20);
-   if(midState.lastStun>0&&Number(hunter.stun)<=0)fireMid('right_1','気絶からの復帰',3,'recovery',.90,25);
-   if(hunter.attackState?.hitConfirmed&&!midState.lastHit){fireMid('right_2','命中後の立て直し',3,'speed',1.05,25);fireMid('dr_0','命中の圧力',3,'recovery',.92,25);}
+   if(hunter.attackState?.hitConfirmed&&!midState.lastHit){fireMid('dr_0','命中の圧力',3,'recovery',.92,25);}
    if(midState.lastPhase==='windup'&&phase==='recovery'&&!hunter.attackState?.hitConfirmed)fireMid('dr_1','空振りからの追撃',3,'speed',1.05,22);
    if(close>0&&Math.min(...distances)<140){const r=midRank('dr_2');persistent.range=Math.max(persistent.range,.03*r/3);}
    if(all.some(v=>v.chairProgress>0&&dist(hunter,v)<220)){const r=midRank('down_1');persistent.speed=Math.max(persistent.speed,.04*r/3);}
@@ -3121,7 +3129,7 @@ function monitor(){
   hud.style.display=labels.length?'block':'none';hud.textContent=labels.join('　／　');
   const rows=Object.keys(timers).map(k=>{const a=timers[k];if(a.until<=t)return null;const v=Number(a.boost)||1,type=a.boostType;let title='能力',pct=0,good=true;if(type==='speed'){title='移動速度';pct=Math.round(Math.abs(v-1)*100);good=v>=1;}else if(type==='decode'){title='解読速度';pct=Math.round(Math.abs(v-1)*100);good=v>=1;}else if(type==='recovery'){title='攻撃後硬直';pct=Math.round(Math.abs(v-1)*100);good=v<=1;}else if(type==='range'){title='攻撃射程';pct=Math.round(Math.abs(v-1)*100);good=v>=1;}else if(type==='rescue'){title='救助・治療速度';pct=Math.round(Math.abs(v-1)*100);good=v>=1;}else if(type==='chair'){title='拘束進行速度';pct=Math.round(Math.abs(v-1)*100);good=v>=1;}else if(type==='palletStun'){title='板気絶時間';pct=0;good=v>0;}const sign=good?'+':'−';return {good,kind:good?'バフ':'デバフ',label:a.label,title,amount:type==='palletStun'?' +'+Number(v).toFixed(2)+'秒':(pct?' '+sign+pct+'%':''),remain:Math.max(0,a.until-t).toFixed(1)};}).filter(Boolean);
   const persistentLabels=[];if(side==='hunter'){const revealed=all.filter(v=>Number(v._shRevealedUntil)>performance.now());if(revealed.length)persistentLabels.push('傷弓之鳥：'+revealed.map(v=>typeof survivorName==='function'?survivorName(v):(v.name||'サバイバー')).join('、'));}if(persistent.speed>0)persistentLabels.push('移動速度 +'+(persistent.speed*100).toFixed(1)+'%');if(persistent.decode>0)persistentLabels.push('解読速度 +'+(persistent.decode*100).toFixed(1)+'%');if(persistent.rescue>0)persistentLabels.push('救助・治療速度 +'+(persistent.rescue*100).toFixed(1)+'%');if(persistent.range>0)persistentLabels.push('攻撃射程 +'+(persistent.range*100).toFixed(1)+'%');if(persistent.recovery<0)persistentLabels.push('攻撃後硬直 '+(persistent.recovery*100).toFixed(1)+'%');
-  const midNames={survivor:{up_0:'ウェーバーの法則',up_1:'リスク収益',up_2:'カタルシス効果',ur_0:'負傷時の集中',ur_1:'自己治療の心得',ur_2:'仲間を見捨てない',right_0:'働きに見合った報酬',right_1:'孵化効果',right_2:'危機回避',dr_0:'静かな集中',dr_1:'気配を読む',dr_2:'負傷時の隠密',down_0:'救助準備',down_1:'救助後の奮起',down_2:'仲間を守る意志',dl_0:'治療の手際',dl_1:'治療完了の連携',dl_2:'仲間への共鳴',left_0:'防御機構',left_1:'共感',left_2:'仕上げの精度',ul_0:'接近警戒',ul_1:'危険下の解読',ul_2:'救援への意志'},hunter:{up_0:'悪化',up_1:'執念',up_2:'パニック',ur_0:'捕獲後の加速',ur_1:'運搬の慣れ',ur_2:'倒れた獲物の追跡',right_0:'攻撃準備',right_1:'気絶からの復帰',right_2:'命中後の立て直し',dr_0:'命中の圧力',dr_1:'空振りからの追撃',dr_2:'近距離の間合い',down_0:'拘束後の巡回',down_1:'椅子周辺の制圧',down_2:'拘束の圧力',dl_0:'攻撃後の再始動',dl_1:'板破壊後の加速',dl_2:'気絶後の反撃',left_0:'余勢',left_1:'暗号機完成への反応',left_2:'終盤の制圧',ul_0:'複数人への圧力',ul_1:'負傷者の追跡',ul_2:'包囲の完成'}};
+  const midNames={survivor:{up_0:'ウェーバーの法則',up_1:'リスク収益',up_2:'カタルシス効果',ur_0:'負傷時の集中',ur_1:'自己治療の心得',ur_2:'仲間を見捨てない',right_0:'働きに見合った報酬',right_1:'孵化効果',right_2:'危機回避',dr_0:'静かな集中',dr_1:'気配を読む',dr_2:'負傷時の隠密',down_0:'救助準備',down_1:'救助後の奮起',down_2:'仲間を守る意志',dl_0:'治療の手際',dl_1:'治療完了の連携',dl_2:'仲間への共鳴',left_0:'防御機構',left_1:'共感',left_2:'仕上げの精度',ul_0:'接近警戒',ul_1:'危険下の解読',ul_2:'救援への意志'},hunter:{up_0:'悪化',up_1:'執念',up_2:'パニック',ur_0:'捕獲後の加速',ur_1:'運搬の慣れ',ur_2:'倒れた獲物の追跡',right_0:'封鎖',right_1:'アナウンス',right_2:'狩猟本能',dr_0:'命中の圧力',dr_1:'空振りからの追撃',dr_2:'近距離の間合い',down_0:'拘束後の巡回',down_1:'椅子周辺の制圧',down_2:'拘束の圧力',dl_0:'攻撃後の再始動',dl_1:'板破壊後の加速',dl_2:'気絶後の反撃',left_0:'余勢',left_1:'暗号機完成への反応',left_2:'終盤の制圧',ul_0:'複数人への圧力',ul_1:'負傷者の追跡',ul_2:'包囲の完成'}};
   const finalNames={survivor:{up:'フライホイール効果',ur:'不屈の魂',right:'中治り',dr:'影に潜む',down:'危機一髪',dl:'治療共鳴',left:'膝蓋腱反射',ul:'生存本能'},hunter:{up:'閉鎖空間',ur:'狩場の支配',right:'裏向きカード',dr:'恐怖の一撃',down:'引き留める',dl:'狩人の効率',left:'傲慢',ul:'完全包囲'}};
   const cooldownLabels=[];Object.keys(midCooldowns).forEach(k=>{const remain=Math.max(0,midCooldowns[k]-t);if(remain>0&&midRank(k)>0)cooldownLabels.push((midNames[side]?.[k]||k)+'：'+remain.toFixed(1)+'秒');});Object.keys(cooldowns).forEach(k=>{const remain=Math.max(0,cooldowns[k]-t);if(remain>0&&activeTalent(k))cooldownLabels.push((finalNames[side]?.[k]||k)+'：'+remain.toFixed(1)+'秒');});
   if(statusPanel){statusPanel.style.display=playing?'block':'none';const list=statusPanel.querySelector('.sh-persona-status-list');if(list){list.innerHTML=(rows.length?rows.map(x=>'<div class="sh-persona-status-item '+(x.good?'':'debuff')+'"><b>'+(x.good?'▲ ':'▼ ')+x.kind+'：'+x.label+'</b><br>'+x.title+x.amount+' ・ 残り '+x.remain+'秒</div>').join(''):'')+(persistentLabels.length?'<div class="sh-persona-status-item"><b>◆ 条件付きで継続中</b><br>'+persistentLabels.join(' ／ ')+'<br>条件を満たしている間は継続</div>':'')+(cooldownLabels.length?'<div class="sh-persona-status-item sh-cooldown-list"><b>◷ 人格クールタイム</b><br>'+cooldownLabels.map(x=>'⏱ '+x).join('<br>')+'</div>':'')||'<div class="sh-persona-status-empty">現在クールタイム中の人格はありません<br>発動すると残り秒数をここに表示します</div>';}}
@@ -3243,12 +3251,8 @@ function tick(){
    if(prev.hp!==null&&Number(own.hp)<prev.hp)prev.rescued.clear();prev.hp=Number(own.hp);
   }else if(side==='hunter'&&h&&playerRole==='hunter'){
    const living=all.filter(v=>v&&!v.down&&!v.escaped&&v.alive!==false);
-   // 気絶からの復帰：気絶終了時に短い追跡加速を付与（段階別）。
+   // 右方向のハンター中間天賦は条件監視側で管理する。
    const stun=Number(h.stun)||0;
-   if(rank(side,'right_1')&&prev.stun>0&&stun<=0&&ready('hunter-right1',25)){
-    h.boost=Math.max(Number(h.boost)||0,.8+.25*rank(side,'right_1'));
-    notify('気絶からの復帰');
-   }
    // 空振りからの追撃：攻撃が外れた時に次の移動を補助する。
    const phase=h.attackState?.phase||'idle';
    if(rank(side,'dr_1')&&prev.phase==='windup'&&phase==='recovery'&&!h.attackState?.hitConfirmed&&ready('hunter-dr1',22)){
@@ -5201,6 +5205,9 @@ function cooldownMark(side,key){
  'hunter:left_0':30,'hunter:left_1':0,'hunter:left_2':30,'hunter:ul_1':25
  };
  const k=side+':'+key;
+ if(k==='hunter:right_0')return '∞ 試合開始時1回';
+ if(k==='hunter:right_1')return '∞ 通電時1回';
+ if(k==='hunter:right_2')return '∞ 条件中ずっと';
  if(k==='survivor:down_2')return '↻ 被弾ごとに判定';
  if(k==='survivor:right_1')return '∞ 乗り越えごと';
  if(always.has(k))return '∞ 条件中ずっと';
@@ -5237,7 +5244,7 @@ function talentStatLabel(side,key){
  'survivor:down_0':'ロケットチェア救助速度','survivor:down_1':'救助後の移動速度','survivor:down_2':'拘束者へ向かう移動速度',
  'survivor:left_0':'負傷中の板・窓操作速度','survivor:left_1':'板を倒す速度','survivor:left_2':'板・窓乗り越え速度',
  'hunter:up_0':'負傷者の解読・治療・破壊速度低下','hunter:up_1':'追撃離脱後の移動速度','hunter:up_2':'全員の解読・治療・破壊速度低下',
- 'hunter:right_0':'最遠暗号機の封鎖時間','hunter:right_1':'通電時のサバイバー表示時間','hunter:right_2':'追撃前の移動速度',
+ 'hunter:right_0':'試合開始時の暗号機封鎖時間','hunter:right_1':'通電時の全員強調表示時間','hunter:right_2':'存在感解放前の健康者数に応じた移動速度',
  'hunter:down_0':'攻撃後硬直の短縮','hunter:down_1':'拘束中の移動速度','hunter:down_2':'異なるサバイバーをダウンさせた後の攻撃後硬直',
  'hunter:left_0':'ダウン者の表示範囲','hunter:left_1':'落下後の移動速度','hunter:left_2':'空振り後の攻撃動作時間',
  'survivor:ur_0':'解読速度','survivor:ur_1':'自己治療速度','survivor:ur_2':'ダウン味方付近の救助速度','survivor:dr_0':'遠距離解読速度','survivor:dr_1':'静止時の移動速度','survivor:dr_2':'負傷時の救助速度','survivor:dl_0':'味方治療中の治療速度','survivor:dl_1':'治療完了後の移動速度','survivor:dl_2':'負傷味方付近の解読速度','survivor:ul_0':'ハンター接近時の移動速度','survivor:ul_1':'危険下の解読速度','survivor:ul_2':'負傷味方付近の移動速度',
@@ -5262,8 +5269,8 @@ function talentRankStat(side,key){
  'hunter:up_0':['負傷者の行動速度 -5%','負傷者の行動速度 -5%','負傷者の行動速度 -5%'],
  'hunter:up_1':['移動速度 +5%（最大15秒）','移動速度 +5%（最大15秒）','移動速度 +5%（最大15秒）'],
  'hunter:up_2':['全員の行動速度 -2.5%/人','全員の行動速度 -2.5%/人','全員の行動速度 -2.5%/人'],
- 'hunter:right_0':['最遠暗号機を30秒封鎖','最遠暗号機を30秒封鎖','最遠暗号機を30秒封鎖'],
- 'hunter:right_1':['全員を5秒表示','全員を5秒表示','全員を5秒表示'],
+ 'hunter:right_0':['最遠暗号機を20秒封鎖','最遠暗号機を25秒封鎖','最遠暗号機を30秒封鎖'],
+ 'hunter:right_1':['全員を3秒表示','全員を4秒表示','全員を5秒表示'],
  'hunter:right_2':['健康なサバイバー1人につき移動速度 +0.5%','健康なサバイバー1人につき移動速度 +1%','健康なサバイバー1人につき移動速度 +1.5%'],
  'hunter:down_0':['攻撃回復速度 +5%','攻撃回復速度 +5%','攻撃回復速度 +5%'],
  'hunter:down_1':['拘束中移動速度 +3%','拘束中移動速度 +4%','拘束中移動速度 +5%'],
@@ -5296,9 +5303,9 @@ function talentDetails(side,id){
  up_0:['負傷状態のサバイバーがいる','対象の解読・治療・破壊速度を5%低下','負傷が解除されると対象外'],
  up_1:['追撃状態を離脱し、16m相当以内に行動可能なサバイバーが1秒間いない','移動速度5%上昇（最大15秒）','再追撃、風船で持ち上げ、または16m以内に行動可能なサバイバーが1秒いると終了'],
  up_2:['負傷・ダウン・拘束中のサバイバーがいる','影響中のサバイバー1人につき全員の解読・治療・破壊速度2.5%低下','状態変化に合わせて毎フレーム再計算'],
- right_0:['試合開始時','ハンターから最も遠い暗号機1台を30秒間封鎖','封鎖中は解読不可'],
- right_1:['脱出ゲートが開ける状態になった時','全サバイバーを5秒間強調表示','通電イベントで1回発動'],
- right_2:['存在感1段階解放前で、追撃状態ではない','健康状態のサバイバー1人につき移動速度0.5/1/1.5%上昇','追撃に入るか存在感1段階で終了'],
+ right_0:['試合開始時','ハンターから最も遠い未完了暗号機1台を20/25/30秒間封鎖','封鎖中はプレイヤー・AIとも解読不可'],
+ right_1:['暗号機5台が完成した瞬間','全サバイバーを3/4/5秒間強調表示','通電イベントで1回発動'],
+ right_2:['存在感第1段階の解放前で、追撃状態ではない','健康状態のサバイバー1人につき移動速度0.5/1/1.5%上昇','追撃に入るか存在感1段階で終了'],
  down_0:['通常攻撃後の回復中','攻撃回復速度5%上昇','通常攻撃の回復動作にのみ適用'],
  down_1:['ロケットチェアにサバイバーが拘束されている間','移動速度3/4/5%上昇','拘束者がいなくなると解除'],
  down_2:['異なるサバイバーを2/3/4人ロケットチェアに拘束した時','攻撃回復速度が5/10/15%上昇し永続','同じサバイバーの再ダウンは重複カウントしない'],
