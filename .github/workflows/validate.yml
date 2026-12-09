@@ -1,0 +1,29 @@
+name: Validate Soul Hunt
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "index.html"
+      - "scripts/**"
+      - ".github/workflows/validate.yml"
+  push:
+    branches:
+      - deploy/personality-complete-20261209
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate inline JavaScript and personality contracts
+        run: python3 scripts/validate-inline-scripts.py

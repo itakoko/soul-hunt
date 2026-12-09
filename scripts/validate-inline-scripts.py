@@ -1,0 +1,78 @@
+#!/usr/bin/env python3
+"""Validate every inline JavaScript block in SOUL HUNT's single-page app."""
+from html.parser import HTMLParser
+from pathlib import Path
+import subprocess
+import tempfile
+import sys
+
+class ScriptCollector(HTMLParser):
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.current = None
+        self.blocks = []
+    def handle_starttag(self, tag, attrs):
+        if tag.lower() != "script":
+            return
+        attrs = dict(attrs)
+        script_type = (attrs.get("type") or "text/javascript").lower()
+        if "src" in attrs or script_type in {
+            "application/json", "application/ld+json", "importmap",
+            "speculationrules"
+        }:
+            self.current = None
+            return
+        self.current = []
+    def handle_data(self, data):
+        if self.current is not None:
+            self.current.append(data)
+    def handle_endtag(self, tag):
+        if tag.lower() == "script" and self.current is not None:
+            body = "".join(self.current)
+            if body.strip():
+                self.blocks.append(body)
+            self.current = None
+
+def main():
+    source = Path("index.html").read_text(encoding="utf-8")
+    parser = ScriptCollector()
+    parser.feed(source)
+    if len(parser.blocks) < 10:
+        raise SystemExit(f"Expected many inline scripts; found only {len(parser.blocks)}")
+    with tempfile.TemporaryDirectory() as tmp:
+        for i, body in enumerate(parser.blocks, 1):
+            path = Path(tmp) / f"inline-{i:02d}.js"
+            path.write_text(body, encoding="utf-8")
+            result = subprocess.run(
+                ["node", "--check", str(path)],
+                text=True, capture_output=True
+            )
+            if result.returncode:
+                print(f"JavaScript syntax error in inline script #{i}:")
+                print(result.stdout)
+                print(result.stderr)
+                return result.returncode
+    directions = ["up", "ur", "right", "dr", "down", "dl", "left", "ul"]
+    for side in ("survivor", "hunter"):
+        if f"{side}:[" not in source:
+            raise SystemExit(f"Missing {side} personality definition")
+    missing = [direction for direction in directions if f"['{direction}'" not in source]
+    if missing:
+        raise SystemExit("Missing cardinal/diagonal direction definitions: " + ", ".join(missing))
+    required = [
+        "soul-hunt-cardinal-final-talents-v2",
+        "soul-hunt-personality-direction-markers-v1",
+        "__shGetPersonalityRank",
+        "__shHasPersonalityFinal",
+        "soul-hunt-arrogance-presence-v1",
+    ]
+    absent = [item for item in required if item not in source]
+    if absent:
+        raise SystemExit("Missing personality systems: " + ", ".join(absent))
+    print(f"PASS: {len(parser.blocks)} inline JavaScript blocks parsed successfully.")
+    print("PASS: survivor/hunter eight-direction personality systems detected.")
+    print("PASS: final-talent, rank lookup, direction HUD, and Arrogance systems detected.")
+    return 0
+
+if __name__ == "__main__":
+    sys.exit(main())

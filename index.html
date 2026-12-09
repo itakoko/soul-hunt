@@ -5353,7 +5353,12 @@ body.hunter-player #ui31-presence{display:none!important}
 'use strict';
 if(window.__shArrogancePresenceV1)return;window.__shArrogancePresenceV1=true;
 let elapsed=0,points=0;
-function equipped(){return !!(window.__shPersonaEffects&&window.__shPersonaEffects.presenceGain);}
+function equipped(){
+ if(typeof HN==='undefined'||!HN)return false;
+ if(typeof playerRole!=='undefined'&&playerRole==='hunter')return !!(window.__shPersonaEffects&&window.__shPersonaEffects.presenceGain);
+ // AI hunter also receives the equipped Arrogance final talent from its own saved loadout.
+ return !!window.__shHasPersonalityFinal?.('hunter','left',HN);
+}
 function updatePresenceHud(){
  const box=document.getElementById('sh-hunter-presence');
  if(!box||typeof playerRole==='undefined'||playerRole!=='hunter')return;
@@ -5375,7 +5380,7 @@ function updatePresenceHud(){
 const priorUpdate=window.update;
 if(typeof priorUpdate==='function')window.update=function(dt){
  const result=priorUpdate.apply(this,arguments);
- if(typeof playerRole!=='undefined'&&playerRole==='hunter'&&equipped()&&typeof state!=='undefined'&&state==='play'){
+ if(typeof state!=='undefined'&&state==='play'&&typeof HN!=='undefined'&&HN&&equipped()){
   const delta=Math.max(0,Math.min(.1,Number(dt)||0));
   elapsed+=delta;
   const hits=Math.max(0,Number(HN&&HN.hitCount)||0);
