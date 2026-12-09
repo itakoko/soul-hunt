@@ -3144,7 +3144,7 @@ function tick(){
   if(seen.risk>=10)status.push('リスク収益：ハンター攻撃後硬直+'+window.__shRiskReturnBonus.toFixed(2)+'秒');
   const hp=Number(own.hp)||0;if(seen.hp!==null&&hp<seen.hp&&rank(side,'up_2')){own.hitBoost=(Number(own.hitBoost)||0)+.3*rank(side,'up_2');status.push('カタルシス効果：被弾加速+0.3秒');}seen.hp=hp;
   window.__shMiddleSpeed*=getBoost('surv-well-earned');
-  if(own.rescueProgress>0&&rank(side,'down_0'))window.__shMiddleRescue=1.4;
+  const rescueRank=rank(side,'down_0');if(own.rescueProgress>0&&rescueRank)window.__shMiddleRescue=[1,1.10,1.20,1.40][rescueRank];
   const chair=all.find(v=>v!==own&&Number(v.chairProgress)>0&&!v.escaped);
   if(chair&&rank(side,'down_2')){const d=dist(own,chair),r=rank(side,'down_2'),pct=[0,.04,.06,.08][r];if(d<=meter(24))window.__shMiddleSpeed*=1+pct*Math.max(.25,Math.min(1,d/meter(24)));status.push('集団心理：救助へ向かう移動補助');}
   if(rank(side,'right_1')){
