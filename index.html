@@ -2986,7 +2986,7 @@ function fire(id,label,duration,boostType,boost){
  return true;
 }
 function midRank(id){if(window.__shCardinalMidV2)return 0;try{const q=window.__shEquippedPersonality;if(!q)return 0;const store=JSON.parse(localStorage.getItem('sh-personality-v2')||'{}'),b=store[q.side]?.builds?.find(x=>x.id===q.id);return Math.max(0,Math.min(3,Number(b?.points?.[id])||0));}catch(e){return 0;}}
-function fireMid(id,label,duration,type,boost,cd){const rank=midRank(id),t=now(),key='mid_'+id;if(!rank||t<(midCooldowns[id]||0))return false;const scale=rank/3,scaled=(id==='up_0'&&window.__shEquippedPersonality?.side==='survivor')?([0,1.10,1.15,1.20][rank]||1):(id==='up_0'&&window.__shEquippedPersonality?.side==='hunter'?1.10:(type==='palletStun'?boost*scale:(type==='recovery'?1-(1-boost)*scale:1+(boost-1)*scale)));if(id==='up_0'&&window.__shEquippedPersonality?.side==='hunter'&&typeof HN!=='undefined')HN._shHuntUntil=t+duration;timers[key]={until:t+duration,label,boostType:type,boost:scaled};midCooldowns[id]=t+cd;return true;}
+function fireMid(id,label,duration,type,boost,cd){const rank=midRank(id),t=now(),key='mid_'+id;if(!rank||t<(midCooldowns[id]||0))return false;const scale=rank/3,scaled=(id==='up_0'&&window.__shEquippedPersonality?.side==='survivor')?([0,1.10,1.15,1.20][rank]||1):(id==='up_0'&&window.__shEquippedPersonality?.side==='hunter'?1.10:(type==='palletStun'?boost*scale:(type==='recovery'?1-(1-boost)*scale:1+(boost-1)*scale)));if(id==='up_0'&&window.__shEquippedPersonality?.side==='hunter'&&typeof HN!=='undefined')HN._shHuntUntil=t+duration;timers[key]={until:t+duration,label,boostType:type,boost:scaled};midCooldowns[id]=cd>=99999?Infinity:t+cd;return true;}
 function dist(a,b){return Math.hypot((Number(a.x)||0)-(Number(b.x)||0),(Number(a.y)||0)-(Number(b.y)||0));}
 function monitor(){
  try{
@@ -3134,7 +3134,7 @@ function monitor(){
   const persistentLabels=[];if(side==='hunter'){const revealed=all.filter(v=>Number(v._shRevealedUntil)>performance.now());if(revealed.length)persistentLabels.push('傷弓之鳥：'+revealed.map(v=>typeof survivorName==='function'?survivorName(v):(v.name||'サバイバー')).join('、'));}if(persistent.speed>0)persistentLabels.push('移動速度 +'+(persistent.speed*100).toFixed(1)+'%');if(persistent.decode>0)persistentLabels.push('解読速度 +'+(persistent.decode*100).toFixed(1)+'%');if(persistent.rescue>0)persistentLabels.push('救助・治療速度 +'+(persistent.rescue*100).toFixed(1)+'%');if(persistent.range>0)persistentLabels.push('攻撃射程 +'+(persistent.range*100).toFixed(1)+'%');if(persistent.recovery<0)persistentLabels.push('攻撃後硬直 '+(persistent.recovery*100).toFixed(1)+'%');
   const midNames={survivor:{up_0:'ウェーバーの法則',up_1:'リスク収益',up_2:'カタルシス効果',ur_0:'負傷時の集中',ur_1:'自己治療の心得',ur_2:'仲間を見捨てない',right_0:'働きに見合った報酬',right_1:'孵化効果',right_2:'好奇心',dr_0:'静かな集中',dr_1:'気配を読む',dr_2:'負傷時の隠密',down_0:'救助準備',down_1:'救助後の奮起',down_2:'仲間を守る意志',dl_0:'治療の手際',dl_1:'治療完了の連携',dl_2:'仲間への共鳴',left_0:'防御機構',left_1:'共感',left_2:'仕上げの精度',ul_0:'接近警戒',ul_1:'危険下の解読',ul_2:'救援への意志'},hunter:{up_0:'悪化',up_1:'執念',up_2:'パニック',ur_0:'捕獲後の加速',ur_1:'運搬の慣れ',ur_2:'倒れた獲物の追跡',right_0:'封鎖',right_1:'アナウンス',right_2:'狩猟本能',dr_0:'命中の圧力',dr_1:'空振りからの追撃',dr_2:'近距離の間合い',down_0:'拘束後の巡回',down_1:'椅子周辺の制圧',down_2:'拘束の圧力',dl_0:'攻撃後の再始動',dl_1:'板破壊後の加速',dl_2:'気絶後の反撃',left_0:'指名手配',left_1:'暗号機完成への反応',left_2:'終盤の制圧',ul_0:'複数人への圧力',ul_1:'負傷者の追跡',ul_2:'包囲の完成'}};
   const finalNames={survivor:{up:'フライホイール効果',ur:'不屈の魂',right:'中治り',dr:'影に潜む',down:'危機一髪',dl:'治療共鳴',left:'膝蓋腱反射',ul:'生存本能'},hunter:{up:'閉鎖空間',ur:'狩場の支配',right:'裏向きカード',dr:'恐怖の一撃',down:'引き留める',dl:'狩人の効率',left:'傲慢',ul:'完全包囲'}};
-  const cooldownLabels=[];Object.keys(midCooldowns).forEach(k=>{const remain=Math.max(0,midCooldowns[k]-t);if(remain>0&&midRank(k)>0)cooldownLabels.push((midNames[side]?.[k]||k)+'：'+remain.toFixed(1)+'秒');});Object.keys(cooldowns).forEach(k=>{const remain=Math.max(0,cooldowns[k]-t);if(remain>0&&activeTalent(k))cooldownLabels.push((finalNames[side]?.[k]||k)+'：'+remain.toFixed(1)+'秒');});
+  const cooldownLabels=[];Object.keys(midCooldowns).forEach(k=>{const remain=Math.max(0,midCooldowns[k]-t);if(remain>0&&midRank(k)>0)cooldownLabels.push((midNames[side]?.[k]||k)+'：'+(remain>3600?'試合中1回':remain.toFixed(1)+'秒'));});Object.keys(cooldowns).forEach(k=>{const remain=Math.max(0,cooldowns[k]-t);if(remain>0&&activeTalent(k))cooldownLabels.push((finalNames[side]?.[k]||k)+'：'+remain.toFixed(1)+'秒');});
   if(statusPanel){statusPanel.style.display=playing?'block':'none';const list=statusPanel.querySelector('.sh-persona-status-list');if(list){list.innerHTML=(rows.length?rows.map(x=>'<div class="sh-persona-status-item '+(x.good?'':'debuff')+'"><b>'+(x.good?'▲ ':'▼ ')+x.kind+'：'+x.label+'</b><br>'+x.title+x.amount+' ・ 残り '+x.remain+'秒</div>').join(''):'')+(persistentLabels.length?'<div class="sh-persona-status-item"><b>◆ 条件付きで継続中</b><br>'+persistentLabels.join(' ／ ')+'<br>条件を満たしている間は継続</div>':'')+(cooldownLabels.length?'<div class="sh-persona-status-item sh-cooldown-list"><b>◷ 人格クールタイム</b><br>'+cooldownLabels.map(x=>'⏱ '+x).join('<br>')+'</div>':'')||'<div class="sh-persona-status-empty">現在クールタイム中の人格はありません<br>発動すると残り秒数をここに表示します</div>';}}
  }catch(err){window.__shPersonaConditionalError=String(err);}
 }
@@ -5177,11 +5177,11 @@ const overlay=document.createElement('section');overlay.id='sh-persona-overlay';
 const $p=id=>overlay.querySelector('#'+id);
 function cooldownMark(side,key){
  const always=new Set([
-  'survivor:ur_0','survivor:ur_1','survivor:ur_2','survivor:up_1','survivor:right_1','survivor:down_0',
+  'survivor:ur_0','survivor:ur_1','survivor:ur_2','survivor:up_1','survivor:right_1','survivor:right_2','survivor:down_0','survivor:down_2',
   'survivor:dr_0','survivor:dr_2','survivor:dl_0','survivor:dl_2',
-  'survivor:left_0','survivor:left_2','survivor:ul_1','survivor:ul_2',
-  'hunter:ur_2','hunter:dr_2','hunter:down_1','hunter:ul_0','hunter:ul_1','hunter:ul_2','hunter:left_2'
-]);
+  'survivor:left_0','survivor:ul_1','survivor:ul_2',
+  'hunter:up_0','hunter:up_2','hunter:ur_2','hunter:right_2','hunter:dr_2','hunter:down_1','hunter:ul_0','hunter:ul_1','hunter:ul_2','hunter:left_2'
+ ]);
  const cd={
  'survivor:up_0':25,'survivor:up_1':30,'survivor:up_2':35,'survivor:ur_0':25,'survivor:ur_1':30,
  'survivor:right_0':28,'survivor:right_1':0,'survivor:right_2':25,'survivor:dr_1':28,
@@ -5193,11 +5193,17 @@ function cooldownMark(side,key){
  'hunter:left_0':30,'hunter:left_1':0,'hunter:left_2':30,'hunter:ul_1':25
  };
  const k=side+':'+key;
+ if(k==='survivor:up_0')return '∞ 試合中1回';
+ if(k==='survivor:right_0')return '∞ 最後の暗号機完成時1回';
+ if(k==='survivor:up_2')return '↻ 被弾ごとに適用';
+ if(k==='survivor:left_0')return '↻ 窓乗り越えごと';
+ if(k==='survivor:left_2')return '↻ 板乗り越えごと';
+ if(k==='hunter:left_0')return '∞ 最初の拘束時1回';
+ if(k==='hunter:left_1')return '↻ 暗号機完成ごと';
+ if(k==='hunter:left_2')return '↻ 空振りごと';
+ if(k==='hunter:up_1')return '↻ 追撃終了時';
  if(k==='hunter:right_0')return '∞ 試合開始時1回';
  if(k==='hunter:right_1')return '∞ 通電時1回';
- if(k==='hunter:right_2')return '∞ 条件中ずっと';
- if(k==='survivor:down_2')return '↻ 被弾ごとに判定';
- if(k==='survivor:right_1')return '∞ 乗り越えごと';
  if(always.has(k))return '∞ 条件中ずっと';
  if(cd[k]===0)return '↻ 条件成立時';
  return cd[k]?'⏱ '+cd[k]+'秒':'— 個別CDなし';
