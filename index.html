@@ -5434,3 +5434,87 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
  document.head.appendChild(style);
 })();
 </script>
+
+<!-- SOUL_HUNT_PERSONALITY_DIRECTION_HUD_V1 -->
+<script id="soul-hunt-personality-direction-hud-v1">
+(function(){
+ 'use strict';
+ if(window.__shPersonalityDirectionHudV1)return;
+ window.__shPersonalityDirectionHudV1=true;
+ const style=document.createElement('style');
+ style.id='sh-personality-direction-hud-style';
+ style.textContent='#sh-personality-direction-hud{position:fixed;z-index:64;left:50%;top:calc(env(safe-area-inset-top) + 76px);transform:translateX(-50%);display:none;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;width:min(72vw,520px);max-height:92px;overflow:hidden;pointer-events:none}.sh-persona-direction-chip{display:flex;align-items:center;gap:6px;min-height:30px;padding:5px 9px;border:1px solid #ffffff55;border-radius:999px;background:rgba(8,13,23,.88);box-shadow:0 3px 12px #0007;color:#fff;font:700 11px/1.2 system-ui,sans-serif;white-space:nowrap}.sh-persona-direction-arrow{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;color:#ffe08a;font-size:18px;line-height:1;transform-origin:center}.sh-persona-direction-distance{color:#b9d9f2;font-variant-numeric:tabular-nums}body.ui-smartphone #sh-personality-direction-hud{top:calc(env(safe-area-inset-top) + 70px);width:min(78vw,360px);gap:4px}body.ui-smartphone .sh-persona-direction-chip{min-height:26px;padding:4px 7px;font-size:10px}';
+ document.head.appendChild(style);
+ const hud=document.createElement('div');
+ hud.id='sh-personality-direction-hud';
+ hud.setAttribute('aria-live','polite');
+ hud.setAttribute('aria-label','人格による位置情報');
+ document.body.appendChild(hud);
+ const distance=(a,b)=>Math.hypot((Number(a.x)||0)-(Number(b.x)||0),(Number(a.y)||0)-(Number(b.y)||0));
+ const playerPoint=actor=>actor&&actor.soul?{x:Number(actor.sx)||0,y:Number(actor.sy)||0}:{x:Number(actor&&actor.x)||0,y:Number(actor&&actor.y)||0};
+ function rank(side,key,actor){
+  try{
+   if(typeof window.__shGetPersonalityRank==='function')return Math.max(0,Math.min(3,Number(window.__shGetPersonalityRank(side,key,actor))||0));
+   const q=window.__shEquippedPersonality;if(!q||q.side!==side)return 0;
+   const store=JSON.parse(localStorage.getItem('sh-personality-v2')||'{}');
+   const b=store[side]&&store[side].builds&&store[side].builds.find(v=>v.id===q.id);
+   return Math.max(0,Math.min(3,Number(b&&b.points&&b.points[key])||0));
+  }catch(e){return 0;}
+ }
+ function makeTarget(label,from,to,kind){
+  const dx=Number(to.x)-Number(from.x),dy=Number(to.y)-Number(from.y);
+  const angle=Math.atan2(dy,dx)*180/Math.PI+90;
+  const unitsPerMeter=Number(window.__shIdentityVRangeUnits&&window.__shIdentityVRangeUnits(1))||29.6;
+  return {label:label,angle:angle,distance:Math.max(0,Math.round(Math.hypot(dx,dy)/unitsPerMeter)),kind:kind};
+ }
+ function collect(){
+  if(typeof state==='undefined'||state!=='play'||!window.__shEquippedPersonality)return [];
+  const side=window.__shEquippedPersonality.side;
+  const now=performance.now();
+  const all=typeof SURVIVORS==='function'?SURVIVORS().filter(Boolean):[];
+  const result=[];
+  if(side==='survivor'&&playerRole==='survivor'&&typeof S!=='undefined'&&S&&rank('survivor','ul_0',S)>0&&typeof HN!=='undefined'&&HN){
+   const from=playerPoint(S),to=playerPoint(HN),d=distance(from,to);
+   if(d<=300)result.push(makeTarget('ハンター',from,to,'hunter'));
+  }
+  if(side==='hunter'&&playerRole==='hunter'&&typeof HN!=='undefined'&&HN){
+   const from=playerPoint(HN),downedRank=rank('hunter','left_0',HN)>0,injuredRank=rank('hunter','ul_1',HN)>0,chairedRank=rank('hunter','down_1',HN)>0;
+   const revealed=all.filter(v=>Number(v._shRevealedUntil)>now&&!v.escaped&&v.alive!==false);
+   const candidates=new Map();
+   revealed.forEach(v=>candidates.set(v,{label:(typeof survivorName==='function'?survivorName(v):(v.name||'サバイバー'))+'・強調表示',kind:'revealed'}));
+   all.forEach(v=>{
+    if(!v||v.escaped||v.alive===false)return;
+    const d=distance(from,playerPoint(v));
+    const name=typeof survivorName==='function'?survivorName(v):(v.name||'サバイバー');
+    if(downedRank&&v.down&&d<=(Number(window.__shIdentityVRangeUnits&&window.__shIdentityVRangeUnits(18))||533))candidates.set(v,{label:name+'・ダウン',kind:'downed'});
+    if(injuredRank&&!v.down&&Number(v.hp)===1&&d<=240)candidates.set(v,{label:name+'・負傷',kind:'injured'});
+    if(chairedRank&&Number(v.chairProgress)>0&&d<=220)candidates.set(v,{label:name+'・拘束',kind:'chaired'});
+   });
+   Array.from(candidates.entries()).sort((a,b)=>{
+    const pa=a[1].kind==='revealed'?0:1,pb=b[1].kind==='revealed'?0:1;
+    return pa-pb||distance(from,playerPoint(a[0]))-distance(from,playerPoint(b[0]));
+   }).slice(0,4).forEach(entry=>result.push(makeTarget(entry[1].label,from,playerPoint(entry[0]),entry[1].kind)));
+  }
+  return result;
+ }
+ function render(){
+  try{
+   const targets=collect();
+   if(!targets.length){hud.style.display='none';hud.replaceChildren();return;}
+   hud.replaceChildren();
+   targets.forEach(target=>{
+    const chip=document.createElement('div');chip.className='sh-persona-direction-chip';
+    const arrow=document.createElement('span');arrow.className='sh-persona-direction-arrow';arrow.textContent='▲';arrow.style.transform='rotate('+target.angle+'deg)';
+    const label=document.createElement('span');label.textContent=target.label;
+    const dist=document.createElement('span');dist.className='sh-persona-direction-distance';dist.textContent=target.distance+'m相当';
+    chip.append(arrow,label,dist);hud.appendChild(chip);
+   });
+   hud.style.display='flex';
+  }catch(e){hud.style.display='none';window.__shPersonalityDirectionHudError=String(e);}
+ }
+ const reset=window.startMatch;
+ if(typeof reset==='function')window.startMatch=function(){hud.style.display='none';hud.replaceChildren();return reset.apply(this,arguments);};
+ setInterval(render,120);
+ window.__shRefreshPersonalityDirectionHud=render;
+})();
+</script>
