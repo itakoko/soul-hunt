@@ -73,6 +73,12 @@ def main():
         "_shTippingPointNextAt",
         "_shAftereffectMultiplier",
         "傷弓之鳥：近くのサバイバーを4秒間表示",
+        "updateMutualSupport",
+        "updateStreetSweeper",
+        "finishAttachment",
+        "一蓮托生：",
+        "愛着効果：",
+        "掃除屋：",
     ]
     absent = [item for item in required if item not in source]
     if absent:
