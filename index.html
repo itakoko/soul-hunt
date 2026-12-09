@@ -1864,18 +1864,38 @@ if(HN.skillTimer<=0 && !HN.soul){
  }else{
    // 状況判断→経路選択→移動の順で処理。壁際の往復旋回を避ける。
    if(HN.attack<=0 && HN.attackRecovery<=0 && HN.stun<=0){
-     const victim=nearestSurvivorToHunter(); if(!victim)return; const target={x:victim.x,y:victim.y};
-     // 射程の外側で停止すると攻撃が届かないため、実際の攻撃判定より少し内側まで接近する。
-     const near=d(HN,target),attackRange=Math.max(
-       Number(window.SOUL_HUNT_BALANCE?.hunter?.closeAttackRadius)||0,
-       hunterNormalAttackRange()-8
-     );
-     if(near<=attackRange){
+     const victim=nearestSurvivorToHunter(); if(!victim)return;
+     // 現在位置ではなく、直近の移動量から予測した位置を追跡目標にする。
+     const target=AI.hunter.predicted&&Number.isFinite(AI.hunter.predicted.x)&&Number.isFinite(AI.hunter.predicted.y)
+       ?{x:AI.hunter.predicted.x,y:AI.hunter.predicted.y}:{x:victim.x,y:victim.y};
+     const near=d(HN,target);
+     const closeRadius=Math.max(1,Number(window.SOUL_HUNT_BALANCE?.hunter?.closeAttackRadius)||0);
+     const attackRange=Math.max(closeRadius,hunterNormalAttackRange()-8);
+     const speed=HN.fourActive?190:(HN.boost>0?190:165);
+     if(near<=closeRadius*.8){
+       // 座標が重なると接近方向がゼロになる。サバイバーの移動方向を優先し、
+       // 不明なら現在の向きを使って、予測地点の少し手前へ回り込む。
+       const vx=(victim.x-(victim.prevX??victim.x)),vy=(victim.y-(victim.prevY??victim.y));
+       let len=Math.hypot(vx,vy),ux,uy;
+       if(len>.15){ux=vx/len;uy=vy/len;}
+       else{
+         len=Math.hypot(Number(HN.dirX)||0,Number(HN.dirY)||0);
+         ux=len>.001?(Number(HN.dirX)||0)/len:1;
+         uy=len>.001?(Number(HN.dirY)||0)/len:0;
+       }
+       const standOff=Math.max(24,closeRadius*.75);
+       const approach={x:clamp(target.x-ux*standOff,24,M.w-24),y:clamp(target.y-uy*standOff,24,M.h-24)};
+       AI.hunter.mode='intercept-overlap';
+       aiMoveSmart(HN,approach,speed,dt,AI.hunter);
+       const faceX=target.x-HN.x,faceY=target.y-HN.y,faceLen=Math.hypot(faceX,faceY);
+       if(faceLen>.001){HN.dirX=faceX/faceLen;HN.dirY=faceY/faceLen;}
+     }else if(near<=attackRange){
        const dx=target.x-HN.x,dy=target.y-HN.y,len=Math.hypot(dx,dy);
        if(len>.001){HN.dirX=dx/len;HN.dirY=dy/len;}
        AI.hunter.waypoint=null;AI.hunter.stuck=0;AI.hunter.mode='attack-position';
      }else{
-       aiMoveSmart(HN,target,HN.fourActive?190:(HN.boost>0?190:165),dt,AI.hunter);
+       AI.hunter.mode='intercept';
+       aiMoveSmart(HN,target,speed,dt,AI.hunter);
      }
    }
  }
