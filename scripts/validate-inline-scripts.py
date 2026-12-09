@@ -79,6 +79,14 @@ def main():
         "一蓮托生：",
         "愛着効果：",
         "掃除屋：",
+        "actor._shWellEarnedSpeedUntil=performance.now()+4000",
+        "wellEarned=o&&Number(o._shWellEarnedSpeedUntil)>performance.now()?1.25:1",
+        "Number(v.healProgress)*.50",
+        "const r=rank('left_2'),meters=[0,32,56,80][r]||0",
+        "now()-started<40000",
+        "const reduction=[0,.04,.08,.12]",
+        "toward&&!targetChased",
+        "if(machines.length===3)",
     ]
     absent = [item for item in required if item not in source]
     if absent:
