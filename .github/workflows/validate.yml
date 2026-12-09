@@ -10,6 +10,7 @@ on:
   push:
     branches:
       - deploy/personality-complete-20261209
+      - feature/personality-missing-talents-20261209
   workflow_dispatch:
 
 permissions:
