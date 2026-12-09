@@ -647,9 +647,10 @@ function grantWellEarned(actor){
  const rank=Number(window.__shGetPersonalityRank?.('survivor','right_0',actor))||0;
  if(rank<=0||actor._shWellEarnedTriggered)return false;
  actor._shWellEarnedTriggered=true;
- actor._shWellEarnedShieldUntil=performance.now()+([0,4000,5000,6000][rank]||4000);
+ actor._shWellEarnedShieldUntil=performance.now()+4000;
+ actor._shWellEarnedSpeedUntil=performance.now()+4000;
  actor._shWellEarnedShieldSpent=false;
- if(typeof say==='function')say('働きに見合った報酬：4秒間、次の攻撃を1回防ぐ！');
+ if(typeof say==='function')say('働きに見合った報酬：4秒間、移動速度+25%。次の攻撃を1回防ぐ！');
  return true;
 }
 function hit(px,py,o){let qx=clamp(px,o.x,o.x+o.w),qy=clamp(py,o.y,o.y+o.h);return Math.hypot(px-qx,py-qy)<15}
@@ -1105,7 +1106,7 @@ function updateHunterAttack(dt){
         if(nearby.length){
           const until=performance.now()+4000;
           nearby.forEach(v=>{v._shRevealedUntil=Math.max(Number(v._shRevealedUntil)||0,until);});
-          const reduction=[0,.04,.07,.10][Math.max(0,Math.min(3,skittishRank))]||0;
+          const reduction=[0,.04,.08,.12][Math.max(0,Math.min(3,skittishRank))]||0;
           a.recovery=Math.max(.15,a.recovery*(1-reduction));
           say('傷弓之鳥：近くのサバイバーを4秒間表示');
         }
@@ -5487,17 +5488,15 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
    const dangerByAlert=rank('survivor','ul_0')>0&&range<=300;
    const dangerBySense=rank('survivor','dr_1')>0&&range<=300&&stillSince>0&&now-stillSince>=2000;
    if(dangerByAlert||dangerBySense)add(hunterPos,'ハンター','#ff7777');
-   if(rank('survivor','left_1')>0){
+   {
     const allies=typeof SURVIVORS==='function'?SURVIVORS():[];
     const mutualRange=Number(window.__shIdentityVRangeUnits?.(18))||600;
     allies.filter(v=>v&&v!==S&&!v.escaped&&v.alive!==false&&dist(survivorPos,v)<=mutualRange)
       .forEach(v=>add(v,'一蓮托生：'+(typeof survivorName==='function'?survivorName(v):'味方'),'#7de3b0',2));
    }
-   if(rank('survivor','right_2')>0&&!S.decodeTarget&&Array.isArray(window.__shCipherMachines)){
+   if(rank('survivor','right_2')>0&&Array.isArray(window.__shCipherMachines)){
     const machines=window.__shCipherMachines.filter(q=>q&&!q.done);
-    const completed=window.__shCipherMachines.filter(q=>q&&q.done).length;
-    const selected=completed>=2?machines:machines.sort((a,b)=>dist(survivorPos,a)-dist(survivorPos,b)).slice(0,1);
-    selected.forEach(q=>add(q,completed>=2?'暗号機':'最寄り暗号機',Number(q.p)>=50?'#f1c65c':'#8fe0b3'));
+    if(machines.length===3)machines.forEach(q=>add(q,'好奇心：暗号機',Number(q.p)>50?'#f1c65c':'#8fe0b3'));
    }
   }
   return out;
@@ -5560,13 +5559,14 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
    if(!injured.length){actor._shMutualSupportTargetId=null;actor._shMutualSupportPreviousDistance=null;return;}
    const target=injured.reduce((best,v)=>!best||Math.hypot(actor.x-v.x,actor.y-v.y)<Math.hypot(actor.x-best.x,actor.y-best.y)?v:best,null);
    const distance=Math.hypot(actor.x-target.x,actor.y-target.y),targetId=target.id??target;
+   const targetChased=typeof inChase==='function'?inChase(target):Math.hypot(target.x-(HN?.x||0),target.y-(HN?.y||0))<=range16();
    const toward=actor._shMutualSupportTargetId===targetId&&Number.isFinite(Number(actor._shMutualSupportPreviousDistance))&&distance<Number(actor._shMutualSupportPreviousDistance)-.05;
-   if(toward){const distanceScale=Math.max(0,Math.min(1,distance/range18()));actor._shMutualSupportMultiplier=1+.04+.04*(r/3)*distanceScale;}
+   if(toward&&!targetChased){const distanceScale=Math.max(0,Math.min(1,distance/range18()));const maxBonus=[0,.04,.06,.08][r]||0;actor._shMutualSupportMultiplier=1+maxBonus*(.5+.5*distanceScale);}
    actor._shMutualSupportTargetId=targetId;actor._shMutualSupportPreviousDistance=distance;
   });
  }
  function updateStreetSweeper(){
-  const r=rank('left_2'),meters=[0,30,45,60][r]||0;
+  const r=rank('left_2'),meters=[0,32,56,80][r]||0;
   const radius=meters?Number(window.__shIdentityVRangeUnits?.(meters))||meters*33.3:0,t=now();
   all().forEach(v=>{
    const healing=!!(v.beingHealed||v.selfHealing);
@@ -5586,7 +5586,7 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
  function finishAttachment(snapshot,dt){
   all().forEach(v=>{
    const before=snapshot.get(v);
-   if(before&&before.being&&!v.beingHealed&&(v.down||Number(v.hp)===1)&&Number(v.healProgress)>0&&before.rank>0){v._shAttachmentAutoBudget=Math.max(Number(v._shAttachmentAutoBudget)||0,Number(v.healProgress)*.30);v._shAttachmentAuto=true;}
+   if(before&&before.being&&!v.beingHealed&&(v.down||Number(v.hp)===1)&&Number(v.healProgress)>0&&before.rank>0){v._shAttachmentAutoBudget=Math.max(Number(v._shAttachmentAutoBudget)||0,Number(v.healProgress)*.50);v._shAttachmentAuto=true;}
    const budget=Number(v._shAttachmentAutoBudget)||0;
    if(budget>0&&!v.beingHealed&&(v.down||Number(v.hp)===1)){
     const add=Math.min(budget,17*.014*Math.max(0,Number(dt)||0));
@@ -5605,7 +5605,7 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
   const eliminated=all().some(v=>v&&v.alive===false&&!v.escaped);
   if(eliminated&&!Number(HN._shAftereffectStartedAt))HN._shAftereffectStartedAt=now();
   const started=Number(HN._shAftereffectStartedAt)||0;
-  const inWindow=started>0&&now()-started<50000;
+  const inWindow=started>0&&now()-started<40000;
   const nearby=living().some(v=>Math.hypot(v.x-HN.x,v.y-HN.y)<=range16());
   const bonus=[0,1.04,1.07,1.10][r]||1;
   HN._shAftereffectMultiplier=inWindow&&!nearby?bonus:1;
@@ -5616,7 +5616,8 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
   const wrapped=function(o,dx,dy,speed,dt){
    const aftereffect=o&&o===HN?Math.max(1,Number(HN._shAftereffectMultiplier)||1):1;
    const mutual=o?Math.max(1,Number(o._shMutualSupportMultiplier)||1):1;
-   return oldMoveSolid.call(this,o,dx,dy,(Number(speed)||0)*aftereffect*mutual,dt);
+   const wellEarned=o&&Number(o._shWellEarnedSpeedUntil)>performance.now()?1.25:1;
+   return oldMoveSolid.call(this,o,dx,dy,(Number(speed)||0)*aftereffect*mutual*wellEarned,dt);
   };
   wrapped.__shAftereffectWrapped=true;
   window.moveSolid=wrapped;
@@ -5626,7 +5627,8 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
   const wrapped=function(o,target,speed,dt,a){
    const aftereffect=o&&o===HN?Math.max(1,Number(HN._shAftereffectMultiplier)||1):1;
    const mutual=o?Math.max(1,Number(o._shMutualSupportMultiplier)||1):1;
-   return oldAiMove.call(this,o,target,(Number(speed)||0)*aftereffect*mutual,dt,a);
+   const wellEarned=o&&Number(o._shWellEarnedSpeedUntil)>performance.now()?1.25:1;
+   return oldAiMove.call(this,o,target,(Number(speed)||0)*aftereffect*mutual*wellEarned,dt,a);
   };
   wrapped.__shAftereffectWrapped=true;
   window.aiMoveSmart=wrapped;
