@@ -3104,7 +3104,8 @@ setInterval(monitor,120);
 (function(){
 'use strict';
 if(window.__shCardinalMiddleV1)return;window.__shCardinalMiddleV1=true;window.__shCardinalMidV2=true;
-const now=()=>performance.now()/1000,until={},cd={},seen={chair:new Map(),down:new Map(),hunterDownIds:new Set(),hp:null,phase:'idle',hit:false,miss:false,decodeTarget:null,decodeTime:0,hatch:0,hatchActive:false,webber:0,obsession:0,lastClose:false,firstOut:0,sealApplied:false,empathyUntil:0,empathyTarget:null};
+const now=()=>performance.now()/1000,until={},cd={},seen={chair:new Map(),down:new Map(),hunterDownIds:new Set(),hatchChairIds:new Set(),hp:null,phase:'idle',hit:false,miss:false,decodeTarget:null,decodeTime:0,hatch:0,hatchActive:false,webber:0,obsession:0,lastClose:false,firstOut:0,sealApplied:false,empathyUntil:0,empathyTarget:null};
+let matchStartedAt=0;
 const rank=(side,key)=>Math.max(0,Math.min(3,Number(window.__shGetPersonalityRank?.(side,key))||0));
 const dist=(a,b)=>Math.hypot((Number(a?.x)||0)-(Number(b?.x)||0),(Number(a?.y)||0)-(Number(b?.y)||0));
 const meter=m=>window.__shIdentityVRangeUnits?.(m)||m*29.6;
@@ -3136,10 +3137,11 @@ function applyVaultBonuses(actor,side){
  if(reduction>0){actor.vaulting.duration=Math.max(.25,Number(actor.vaulting.duration||.8)*(1-reduction));actor.vaulting.__shMidAdjusted=true;}
 }
 function tick(){
- if(typeof state==='undefined'||state!=='play'){window.__shRiskReturnBonus=0;window.__shHunterDecodePenalty=1;window.__shMiddleSpeed=1;window.__shMiddleDecode=1;window.__shMiddleRescue=1;window.__shPersonaMiddleStatus='';seen.hp=null;seen.webber=0;seen.hatch=0;seen.hatchActive=false;seen.obsession=0;seen.lastClose=false;seen.firstOut=0;seen.sealApplied=false;seen.hunterDownIds.clear();seen.down.clear();seen.empathyUntil=0;seen.empathyTarget=null;Object.keys(until).forEach(k=>delete until[k]);Object.keys(cd).forEach(k=>delete cd[k]);return;}
+ if(typeof state==='undefined'||state!=='play'){matchStartedAt=0;window.__shRiskReturnBonus=0;window.__shHunterDecodePenalty=1;window.__shMiddleSpeed=1;window.__shMiddleDecode=1;window.__shMiddleRescue=1;window.__shPersonaMiddleStatus='';seen.hp=null;seen.webber=0;seen.hatch=0;seen.hatchActive=false;seen.hatchChairIds.clear();seen.obsession=0;seen.lastClose=false;seen.firstOut=0;seen.sealApplied=false;seen.hunterDownIds.clear();seen.down.clear();seen.empathyUntil=0;seen.empathyTarget=null;Object.keys(until).forEach(k=>delete until[k]);Object.keys(cd).forEach(k=>delete cd[k]);return;}
  const side=window.__shEquippedPersonality?.side||((typeof playerRole!=='undefined'&&playerRole==='hunter')?'hunter':'survivor');
  const e=window.__shPersonaEffects;if(!e)return;
  const all=typeof SURVIVORS==='function'?SURVIVORS():[],own=typeof S!=='undefined'?S:null,h=typeof HN!=='undefined'?HN:null,t=now();
+ if(!matchStartedAt)matchStartedAt=t;
  window.__shMiddleSpeed=1;window.__shMiddleDecode=1;window.__shMiddleRescue=1;
  window.__shRiskReturnBonus=0;window.__shHunterDecodePenalty=1;
  const status=[];
@@ -3158,7 +3160,13 @@ function tick(){
   const chair=all.find(v=>v!==own&&Number(v.chairProgress)>0&&!v.escaped);
   if(chair&&rank(side,'down_2')){const d=dist(own,chair),r=rank(side,'down_2'),pct=[0,.04,.06,.08][r];if(d<=meter(24))window.__shMiddleSpeed*=1+pct*Math.max(.25,Math.min(1,d/meter(24)));status.push('集団心理：救助へ向かう移動補助');}
   if(rank(side,'right_1')){
-   if(all.some(v=>Number(v.chairProgress)>0))seen.hatchActive=true;
+   // 孵化効果：味方が新たに拘束された時、または試合開始210秒後の解読加速開始時に発動。
+   // 同じ拘束状態を毎フレーム再発動扱いにしない。
+   const currentChairIds=new Set();
+   all.forEach((v,i)=>{if(v&&Number(v.chairProgress)>0)currentChairIds.add(String(v.id??i));});
+   if(Array.from(currentChairIds).some(id=>!seen.hatchChairIds.has(id)))seen.hatchActive=true;
+   seen.hatchChairIds=currentChairIds;
+   if(t-matchStartedAt>=210)seen.hatchActive=true;
    if(seen.hatchActive&&!own.decodeTarget)seen.hatch=Math.min(12,seen.hatch+.12);
    if(own.decodeTarget){window.__shMiddleDecode*=1+seen.hatch/100;seen.decodeTime+=.12;if(seen.decodeTime>=10){seen.hatch=0;seen.decodeTime=0;seen.hatchActive=false;}}
    else if(seen.decodeTarget){seen.hatch=0;seen.decodeTime=0;seen.decodeTarget=null;}
