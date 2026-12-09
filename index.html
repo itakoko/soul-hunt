@@ -3142,8 +3142,8 @@ function tick(){
   if(risk&&near<=meter(15)&&!all.some(v=>Number(v.chairProgress)>0))seen.risk=(seen.risk||0)+.12;else seen.risk=0;
   window.__shRiskReturnBonus=seen.risk>=10?[0,.04,.08,.12][risk]:0;
   if(seen.risk>=10)status.push('リスク収益：ハンター攻撃後硬直+'+window.__shRiskReturnBonus.toFixed(2)+'秒');
-  const hp=Number(own.hp)||0;if(seen.hp!==null&&hp<seen.hp&&rank(side,'up_2')){own.hitBoost=Math.max(Number(own.hitBoost)||0,3+.3);status.push('カタルシス効果：被弾加速+0.3秒');}seen.hp=hp;
-  e.speed*=getBoost('surv-well-earned');
+  const hp=Number(own.hp)||0;if(seen.hp!==null&&hp<seen.hp&&rank(side,'up_2')){own.hitBoost=(Number(own.hitBoost)||0)+.3;status.push('カタルシス効果：被弾加速+0.3秒');}seen.hp=hp;
+  window.__shMiddleSpeed*=getBoost('surv-well-earned');
   if(own.rescueProgress>0&&rank(side,'down_0'))window.__shMiddleRescue=1.4;
   const chair=all.find(v=>v!==own&&Number(v.chairProgress)>0&&!v.escaped);
   if(chair&&rank(side,'down_2')){const d=dist(own,chair),r=rank(side,'down_2'),pct=[0,.04,.06,.08][r];if(d<=meter(24))window.__shMiddleSpeed*=1+pct*Math.max(.25,Math.min(1,d/meter(24)));status.push('集団心理：救助へ向かう移動補助');}
@@ -3177,7 +3177,7 @@ function tick(){
   if(close.length===0&&seen.obsession>0){seen.obsession+=.12;if(seen.obsession>=1&&rank(side,'up_1'))boost('hunter-obsession',15,1.05);}
   else seen.obsession=0;
   if(getBoost('hunter-obsession')>1)status.push('執念：移動速度+5%');
-  if(living.some(v=>Number(v.chairProgress)>0)&&rank(side,'down_1'))e.speed*=1+[0,.03,.04,.05][rank(side,'down_1')];
+  if(living.some(v=>Number(v.chairProgress)>0)&&rank(side,'down_1'))window.__shMiddleSpeed*=1+[0,.03,.04,.05][rank(side,'down_1')];
   if(rank(side,'right_2')&&(typeof presence==='undefined'||Number(presence)<500)&&!(close.length>0)){
    const healthy=living.filter(v=>Number(v.hp)>=2).length;window.__shMiddleSpeed*=1+healthy*[0,.01,.015,.02][rank(side,'right_2')];
   }
