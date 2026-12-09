@@ -5442,14 +5442,14 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
  const dist=(a,b)=>Math.hypot((Number(a.x)||0)-(Number(b.x)||0),(Number(a.y)||0)-(Number(b.y)||0));
  let stillSince=0,lastX=null,lastY=null;
  function targets(){
-  if(typeof state==='undefined'||state!=='play'||!window.soulHuntCameraState)return [];
-  const now=performance.now(),out=[],add=(v,label,color)=>{if(v&&Number.isFinite(Number(v.x))&&Number.isFinite(Number(v.y)))out.push({x:Number(v.x),y:Number(v.y),label,color});};
+  if(typeof state==='undefined'||state!=='play'||!window.soulHuntCameraState){stillSince=0;lastX=null;lastY=null;return [];}
+  const now=performance.now(),out=[],seen=new Map(),add=(v,label,color,priority)=>{if(!v||!Number.isFinite(Number(v.x))||!Number.isFinite(Number(v.y)))return;const key=v.id!==undefined?v.id:v,old=seen.get(key);if(old){if((priority||1)>(old.priority||1)){old.label=label;old.color=color;old.priority=priority||1;}return;}const item={x:Number(v.x),y:Number(v.y),label,color,priority:priority||1};seen.set(key,item);out.push(item);};
   if(playerRole==='hunter'){
    const all=typeof SURVIVORS==='function'?SURVIVORS():[];
-   if(rank('hunter','right_1')>0)all.forEach(v=>{if(Number(v._shRevealedUntil)>now&&!v.escaped)add(v,typeof survivorName==='function'?survivorName(v):'サバイバー','#63d6ff');});
-   if(rank('hunter','left_0')>0){const v=all.find(q=>Number(q._shWantedUntil)>now&&!q.escaped);if(v)add(v,'指名手配：'+(v._shWantedLabel||(typeof survivorName==='function'?survivorName(v):'サバイバー')),'#ffcf63');}
+   if(rank('hunter','right_1')>0)all.forEach(v=>{if(Number(v._shRevealedUntil)>now&&!v.escaped)add(v,typeof survivorName==='function'?survivorName(v):'サバイバー','#63d6ff',2);});
+   if(rank('hunter','left_0')>0){const v=all.find(q=>Number(q._shWantedUntil)>now&&!q.escaped);if(v)add(v,'指名手配：'+(v._shWantedLabel||(typeof survivorName==='function'?survivorName(v):'サバイバー')),'#ffcf63',3);}
    const hunterPos=HN.soul?{x:HN.sx,y:HN.sy}:HN;
-   if(rank('hunter','ul_1')>0){const injured=all.filter(v=>!v.down&&!v.escaped&&v.alive!==false&&Number(v.hp)===1&&dist(hunterPos,v)<240).sort((a,b)=>dist(hunterPos,a)-dist(hunterPos,b))[0];if(injured)add(injured,'負傷者：'+(typeof survivorName==='function'?survivorName(injured):'サバイバー'),'#ff8b8b');}
+   if(rank('hunter','ul_1')>0){const injured=all.filter(v=>!v.down&&!v.escaped&&v.alive!==false&&Number(v.hp)===1&&dist(hunterPos,v)<240).sort((a,b)=>dist(hunterPos,a)-dist(hunterPos,b))[0];if(injured)add(injured,'負傷者：'+(typeof survivorName==='function'?survivorName(injured):'サバイバー'),'#ff8b8b',1);}
   }else if(playerRole==='survivor'&&typeof S!=='undefined'&&typeof HN!=='undefined'){
    const survivorPos=S.soul?{x:S.sx,y:S.sy}:S,hunterPos=HN.soul?{x:HN.sx,y:HN.sy}:HN,range=dist(survivorPos,hunterPos),moving=typeof input!=='undefined'&&Math.hypot(Number(input.x)||0,Number(input.y)||0)>.08;
    if(moving||range>300){stillSince=0;lastX=Number(survivorPos.x);lastY=Number(survivorPos.y);}
