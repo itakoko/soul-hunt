@@ -89,7 +89,10 @@ def main():
         "if(machines.length===3)",
         "soul-hunt-missing-identityv-talents-v1",
         "_shRevealedToSurvivorsUntil",
-        "_shHerdBehaviorImmuneUntil=t+45000",
+        "const immunityMs=[0,60000,50000,40000][herdRank]||60000",
+        "const revealMs=[0,3000,4000,5000][herdRank]||3000",
+        "const activeMs=[0,60000,90000,120000][r]||60000",
+        "const cooldownMs=[0,45000,37500,30000][r]||45000",
         "_shNostalgicMultiplier=[0,1.04,1.07,1.10]",
         "_shDistractionNextAt=t+15000",
         "const dropBonus=[0,.12,.09,.06]",
@@ -103,6 +106,16 @@ def main():
         "ディストラクション",
         "群れの行動",
     ]
+    # Prevent duplicate survivor talent keys from silently overwriting descriptions.
+    details_start = source.find("function talentDetails(side,id){")
+    hunter_details = source.find("const H={", details_start)
+    if details_start < 0 or hunter_details < 0:
+        raise SystemExit("Missing survivor talent detail table")
+    survivor_details = source[details_start:hunter_details]
+    for key in ("down_1", "down_2"):
+        if survivor_details.count(key + ":") != 1:
+            raise SystemExit(f"Duplicate or missing survivor talent detail key: {key}")
+
     absent = [item for item in required if item not in source]
     if absent:
         raise SystemExit("Missing personality systems: " + ", ".join(absent))
