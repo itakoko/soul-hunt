@@ -3491,7 +3491,7 @@ function inChase(actor){const h=hunterPos();return !!(h&&dist(actor,h)<=range())
 function triggerKneeJerk(actor,kind){
  if(!actor||!window.__shHasPersonalityFinal('survivor','left',actor))return;
  const t=now();actor.kneeJerkCooldowns=actor.kneeJerkCooldowns||{window:0,pallet:0};
- if(t<(Number(actor.kneeJerkCooldowns[kind])||0)||Number(actor.kneeJerkBoostUntil)>t)return;
+ if(t<(Number(actor.kneeJerkCooldowns[kind])||0))return;
  const chased=inChase(actor);
  actor.kneeJerkBoostUntil=t+3000;
  actor.kneeJerkMultiplier=chased?1.5:1.25;
