@@ -3033,7 +3033,7 @@ function monitor(){
    midState.survivorChase=near<=weberRange&&moving?midState.survivorChase+dt:0;midState.stationary=!moving?midState.stationary+dt:0;if(midState.survivorChase>=3){if(fireMid('up_0','ウェーバーの法則',3.5,'speed',1.20,99999))midState.survivorChase=0;}
    const hp=Number(own.hp)||0;midState.lastHp=hp;
    midState.lastVault=own.vaultLand>0;
-   if(near<=riskRevenueRange&&!all.some(v=>Number(v.chairProgress)>0))midState.riskReturnTime+=dt;else midState.riskReturnTime=0;window.__shRiskReturnBonus=midState.riskReturnTime>=10?([0,0.04,0.08,0.12][midRank('up_1')]||0):0;
+   if(near<=riskRevenueRange&&!all.some(v=>Number(v.chairProgress)>0))midState.riskReturnTime+=dt;else midState.riskReturnTime=0;if(!window.__shCardinalMidV2)window.__shRiskReturnBonus=midState.riskReturnTime>=10?([0,0.04,0.08,0.12][midRank('up_1')]||0):0;
    // 状態・距離を条件にする効果は、条件中だけ常時適用する。再発動タイマーは持たせない。
    if(hp===1&&near>300){const r=midRank('ur_0');persistent.decode=Math.max(persistent.decode,.03*r/3);}
    if(own.selfHealing){const r=midRank('ur_1');persistent.rescue=Math.max(persistent.rescue,.05*r/3);}
