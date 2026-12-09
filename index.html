@@ -929,7 +929,7 @@ function applyHunterDamage(victim,amount=1){
  const invuln=Number(victim.hitInvuln)||0;
  if(invuln>0)return false;
  // 働きに見合った報酬（2026年11月調整）：最後の暗号機を実際に解読している間だけ、攻撃を1回防ぐ。
- if(victim===S&&playerRole==='survivor'&&window.__shGetPersonalityRank?.('survivor','right_0',victim)>0&&victim.decodeTarget&&typeof ciphersDoneCount==='function'&&typeof REQUIRED_CIPHERS==='number'&&ciphersDoneCount()===REQUIRED_CIPHERS-1&&!victim._shWellEarnedTriggered){
+ if(window.__shGetPersonalityRank?.('survivor','right_0',victim)>0&&victim.decodeTarget&&typeof ciphersDoneCount==='function'&&typeof REQUIRED_CIPHERS==='number'&&ciphersDoneCount()===REQUIRED_CIPHERS-1&&!victim._shWellEarnedTriggered){
   victim._shWellEarnedTriggered=true;victim.decodeTarget=null;
   if(typeof say==='function')say('働きに見合った報酬：最後の暗号機の解読中に攻撃を1回防いだ！');
   return true;
@@ -2965,7 +2965,7 @@ function equip(){
  if(!q||!e)return;
  if(q.id!==equippedId||q.signature!==equippedSignature){equippedId=q.id;equippedSignature=q.signature||'';base={speed:Number(e.speed)||1,decode:Number(e.decode)||1,recovery:Number(e.recovery)||1,attackRange:Number(e.attackRange)||1,palletStun:Number(e.palletStun)||0,rescue:Number(e.rescue)||1,chair:Number(e.chair)||1};Object.keys(timers).forEach(k=>delete timers[k]);Object.keys(cooldowns).forEach(k=>delete cooldowns[k]);Object.keys(midCooldowns).forEach(k=>delete midCooldowns[k]);}
 }
-const originalSay=window.say;if(typeof originalSay==='function'){window.say=function(message){if(String(message).includes('暗号機完成')){if(window.__shEquippedPersonality?.side==='hunter')fireMid('left_1','暗号機完成への反応',4,'speed',1.06,0);}return originalSay.apply(this,arguments);};}
+const originalSay=window.say;if(typeof originalSay==='function'){window.say=function(message){if(String(message).includes('暗号機完成')){if(window.__shEquippedPersonality?.side==='hunter')fireMid('left_1','暗号機完成への反応',4,'speed',1.06,0);if(window.__shEquippedPersonality?.side==='survivor')fireMid('right_0','働きに見合った報酬',4,'speed',1.25,0);}return originalSay.apply(this,arguments);};}
 function fire(id,label,duration,boostType,boost){
  const t=now();if(!activeTalent(id)||t<(cooldowns[id]||0))return false;
  timers[id]={until:t+duration,label,boostType,boost};cooldowns[id]=t+({up:35,ur:40,right:35,dr:35,down:30,dl:30,left:35,ul:30}[id]||30);
@@ -3034,7 +3034,7 @@ function monitor(){
    if(hp===1&&near>300){const r=midRank('ur_0');persistent.decode=Math.max(persistent.decode,.03*r/3);}
    if(own.selfHealing){const r=midRank('ur_1');persistent.rescue=Math.max(persistent.rescue,.05*r/3);}
    if(all.some(v=>v!==own&&v.down&&dist(own,v)<180)){const r=midRank('ur_2');persistent.rescue=Math.max(persistent.rescue,.07*r/3);}
-   if(hunter&&Number(hunter.stun)>0&&midState.lastStun<=0)fireMid('right_0','板当ての熟練',2,'palletStun',.12,28);midState.lastStun=Number(hunter?.stun)||0;
+   midState.lastStun=Number(hunter?.stun)||0;
    if(near>350){const r=midRank('dr_0');persistent.decode=Math.max(persistent.decode,.04*r/3);}
    // 孵化効果：味方が拘束された後、解読していない間に毎秒1/2/3%蓄積（最大12%）。
    if(all.some(v=>Number(v.chairProgress)>0))midState.brewingTriggered=true;
@@ -3100,145 +3100,7 @@ setInterval(monitor,120);
 })();
 </script>
 
-<script id="soul-hunt-cardinal-middle-talents-v1">
-(function(){
-'use strict';
-if(window.__shCardinalMiddleV1)return;window.__shCardinalMiddleV1=true;window.__shCardinalMidV2=true;
-const now=()=>performance.now()/1000,until={},cd={},seen={chair:new Map(),down:new Map(),hunterDownIds:new Set(),hatchChairIds:new Set(),hp:null,phase:'idle',hit:false,miss:false,decodeTarget:null,decodeTime:0,hatch:0,hatchActive:false,webber:0,obsession:0,lastClose:false,firstOut:0,sealApplied:false,empathyUntil:0,empathyTarget:null};
-let matchStartedAt=0;
-const rank=(side,key)=>Math.max(0,Math.min(3,Number(window.__shGetPersonalityRank?.(side,key))||0));
-const dist=(a,b)=>Math.hypot((Number(a?.x)||0)-(Number(b?.x)||0),(Number(a?.y)||0)-(Number(b?.y)||0));
-const meter=m=>window.__shIdentityVRangeUnits?.(m)||m*29.6;
-function active(side,key){return rank(side,key)>0;}
-function ready(key,seconds){const t=now();if(t<(cd[key]||0))return false;cd[key]=t+seconds;return true;}
-function boost(key,seconds,mult){until[key]={t:now()+seconds,mult};}
-function getBoost(key){const v=until[key];return v&&v.t>now()?v.mult:1;}
-function notify(msg){if(typeof say==='function')say('人格：'+msg);}
-function wrapCipherNotice(){
- if(window.__shCardinalCipherNotice)return;window.__shCardinalCipherNotice=true;
- const old=window.say;if(typeof old!=='function')return;
- window.say=function(message){
-  if(window.__shEquippedPersonality?.side==='survivor'&&String(message).includes('暗号機完成')){
-   const r=rank('survivor','right_0');
-   if(r){
-    boost('surv-well-earned',4,1.25);
-    // 2026年11月調整後、防御は最後の暗号機の解読中にのみ判定する。
-    // 完了後の移動速度上昇（4秒）は上の処理だけで付与する。
-   }
-  }
-  return old.apply(this,arguments);
- };
-}
-function applyVaultBonuses(actor,side){
- if(!actor||!actor.vaulting||actor.vaulting.__shMidAdjusted)return;
- const injured=side==='survivor'&&Number(actor.hp)===1;
- const defence=injured?rank('survivor','left_0'):0, muscle=side==='survivor'?rank('survivor','left_2'):0;
- const reduction=Math.min(.27,([0,.06,.09,.12][defence]||0)+([0,.05,.10,.15][muscle]||0));
- if(reduction>0){actor.vaulting.duration=Math.max(.25,Number(actor.vaulting.duration||.8)*(1-reduction));actor.vaulting.__shMidAdjusted=true;}
-}
-function tick(){
- if(typeof state==='undefined'||state!=='play'){matchStartedAt=0;window.__shRiskReturnBonus=0;window.__shHunterDecodePenalty=1;window.__shMiddleSpeed=1;window.__shMiddleDecode=1;window.__shMiddleRescue=1;window.__shPersonaMiddleStatus='';seen.hp=null;seen.webber=0;seen.hatch=0;seen.hatchActive=false;seen.hatchChairIds.clear();seen.obsession=0;seen.lastClose=false;seen.firstOut=0;seen.sealApplied=false;seen.hunterDownIds.clear();seen.down.clear();seen.empathyUntil=0;seen.empathyTarget=null;Object.keys(until).forEach(k=>delete until[k]);Object.keys(cd).forEach(k=>delete cd[k]);return;}
- const side=window.__shEquippedPersonality?.side||((typeof playerRole!=='undefined'&&playerRole==='hunter')?'hunter':'survivor');
- const e=window.__shPersonaEffects;if(!e)return;
- const all=typeof SURVIVORS==='function'?SURVIVORS():[],own=typeof S!=='undefined'?S:null,h=typeof HN!=='undefined'?HN:null,t=now();
- if(!matchStartedAt)matchStartedAt=t;
- window.__shMiddleSpeed=1;window.__shMiddleDecode=1;window.__shMiddleRescue=1;
- window.__shRiskReturnBonus=0;window.__shHunterDecodePenalty=1;
- const status=[];
- if(side==='survivor'&&own&&h){
-  const hpos=h.soul?{x:h.sx,y:h.sy}:h,near=dist(own,hpos),moving=typeof input!=='undefined'&&Math.hypot(input.x||0,input.y||0)>.08;
-  const weber=rank(side,'up_0');
-  seen.webber=near<=meter(18)&&moving?seen.webber+0.12:0;
-  if(weber&&seen.webber>=3&&ready('weber',99999)){boost('weber',3.5,[0,1.10,1.15,1.20][weber]);seen.webber=0;notify('ウェーバーの法則');}
-  const risk=rank(side,'up_1');
-  if(risk&&near<=meter(15)&&!all.some(v=>Number(v.chairProgress)>0))seen.risk=(seen.risk||0)+.12;else seen.risk=0;
-  window.__shRiskReturnBonus=seen.risk>=10?[0,.04,.08,.12][risk]:0;
-  if(seen.risk>=10)status.push('リスク収益：ハンター攻撃後硬直+'+window.__shRiskReturnBonus.toFixed(2)+'秒');
-  const hp=Number(own.hp)||0;if(seen.hp!==null&&hp<seen.hp&&rank(side,'up_2'))status.push('カタルシス効果：被弾加速+0.3秒');seen.hp=hp;
-  window.__shMiddleSpeed*=getBoost('surv-well-earned');
-  const rescueRank=rank(side,'down_0');if(own.rescueProgress>0&&rescueRank)window.__shMiddleRescue=[1,1.10,1.20,1.40][rescueRank];
-  const chair=all.find(v=>v!==own&&Number(v.chairProgress)>0&&!v.escaped);
-  if(chair&&rank(side,'down_2')){const d=dist(own,chair),r=rank(side,'down_2'),pct=[0,.04,.06,.08][r];if(d<=meter(24))window.__shMiddleSpeed*=1+pct*Math.max(.25,Math.min(1,d/meter(24)));status.push('集団心理：救助へ向かう移動補助');}
-  if(rank(side,'right_1')){
-   // 孵化効果：味方が新たに拘束された時、または試合開始210秒後の解読加速開始時に発動。
-   // 同じ拘束状態を毎フレーム再発動扱いにしない。
-   const currentChairIds=new Set();
-   all.forEach((v,i)=>{if(v&&Number(v.chairProgress)>0)currentChairIds.add(String(v.id??i));});
-   if(Array.from(currentChairIds).some(id=>!seen.hatchChairIds.has(id)))seen.hatchActive=true;
-   seen.hatchChairIds=currentChairIds;
-   if(t-matchStartedAt>=210)seen.hatchActive=true;
-   if(seen.hatchActive&&!own.decodeTarget)seen.hatch=Math.min(12,seen.hatch+.12);
-   if(own.decodeTarget){window.__shMiddleDecode*=1+seen.hatch/100;seen.decodeTime+=.12;if(seen.decodeTime>=10){seen.hatch=0;seen.decodeTime=0;seen.hatchActive=false;}}
-   else if(seen.decodeTarget){seen.hatch=0;seen.decodeTime=0;seen.decodeTarget=null;}
-   if(own.decodeTarget!==seen.decodeTarget){if(!own.decodeTarget){seen.hatch=0;seen.decodeTime=0;seen.hatchActive=false;}seen.decodeTarget=own.decodeTarget;}
-   if(seen.hatch>0)status.push('孵化効果：解読速度+'+seen.hatch.toFixed(0)+'%');
-  }
-  if(rank(side,'down_1')){
-   if(Number(own._shRescuedAt)>0&&t-Number(own._shRescuedAt)<.2&&!own._shSaviorBoosted){boost('savior-delusion',3,[0,1.05,1.10,1.15][rank(side,'down_1')]);own._shSaviorBoosted=true;notify('救世主妄想');}
-   if(t-Number(own._shRescuedAt||0)>=.2)own._shSaviorBoosted=false;
-   for(const ch of (typeof chairs!=='undefined'?chairs:[])){
-    const id=ch.id,was=seen.chair.get(id)||null,occupant=ch.occupant||null;
-    if(was&&was!==occupant&&was!==own&&occupant===null&&own.rescueTarget===null&&dist(own,ch)<meter(4)&&ready('savior-delusion',25)){
-     boost('savior-delusion',3,[0,1.05,1.10,1.15][rank(side,'down_1')]);notify('救世主妄想');}
-    seen.chair.set(id,occupant);
-   }
-  }
-  // 共感：味方がダウンした時に6秒間+20%。ハンターが16m以内に来るか、対象が回復すると終了。CT30秒。
-  const empathyRank=rank(side,'left_1');
-  for(let i=0;i<all.length;i++){
-   const ally=all[i];if(!ally||ally===own)continue;
-   const id=String(ally.id??i),was=seen.down.get(id),isDown=!!ally.down;
-   if(empathyRank&&was===false&&isDown&&ready('empathy',30)){seen.empathyUntil=t+6;seen.empathyTarget=id;}
-   seen.down.set(id,isDown);
-  }
-  if(seen.empathyUntil>t){
-   const target=all.find((ally,i)=>String(ally?.id??i)===seen.empathyTarget);
-   if(near<=meter(16)||!target||!target.down){seen.empathyUntil=0;seen.empathyTarget=null;}
-   else{window.__shMiddleSpeed*=1.20;status.push('共感：移動速度+20%');}
-  }
-  if(rank(side,'left_0')||rank(side,'left_2')){for(const v of all)applyVaultBonuses(v,'survivor');}
-  if(rank(side,'right_2')){const target=(typeof cps!=='undefined'?cps:[]).filter(q=>!q.done).sort((a,b)=>dist(own,a)-dist(own,b))[0];if(target)status.push('好奇心：最寄り未完了暗号機まで '+Math.round(dist(own,target))+' units');}
- }else if(side==='hunter'&&h){
-  const living=all.filter(v=>v&&!v.down&&!v.escaped&&v.alive!==false),affected=all.filter(v=>v&&(Number(v.hp)===1||v.down||Number(v.chairProgress)>0)).length;
-  // 悪化は負傷者本人にだけ適用。AI解読側で個別判定する。
-  if(rank(side,'up_2')&&affected)window.__shHunterDecodePenalty*=Math.max(.85,1-.025*affected);
-  if(window.__shHunterDecodePenalty<1)status.push('悪化・パニック：サバイバー行動速度-'+Math.round((1-window.__shHunterDecodePenalty)*100)+'%');
-  const close=living.filter(v=>dist(h,v)<=meter(16));
-  if(close.length>0){seen.lastClose=true;seen.obsession=0;delete until['hunter-obsession'];}
-  else if(seen.lastClose){seen.lastClose=false;seen.obsession=.12;}
-  else if(seen.obsession>0){seen.obsession+=.12;if(seen.obsession>=1&&rank(side,'up_1'))boost('hunter-obsession',15,1.05);}
-  if(getBoost('hunter-obsession')>1){window.__shMiddleSpeed*=getBoost('hunter-obsession');status.push('執念：移動速度+5%');}
-  if(living.some(v=>Number(v.chairProgress)>0)&&rank(side,'down_1'))window.__shMiddleSpeed*=1+[0,.03,.04,.05][rank(side,'down_1')];
-  if(rank(side,'right_2')&&(typeof presence==='undefined'||Number(presence)<500)&&!(close.length>0)){
-   const healthy=living.filter(v=>Number(v.hp)>=2).length;window.__shMiddleSpeed*=1+healthy*[0,.005,.01,.015][rank(side,'right_2')];
-  }
-  if(rank(side,'right_0')&&!seen.sealApplied&&Array.isArray(cps)&&cps.length){const farthest=cps.filter(q=>!q.done).sort((a,b)=>dist(h,b)-dist(h,a))[0];if(farthest){farthest._shSealedUntil=performance.now()/1000+30;seen.sealApplied=true;status.push('封鎖：最遠の暗号機を30秒封鎖');}}
-  if(rank(side,'right_1')&&typeof ciphersReady==='function'&&ciphersReady()&&!seen.announced){seen.announced=true;all.forEach(v=>v._shRevealedUntil=performance.now()+5000);status.push('アナウンス：全サバイバーを5秒表示');}
-  if(rank(side,'left_0')){const downed=all.filter(v=>v.down&&!v.escaped&&dist(h,v)<=meter(18));downed.forEach(v=>v._shRevealedUntil=Math.max(Number(v._shRevealedUntil)||0,performance.now()+250));if(downed.length)status.push('鹿狩り：ダウン者を表示中');}
-  window.__shHunterRecoveryMultiplier=rank(side,'down_0')?.95:1;
-  if(typeof chairs!=='undefined'&&Array.isArray(chairs)){chairs.forEach(ch=>{const v=ch?.occupant;if(v){const k=String(v.id);if(!seen.hunterDownIds.has(k))seen.hunterDownIds.add(k);}});}else{all.forEach(v=>{const k=String(v.id);if(v&&Number(v.chairProgress)>0&&!seen.hunterDownIds.has(k))seen.hunterDownIds.add(k);});}
-  if(rank(side,'down_2')){const unique=seen.hunterDownIds.size,need=rank(side,'down_2')===1?2:rank(side,'down_2')===2?3:4;window.__shHunterPermanentRecoveryBonus=unique>=need?[0,.05,.10,.15][rank(side,'down_2')]:0;}else window.__shHunterPermanentRecoveryBonus=0;
-  if(rank(side,'down_2')){const distinct=seen.hunterDownIds.size;status.push('枯木を倒す：拘束した人数 '+distinct+'/4');}
- }
- Object.keys(until).forEach(k=>{if(until[k].t<=t)delete until[k];});
- if(side==='survivor'&&own){window.__shMiddleSpeed*=getBoost('savior-delusion');}
- window.__shPersonaMiddleStatus=status.join(' ・ ');
-}
-const oldUpdateVault=window.updateVaulting;
-if(typeof oldUpdateVault==='function'&&!oldUpdateVault.__shMiddleVaultWrapped){
- const wrapped=function(dt){if(typeof SURVIVORS==='function')SURVIVORS().forEach(v=>applyVaultBonuses(v,window.__shEquippedPersonality?.side||'survivor'));return oldUpdateVault.apply(this,arguments);};
- wrapped.__shMiddleVaultWrapped=true;window.updateVaulting=wrapped;
-}
-const oldPalletVault=window.updateSoulHuntPalletVaulting;
-if(typeof oldPalletVault==='function'&&!oldPalletVault.__shMiddlePalletWrapped){
- const wrapped=function(dt){if(typeof SURVIVORS==='function')SURVIVORS().forEach(v=>applyVaultBonuses(v,window.__shEquippedPersonality?.side||'survivor'));return oldPalletVault.apply(this,arguments);};
- wrapped.__shMiddlePalletWrapped=true;window.updateSoulHuntPalletVaulting=wrapped;
-}
-const status=document.createElement('div');status.id='sh-cardinal-middle-status';status.style.cssText='position:fixed;left:12px;bottom:12px;z-index:11900;max-width:min(68vw,360px);padding:6px 9px;border-radius:8px;background:#111827dd;border:1px solid #ffffff44;color:#ffe2a2;font:700 10px/1.4 system-ui,sans-serif;pointer-events:none;display:none';document.body.appendChild(status);
-wrapCipherNotice();
-setInterval(()=>{try{tick();const show=typeof state!=='undefined'&&state==='play'&&!!window.__shPersonaMiddleStatus;status.style.display=show?'block':'none';status.textContent=window.__shPersonaMiddleStatus||'';}catch(e){window.__shCardinalMiddleError=String(e);}},120);
-})();
-</script>
+
 <script id="soul-hunt-personality-home-click-fix">
 (function(){
  'use strict';
@@ -3714,7 +3576,7 @@ if(typeof priorStart==='function'&&!priorStart.__shCardinalV2Wrapped){
   const out=priorStart.apply(this,arguments);
   if(typeof HN!=='undefined'&&HN){HN._shDetentionStarted=false;HN._shDetentionUntil=0;}
   (typeof SURVIVORS==='function'?SURVIVORS():[]).forEach(v=>{
-   v.borrowedTimeUsed=false;v.borrowedTimeUntil=0;
+   v.borrowedTimeUsed=false;v.borrowedTimeUntil=0;v._shWellEarnedTriggered=false;
    v.tideTurnerUsed=false;v.tideTurnerUntil=0;v.tideTurnerDamage=0;
    v.kneeJerkCooldowns={window:0,pallet:0};v.kneeJerkBoostUntil=0;v.kneeJerkMultiplier=1;
    v.kneeJerkTailUntil=0;v.kneeJerkPendingTail=false;
