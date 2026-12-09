@@ -5559,7 +5559,8 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
    if(!injured.length){actor._shMutualSupportTargetId=null;actor._shMutualSupportPreviousDistance=null;return;}
    const target=injured.reduce((best,v)=>!best||Math.hypot(actor.x-v.x,actor.y-v.y)<Math.hypot(actor.x-best.x,actor.y-best.y)?v:best,null);
    const distance=Math.hypot(actor.x-target.x,actor.y-target.y),targetId=target.id??target;
-   const targetChased=typeof inChase==='function'?inChase(target):Math.hypot(target.x-(HN?.x||0),target.y-(HN?.y||0))<=range16();
+   const hunterPoint=HN?(HN.soul?{x:HN.sx,y:HN.sy}:HN):null;
+   const targetChased=!!(hunterPoint&&Math.hypot(target.x-hunterPoint.x,target.y-hunterPoint.y)<=range18());
    const toward=actor._shMutualSupportTargetId===targetId&&Number.isFinite(Number(actor._shMutualSupportPreviousDistance))&&distance<Number(actor._shMutualSupportPreviousDistance)-.05;
    if(toward&&!targetChased){const distanceScale=Math.max(0,Math.min(1,distance/range18()));const maxBonus=[0,.04,.06,.08][r]||0;actor._shMutualSupportMultiplier=1+maxBonus*(.5+.5*distanceScale);}
    actor._shMutualSupportTargetId=targetId;actor._shMutualSupportPreviousDistance=distance;
