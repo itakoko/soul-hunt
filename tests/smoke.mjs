@@ -190,10 +190,10 @@ async function checkNewCharacterRuntime(id) {
   }
   if (id === "offense") {
     const longLane = await page.evaluate(() => {
-      for (let y=100; y<M.h-100; y+=24) {
-        for (let x0=100; x0<M.w-1050; x0+=24) {
+      for (let y=160; y<M.h-160; y+=80) {
+        for (let x0=120; x0<M.w-1050; x0+=80) {
           let clear=true;
-          for (let px=x0; px<=x0+900; px+=1) {
+          for (let px=x0; px<=x0+900; px+=3) {
             if (circleBlocked(px,y,16,S)) { clear=false; break; }
           }
           if (clear) return {x:x0,y};
