@@ -194,14 +194,18 @@ async function checkNewCharacterRuntime(id) {
       // The separate wall-impact test below restores and exercises real obstacles.
       window.__offenseTestWalls=walls.slice();
       window.__offenseTestBoards=boards.slice();
+      window.__offenseTestCircleBlocked=circleBlocked;
       walls.length=0; boards.length=0;
-      S.x=M.w/2; S.y=M.h/2; S.faceX=-1; S.faceY=0; input.x=-1; input.y=0;
+      // Isolate the timer/cancel behavior from every generated collision shape.
+      window.circleBlocked=()=>false;
+      S.x=M.w/2; S.y=M.h/2; S.faceX=1; S.faceY=0; input.x=1; input.y=0;
     });
     await page.locator("#skill").evaluate(el => el.click());
     await page.waitForTimeout(3200);
     await page.evaluate(() => {
       walls.splice(0,walls.length,...window.__offenseTestWalls);
       boards.splice(0,boards.length,...window.__offenseTestBoards);
+      window.circleBlocked=window.__offenseTestCircleBlocked;
     });
     const dash = await page.evaluate(() => ({active:S.shBallDash>0,ball:S.shBall,x:S.x}));
     if (!dash.active || dash.ball > 75 || dash.ball <= 0) {
