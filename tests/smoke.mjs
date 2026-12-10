@@ -195,7 +195,7 @@ async function checkNewCharacterRuntime(id) {
       window.__offenseTestWalls=walls.slice();
       window.__offenseTestBoards=boards.slice();
       walls.length=0; boards.length=0;
-      S.x=M.w/2; S.y=M.h/2; S.faceX=1; S.faceY=0; input.x=1; input.y=0;
+      S.x=M.w/2; S.y=M.h/2; S.faceX=-1; S.faceY=0; input.x=-1; input.y=0;
     });
     await page.locator("#skill").evaluate(el => el.click());
     await page.waitForTimeout(3200);
