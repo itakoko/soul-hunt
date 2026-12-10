@@ -5056,9 +5056,11 @@ function navMove(o,target,speed,dt,a){
   const dx=target.x-o.x,dy=target.y-o.y,bx=o.x,by=o.y;moveSolid(o,dx,dy,speed,dt);
   const moved=dist(o,{x:bx,y:by});a.stuck=moved<Math.max(.45,speed*dt*.12)?(a.stuck||0)+dt:0;return;
  }
- while(nav.index<path.length-1&&lineClear(o,path[nav.index+1]))nav.index++;
+ // A*経路の中継点を「見通せる」という理由だけで飛ばさない。
+ // 壁の角を挟んだ直線判定で最後の点まで一気に進めると、実移動では壁に押し付けられて停止する。
+ while(nav.index<path.length-1&&dist(o,path[nav.index])<42)nav.index++;
  let point=path[nav.index]||target;
- if(nav.index>=path.length-1&&lineClear(o,target))point=target;
+ if(nav.index>=path.length-1&&dist(o,target)<78)point=target;
  const dx=point.x-o.x,dy=point.y-o.y,bx=o.x,by=o.y;
  moveSolid(o,dx,dy,speed,dt);
  const moved=dist(o,{x:bx,y:by});
