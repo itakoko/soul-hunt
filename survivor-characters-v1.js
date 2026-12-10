@@ -61,9 +61,11 @@ function beginHunterOffenseKnockback(push,dirX,dirY){
   else allowed=push;
  }
  const targetX=startX+dirX*allowed,targetY=startY+dirY*allowed;
+ // ノックバック移動の演出時間と、ハンターが行動不能になる時間を分離する。
  const duration=Math.max(.28,Math.min(.68,.24+allowed/650));
+ const stunDuration=Math.max(.9,Math.min(2.5,.9+allowed/160));
  HN.shOffenseKnockback={soul,startX,startY,targetX,targetY,elapsed:0,duration};
- HN.stun=Math.max(Number(HN.stun)||0,duration+.18);
+ HN.stun=Math.max(Number(HN.stun)||0,stunDuration);
  return {blocked:blocked||allowed<push-.5,distance:allowed,duration};
 }
 function updateHunterOffenseKnockback(dt){
@@ -82,7 +84,8 @@ function updateHunterOffenseKnockback(dt){
   x=nx;y=ny;
  }
  if(k.soul){HN.sx=x;HN.sy=y;}else{HN.x=x;HN.y=y;}
- if(k.elapsed>=k.duration){HN.shOffenseKnockback=null;HN.stun=0;}
+ // ノックバック演出だけを終了し、スタンは共通の試合更新処理に減算させる。
+ if(k.elapsed>=k.duration){HN.shOffenseKnockback=null;}
 }
 function stopOffenseDash(v,reason){
  v.shBallDash=0;v.shBallSteer=null;v.shBallCD=Math.max(Number(v.shBallCD)||0,5);
