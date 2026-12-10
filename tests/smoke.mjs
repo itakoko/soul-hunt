@@ -189,7 +189,20 @@ async function checkNewCharacterRuntime(id) {
     }
   }
   if (id === "offense") {
-    await page.evaluate(() => { S.x=M.w/2; S.y=M.h/2; S.faceX=1; S.faceY=0; input.x=1; input.y=0; });
+    const longLane = await page.evaluate(() => {
+      for (let y=100; y<M.h-100; y+=24) {
+        for (let x0=100; x0<M.w-1050; x0+=24) {
+          let clear=true;
+          for (let px=x0; px<=x0+900; px+=4) {
+            if (circleBlocked(px,y,18)) { clear=false; break; }
+          }
+          if (clear) return {x:x0,y};
+        }
+      }
+      return null;
+    });
+    if (!longLane) throw new Error("Could not find a 900px clear lane for offense duration test.");
+    await page.evaluate(p => { S.x=p.x; S.y=p.y; S.faceX=1; S.faceY=0; input.x=1; input.y=0; }, longLane);
     await page.locator("#skill").evaluate(el => el.click());
     await page.waitForTimeout(3200);
     const dash = await page.evaluate(() => ({active:S.shBallDash>0,ball:S.shBall,x:S.x}));
