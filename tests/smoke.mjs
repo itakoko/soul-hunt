@@ -258,6 +258,30 @@ async function openMatchAs(role) {
 }
 
 async function checkAIMovementAndCarry() {
+  // Survivor 3 must spawn outside wall collision and navigate toward a cipher.
+  {
+    const { page, errors } = await openMatchAs("hunter");
+    const spawn = await page.evaluate(() => {
+      const A=ALLY3;
+      return {x:A.x,y:A.y,blocked:circleBlocked(A.x,A.y,16)};
+    });
+    if(spawn.blocked) throw new Error("Survivor 3 spawned inside a wall: "+JSON.stringify(spawn));
+    await page.evaluate(() => {
+      const A=ALLY3;
+      A.hp=2;A.down=false;A.alive=true;A.escaped=false;A.soul=false;A.vaulting=null;A.palletVaulting=null;
+      A.ai={mode:"decode",waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:A.x,lastY:A.y,turn:1,avoid:null};
+      HN.x=3000;HN.y=1800;HN.soul=false;HN.attack=0;HN.attackRecovery=0;HN.stun=0;
+    });
+    const beforeS3=await page.evaluate(()=>({x:ALLY3.x,y:ALLY3.y}));
+    await page.waitForTimeout(3200);
+    const afterS3=await page.evaluate(()=>({x:ALLY3.x,y:ALLY3.y,blocked:circleBlocked(ALLY3.x,ALLY3.y,16),mode:ALLY3.ai?.mode}));
+    if(afterS3.blocked||Math.hypot(afterS3.x-beforeS3.x,afterS3.y-beforeS3.y)<35) {
+      throw new Error("Survivor 3 did not navigate away from its spawn: "+JSON.stringify({spawn,beforeS3,afterS3}));
+    }
+    if(errors.length) throw new Error("Survivor 3 runtime errors: "+errors.join("; "));
+    await page.close();
+  }
+
   // Hunter player: AI survivors must either travel toward an objective or actively decode.
   {
     const { page, errors } = await openMatchAs("hunter");
@@ -297,6 +321,36 @@ async function checkAIMovementAndCarry() {
       throw new Error("AI survivor neither navigated nor decoded: "+JSON.stringify({before,after,moved}));
     }
     if(errors.length) throw new Error("AI survivor runtime errors: "+errors.join("; "));
+    await page.close();
+  }
+
+  // AI survivors must rescue a chaired teammate and keep decoding separate ciphers.
+  {
+    const { page, errors } = await openMatchAs("survivor");
+    await page.evaluate(() => {
+      const victim=ALLY2;
+      victim.down=true;victim.hp=0;victim.alive=true;victim.escaped=false;victim.carried=false;victim.selfHealing=false;victim.beingHealed=false;
+      HN.soul=false;HN.x=victim.x;HN.y=victim.y;
+      if(!window.soulHuntTeamState.tryHunterPickup()) throw new Error("Could not pick up AI test victim");
+      HN.x=520;HN.y=1080;
+      if(!window.soulHuntTeamState.tryHunterSeat()) throw new Error("Could not seat AI test victim");
+      HN.x=3000;HN.y=1800;HN.attack=0;HN.attackRecovery=0;HN.stun=0;
+      ALLY3.x=800;ALLY3.y=1080;ALLY3.soul=false;ALLY3.down=false;ALLY3.hp=2;ALLY3.alive=true;ALLY3.escaped=false;
+      ALLY3.ai={mode:"decode",waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:800,lastY:1080,turn:1,avoid:null};
+      ALLY4.x=2800;ALLY4.y=1800;ALLY4.soul=false;ALLY4.down=false;ALLY4.hp=2;ALLY4.alive=true;ALLY4.escaped=false;
+      ALLY4.ai={mode:"decode",waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:2800,lastY:1800,turn:1,avoid:null};
+      const q=cps.find(z=>z.x===1740&&z.y===900);q.done=false;q.p=0;
+      ALLY4.x=q.x;ALLY4.y=q.y;ALLY4.ai.decodeTarget=q;ALLY4.ai.mode="decode";
+    });
+    await page.waitForTimeout(6200);
+    const state=await page.evaluate(()=>{
+      const status=window.soulHuntTeamState.getDownStatus(ALLY2);
+      const q=cps.find(z=>z.x===1740&&z.y===900);
+      return {rescued:!ALLY2.down&&ALLY2.hp===1&&!status,decodeProgress:q?.p||0,ally3Mode:ALLY3.ai?.mode};
+    });
+    if(!state.rescued) throw new Error("AI survivors failed to rescue a chaired teammate: "+JSON.stringify(state));
+    if(state.decodeProgress<2) throw new Error("AI survivor did not make cipher progress: "+JSON.stringify(state));
+    if(errors.length) throw new Error("AI rescue/decode runtime errors: "+errors.join("; "));
     await page.close();
   }
 
