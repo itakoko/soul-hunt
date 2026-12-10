@@ -4331,7 +4331,12 @@ window.soulHuntTeamState={
     '👻 いたこ':['通常移動：'+sb.baseMove+' units/s','魂移動：'+sb.soulMove+' units/s','解読：通常速度（100%まで約'+sec(sb.decodeRate.itako)+'秒）','魂力：移動中 毎秒'+sb.soulDrainPerSecond+'消費'],
     '🎲 ギャンブラー':['通常移動：'+sb.baseMove+' units/s','成功強化：1段階ごと+'+(sb.gamblerStackMove*100)+'%（最大'+sb.gamblerMaxStacks+'段階・最大+'+(sb.gamblerStackMove*sb.gamblerMaxStacks*100)+'%）','失敗中：移動速度-'+((1-sb.gamblerFailureMove)*100)+'%','解読：通常速度（約'+sec(sb.decodeRate.gambler)+'秒）'],
     '🩺 医師':['通常移動：'+(sb.baseMove*sb.doctorMove)+' units/s（-'+((1-sb.doctorMove)*100)+'%）','解読：+'+((sb.decodeRate.doctor-1)*100)+'%（100%まで約'+sec(sb.decodeRate.doctor)+'秒）','鎮静剤：最大4回・各0.5 HP回復'],
-    '傭兵':['通常移動：'+sb.baseMove+' units/s','被弾後：+'+((sb.mercenaryHitMove-1)*100)+'%（'+sb.mercenaryHitSeconds+'秒）','解読：-'+((1-sb.decodeRate.mercenary)*100)+'%（100%まで約'+sec(sb.decodeRate.mercenary)+'秒）','肘当て：1試合'+sb.mercenaryElbowCharges+'回']
+    '傭兵':['通常移動：'+sb.baseMove+' units/s','被弾後：+'+((sb.mercenaryHitMove-1)*100)+'%（'+sb.mercenaryHitSeconds+'秒）','解読：-'+((1-sb.decodeRate.mercenary)*100)+'%（100%まで約'+sec(sb.decodeRate.mercenary)+'秒）','肘当て：1試合'+sb.mercenaryElbowCharges+'回'],
+    '🧭 旅人':['通常移動：'+sb.baseMove+' units/s','ハンター接近時：移動速度+5%','被弾後：移動速度+17%（2秒）','チェイス強化：15秒ごと+3%、最大+15%','解読：チェイス強化に応じ最大+15%'],
+    '🕯️ 灯守（ともり）':['通常移動：'+sb.baseMove+' units/s','味方移動速度：+10%（15秒）','味方解読速度：+10%（30秒）','補助クールタイム：40秒'],
+    '🎩 マジシャン':['通常移動：'+sb.baseMove+' units/s','解読：-8%（100%まで約'+sec(.92)+'秒）','ステッキ：1試合3回','ワープ後：透明化2秒・移動速度+15%','クールタイム：10秒'],
+    '🔮 集め人':['通常移動：'+sb.baseMove+' units/s','収集：最大10個','収集1個ごと：解読速度+2%（最大+20%）','進捗50%以上：追加解読速度+10%','魂状態でも解読を継続'],
+    '🏉 オフェンス':['通常移動：'+sb.baseMove+' units/s','タックル移動：260 units/s・最大1.8秒','ボール消費：毎秒9%','再使用クールタイム：5秒','解読：-20%（100%まで約'+sec(.8)+'秒）']
    }[c.name]||[]):({
     '🟣 四魂師 フラバルー':['通常移動：'+hb.baseMove+' units/s','強化移動：'+hb.boostMove+' units/s','通常攻撃：射程'+hb.flabRange+'／正面扇形 約'+hb.flabFullAngle.toFixed(1)+'°','至近距離：'+hb.closeAttackRadius+'以内は向きに関係なく命中判定','攻撃準備：'+hb.flabWindup.toFixed(2)+'秒／攻撃後硬直：'+hb.recovery.toFixed(2)+'秒'],
     '🌸 魂葬師 アイヴィ':['通常移動：'+hb.baseMove+' units/s','強化移動：'+hb.boostMove+' units/s','魂移動：'+hb.soulMove+' units/s（強化時'+hb.soulBoostMove+'）','通常攻撃：射程'+hb.ivyRange+'／正面扇形 約'+hb.ivyFullAngle.toFixed(1)+'°','至近距離：'+hb.closeAttackRadius+'以内は向きに関係なく命中判定','攻撃準備：'+hb.ivyWindup.toFixed(2)+'秒／通常硬直'+hb.recovery.toFixed(2)+'秒・命中時'+hb.ivyHitRecovery.toFixed(2)+'秒']
