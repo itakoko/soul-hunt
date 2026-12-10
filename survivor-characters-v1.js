@@ -56,15 +56,16 @@ return score(a)-score(b);
 }
 function prepareAIPassive(v){
 if(!v||v===S&&playerRole==='survivor'||!v.alive||v.down||v.escaped)return;
-const id=roleOf(v),threatDistance=nearHunter(v);
+const id=roleOf(v),threatDistance=nearHunter(v),safeToSoul=threatDistance>400&&HN.attack<=0&&HN.attackRecovery<=0&&Number(v.ai?._hitFleeTimer||0)<=0;
 if(id==='traveler'&&!v.soul&&!v.shSoulSwapUsed&&threatDistance<300&&(Number(v.en)||0)>15){
 v.soul=true;v.sx=v.x;v.sy=v.y;v.soulTarget={x:v.x+(v.x-HN.x)*.5,y:v.y+(v.y-HN.y)*.5};
 }
-if(id==='helper'&&!v.soul&&(v.shSupportCD||0)<=0&&threatDistance>300){
+if(id==='helper'&&!v.soul&&(v.shSupportCD||0)<=0&&safeToSoul){
 const target=bestSupportTarget(v);
 if(target&&dist(v,target)<520){v.soul=true;v.sx=v.x;v.sy=v.y;v.soulTarget={x:target.x,y:target.y};v.shSupportTargetId=target.id;}
 }
-if(id==='collector'&&!v.soul&&(v.shFragments||0)<10&&threatDistance>300){
+if(id==='collector'&&!v.soul&&(v.shFragments||0)<10&&safeToSoul){
+if(v.ai&&(!v.ai.decodeTarget||v.ai.decodeTarget.done||!cps.includes(v.ai.decodeTarget))){const decode=cps.filter(q=>!q.done).sort((a,b)=>dist(v,a)-dist(v,b))[0]||null;v.ai.decodeTarget=decode;if(decode)v.ai.mode='decode';}
 spawnCollectibles();
 const next=window.__shCollectibleSouls?.filter(q=>!q.got).sort((a,b)=>dist(v,a)-dist(v,b))[0];
 if(next&&dist(v,next)<620){v.soul=true;v.sx=v.x;v.sy=v.y;v.soulTarget={x:next.x,y:next.y};}
