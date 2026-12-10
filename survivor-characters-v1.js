@@ -47,7 +47,83 @@ function spawnCollectibles(){if(!window.__shCollectibleSouls){const sources=Arra
 function collectSoul(v=S){if(roleOf(v)!=='collector'||!v.soul||(v.shFragments||0)>=10)return false;spawnCollectibles();const q=window.__shCollectibleSouls.find(q=>!q.got&&Math.hypot(q.x-v.sx,q.y-v.sy)<44);if(!q)return false;q.got=true;v.shFragments++;if(v===S)say('小さな魂を回収！解読速度+'+(v.shFragments*2)+'%');return true;}
 function status(){renderSoulMarkers();const el=document.getElementById('sh-new-status');if(!el)return;if(state!=='play'||playerRole!=='survivor'||!IDS.includes(survivorVisual)){el.style.display='none';return;}el.style.display='block';if(survivorVisual==='magician')el.innerHTML='ステッキ：'+S.shMagicCharges+'/3<br>クールタイム：'+Math.ceil(S.shMagicCD||0)+'秒';else if(survivorVisual==='offense')el.innerHTML='ボール耐久：'+Math.floor(S.shBall||0)+'%<br>'+(S.shBallDash>0?'タックル中':'クールタイム '+Math.ceil(S.shBallCD||0)+'秒');else if(survivorVisual==='collector')el.innerHTML='小さな魂：'+(S.shFragments||0)+'/10<br>解読ボーナス：+'+((S.shFragments||0)*2)+'%';else if(survivorVisual==='helper')el.innerHTML='補助クールタイム：'+Math.ceil(S.shSupportCD||0)+'秒<br>魂状態で味方に接触';else el.innerHTML='チェイス解読強化：+'+((S.shTravelStacks||0)*3)+'%<br>位置交換：'+(S.shSoulSwapUsed?'使用済み':'1回使用可能');}
 function stepOffenseDash(v,dt){if(!v||!(v.shBallDash>0))return;const step=Math.min(Math.max(0,dt),v.shBallDash),dir=v.shBallDir||{x:1,y:0},ox=v.x,oy=v.y;moveSmart(v,dir.x,dir.y,260,step);const moved=dist(v,{x:ox,y:oy});v.shBallDistance=(v.shBallDistance||0)+moved;v.shBall=Math.max(0,(v.shBall||0)-step*9);const hunter=HN.soul?{x:HN.sx,y:HN.sy}:HN;if(dist(v,hunter)<56){const run=v.shBallDistance,nx=hunter.x-v.x,ny=hunter.y-v.y,l=Math.hypot(nx,ny)||1,dirX=nx/l,dirY=ny/l,push=Math.min(260,Math.max(55,run*.7)),steps=Math.max(1,Math.ceil(push/6));let blocked=false;for(let i=0;i<steps;i++){const tx=hunter.x+dirX*Math.min(6,push-i*6),ty=hunter.y+dirY*Math.min(6,push-i*6);if(typeof circleBlocked==='function'&&circleBlocked(tx,ty,18)){blocked=true;break;}hunter.x=tx;hunter.y=ty;}if(blocked)HN.stun=Math.max(+HN.stun||0,Math.min(2.5,run/260));const rescued=blocked?!!window.soulHuntTeamState?.rescueCarriedByTackle?.(v):false;if(!rescued&&v===S)say(blocked?'タックル命中！壁際でハンターをスタンさせました。':'タックル命中！ハンターを押し戻しました。');v.shBallDash=0;v.shBallCD=5;}else if(moved<1&&step>.08){v.hitStun=Math.max(+v.hitStun||0,Math.min(2,v.shBallDistance/300));v.shBallDash=0;v.shBallCD=5;if(v===S)say('障害物に衝突！自身が硬直しました。');}else v.shBallDash=Math.max(0,v.shBallDash-step);if(v.shBall<=0||v.shBallDash<=0){v.shBallDash=0;v.shBallCD=Math.max(v.shBallCD||0,5);}}
-function updateAIPassives(v,dt){if(!v||v===S&&playerRole==='survivor'||!v.alive||v.down||v.escaped)return;const id=roleOf(v);if(!id)return;const now=performance.now();v.shSupportCD=Math.max(0,(v.shSupportCD||0)-dt);v.shMagicCD=Math.max(0,(v.shMagicCD||0)-dt);v.shBallCD=Math.max(0,(v.shBallCD||0)-dt);if(id==='traveler'){if(nearHunter(v)<300){v.shTravelChase=(v.shTravelChase||0)+dt;if(v.shTravelChase>=15){const n=Math.floor(v.shTravelChase/15);v.shTravelStacks=Math.min(5,(v.shTravelStacks||0)+n);v.shTravelChase-=n*15;}}else v.shTravelChase=0;if(v.soul&&!v.shSoulSwapUsed&&nearHunter(v)<155&&!circleBlocked(v.sx,v.sy,16)){const bx=v.x,by=v.y;v.x=v.sx;v.y=v.sy;v.sx=bx;v.sy=by;v.shSoulSwapUsed=true;}}if(id==='collector'&&v.soul)collectSoul(v);if(id==='helper'&&v.soul&&v.shSupportCD<=0){const target=SURVIVORS().filter(a=>a!==v&&!a.down&&!a.escaped).sort((a,b)=>dist({x:v.sx,y:v.sy},a)-dist({x:v.sx,y:v.sy},b))[0];if(target&&dist({x:v.sx,y:v.sy},target)<=36){target.shSupportSpeedUntil=now+15000;target.shSupportDecodeUntil=now+30000;v.shSupportCD=40;}}if(id==='magician'&&v.shMagicCharges>0&&v.shMagicCD<=0){const threat=nearHunter(v)<260;if(v.shMagicMark){if(!circleBlocked(v.shMagicMark.x,v.shMagicMark.y,18)){v.x=v.shMagicMark.x;v.y=v.shMagicMark.y;v.sx=v.x;v.sy=v.y;v.shMagicMark=null;v.shMagicCharges--;v.shInvisibleUntil=now+2000;v.shMagicSpeedUntil=now+2000;v.shMagicCD=10;}}else if(threat){const hp=hunterPoint(),dx=v.x-hp.x,dy=v.y-hp.y,l=Math.hypot(dx,dy)||1;for(const range of [600,520,440,360]){const m={x:Math.max(24,Math.min(M.w-24,v.x+dx/l*range)),y:Math.max(24,Math.min(M.h-24,v.y+dy/l*range))};if(!circleBlocked(m.x,m.y,18)){v.shMagicMark=m;break;}}}}if(id==='offense'){if(v.shBallDash>0){stepOffenseDash(v,dt);return;}if(v.shBallCD<=0&&v.shBall>=9&&nearHunter(v)<250){const hp=hunterPoint(),dx=hp.x-v.x,dy=hp.y-v.y,l=Math.hypot(dx,dy)||1;v.shBallDir={x:dx/l,y:dy/l};v.shBallDash=1.8;v.shBallDistance=0;}}}
+function bestSupportTarget(v){
+return SURVIVORS().filter(a=>a&&a!==v&&a.alive!==false&&!a.down&&!a.escaped&&!a.carried)
+.sort((a,b)=>{
+const score=q=>dist(v,q)-(Number(q.hp)<2?90:0)-(nearHunter(q)<320?80:0)-(q.decodeTarget?12:0);
+return score(a)-score(b);
+})[0]||null;
+}
+function prepareAIPassive(v){
+if(!v||v===S&&playerRole==='survivor'||!v.alive||v.down||v.escaped)return;
+const id=roleOf(v),threatDistance=nearHunter(v);
+if(id==='traveler'&&!v.soul&&!v.shSoulSwapUsed&&threatDistance<300&&(Number(v.en)||0)>15){
+v.soul=true;v.sx=v.x;v.sy=v.y;v.soulTarget={x:v.x+(v.x-HN.x)*.5,y:v.y+(v.y-HN.y)*.5};
+}
+if(id==='helper'&&!v.soul&&(v.shSupportCD||0)<=0&&threatDistance>300){
+const target=bestSupportTarget(v);
+if(target&&dist(v,target)<520){v.soul=true;v.sx=v.x;v.sy=v.y;v.soulTarget={x:target.x,y:target.y};v.shSupportTargetId=target.id;}
+}
+if(id==='collector'&&!v.soul&&(v.shFragments||0)<10&&threatDistance>300){
+spawnCollectibles();
+const next=window.__shCollectibleSouls?.filter(q=>!q.got).sort((a,b)=>dist(v,a)-dist(v,b))[0];
+if(next&&dist(v,next)<620){v.soul=true;v.sx=v.x;v.sy=v.y;v.soulTarget={x:next.x,y:next.y};}
+}
+}
+function aiCollectorDecodeWhileSoul(v,dt){
+if(roleOf(v)!=='collector'||!v.soul||!v.ai||v.down||v.escaped)return;
+const q=v.ai.decodeTarget;
+if(!q||q.done||!cps.includes(q)||dist(v,q)>=82)return;
+const bal=window.SOUL_HUNT_BALANCE.survivor,now=performance.now();
+let mult=1+Math.min(10,Number(v.shFragments)||0)*.02+((Number(q.p)||0)>=50?.10:0);
+if(Number(v.shSupportDecodeUntil)>now)mult*=1.10;
+mult*=Number(v.aiPersonalityEffects?.decode)||1;
+mult*=Number(window.__shHunterDecodePenalty)||1;
+mult*=Number(window.__shMiddleDecode)||1;
+const deterioration=Number(v.hp)===1?([1,.97,.96,.95][Number(window.__shHunterDeteriorateRank)||0]||1):1;
+q.p=Math.min(100,(Number(q.p)||0)+(100/bal.decodeBaseSeconds)*Math.max(0,dt)*mult*deterioration);
+if(q.p>=100){q.p=100;q.done=true;grantWellEarned(v);if(v.ai.decodeTarget===q)v.ai.decodeTarget=null;}
+}
+function updateAIPassives(v,dt){
+if(!v||v===S&&playerRole==='survivor'||!v.alive||v.down||v.escaped)return;
+const id=roleOf(v);if(!id)return;const now=performance.now();
+v.shSupportCD=Math.max(0,(v.shSupportCD||0)-dt);
+v.shMagicCD=Math.max(0,(v.shMagicCD||0)-dt);
+v.shBallCD=Math.max(0,(v.shBallCD||0)-dt);
+if(id==='traveler'){
+if(nearHunter(v)<300){v.shTravelChase=(v.shTravelChase||0)+dt;if(v.shTravelChase>=15){const n=Math.floor(v.shTravelChase/15);v.shTravelStacks=Math.min(5,(v.shTravelStacks||0)+n);v.shTravelChase-=n*15;}}else v.shTravelChase=0;
+const soulThreat=dist({x:v.sx,y:v.sy},hunterPoint());
+if(v.soul&&!v.shSoulSwapUsed&&nearHunter(v)<300&&soulThreat>240&&!circleBlocked(v.sx,v.sy,16)){
+const bx=v.x,by=v.y;v.x=v.sx;v.y=v.sy;v.sx=bx;v.sy=by;v.shSoulSwapUsed=true;v.soul=false;v.soulTarget=null;
+}
+}
+if(id==='collector'&&v.soul){
+collectSoul(v);
+if((v.shFragments||0)>=10){v.soul=false;v.soulTarget=null;}
+else{
+const next=window.__shCollectibleSouls?.filter(q=>!q.got).sort((a,b)=>dist({x:v.sx,y:v.sy},a)-dist({x:v.sx,y:v.sy},b))[0];
+if(next)v.soulTarget={x:next.x,y:next.y};else{v.soul=false;v.soulTarget=null;}
+}
+}
+if(id==='helper'&&v.soul&&(v.shSupportCD||0)<=0){
+if(nearHunter(v)<260){v.soul=false;v.soulTarget=null;}
+else{
+const target=bestSupportTarget(v);
+if(target&&dist({x:v.sx,y:v.sy},target)<=42){
+target.shSupportSpeedUntil=now+15000;target.shSupportDecodeUntil=now+30000;v.shSupportCD=40;v.soul=false;v.soulTarget=null;
+}
+}
+}
+if(id==='magician'&&v.shMagicCharges>0&&v.shMagicCD<=0){
+const threat=nearHunter(v)<260;
+if(v.shMagicMark){if(!circleBlocked(v.shMagicMark.x,v.shMagicMark.y,18)){v.x=v.shMagicMark.x;v.y=v.shMagicMark.y;v.sx=v.x;v.sy=v.y;v.shMagicMark=null;v.shMagicCharges--;v.shInvisibleUntil=now+2000;v.shMagicSpeedUntil=now+2000;v.shMagicCD=10;}}
+else if(threat){const hp=hunterPoint(),dx=v.x-hp.x,dy=v.y-hp.y,l=Math.hypot(dx,dy)||1;for(const range of [600,520,440,360]){const m={x:Math.max(24,Math.min(M.w-24,v.x+dx/l*range)),y:Math.max(24,Math.min(M.h-24,v.y+dy/l*range))};if(!circleBlocked(m.x,m.y,18)){v.shMagicMark=m;break;}}}
+}
+if(id==='offense'){
+if(v.shBallDash>0){stepOffenseDash(v,dt);return;}
+if(v.shBallCD<=0&&v.shBall>=9&&nearHunter(v)<250){const hp=hunterPoint(),dx=hp.x-v.x,dy=hp.y-v.y,l=Math.hypot(dx,dy)||1;v.shBallDir={x:dx/l,y:dy/l};v.shBallDash=1.8;v.shBallDistance=0;}
+}
+}
 function tick(dt){const now=performance.now();if(playerRole==='survivor'){S.shSupportCD=Math.max(0,(S.shSupportCD||0)-dt);S.shMagicCD=Math.max(0,(S.shMagicCD||0)-dt);S.shBallCD=Math.max(0,(S.shBallCD||0)-dt);
 if(survivorVisual==='traveler'){if(nearHunter(S)<300){S.shTravelChase=(S.shTravelChase||0)+dt;if(S.shTravelChase>=15){const n=Math.floor(S.shTravelChase/15);S.shTravelStacks=Math.min(5,(S.shTravelStacks||0)+n);S.shTravelChase-=n*15;}}else S.shTravelChase=0;}
 if(survivorVisual==='offense'&&S.shBallDash>0)stepOffenseDash(S,dt);
@@ -62,11 +138,11 @@ const oldDecode=window.playerDecodeRateMultiplier;if(oldDecode)window.playerDeco
 const oldMove=window.moveSmart;if(oldMove)window.moveSmart=function(o,dx,dy,speed,dt){let m=1;const id=roleOf(o),now=performance.now();if(id==='traveler'&&nearHunter(o)<300)m*=1.05;if(Number(o&&o.shHitSpeedUntil)>now)m*=1.17;if(Number(o&&o.shMagicSpeedUntil)>now)m*=1.15;if(Number(o&&o.shSupportSpeedUntil)>now)m*=1.10;return oldMove(o,dx,dy,speed*m,dt);};
 const oldDamage=window.applyHunterDamage;if(oldDamage)window.applyHunterDamage=function(v,amount){const id=roleOf(v),terrorImmune=id==='magician'&&Number(v.rescueProgress)>0;const out=oldDamage(v,terrorImmune&&Number(amount)>1?1:amount);if(out&&id==='traveler'){v.shHitSpeedUntil=performance.now()+2000;v.hitBoost=0;SURVIVORS().forEach(a=>a.shSupportDecodeUntil=performance.now()+7000);}return out;};
 const oldResolve=window.resolveHunterAttack;if(oldResolve)window.resolveHunterAttack=function(targetId){const target=typeof survivorById==='function'?survivorById(targetId):SURVIVORS().find(v=>String(v.id)===String(targetId));if(target&&roleOf(target)==='magician'&&Number(target.rescueProgress)>0){target.rescueProgress=0;target.rescueChairId=null;target.rescueTarget=null;const result=oldResolve.apply(this,arguments);if(result)say('マジシャン：救助恐怖を無効化！');return result;}return oldResolve.apply(this,arguments);};
-const oldAI=window.updateSecondSurvivorAI;if(oldAI)window.updateSecondSurvivorAI=function(dt,v){if(roleOf(v)==='offense'&&v.shBallDash>0){updateAIPassives(v,dt);return;}const out=oldAI.apply(this,arguments);updateAIPassives(v,dt);return out;};
+const oldAI=window.updateSecondSurvivorAI;if(oldAI)window.updateSecondSurvivorAI=function(dt,v){v=v||ALLY2;if(roleOf(v)==='offense'&&v.shBallDash>0){updateAIPassives(v,dt);return;}prepareAIPassive(v);const out=oldAI.apply(this,arguments);aiCollectorDecodeWhileSoul(v,dt);updateAIPassives(v,dt);return out;};
 const oldWindowVault=window.beginWindowVault;if(oldWindowVault)window.beginWindowVault=function(v){const ok=oldWindowVault.apply(this,arguments);if(ok&&roleOf(v)==='traveler'&&v.vaulting)v.vaulting.duration=Math.max(.2,v.vaulting.duration/1.2);return ok;};
 const oldPalletVault=window.beginSoulHuntPalletVault;if(oldPalletVault)window.beginSoulHuntPalletVault=function(v){const ok=oldPalletVault.apply(this,arguments);if(ok&&roleOf(v)==='traveler'&&v.palletVaulting)v.palletVaulting.duration=Math.max(.2,v.palletVaulting.duration/1.2);return ok;};
 const oldDropPallet=window.dropSoulHuntPallet;if(oldDropPallet)window.dropSoulHuntPallet=function(b,v){const before=Number(HN.stun)||0,ok=oldDropPallet.apply(this,arguments),after=Number(HN.stun)||0;if(ok&&roleOf(v)==='offense'&&after>before)HN.stun=Math.max(before,after*1.3);return ok;};
-const oldUpdate=window.update;if(oldUpdate)window.update=function(dt){const hold=playerRole==='survivor'&&survivorVisual==='collector'&&S.soul,dashLock=playerRole==='survivor'&&survivorVisual==='offense'&&S.shBallDash>0,ix=input.x,iy=input.y;if(hold||dashLock){input.x=0;input.y=0;}if(hold){S.soul=false;}try{const wasPlaying=state==='play';const r=oldUpdate.apply(this,arguments);if(wasPlaying&&playerRole==='survivor'&&Array.isArray(cps)){cps.forEach((c,i)=>{if(c.done&&!(S._shClueCipherRewards||[]).includes(i)){S._shClueCipherRewards=S._shClueCipherRewards||[];S._shClueCipherRewards.push(i);addClues(20,'暗号機完成');}});}if(wasPlaying&&(state==='win'||state==='lose')&&!S._shClueMatchRewarded){S._shClueMatchRewarded=true;addClues(50,'試合完了');}if(hold){S.soul=true;input.x=ix;input.y=iy;const l=Math.hypot(ix,iy)||1;if(Math.hypot(ix,iy)>.08){S.en=Math.max(0,S.en-1.5*dt);S.sx=Math.max(20,Math.min(M.w-20,S.sx+ix/l*185*dt));S.sy=Math.max(20,Math.min(M.h-20,S.sy+iy/l*185*dt));}if(dist({x:S.sx,y:S.sy},S)>S.range||S.en<=0){S.soul=false;S.en=Math.max(0,S.en-12);say('魂が本体へ帰還しました。');}}tick(dt);status();return r;}finally{if(hold||dashLock){input.x=ix;input.y=iy;}}};
+const oldUpdate=window.update;if(oldUpdate)window.update=function(dt){const hold=playerRole==='survivor'&&survivorVisual==='collector'&&S.soul,dashLock=playerRole==='survivor'&&survivorVisual==='offense'&&S.shBallDash>0,ix=input.x,iy=input.y;if(hold||dashLock){input.x=0;input.y=0;}if(hold){S.soul=false;}try{const wasPlaying=state==='play';const r=oldUpdate.apply(this,arguments);if(wasPlaying&&playerRole==='survivor'&&Array.isArray(cps)){cps.forEach((c,i)=>{if(c.done&&!(S._shClueCipherRewards||[]).includes(i)){S._shClueCipherRewards=S._shClueCipherRewards||[];S._shClueCipherRewards.push(i);addClues(20,'暗号機完成');}});}if(wasPlaying&&(state==='win'||state==='lose')&&!S._shClueMatchRewarded){S._shClueMatchRewarded=true;addClues(50,'試合完了');}if(hold){S.soul=true;input.x=ix;input.y=iy;const l=Math.hypot(ix,iy)||1;if(Math.hypot(ix,iy)>.08){S.en=Math.max(0,S.en-1.5*dt);const nx=Math.max(20,Math.min(M.w-20,S.sx+ix/l*185*dt)),ny=Math.max(20,Math.min(M.h-20,S.sy+iy/l*185*dt));if(typeof circleBlocked!=='function'||!circleBlocked(nx,S.sy,16))S.sx=nx;if(typeof circleBlocked!=='function'||!circleBlocked(S.sx,ny,16))S.sy=ny;}if(dist({x:S.sx,y:S.sy},S)>S.range||S.en<=0){S.soul=false;S.en=Math.max(0,S.en-12);say('魂が本体へ帰還しました。');}}tick(dt);status();return r;}finally{if(hold||dashLock){input.x=ix;input.y=iy;}}};
 const oldStart=window.startMatch;if(oldStart)window.startMatch=function(){const r=oldStart.apply(this,arguments);currentMatchKey=(account.id||'guest')+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);rewardSequence=0;SURVIVORS().forEach(initV);initV(S);S.shBall=100;S.shMagicCharges=3;S.shFragments=0;S.shTravelStacks=0;S.shTravelChase=0;S.shSoulSwapUsed=false;S.shMagicMark=null;S.shSupportCD=0;window.__shCollectibleSouls=null;spawnCollectibles();S._shClueCipherRewards=[];S._shClueMatchRewarded=false;return r;};
 }
 function drawNewCharacter(v,px,py,scale=1){const id=roleOf(v)||survivorCharacterId(v),q=NEW[id];if(!q)return; x.save();x.translate(px,py);x.scale(scale,scale);x.lineJoin='round';x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(0,42,22,6,0,0,Math.PI*2);x.fill();const colors={traveler:'#4e879f',helper:'#b18ac9',magician:'#493b76',collector:'#4e9d8c',offense:'#a66b3e'};x.fillStyle=colors[id];x.beginPath();x.moveTo(-12,-10);x.lineTo(-24,42);x.lineTo(-7,47);x.lineTo(0,24);x.lineTo(7,47);x.lineTo(24,42);x.lineTo(12,-10);x.closePath();x.fill();x.fillStyle='#eadbd1';x.beginPath();x.arc(0,-24,13,0,Math.PI*2);x.fill();x.fillStyle=id==='magician'?'#252036':id==='offense'?'#493d2d':'#26313c';x.beginPath();x.arc(0,-28,14,Math.PI,Math.PI*2);x.lineTo(14,-23);x.lineTo(-14,-23);x.fill();x.fillStyle='#fff';x.fillRect(-7,-25,3,2);x.fillRect(4,-25,3,2);x.strokeStyle=q.color;x.lineWidth=3;x.beginPath();if(id==='traveler'){x.moveTo(-22,-4);x.lineTo(-32,32);x.arc(-32,35,4,0,Math.PI*2);}else if(id==='helper'){x.moveTo(20,-2);x.lineTo(28,28);x.arc(28,30,4,0,Math.PI*2);}else if(id==='magician'){x.moveTo(-18,-36);x.lineTo(18,-36);x.moveTo(0,-36);x.lineTo(0,-48);}else if(id==='collector'){x.arc(20,5,8,0,Math.PI*2);}else{x.arc(0,7,18,0,Math.PI*2);}x.stroke();x.restore();}
