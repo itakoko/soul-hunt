@@ -9,6 +9,7 @@ async function checkRole(role) {
   await page.route("https://esm.sh/**", route => route.abort());
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-home-menu");
+  await page.waitForSelector("#sh-clue-gift");
   await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
   await page.click("#sh-menu-demo");
   await page.waitForSelector("#hunterSelect");
