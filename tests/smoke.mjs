@@ -307,7 +307,7 @@ async function checkAIMovementAndCarry() {
           navNext:AI.hunter?.nav?.path?.[(AI.hunter?.nav?.index||0)+1],
           navTarget:AI.hunter?.nav?.target,failedUntil:AI.hunter?.nav?.failedUntil},
         hunterExtra:{palletDropLock:HN.palletDropLock,palletVaulting:HN.palletVaulting,palletBreaking:HN.palletBreaking},
-        pathProbe:(()=>{const p=AI.hunter?.nav?.path?.[AI.hunter?.nav?.index||0];if(!p)return null;const clear=lineClear(HN,p),pointBlocked=circleBlocked(p.x,p.y,16);const x=HN.x,y=HN.y;window.moveSolid(HN,p.x-x,p.y-y,165,.016);return{point:p,clear,pointBlocked,moved:{x:HN.x-x,y:HN.y-y}};})(),
+        pathProbe:(()=>{const p=AI.hunter?.nav?.path?.[AI.hunter?.nav?.index||0];if(!p)return null;const len=Math.hypot(p.x-HN.x,p.y-HN.y),steps=Math.max(1,Math.ceil(len/3));let clear=true;for(let i=1;i<=steps;i++){const q=i/steps;if(circleBlocked(HN.x+(p.x-HN.x)*q,HN.y+(p.y-HN.y)*q,16)){clear=false;break;}}const pointBlocked=circleBlocked(p.x,p.y,16);const x=HN.x,y=HN.y;window.moveSolid(HN,p.x-x,p.y-y,165,.016);return{point:p,clear,pointBlocked,moved:{x:HN.x-x,y:HN.y-y}};})(),
         loopError:window.__soulHuntLastError||null,drawError:window.__soulHuntLastDrawError||null,
         target:{x:S.x,y:S.y}
       }));
