@@ -287,6 +287,10 @@ async function checkAIMovementAndCarry() {
       AI.hunter={mode:"approach",waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,
         lastX:HN.x,lastY:HN.y,stuck:0,_shNoProgress:0};
       const debug={calls:0,moved:0,resets:0,last:null};
+      const originalDecision=window.aiHunterDecision,originalNearest=window.nearestSurvivorToHunter;
+      debug.decisions=0;debug.nearestCalls=0;debug.lastVictim=null;
+      if(typeof originalDecision==="function")window.aiHunterDecision=function(dt){debug.decisions++;return originalDecision.apply(this,arguments);};
+      if(typeof originalNearest==="function")window.nearestSurvivorToHunter=function(){debug.nearestCalls++;const v=originalNearest.apply(this,arguments);debug.lastVictim=v?{id:v.id,alive:v.alive,down:v.down,hp:v.hp,escaped:v.escaped}:null;return v;};
       const originalMove=window.aiMoveSmart;
       window.aiMoveSmart=function(o,target,speed,dt,a){
         const x=o?.x,y=o?.y,result=originalMove.apply(this,arguments);
@@ -325,6 +329,7 @@ async function checkAIMovementAndCarry() {
         pathProbe:(()=>{const p=AI.hunter?.nav?.path?.[AI.hunter?.nav?.index||0];if(!p)return null;const len=Math.hypot(p.x-HN.x,p.y-HN.y),steps=Math.max(1,Math.ceil(len/3));let clear=true;for(let i=1;i<=steps;i++){const q=i/steps;if(circleBlocked(HN.x+(p.x-HN.x)*q,HN.y+(p.y-HN.y)*q,16)){clear=false;break;}}const pointBlocked=circleBlocked(p.x,p.y,16);const x=HN.x,y=HN.y;window.moveSolid(HN,p.x-x,p.y-y,165,.016);return{point:p,clear,pointBlocked,moved:{x:HN.x-x,y:HN.y-y}};})(),
         loopError:window.__soulHuntLastError||null,drawError:window.__soulHuntLastDrawError||null,
         instrumentation:window.__aiHunterDebug||null,
+        role:{playerRole:playerRole,state:state,fourControl:HN.fourControl,fourActive:HN.fourActive},
         target:{x:S.x,y:S.y}
       }));
       throw new Error("AI hunter failed to close distance: "+JSON.stringify({before,after,frameCount,debug}));
