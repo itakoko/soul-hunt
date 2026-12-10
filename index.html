@@ -4987,15 +4987,21 @@ function gridInfo(){return{cols:Math.ceil(M.w/STEP),rows:Math.ceil(M.h/STEP)}}
 function cellPoint(id,g){const cx=id%g.cols,cy=Math.floor(id/g.cols);return{x:Math.min(M.w-20,cx*STEP+STEP/2),y:Math.min(M.h-20,cy*STEP+STEP/2)}}
 function cellId(p,g){return clampN(Math.floor(p.y/STEP),0,g.rows-1)*g.cols+clampN(Math.floor(p.x/STEP),0,g.cols-1)}
 function nearestOpen(p,g){
+ // セル中央が空いているだけでは不十分。実際の座標から直線で到達できるセルを選ぶ。
+ // 壁の反対側のセルを開始点に選ぶと、A*が正しい経路を作っても最初の一歩で壁に押し付けられる。
+ const reachable=q=>!blocked(q.x,q.y)&&lineClear(p,q);
  let id=cellId(p,g),pt=cellPoint(id,g);
- if(!blocked(pt.x,pt.y))return id;
+ if(reachable(pt))return id;
  const ox=id%g.cols,oy=Math.floor(id/g.cols);
  for(let r=1;r<=8;r++){
+  let best=-1,bestDistance=Infinity;
   for(let y=-r;y<=r;y++)for(let x=-r;x<=r;x++){
    if(Math.max(Math.abs(x),Math.abs(y))!==r)continue;
    const xx=ox+x,yy=oy+y;if(xx<0||yy<0||xx>=g.cols||yy>=g.rows)continue;
-   const n=yy*g.cols+xx,q=cellPoint(n,g);if(!blocked(q.x,q.y))return n;
+   const n=yy*g.cols+xx,q=cellPoint(n,g),distance=Math.hypot(q.x-p.x,q.y-p.y);
+   if(distance<bestDistance&&reachable(q)){best=n;bestDistance=distance;}
   }
+  if(best>=0)return best;
  }
  return -1;
 }
