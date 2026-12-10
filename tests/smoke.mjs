@@ -205,7 +205,9 @@ async function checkNewCharacterRuntime(id) {
       S.x=5000; S.y=M.h/2; S.faceX=1; S.faceY=0; input.x=1; input.y=0;
     });
     await page.locator("#skill").evaluate(el => el.click());
-    await page.waitForTimeout(3200);
+    // Wait for a meaningful amount of in-game ball drain instead of assuming
+    // wall-clock time maps 1:1 to simulation time in the browser smoke runner.
+    await page.waitForFunction(() => S.shBall <= 75 || S.shBallDash === 0, {timeout:12000});
     await page.evaluate(() => {
       walls.splice(0,walls.length,...window.__offenseTestWalls);
       boards.splice(0,boards.length,...window.__offenseTestBoards);
@@ -216,7 +218,7 @@ async function checkNewCharacterRuntime(id) {
     });
     const dash = await page.evaluate(() => ({active:S.shBallDash>0,ball:S.shBall,x:S.x}));
     if (!dash.active || dash.ball > 75 || dash.ball <= 0) {
-      throw new Error("Offense tackle ended before ball depletion (3.2s check): " + JSON.stringify(dash));
+      throw new Error("Offense tackle ended before expected ball drain: " + JSON.stringify(dash));
     }
     await page.evaluate(() => { input.x=0; input.y=0; });
     const cancelLabel = await page.locator("#skill").innerText();
