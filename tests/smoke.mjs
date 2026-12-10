@@ -75,6 +75,7 @@ async function checkNewSurvivors() {
   page.on("pageerror", error => localErrors.push(error.message));
   await page.route("https://esm.sh/**", route => route.abort());
   await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+  await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
   await page.addInitScript(() => localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
     id: "smoke-test-account", clues: 17540, owned: [], claimed: []
   })));
