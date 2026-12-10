@@ -6,8 +6,10 @@ const failures = [];
 async function checkRole(role) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   page.on("pageerror", error => failures.push(`${role}: ${error.message}`));
+  await page.route("https://esm.sh/**", route => route.abort());
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-home-menu");
+  await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
   await page.click("#sh-menu-demo");
   await page.waitForSelector("#hunterSelect");
   await page.click(role === "hunter" ? "#roleHunter" : "#roleSurvivor");
@@ -63,13 +65,57 @@ async function checkRole(role) {
   await page.close();
 }
 
+
+async function checkNewSurvivors() {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const localErrors = [];
+  page.on("pageerror", error => localErrors.push(error.message));
+  await page.route("https://esm.sh/**", route => route.abort());
+  await page.addInitScript(() => localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
+    id: "smoke-test-account", clues: 3508, owned: [], claimed: []
+  })));
+  await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#sh-home-menu");
+  await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
+  await page.click("#sh-menu-demo");
+  await page.waitForSelector("#hunterSelect");
+  await page.click("#roleSurvivor");
+  const ids = ["traveler", "helper", "magician", "collector", "offense"];
+  for (const id of ids) {
+    await page.waitForSelector("#sh-pick-" + id);
+    const label = await page.locator("#sh-pick-" + id).innerText();
+    if (!label.includes("3,508")) throw new Error("Wrong price for " + id + ": " + label);
+  }
+  await page.click("#sh-pick-traveler");
+  await page.waitForFunction(() => document.getElementById("sh-pick-traveler")?.innerText.includes("選択"));
+  await page.click("#sh-pick-traveler");
+  await page.waitForFunction(() => document.getElementById("survivorLore")?.innerText.includes("旅人"));
+  await page.click("#pickFlab");
+  await page.waitForFunction(() => document.body.classList.contains("survivor-player"));
+  await page.waitForTimeout(1200);
+  const state = await page.evaluate(() => ({
+    role: document.getElementById("role")?.textContent || "",
+    owned: JSON.parse(localStorage.getItem("soulHunt.playerAccount.v1") || "{}").owned || [],
+    aiPurchased: Object.values(JSON.parse(localStorage.getItem("soulHunt.aiProfiles.v1") || "{}"))
+      .filter(p => p.side === "survivor")
+      .every(p => (p.ownedCharacters || []).some(id => ["traveler","helper","magician","collector","offense"].includes(id)))
+  }));
+  if (!state.role.includes("旅人") || !state.owned.includes("traveler") || !state.aiPurchased) {
+    throw new Error("New survivor ownership/start integration failed: " + JSON.stringify(state));
+  }
+  if (localErrors.length) throw new Error("New survivor browser errors: " + localErrors.join("; "));
+  await page.close();
+}
+
 try {
   await checkRole("survivor");
   await checkRole("hunter");
+  await checkNewSurvivors();
   if (failures.length) throw new Error("Browser runtime errors:\\n" + failures.join("\\n"));
   console.log("PASS: survivor and hunter matches start in Chromium.");
   console.log("PASS: both 8-direction personality wheels render all 32 nodes.");
   console.log("PASS: no uncaught browser runtime exceptions.");
+  console.log("PASS: five new survivors, 3,508-clue purchase, AI purchases, and match start.");
 } finally {
   await browser.close();
 }
