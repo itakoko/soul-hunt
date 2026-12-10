@@ -202,10 +202,175 @@ async function checkNewCharacterRuntime(id) {
   await page.close();
 }
 
+
+async function openMatchAs(role) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("https://esm.sh/**", route => route.abort());
+  await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+  await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+  await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#sh-home-menu");
+  await page.waitForSelector("#sh-clue-gift");
+  await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
+  await page.locator("#sh-menu-demo").evaluate(el => el.click());
+  await page.waitForSelector("#hunterSelect");
+  await page.locator(role === "hunter" ? "#roleHunter" : "#roleSurvivor").evaluate(el => el.click());
+  if (role === "survivor") await page.locator("#pickItako").evaluate(el => el.click());
+  await page.locator("#pickFlab").evaluate(el => el.click());
+  await page.waitForFunction(expected => document.body.classList.contains(expected), role + "-player");
+  return { page, errors };
+}
+
+async function checkAIMovementAndCarry() {
+  // Hunter player: AI survivors must either travel toward an objective or actively decode.
+  {
+    const { page, errors } = await openMatchAs("hunter");
+    const before = await page.evaluate(() => {
+      const A = ALLY2;
+      const safe = (x,y) => {
+        if (!circleBlocked(x,y,16)) return {x,y};
+        for (let r=35;r<=420;r+=35) for (let k=0;k<24;k++) {
+          const a=Math.PI*2*k/24,px=Math.max(35,Math.min(M.w-35,x+Math.cos(a)*r)),py=Math.max(35,Math.min(M.h-35,y+Math.sin(a)*r));
+          if (!circleBlocked(px,py,16)) return {x:px,y:py};
+        }
+        return {x:760,y:980};
+      };
+      const candidates = [[300,300],[300,1500],[1500,300],[1500,1500],[2850,300],[2850,1500]]
+        .map(([x,y]) => safe(x,y));
+      const nearestTask = p => cps.filter(q => !q.done)
+        .sort((a,b) => Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
+      const p = candidates.sort((a,b) => Math.hypot(nearestTask(b).x-b.x,nearestTask(b).y-b.y)-
+        Math.hypot(nearestTask(a).x-a.x,nearestTask(a).y-a.y))[0];
+      A.x=p.x; A.y=p.y; A.sx=p.x; A.sy=p.y; A.hp=2; A.down=false; A.alive=true;
+      A.escaped=false; A.carried=false; A.vaulting=null; A.palletVaulting=null; A.palletDropLock=0;
+      A.soul=false; A.decodeTarget=null;
+      A.ai={mode:"decode",waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,
+        stuck:0,lastX:A.x,lastY:A.y,turn:1,avoid:null,escapeSide:1,soulTarget:null};
+      HN.x=3000; HN.y=1700; HN.soul=false; HN.attack=0; HN.attackRecovery=0; HN.stun=0;
+      const q=nearestTask(A);
+      return {x:A.x,y:A.y,task:q?{x:q.x,y:q.y,p:q.p||0}:null};
+    });
+    await page.waitForTimeout(2800);
+    const after = await page.evaluate(() => {
+      const A=ALLY2,q=cps.filter(z=>!z.done).sort((a,b)=>
+        Math.hypot(a.x- A.x,a.y-A.y)-Math.hypot(b.x-A.x,b.y-A.y))[0];
+      return {x:A.x,y:A.y,taskProgress:q?.p||0,mode:A.ai?.mode};
+    });
+    const moved=Math.hypot(after.x-before.x,after.y-before.y);
+    if(moved<18 && after.taskProgress<before.task.p+0.2) {
+      throw new Error("AI survivor neither navigated nor decoded: "+JSON.stringify({before,after,moved}));
+    }
+    if(errors.length) throw new Error("AI survivor runtime errors: "+errors.join("; "));
+    await page.close();
+  }
+
+  // Survivor player: CPU hunter must approach the living survivor instead of remaining idle.
+  {
+    const { page, errors } = await openMatchAs("survivor");
+    const before = await page.evaluate(() => {
+      [ALLY2,ALLY3,ALLY4].forEach((v,i) => {
+        v.alive=true;v.escaped=false;v.down=false;v.hp=2;v.carried=false;
+        const far=[[2850,1600],[2850,260],[300,1600]][i];v.x=far[0];v.y=far[1];v.sx=v.x;v.sy=v.y;
+      });
+      const hp={x:1600,y:900}, sp={x:760,y:980};
+      HN.x=hp.x; HN.y=hp.y; HN.soul=false; HN.stun=0; HN.attack=0; HN.attackRecovery=0;
+      HN.attackState={phase:"idle",targetId:null,elapsed:0,duration:0,recovery:0,originX:HN.x,originY:HN.y};
+      S.x=sp.x; S.y=sp.y; S.sx=sp.x; S.sy=sp.y; S.hp=2; S.down=false; S.alive=true;
+      S.escaped=false; S.carried=false; S.vaulting=null; S.palletVaulting=null; S.palletDropLock=0;
+      AI.hunter={mode:"approach",waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,
+        lastX:HN.x,lastY:HN.y,stuck:0,_shNoProgress:0};
+      const debug={calls:0,moved:0,resets:0,last:null};
+      const originalDecision=window.aiHunterDecision,originalNearest=window.nearestSurvivorToHunter;
+      debug.decisions=0;debug.nearestCalls=0;debug.lastVictim=null;
+      if(typeof originalDecision==="function")window.aiHunterDecision=function(dt){debug.decisions++;return originalDecision.apply(this,arguments);};
+      if(typeof originalNearest==="function")window.nearestSurvivorToHunter=function(){debug.nearestCalls++;const v=originalNearest.apply(this,arguments);debug.lastVictim=v?{id:v.id,alive:v.alive,down:v.down,hp:v.hp,escaped:v.escaped}:null;return v;};
+      const originalMove=window.aiMoveSmart;
+      window.aiMoveSmart=function(o,target,speed,dt,a){
+        const x=o?.x,y=o?.y,result=originalMove.apply(this,arguments);
+        if(o===HN){debug.calls++;debug.moved+=Math.hypot(o.x-x,o.y-y);debug.last={before:{x,y},after:{x:o.x,y:o.y},target,speed,dt};}
+        return result;
+      };
+      const originalSanitize=window.sanitizeRuntimeState;
+      if(typeof originalSanitize==="function")window.sanitizeRuntimeState=function(){
+        const x=HN.x,y=HN.y,result=originalSanitize.apply(this,arguments);
+        if(Math.hypot(HN.x-x,HN.y-y)>1)debug.resets++;
+        return result;
+      };
+      window.__aiHunterDebug=debug;
+      const live=[S,ALLY2,ALLY3,ALLY4].filter(v=>v&&v.alive!==false&&!v.escaped&&!v.down&&v.hp>0);
+      const nearest=live.reduce((best,v)=>Math.hypot(HN.x-v.x,HN.y-v.y)<Math.hypot(HN.x-best.x,HN.y-best.y)?v:best,live[0]);
+      return {distance:Math.hypot(HN.x-nearest.x,HN.y-nearest.y),targetId:nearest.id,x:HN.x,y:HN.y};
+    });
+    const frameCount=await page.evaluate(()=>new Promise(resolve=>{
+      let count=0;const start=performance.now();
+      const sample=now=>{count++;if(now-start>=2600)resolve(count);else requestAnimationFrame(sample);};
+      requestAnimationFrame(sample);
+    }));
+    const after = await page.evaluate(() => {
+      const live=[S,ALLY2,ALLY3,ALLY4].filter(v=>v&&v.alive!==false&&!v.escaped&&!v.down&&v.hp>0);
+      const nearest=live.reduce((best,v)=>Math.hypot(HN.x-v.x,HN.y-v.y)<Math.hypot(HN.x-best.x,HN.y-best.y)?v:best,live[0]);
+      return {distance:Math.hypot(HN.x-nearest.x,HN.y-nearest.y),targetId:nearest.id,x:HN.x,y:HN.y,mode:AI.hunter?.mode};
+    });
+    if(before.distance-after.distance<28) {
+      const debug=await page.evaluate(()=>({
+        hunter:{x:HN.x,y:HN.y,stun:HN.stun,attack:HN.attack,attackRecovery:HN.attackRecovery,
+          soul:HN.soul,palletDropLock:HN.palletDropLock,palletVaulting:!!HN.palletVaulting,
+          hunterVaulting:!!HN.hunterVaulting,vaulting:!!HN.vaulting,palletBreaking:!!HN.palletBreaking,
+          dir:{x:HN.dirX,y:HN.dirY},blocked:circleBlocked(HN.x,HN.y,16),
+          attackState:HN.attackState?{phase:HN.attackState.phase,elapsed:HN.attackState.elapsed,duration:HN.attackState.duration,recovery:HN.attackState.recovery,targetId:HN.attackState.targetId}:null,
+          directMove:(()=>{const x=HN.x,y=HN.y;window.moveSolid(HN,-1,0,165,.016);return{x:HN.x-x,y:HN.y-y};})()},
+        ai:{mode:AI.hunter?.mode,stuck:AI.hunter?.stuck,noProgress:AI.hunter?._shNoProgress,
+          navPath:AI.hunter?.nav?.path?.length,navIndex:AI.hunter?.nav?.index,
+          navPoint:AI.hunter?.nav?.path?.[AI.hunter?.nav?.index||0],
+          navNext:AI.hunter?.nav?.path?.[(AI.hunter?.nav?.index||0)+1],
+          navTarget:AI.hunter?.nav?.target,failedUntil:AI.hunter?.nav?.failedUntil},
+        hunterExtra:{palletDropLock:HN.palletDropLock,palletVaulting:HN.palletVaulting,palletBreaking:HN.palletBreaking},
+        pathProbe:(()=>{const p=AI.hunter?.nav?.path?.[AI.hunter?.nav?.index||0];if(!p)return null;const len=Math.hypot(p.x-HN.x,p.y-HN.y),steps=Math.max(1,Math.ceil(len/3));let clear=true;for(let i=1;i<=steps;i++){const q=i/steps;if(circleBlocked(HN.x+(p.x-HN.x)*q,HN.y+(p.y-HN.y)*q,16)){clear=false;break;}}const pointBlocked=circleBlocked(p.x,p.y,16);const x=HN.x,y=HN.y;window.moveSolid(HN,p.x-x,p.y-y,165,.016);return{point:p,clear,pointBlocked,moved:{x:HN.x-x,y:HN.y-y}};})(),
+        loopError:window.__soulHuntLastError||null,drawError:window.__soulHuntLastDrawError||null,
+        instrumentation:window.__aiHunterDebug||null,
+        role:{playerRole:playerRole,state:state,fourControl:HN.fourControl,fourActive:HN.fourActive},
+        target:{x:S.x,y:S.y}
+      }));
+      throw new Error("AI hunter failed to close distance: "+JSON.stringify({before,after,frameCount,debug}));
+    }
+
+    // Reproduce pickup, then require the CPU hunter to carry to a free chair and seat the survivor.
+    const pickup = await page.evaluate(() => {
+      const initialChair=window.soulHuntTeamState.getHunterChairTarget();
+      if(!initialChair) return {picked:false,reason:"no free chair"};
+      // Use the match's normal hunter spawn and place the downed survivor beside it.
+      // This avoids making the test depend on a chair being surrounded by a walkable point.
+      const p={x:1600,y:900};
+      HN.x=p.x;HN.y=p.y;HN.soul=false;HN.stun=0;HN.attack=0;HN.attackRecovery=0;
+      HN.dirX=1;HN.dirY=0;
+      const A=ALLY2;A.alive=true;A.escaped=false;A.down=true;A.hp=0;A.carried=false;
+      A.x=p.x+18;A.y=p.y;A.sx=A.x;A.sy=A.y;A.vaulting=null;A.palletVaulting=null;A.palletDropLock=0;
+      A.selfHealing=false;A.beingHealed=false;A.healProgress=0;A.struggleProgress=0;
+      AI.hunter={mode:"approach",waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,
+        lastX:HN.x,lastY:HN.y,stuck:0,_shNoProgress:0};
+      return {picked:window.soulHuntTeamState.tryHunterPickup(),distance:Math.hypot(initialChair.x-p.x,initialChair.y-p.y)};
+    });
+    if(!pickup.picked) throw new Error("AI carry test could not pick up the downed survivor: "+JSON.stringify(pickup));
+    await page.waitForTimeout(18000);
+    const seated=await page.evaluate(()=>({
+      carrying:window.soulHuntTeamState.isHunterCarrying(),
+      survivors:window.soulHuntTeamState.survivors
+    }));
+    if(seated.carrying || !seated.survivors.some(v=>v.id==="s2"&&v.chair)) {
+      throw new Error("AI hunter did not carry survivor to a chair: "+JSON.stringify({pickup,seated}));
+    }
+    if(errors.length) throw new Error("AI hunter/carry runtime errors: "+errors.join("; "));
+    await page.close();
+  }
+}
+
 try {
   await checkRole("survivor");
   await checkRole("hunter");
   await checkNewSurvivors();
+  await checkAIMovementAndCarry();
   for (const id of ["traveler", "helper", "magician", "collector", "offense"]) {
     await checkNewCharacterRuntime(id);
   }
