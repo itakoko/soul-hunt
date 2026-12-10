@@ -286,6 +286,20 @@ async function checkAIMovementAndCarry() {
       S.escaped=false; S.carried=false; S.vaulting=null; S.palletVaulting=null; S.palletDropLock=0;
       AI.hunter={mode:"approach",waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,
         lastX:HN.x,lastY:HN.y,stuck:0,_shNoProgress:0};
+      const debug={calls:0,moved:0,resets:0,last:null};
+      const originalMove=window.aiMoveSmart;
+      window.aiMoveSmart=function(o,target,speed,dt,a){
+        const x=o?.x,y=o?.y,result=originalMove.apply(this,arguments);
+        if(o===HN){debug.calls++;debug.moved+=Math.hypot(o.x-x,o.y-y);debug.last={before:{x,y},after:{x:o.x,y:o.y},target,speed,dt};}
+        return result;
+      };
+      const originalSanitize=window.sanitizeRuntimeState;
+      if(typeof originalSanitize==="function")window.sanitizeRuntimeState=function(){
+        const x=HN.x,y=HN.y,result=originalSanitize.apply(this,arguments);
+        if(Math.hypot(HN.x-x,HN.y-y)>1)debug.resets++;
+        return result;
+      };
+      window.__aiHunterDebug=debug;
       return {distance:Math.hypot(HN.x-S.x,HN.y-S.y),x:HN.x,y:HN.y};
     });
     const frameCount=await page.evaluate(()=>new Promise(resolve=>{
@@ -309,6 +323,7 @@ async function checkAIMovementAndCarry() {
         hunterExtra:{palletDropLock:HN.palletDropLock,palletVaulting:HN.palletVaulting,palletBreaking:HN.palletBreaking},
         pathProbe:(()=>{const p=AI.hunter?.nav?.path?.[AI.hunter?.nav?.index||0];if(!p)return null;const len=Math.hypot(p.x-HN.x,p.y-HN.y),steps=Math.max(1,Math.ceil(len/3));let clear=true;for(let i=1;i<=steps;i++){const q=i/steps;if(circleBlocked(HN.x+(p.x-HN.x)*q,HN.y+(p.y-HN.y)*q,16)){clear=false;break;}}const pointBlocked=circleBlocked(p.x,p.y,16);const x=HN.x,y=HN.y;window.moveSolid(HN,p.x-x,p.y-y,165,.016);return{point:p,clear,pointBlocked,moved:{x:HN.x-x,y:HN.y-y}};})(),
         loopError:window.__soulHuntLastError||null,drawError:window.__soulHuntLastDrawError||null,
+        instrumentation:window.__aiHunterDebug||null,
         target:{x:S.x,y:S.y}
       }));
       throw new Error("AI hunter failed to close distance: "+JSON.stringify({before,after,frameCount,debug}));
