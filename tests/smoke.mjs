@@ -189,22 +189,20 @@ async function checkNewCharacterRuntime(id) {
     }
   }
   if (id === "offense") {
-    const longLane = await page.evaluate(() => {
-      for (let y=160; y<M.h-160; y+=80) {
-        for (let x0=120; x0<M.w-1050; x0+=80) {
-          let clear=true;
-          for (let px=x0; px<=x0+900; px+=3) {
-            if (circleBlocked(px,y,16,S)) { clear=false; break; }
-          }
-          if (clear) return {x:x0,y};
-        }
-      }
-      return null;
+    await page.evaluate(() => {
+      // Isolate the duration/cancel check from the randomly generated map.
+      // The separate wall-impact test below restores and exercises real obstacles.
+      window.__offenseTestWalls=walls.slice();
+      window.__offenseTestBoards=boards.slice();
+      walls.length=0; boards.length=0;
+      S.x=M.w/2; S.y=M.h/2; S.faceX=1; S.faceY=0; input.x=1; input.y=0;
     });
-    if (!longLane) throw new Error("Could not find a 900px clear lane for offense duration test.");
-    await page.evaluate(p => { S.x=p.x; S.y=p.y; S.faceX=1; S.faceY=0; input.x=1; input.y=0; }, longLane);
     await page.locator("#skill").evaluate(el => el.click());
     await page.waitForTimeout(3200);
+    await page.evaluate(() => {
+      walls.splice(0,walls.length,...window.__offenseTestWalls);
+      boards.splice(0,boards.length,...window.__offenseTestBoards);
+    });
     const dash = await page.evaluate(() => ({active:S.shBallDash>0,ball:S.shBall,x:S.x}));
     if (!dash.active || dash.ball > 75 || dash.ball <= 0) {
       throw new Error("Offense tackle ended before ball depletion (3.2s check): " + JSON.stringify(dash));
