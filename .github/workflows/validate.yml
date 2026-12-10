@@ -5,7 +5,10 @@ on:
     branches: [main, deploy/personality-complete-20261209]
     paths:
       - "index.html"
+      - "survivor-characters-v1.js"
       - "scripts/**"
+      - "tests/**"
+      - "supabase/migrations/**"
       - ".github/workflows/validate.yml"
   push:
     branches:

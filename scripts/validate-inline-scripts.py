@@ -52,6 +52,46 @@ def main():
                 print(result.stdout)
                 print(result.stderr)
                 return result.returncode
+    external = Path("survivor-characters-v1.js")
+    if not external.is_file():
+        raise SystemExit("Missing survivor-characters-v1.js")
+    external_check = subprocess.run(
+        ["node", "--check", str(external)],
+        text=True, capture_output=True
+    )
+    if external_check.returncode:
+        print("JavaScript syntax error in survivor-characters-v1.js:")
+        print(external_check.stdout)
+        print(external_check.stderr)
+        return external_check.returncode
+    new_character_contracts = [
+        "traveler:{name:'旅人'",
+        "helper:{name:'灯守",
+        "magician:{name:'マジシャン'",
+        "collector:{name:'集め人'",
+        "offense:{name:'オフェンス'",
+        "PRICE=3508",
+        "award_soul_hunt_clues",
+        "buy_soul_hunt_survivor_character",
+        "rescueCarriedByTackle",
+        "updateAIPassives",
+        "survivor_launch_20261210",
+        "drawNewCharacter",
+        "playerRole==='survivor'?survivorVisual:(v&&IDS.includes(v.role)?v.role:null)",
+        "救助恐怖を無効化！",
+    ]
+    missing_new = [item for item in new_character_contracts if item not in external.read_text(encoding="utf-8")]
+    if missing_new:
+        raise SystemExit("Missing survivor character contracts: " + ", ".join(missing_new))
+    migrations = [
+        "supabase/migrations/20261210053555_soul_hunt_survivor_clue_accounts_and_launch_grant.sql",
+        "supabase/migrations/20261210053814_soul_hunt_clue_reward_rpc.sql",
+        "supabase/migrations/20261210060646_soul_hunt_clue_reward_limits_and_idempotency.sql",
+        "supabase/migrations/20261210061718_soul_hunt_ai_equip_purchased_survivor_characters.sql",
+    ]
+    missing_migrations = [path for path in migrations if not Path(path).is_file()]
+    if missing_migrations:
+        raise SystemExit("Missing tracked Supabase migrations: " + ", ".join(missing_migrations))
     directions = ["up", "ur", "right", "dr", "down", "dl", "left", "ul"]
     for side in ("survivor", "hunter"):
         if f"{side}:[" not in source:
@@ -98,10 +138,8 @@ def main():
         "_shNostalgicMultiplier=[0,1.04,1.07,1.10]",
         "_shDistractionNextAt=t+15000",
         "const dropBonus=[0,.12,.09,.06]",
-        "const manualStruggleRate=[1,.75,.50,.25]",
-        "const passiveStruggleRate=[1,.95,.90,.85]",
-        "const manualStruggleRate=[1,.75,.50,.25]",
-        "const passiveStruggleRate=[1,.95,.90,.85]",
+        "const manualStruggleRate=([1,.75,.50,.25][giantClawRank]||1)*offenseResistance",
+        "const passiveStruggleRate=([1,.95,.90,.85][giantClawRank]||1)*offenseResistance",
         "const eliminated=[S,ALLY2,ALLY3,ALLY4]",
         "巨大ペンチ",
         "懐旧癖",
