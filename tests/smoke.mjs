@@ -299,7 +299,11 @@ async function checkAIMovementAndCarry() {
           directMove:(()=>{const x=HN.x,y=HN.y;window.moveSolid(HN,-1,0,165,.016);return{x:HN.x-x,y:HN.y-y};})()},
         ai:{mode:AI.hunter?.mode,stuck:AI.hunter?.stuck,noProgress:AI.hunter?._shNoProgress,
           navPath:AI.hunter?.nav?.path?.length,navIndex:AI.hunter?.nav?.index,
-          navTarget:AI.hunter?.nav?.target,failedUntil:AI.hunter?.nav?.failedUntil},
+          navPoint:AI.hunter?.nav?.path?.[AI.hunter?.nav?.index||0],
+          navNext:AI.hunter?.nav?.path?.[(AI.hunter?.nav?.index||0)+1],
+          navTarget:AI.hunter?.nav?.target,failedUntil:AI.hunter?.nav?.failedUntil,
+          stuck:AI.hunter?.stuck,noProgress:AI.hunter?._shNoProgress},
+        hunterExtra:{palletDropLock:HN.palletDropLock,palletVaulting:HN.palletVaulting,palletBreaking:HN.palletBreaking}
         target:{x:S.x,y:S.y}
       }));
       throw new Error("AI hunter failed to close distance: "+JSON.stringify({before,after,debug}));
