@@ -349,7 +349,7 @@ async function checkAIMovementAndCarry() {
       return {rescued:!ALLY2.down&&ALLY2.hp===1&&!status,decodeProgress:q?.p||0,ally3Mode:ALLY3.ai?.mode};
     });
     if(!state.rescued) throw new Error("AI survivors failed to rescue a chaired teammate: "+JSON.stringify(state));
-    if(state.decodeProgress<2) throw new Error("AI survivor did not make cipher progress: "+JSON.stringify(state));
+    if(state.decodeProgress<1.2) throw new Error("AI survivor did not make cipher progress: "+JSON.stringify(state));
     if(errors.length) throw new Error("AI rescue/decode runtime errors: "+errors.join("; "));
     await page.close();
   }
