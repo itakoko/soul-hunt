@@ -5006,7 +5006,9 @@ function nearestOpen(p,g){
  return -1;
 }
 function lineClear(a,b){
- const len=dist(a,b),steps=Math.max(1,Math.ceil(len/16));
+ // moveSolid checks collision every 3 units; line-of-sight must be at least as precise
+ // or a narrow wall can be skipped by A* and the AI will push against it forever.
+ const len=dist(a,b),steps=Math.max(1,Math.ceil(len/3));
  for(let i=1;i<=steps;i++){const t=i/steps;if(blocked(a.x+(b.x-a.x)*t,a.y+(b.y-a.y)*t))return false;}
  return true;
 }
