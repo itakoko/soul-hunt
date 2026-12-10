@@ -294,7 +294,9 @@ async function checkAIMovementAndCarry() {
       const debug=await page.evaluate(()=>({
         hunter:{x:HN.x,y:HN.y,stun:HN.stun,attack:HN.attack,attackRecovery:HN.attackRecovery,
           soul:HN.soul,palletDropLock:HN.palletDropLock,palletVaulting:!!HN.palletVaulting,
-          hunterVaulting:!!HN.hunterVaulting,blocked:circleBlocked(HN.x,HN.y,16)},
+          hunterVaulting:!!HN.hunterVaulting,vaulting:!!HN.vaulting,palletBreaking:!!HN.palletBreaking,
+          dir:{x:HN.dirX,y:HN.dirY},blocked:circleBlocked(HN.x,HN.y,16),
+          directMove:(()=>{const x=HN.x,y=HN.y;window.moveSolid(HN,-1,0,165,.016);return{x:HN.x-x,y:HN.y-y};})()},
         ai:{mode:AI.hunter?.mode,stuck:AI.hunter?.stuck,noProgress:AI.hunter?._shNoProgress,
           navPath:AI.hunter?.nav?.path?.length,navIndex:AI.hunter?.nav?.index,
           navTarget:AI.hunter?.nav?.target,failedUntil:AI.hunter?.nav?.failedUntil},
