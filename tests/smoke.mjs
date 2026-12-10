@@ -202,10 +202,55 @@ async function checkNewCharacterRuntime(id) {
   await page.close();
 }
 
+
+async function checkAIHunterCarryRoute() {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  page.on("pageerror", error => failures.push("AI carry route: " + error.message));
+  await page.route("https://esm.sh/**", route => route.abort());
+  await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+  await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+  await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#sh-home-menu");
+  await page.click("#sh-menu-demo");
+  await page.waitForSelector("#hunterSelect");
+  await page.locator("#roleSurvivor").evaluate(el => el.click());
+  await page.locator("#pickFlab").evaluate(el => el.click());
+  await page.waitForFunction(() => state === "play" && window.__shAICarryRouteReady);
+  const pickedUp = await page.evaluate(() => {
+    const team = window.soulHuntTeamState;
+    const victim = ALLY2;
+    if (!team || !victim || typeof HN==='undefined') return false;
+    victim.x = HN.x;
+    victim.y = HN.y;
+    victim.down = true;
+    victim.hp = 0;
+    victim.carried = false;
+    victim.alive = true;
+    HN.stun = 0;
+    HN.hunterVaulting = null;
+    HN.palletBreaking = null;
+    return team.tryHunterPickup();
+  });
+  if (!pickedUp) throw new Error("Could not establish the carried-survivor test state.");
+  await page.waitForFunction(() => {
+    const team = window.soulHuntTeamState;
+    return team && team.survivors.some(v => v.chair);
+  }, { timeout: 30000 });
+  const result = await page.evaluate(() => ({
+    chair: window.soulHuntTeamState.survivors.find(v => v.chair) || null,
+    carrying: window.soulHuntTeamState.isHunterCarrying()
+  }));
+  if (result.carrying || !result.chair) {
+    throw new Error("AI hunter did not complete carry-to-chair flow: " + JSON.stringify(result));
+  }
+  await page.close();
+}
+
 try {
   await checkRole("survivor");
   await checkRole("hunter");
   await checkNewSurvivors();
+  await checkAIHunterCarryRoute();
   for (const id of ["traveler", "helper", "magician", "collector", "offense"]) {
     await checkNewCharacterRuntime(id);
   }
@@ -214,6 +259,7 @@ try {
   console.log("PASS: both 8-direction personality wheels render all 32 nodes.");
   console.log("PASS: no uncaught browser runtime exceptions.");
   console.log("PASS: five new survivors, 3,508-clue purchase, AI purchases, and match start.");
+  console.log("PASS: AI hunter carries a downed survivor to a rocket chair.");
   console.log("PASS: each new survivor starts a match and activates its ability/status without browser errors.");
 } finally {
   await browser.close();
