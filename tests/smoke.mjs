@@ -111,6 +111,21 @@ async function checkNewSurvivors() {
     if (layout.selected !== id || !layout.options.includes(id) || !layout.targets.includes("skill")) {
       throw new Error("Button-layout profile missing for " + id + ": " + JSON.stringify(layout));
     }
+    const copied = await page.evaluate(characterId => {
+      const destination=document.getElementById("sh-layout-copy-target");
+      if (!destination?.options.length) throw new Error("No destination character for layout copy");
+      destination.value=destination.options[0].value;
+      document.getElementById("sh-layout-copy-to-character").click();
+      const saved=JSON.parse(localStorage.getItem("soul-hunt-control-layout-v2")||"{}");
+      const source=saved.profiles?.["survivor:"+characterId]?.items?.skill;
+      const target=saved.profiles?.[destination.value]?.items?.skill;
+      return {destination:destination.value,source,target};
+    }, id);
+    if (!copied.source || !copied.target ||
+        copied.source.x !== copied.target.x || copied.source.y !== copied.target.y ||
+        copied.source.scale !== copied.target.scale) {
+      throw new Error("Button layout did not copy to another character: " + JSON.stringify(copied));
+    }
     await page.locator("#sh-layout-close").evaluate(el => el.click());
   }
   await page.click("#pickFlab");
