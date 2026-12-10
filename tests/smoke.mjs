@@ -340,11 +340,9 @@ async function checkAIMovementAndCarry() {
     const pickup = await page.evaluate(() => {
       const initialChair=window.soulHuntTeamState.getHunterChairTarget();
       if(!initialChair) return {picked:false,reason:"no free chair"};
-      const choices=[[initialChair.x+230,initialChair.y],[initialChair.x-230,initialChair.y],[initialChair.x,initialChair.y+230],[initialChair.x,initialChair.y-230]]
-        .filter(p=>p.x>30&&p.x<M.w-30&&p.y>30&&p.y<M.h-30&&!circleBlocked(p.x,p.y,16));
-      const p=choices.sort((a,b)=>Math.abs(Math.hypot(b.x-initialChair.x,b.y-initialChair.y)-230)-
-        Math.abs(Math.hypot(a.x-initialChair.x,a.y-initialChair.y)-230))[0];
-      if(!p) return {picked:false,reason:"no safe pickup spawn"};
+      // Use the match's normal hunter spawn and place the downed survivor beside it.
+      // This avoids making the test depend on a chair being surrounded by a walkable point.
+      const p={x:1600,y:900};
       HN.x=p.x;HN.y=p.y;HN.soul=false;HN.stun=0;HN.attack=0;HN.attackRecovery=0;
       HN.dirX=1;HN.dirY=0;
       const A=ALLY2;A.alive=true;A.escaped=false;A.down=true;A.hp=0;A.carried=false;
