@@ -399,6 +399,57 @@ body.soul-hunt-in-match #knob{background:linear-gradient(145deg,#ffffffed,#aeb9c
   .hunterChoice .mini{height:65px!important}
 }
 </style>
+
+<style id="soul-hunt-selection-viewport-v1">
+/* Keep the complete survivor/hunter selection reachable on short tablet and phone viewports. */
+#hunterSelect{
+  box-sizing:border-box;
+  padding: max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+}
+#hunterSelect>.panel{
+  box-sizing:border-box;
+  max-height:calc(100dvh - max(16px,env(safe-area-inset-top) + env(safe-area-inset-bottom) + 16px));
+  overflow-x:hidden;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  touch-action:pan-y;
+  flex:0 1 auto;
+}
+#survivorChoices{min-width:0}
+#survivorLore{overflow-wrap:anywhere}
+@media (max-height:760px){
+  #hunterSelect>.panel{padding:clamp(10px,1.8vh,18px)!important}
+  #hunterSelect h1{font-size:clamp(19px,3vh,24px)!important}
+  #hunterSelect p{margin-bottom:clamp(7px,1.4vh,12px)!important}
+  #roleChoices{margin-bottom:8px!important}
+  #survivorChoices{gap:6px!important;margin-bottom:8px!important}
+  .sh-new-character{min-height:62px!important;padding:5px!important}
+  #survivorLore{max-height:22vh;overflow-y:auto;padding:7px!important;font-size:10px!important}
+  #uiModeSelect{margin-top:6px!important;gap:6px!important}
+  #uiModeSelect button{min-height:36px!important;padding:6px 9px!important}
+  .hunterChoices{gap:8px!important}
+  .hunterChoice{min-height:116px!important;padding:7px!important}
+  .hunterChoice .mini{height:68px!important;margin-bottom:5px!important}
+}
+@media (orientation:landscape) and (max-height:600px){
+  #hunterSelect>.panel{padding:8px!important}
+  #hunterSelect h1{font-size:18px!important;margin-bottom:3px!important}
+  #hunterSelect p{font-size:11px!important;margin-bottom:6px!important}
+  #roleChoices button{padding:6px 9px!important}
+  #survivorLore{max-height:16vh!important;font-size:9px!important;line-height:1.35!important}
+  .sh-new-character{min-height:54px!important}
+  #uiModeSelect button{min-height:30px!important;font-size:10px!important}
+  .hunterChoice{min-height:92px!important}
+  .hunterChoice .mini{height:48px!important}
+  .hunterChoice strong{font-size:13px!important}
+  .hunterChoice span{font-size:9px!important}
+}
+</style>
 </head><body>
 <div id="ui31">
   <div id="ui31-left">
