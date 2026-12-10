@@ -73,8 +73,9 @@ async function checkNewSurvivors() {
   const localErrors = [];
   page.on("pageerror", error => localErrors.push(error.message));
   await page.route("https://esm.sh/**", route => route.abort());
+  await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
   await page.addInitScript(() => localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
-    id: "smoke-test-account", clues: 3508, owned: [], claimed: []
+    id: "smoke-test-account", clues: 17540, owned: [], claimed: []
   })));
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-home-menu");
@@ -88,16 +89,21 @@ async function checkNewSurvivors() {
     await page.waitForSelector("#sh-pick-" + id);
     const label = await page.locator("#sh-pick-" + id).innerText();
     if (!label.includes("3,508")) throw new Error("Wrong price for " + id + ": " + label);
+    await page.click("#sh-pick-" + id);
+    await page.waitForFunction(characterId =>
+      document.getElementById("sh-pick-" + characterId)?.innerText.includes("選択"), id);
+    await page.click("#sh-pick-" + id);
+    await page.waitForFunction(characterId =>
+      document.getElementById("survivorLore")?.innerText.includes(
+        ({traveler:"旅人",helper:"灯守",magician:"マジシャン",collector:"集め人",offense:"オフェンス"})[characterId]
+      ), id);
   }
-  await page.click("#sh-pick-traveler");
-  await page.waitForFunction(() => document.getElementById("sh-pick-traveler")?.innerText.includes("選択"));
-  await page.click("#sh-pick-traveler");
-  await page.waitForFunction(() => document.getElementById("survivorLore")?.innerText.includes("旅人"));
   await page.click("#pickFlab");
   await page.waitForFunction(() => document.body.classList.contains("survivor-player"));
   await page.waitForTimeout(1200);
   const state = await page.evaluate(() => ({
-    role: document.getElementById("role")?.textContent || "",
+    lore: document.getElementById("survivorLore")?.innerText || "",
+    clues: JSON.parse(localStorage.getItem("soulHunt.playerAccount.v1") || "{}").clues,
     owned: JSON.parse(localStorage.getItem("soulHunt.playerAccount.v1") || "{}").owned || [],
     aiCount: window.SoulHuntAIAccounts?.accounts?.length || 0,
     aiPurchased: (window.SoulHuntAIAccounts?.accounts || []).every(account => {
@@ -111,7 +117,8 @@ async function checkNewSurvivors() {
       .every(item => ["traveler","helper","magician","collector","offense"].includes(item.entity?.role) &&
         (item.account.inventory?.characters?.survivor || []).includes(item.entity.role))
   }));
-  if (!state.role.includes("旅人") || !state.owned.includes("traveler") ||
+  if (!state.lore.includes("オフェンス") || state.clues !== 0 ||
+      !ids.every(id => state.owned.includes(id)) ||
       state.aiCount !== 500 || !state.aiPurchased || !state.activeAiEquipped) {
     throw new Error("New survivor ownership/start integration failed: " + JSON.stringify(state));
   }
