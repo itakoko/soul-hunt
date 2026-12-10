@@ -5993,7 +5993,11 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
    const result=shOriginalAIMoveForRecovery.apply(this,arguments);
    if(o===HN&&playerRole!=='hunter'&&state==='play'&&a&&target&&Number.isFinite(beforeX)&&Number.isFinite(beforeY)){
     const elapsed=Math.max(0,Number(dt)||0),moved=Math.hypot(o.x-beforeX,o.y-beforeY),expected=Math.max(0,Number(speed)||0)*elapsed;
-    if(moved<Math.max(.45,expected*.08))a._shNoProgress=(Number(a._shNoProgress)||0)+elapsed;
+    const beforeTargetDistance=Math.hypot(target.x-beforeX,target.y-beforeY);
+    const afterTargetDistance=Math.hypot(target.x-o.x,target.y-o.y);
+    const targetProgress=beforeTargetDistance-afterTargetDistance;
+    // 小刻みに横滑り・往復していても、目的地へ近づいていなければ停滞として扱う。
+    if(targetProgress<Math.max(.25,expected*.05))a._shNoProgress=(Number(a._shNoProgress)||0)+elapsed;
     else a._shNoProgress=Math.max(0,(Number(a._shNoProgress)||0)-elapsed*2);
     const now=performance.now()/1000;
     if(a._shNoProgress>=.8&&now>=(Number(a._shRecoveryCooldown)||0)){
