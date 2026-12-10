@@ -229,8 +229,16 @@ async function checkAIMovementAndCarry() {
     const { page, errors } = await openMatchAs("hunter");
     const before = await page.evaluate(() => {
       const A = ALLY2;
+      const safe = (x,y) => {
+        if (!circleBlocked(x,y,16)) return {x,y};
+        for (let r=35;r<=420;r+=35) for (let k=0;k<24;k++) {
+          const a=Math.PI*2*k/24,px=Math.max(35,Math.min(M.w-35,x+Math.cos(a)*r)),py=Math.max(35,Math.min(M.h-35,y+Math.sin(a)*r));
+          if (!circleBlocked(px,py,16)) return {x:px,y:py};
+        }
+        return {x:760,y:980};
+      };
       const candidates = [[300,300],[300,1500],[1500,300],[1500,1500],[2850,300],[2850,1500]]
-        .map(([x,y]) => findSafeSpawn({x,y}));
+        .map(([x,y]) => safe(x,y));
       const nearestTask = p => cps.filter(q => !q.done)
         .sort((a,b) => Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
       const p = candidates.sort((a,b) => Math.hypot(nearestTask(b).x-b.x,nearestTask(b).y-b.y)-
@@ -263,7 +271,15 @@ async function checkAIMovementAndCarry() {
     const { page, errors } = await openMatchAs("survivor");
     const before = await page.evaluate(() => {
       [ALLY2,ALLY3,ALLY4].forEach(v => { v.alive=false; v.escaped=true; });
-      const hp=findSafeSpawn({x:400,y:350}), sp=findSafeSpawn({x:2600,y:1350});
+      const safe = (x,y) => {
+        if (!circleBlocked(x,y,16)) return {x,y};
+        for (let r=35;r<=420;r+=35) for (let k=0;k<24;k++) {
+          const a=Math.PI*2*k/24,px=Math.max(35,Math.min(M.w-35,x+Math.cos(a)*r)),py=Math.max(35,Math.min(M.h-35,y+Math.sin(a)*r));
+          if (!circleBlocked(px,py,16)) return {x:px,y:py};
+        }
+        return {x:760,y:980};
+      };
+      const hp=safe(400,350), sp=safe(2600,1350);
       HN.x=hp.x; HN.y=hp.y; HN.soul=false; HN.stun=0; HN.attack=0; HN.attackRecovery=0;
       HN.attackState={phase:"idle",targetId:null,elapsed:0,duration:0,recovery:0,originX:HN.x,originY:HN.y};
       S.x=sp.x; S.y=sp.y; S.sx=sp.x; S.sy=sp.y; S.hp=2; S.down=false; S.alive=true;
@@ -280,12 +296,13 @@ async function checkAIMovementAndCarry() {
 
     // Reproduce pickup, then require the CPU hunter to carry to a free chair and seat the survivor.
     const pickup = await page.evaluate(() => {
-      const choices=[[350,300],[1500,300],[2850,300],[350,1500],[1500,1500],[2850,1500]]
-        .map(([x,y])=>findSafeSpawn({x,y}));
-      const nearestChair=p=>chairs.filter(c=>!c.occupant).sort((a,b)=>
-        Math.hypot(a.x-p.x,a.y-p.y)-Math.hypot(b.x-p.x,b.y-p.y))[0];
-      const p=choices.sort((a,b)=>Math.hypot(nearestChair(b).x-b.x,nearestChair(b).y-b.y)-
-        Math.hypot(nearestChair(a).x-a.x,nearestChair(a).y-a.y))[0];
+      const chair=window.soulHuntTeamState.getHunterChairTarget();
+      if(!chair) return {picked:false,reason:"no free chair"};
+      const choices=[[chair.x+230,chair.y],[chair.x-230,chair.y],[chair.x,chair.y+230],[chair.x,chair.y-230]]
+        .filter(p=>p.x>30&&p.x<M.w-30&&p.y>30&&p.y<M.h-30&&!circleBlocked(p.x,p.y,16));
+      const p=choices.sort((a,b)=>Math.abs(Math.hypot(b.x-chair.x,b.y-chair.y)-230)-
+        Math.abs(Math.hypot(a.x-chair.x,a.y-chair.y)-230))[0];
+      if(!p) return {picked:false,reason:"no safe pickup spawn"};
       HN.x=p.x;HN.y=p.y;HN.soul=false;HN.stun=0;HN.attack=0;HN.attackRecovery=0;
       HN.dirX=1;HN.dirY=0;
       const A=ALLY2;A.alive=true;A.escaped=false;A.down=true;A.hp=0;A.carried=false;
