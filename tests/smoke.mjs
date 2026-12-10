@@ -296,12 +296,12 @@ async function checkAIMovementAndCarry() {
 
     // Reproduce pickup, then require the CPU hunter to carry to a free chair and seat the survivor.
     const pickup = await page.evaluate(() => {
-      const chair=window.soulHuntTeamState.getHunterChairTarget();
-      if(!chair) return {picked:false,reason:"no free chair"};
-      const choices=[[chair.x+230,chair.y],[chair.x-230,chair.y],[chair.x,chair.y+230],[chair.x,chair.y-230]]
+      const initialChair=window.soulHuntTeamState.getHunterChairTarget();
+      if(!initialChair) return {picked:false,reason:"no free chair"};
+      const choices=[[initialChair.x+230,initialChair.y],[initialChair.x-230,initialChair.y],[initialChair.x,initialChair.y+230],[initialChair.x,initialChair.y-230]]
         .filter(p=>p.x>30&&p.x<M.w-30&&p.y>30&&p.y<M.h-30&&!circleBlocked(p.x,p.y,16));
-      const p=choices.sort((a,b)=>Math.abs(Math.hypot(b.x-chair.x,b.y-chair.y)-230)-
-        Math.abs(Math.hypot(a.x-chair.x,a.y-chair.y)-230))[0];
+      const p=choices.sort((a,b)=>Math.abs(Math.hypot(b.x-initialChair.x,b.y-initialChair.y)-230)-
+        Math.abs(Math.hypot(a.x-initialChair.x,a.y-initialChair.y)-230))[0];
       if(!p) return {picked:false,reason:"no safe pickup spawn"};
       HN.x=p.x;HN.y=p.y;HN.soul=false;HN.stun=0;HN.attack=0;HN.attackRecovery=0;
       HN.dirX=1;HN.dirY=0;
@@ -310,8 +310,7 @@ async function checkAIMovementAndCarry() {
       A.selfHealing=false;A.beingHealed=false;A.healProgress=0;A.struggleProgress=0;
       AI.hunter={mode:"approach",waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,
         lastX:HN.x,lastY:HN.y,stuck:0,_shNoProgress:0};
-      const chair=nearestChair(p);
-      return {picked:window.soulHuntTeamState.tryHunterPickup(),distance:Math.hypot(chair.x-p.x,chair.y-p.y)};
+      return {picked:window.soulHuntTeamState.tryHunterPickup(),distance:Math.hypot(initialChair.x-p.x,initialChair.y-p.y)};
     });
     if(!pickup.picked) throw new Error("AI carry test could not pick up the downed survivor: "+JSON.stringify(pickup));
     await page.waitForTimeout(18000);
