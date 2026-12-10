@@ -85,6 +85,7 @@ def main():
         "supabase/migrations/20261210053555_soul_hunt_survivor_clue_accounts_and_launch_grant.sql",
         "supabase/migrations/20261210053814_soul_hunt_clue_reward_rpc.sql",
         "supabase/migrations/20261210060646_soul_hunt_clue_reward_limits_and_idempotency.sql",
+        "supabase/migrations/20261210062000_soul_hunt_ai_equip_purchased_survivor_characters.sql",
     ]
     missing_migrations = [path for path in migrations if not Path(path).is_file()]
     if missing_migrations:
