@@ -1115,7 +1115,7 @@ function updateHunterAttack(dt){
       HN.attackHit=true;
       const hitTarget=a.targetId?SURVIVORS().find(v=>String(v.id)===String(a.targetId)):null;
       if(a.targetId)a.hitConfirmed=!!resolveHunterAttack(a.targetId,a.originX,a.originY,a.dirX,a.dirY);
-      if(a.hitConfirmed&&hitTarget&&hitTarget.role==='magician'&&SURVIVORS().some(v=>v!==hitTarget&&Number(v.chairProgress)>0))a.recovery+=.7;
+      if(a.hitConfirmed&&hitTarget&&(hitTarget.role==='magician'||(hitTarget===S&&playerRole==='survivor'&&survivorVisual==='magician'))&&SURVIVORS().some(v=>v!==hitTarget&&Number(v.chairProgress)>0))a.recovery+=.7;
       if(playerRole==='hunter'&&window.__shHunterRecoveryMultiplier<1)a.recovery*=window.__shHunterRecoveryMultiplier||1;
       if(playerRole==='hunter'&&Number(window.__shHunterPermanentRecoveryBonus)>0)a.recovery*=1-Number(window.__shHunterPermanentRecoveryBonus);
       // 傷弓之鳥：通常攻撃命中時、拘束中のサバイバーがいなければ16m以内の別サバイバーを4秒表示し、今回の攻撃硬直を短縮。
