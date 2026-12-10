@@ -2531,8 +2531,12 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
     if(l<18){a.waypoint=null;v38Pick(o,target,mode,a);p=a.waypoint||target;dx=p.x-o.x;dy=p.y-o.y;l=Math.hypot(dx,dy)||1;}
     const bx=o.x,by=o.y;moveSolid(o,dx,dy,speed,dt);
     let moved=Math.hypot(o.x-bx,o.y-by);
-    const expected=Math.max(0.8,speed*dt*.18);
-    a._shNoProgress=moved<expected?(Number(a._shNoProgress)||0)+dt:0;
+    // 距離が少しだけ横に動いている状態を「進行中」と誤認しない。
+    // waypointまでの距離が実際に縮んだかで停滞時間を測る。
+    const remainingAfter=Math.hypot(p.x-o.x,p.y-o.y);
+    const forwardProgress=l-remainingAfter;
+    const progressThreshold=Math.max(.3,speed*dt*.08);
+    a._shNoProgress=forwardProgress<progressThreshold?(Number(a._shNoProgress)||0)+dt:0;
     a.stuck=a._shNoProgress;
     // 0.75秒以上、移動指示があるのに進めない場合は別方向へ抜け道を探す。
     // decode/rescue/heal/gateの「その場で作業」はこの関数自体が呼ばれないため対象外。
