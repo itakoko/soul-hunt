@@ -7,6 +7,7 @@ async function checkRole(role) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   page.on("pageerror", error => failures.push(`${role}: ${error.message}`));
   await page.route("https://esm.sh/**", route => route.abort());
+  await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-home-menu");
   await page.waitForSelector("#sh-clue-gift");
@@ -98,11 +99,20 @@ async function checkNewSurvivors() {
   const state = await page.evaluate(() => ({
     role: document.getElementById("role")?.textContent || "",
     owned: JSON.parse(localStorage.getItem("soulHunt.playerAccount.v1") || "{}").owned || [],
-    aiPurchased: Object.values(JSON.parse(localStorage.getItem("soulHunt.aiProfiles.v1") || "{}"))
-      .filter(p => p.side === "survivor")
-      .every(p => (p.ownedCharacters || []).some(id => ["traveler","helper","magician","collector","offense"].includes(id)))
+    aiCount: window.SoulHuntAIAccounts?.accounts?.length || 0,
+    aiPurchased: (window.SoulHuntAIAccounts?.accounts || []).every(account => {
+      const owned = account.inventory?.characters?.survivor || [];
+      return ["traveler","helper","magician","collector","offense"].some(id => owned.includes(id)) &&
+        ["traveler","helper","magician","collector","offense"].includes(account.equipped?.survivorCharacter) &&
+        owned.includes(account.equipped.survivorCharacter);
+    }),
+    activeAiEquipped: (window.SoulHuntAIAccounts?.getActive?.() || [])
+      .filter(item => item.role === "survivor")
+      .every(item => ["traveler","helper","magician","collector","offense"].includes(item.entity?.role) &&
+        (item.account.inventory?.characters?.survivor || []).includes(item.entity.role))
   }));
-  if (!state.role.includes("旅人") || !state.owned.includes("traveler") || !state.aiPurchased) {
+  if (!state.role.includes("旅人") || !state.owned.includes("traveler") ||
+      state.aiCount !== 500 || !state.aiPurchased || !state.activeAiEquipped) {
     throw new Error("New survivor ownership/start integration failed: " + JSON.stringify(state));
   }
   if (localErrors.length) throw new Error("New survivor browser errors: " + localErrors.join("; "));
