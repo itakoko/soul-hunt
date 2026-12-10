@@ -5964,3 +5964,35 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
  }
 })();
 </script>
+
+<script id="soul-hunt-ai-carry-route-v1">
+(function(){
+ 'use strict';
+ if(window.__shAICarryRouteV1)return;
+ window.__shAICarryRouteV1=true;
+ const previous=window.aiHunterDecision;
+ if(typeof previous!=='function')return;
+ const distance=(a,b)=>Math.hypot(Number(a.x)-Number(b.x),Number(a.y)-Number(b.y));
+ window.aiHunterDecision=function(dt){
+  if(state==='play'&&playerRole==='survivor'&&typeof TEAM==='function'){
+   const team=TEAM();
+   if(team&&team.isHunterCarrying()){
+    const target=team.getHunterChairTarget();
+    const aiState=AI&&AI.hunter;
+    if(target&&HN&&aiState&&typeof window.aiMoveSmart==='function'&&
+       !(Number(HN.stun)>0)&&!HN.hunterVaulting&&!HN.palletBreaking){
+     aiState.carryingRoute=true;
+     aiState.mode='carry';
+     const step=Math.max(.001,Math.min(.08,Number(dt)||.016));
+     window.aiMoveSmart(HN,{x:Number(target.x),y:Number(target.y)},165,step,aiState);
+     if(distance(HN,target)<=108)team.tryHunterSeat();
+    }
+    return;
+   }
+   if(AI&&AI.hunter)AI.hunter.carryingRoute=false;
+  }
+  return previous.apply(this,arguments);
+ };
+ window.__shAICarryRouteReady=true;
+})();
+</script>
