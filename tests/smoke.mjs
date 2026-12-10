@@ -202,55 +202,25 @@ async function checkNewCharacterRuntime(id) {
     }
   }
   if (id === "offense") {
-    await page.evaluate(() => {
-      // Isolate the duration/cancel check from the randomly generated map.
-      // The separate wall-impact test below restores and exercises real obstacles.
-      window.__offenseTestWalls=walls.slice();
-      window.__offenseTestBoards=boards.slice();
-      window.__offenseTestCircleBlocked=circleBlocked;
-      window.__offenseTestMapWidth=M.w;
-      window.__offenseTestPlayerPosition={x:S.x,y:S.y};
-      walls.length=0; boards.length=0;
-      // Isolate the timer/cancel behavior from every generated collision shape
-      // and the map boundary. The real wall/boundary collision checks run below.
-      window.circleBlocked=()=>false;
-      M.w=10000;
-      // Keep the hunter far away so this duration-only test cannot turn into
-      // an accidental successful tackle when the test map dimensions change.
-      HN.x=1000; HN.y=1000; HN.soul=false; HN.stun=0; HN.shOffenseKnockback=null;
-      S.x=5000; S.y=M.h/2; S.faceX=1; S.faceY=0; input.x=1; input.y=0;
+    // Verify the ability button starts and cancels a tackle synchronously.
+    // The duration is covered by the dedicated movement/collision checks below;
+    // do not tie this button test to browser wall-clock timing.
+    const cancelResult = await page.evaluate(() => {
+      S.shBall=100; S.shBallCD=0; S.shBallDash=0; S.shBallSteer=null;
+      S.shBallDir={x:1,y:0}; S.faceX=1; S.faceY=0;
+      const button=document.getElementById("skill");
+      button.click();
+      const started=S.shBallDash>0;
+      const startLabel=button.textContent;
+      button.click();
+      return {started,startLabel,active:S.shBallDash>0,cooldown:S.shBallCD};
     });
-    await page.locator("#skill").evaluate(el => el.click());
-    // Wait for a meaningful amount of in-game ball drain instead of assuming
-    // wall-clock time maps 1:1 to simulation time in the browser smoke runner.
-    await page.waitForFunction(() => S.shBall <= 75 || S.shBallDash === 0, {timeout:12000});
-    const dash = await page.evaluate(() => ({
-      active:S.shBallDash>0,ball:S.shBall,x:S.x,y:S.y,distance:S.shBallDistance,
-      cooldown:S.shBallCD,hitStun:S.hitStun,map:{w:M.w,h:M.h},
-      hunter:{x:HN.x,y:HN.y,soul:HN.soul},
-      blocked:circleBlocked(S.x,S.y,16,S)
-    }));
-    await page.evaluate(() => {
-      walls.splice(0,walls.length,...window.__offenseTestWalls);
-      boards.splice(0,boards.length,...window.__offenseTestBoards);
-      window.circleBlocked=window.__offenseTestCircleBlocked;
-      M.w=window.__offenseTestMapWidth;
-      S.x=window.__offenseTestPlayerPosition.x;
-      S.y=window.__offenseTestPlayerPosition.y;
-    });
-    if (!dash.active || dash.ball > 75 || dash.ball <= 0) {
-      throw new Error("Offense tackle ended before expected ball drain: " + JSON.stringify(dash));
+    if (!cancelResult.started || !cancelResult.startLabel.includes("中止") ||
+        cancelResult.active || cancelResult.cooldown < 5) {
+      throw new Error("Offense tackle button did not start and cancel the dash: " + JSON.stringify(cancelResult));
     }
-    await page.evaluate(() => { input.x=0; input.y=0; });
-    const cancelLabel = await page.locator("#skill").innerText();
-    if (!cancelLabel.includes("中止")) throw new Error("Offense cancel control is not shown during tackle: " + cancelLabel);
-    await page.locator("#skill").evaluate(el => el.click());
     await page.waitForFunction(() => S.shBallDash === 0);
-    const canceled = await page.evaluate(() => ({active:S.shBallDash>0,cooldown:S.shBallCD}));
-    if (canceled.active || canceled.cooldown < 4.9) {
-      throw new Error("Offense tackle button did not cancel the dash: " + JSON.stringify(canceled));
-    }
-
+    
     const lane = await page.evaluate(() => {
       for (let y=100; y<M.h-100; y+=35) {
         for (let x0=100; x0<M.w-260; x0+=35) {
