@@ -99,6 +99,19 @@ async function checkNewSurvivors() {
       document.getElementById("survivorLore")?.innerText.includes(
         ({traveler:"旅人",helper:"灯守",magician:"マジシャン",collector:"集め人",offense:"オフェンス"})[characterId]
       ), id);
+
+    // Each newly added survivor must have its own selectable button-layout profile.
+    await page.locator("#sh-layout-toggle").evaluate(el => el.click());
+    await page.waitForSelector("#sh-layout-screen");
+    const layout = await page.evaluate(() => ({
+      selected: document.getElementById("sh-layout-character")?.value,
+      options: [...document.getElementById("sh-layout-character")?.options || []].map(o => o.value),
+      targets: [...document.getElementById("sh-layout-target")?.options || []].map(o => o.value)
+    }));
+    if (layout.selected !== id || !layout.options.includes(id) || !layout.targets.includes("skill")) {
+      throw new Error("Button-layout profile missing for " + id + ": " + JSON.stringify(layout));
+    }
+    await page.locator("#sh-layout-close").evaluate(el => el.click());
   }
   await page.click("#pickFlab");
   await page.waitForFunction(() => document.body.classList.contains("survivor-player"));
