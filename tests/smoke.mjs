@@ -193,8 +193,8 @@ async function checkNewCharacterRuntime(id) {
       for (let y=100; y<M.h-100; y+=24) {
         for (let x0=100; x0<M.w-1050; x0+=24) {
           let clear=true;
-          for (let px=x0; px<=x0+900; px+=4) {
-            if (circleBlocked(px,y,18)) { clear=false; break; }
+          for (let px=x0; px<=x0+900; px+=1) {
+            if (circleBlocked(px,y,16,S)) { clear=false; break; }
           }
           if (clear) return {x:x0,y};
         }
