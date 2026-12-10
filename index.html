@@ -1448,7 +1448,7 @@ function aiMoveWithPath(o,target,speed,dt,a){
  const now=performance.now()/1000,oldTarget=a._shPathTarget;
  const changed=!oldTarget||Math.hypot(oldTarget.x-target.x,oldTarget.y-target.y)>55;
  if(!a._shPath||changed||now>(a._shPathUntil||0)||a._shPathStuck>.55||a._shPathIndex>=a._shPath.length){
-  a._shPath=aiFindPath(o,target,o)||null;a._shPathIndex=0;a._shPathTarget={x:target.x,y:target.y};a._shPathUntil=now+.75;a._shPathStuck=0;
+  a._shPath=aiFindPath(o,target,o)||null;a._shPathIndex=0;a._shPathTarget={x:target.x,y:target.y};a._shPathUntil=now+1.8;a._shPathStuck=0;
  }
  if(!a._shPath||!a._shPath.length)return false;
  while(a._shPathIndex<a._shPath.length&&Math.hypot(o.x-a._shPath[a._shPathIndex].x,o.y-a._shPath[a._shPathIndex].y)<24)a._shPathIndex++;
