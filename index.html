@@ -1833,7 +1833,8 @@ else if(updateHunterAttack(dt)){}
 else{
  // Hunter-specific abilities: each selected hunter actively uses their own kit.
  HN.skillTimer-=dt;HN.boost=Math.max(0,HN.boost-dt);HN.possession=Math.max(0,HN.possession-dt);HN.teleportTimer-=dt;
- aiHunterDecision(dt);
+ // Route the live match loop through the advanced hunter decision layer.
+ if(typeof window.aiHunterDecision==='function')window.aiHunterDecision(dt);else aiHunterDecision(dt);
  if(hunterVisual==='flab'){
    HN.flabAI=Math.max(0,(HN.flabAI||0)-dt);
  } else if(hunterVisual==='ivy'){
@@ -1906,16 +1907,32 @@ if(HN.skillTimer<=0 && !HN.soul){
        const standOff=Math.max(24,closeRadius*.75);
        const approach={x:clamp(target.x-ux*standOff,24,M.w-24),y:clamp(target.y-uy*standOff,24,M.h-24)};
        AI.hunter.mode='intercept-overlap';
-       aiMoveSmart(HN,approach,speed,dt,AI.hunter);
+       if(typeof window.aiMoveSmart==='function')window.aiMoveSmart(HN,approach,speed,dt,AI.hunter);else aiMoveSmart(HN,approach,speed,dt,AI.hunter);
        const faceX=target.x-HN.x,faceY=target.y-HN.y,faceLen=Math.hypot(faceX,faceY);
        if(faceLen>.001){HN.dirX=faceX/faceLen;HN.dirY=faceY/faceLen;}
      }else if(near<=attackRange){
        const dx=target.x-HN.x,dy=target.y-HN.y,len=Math.hypot(dx,dy);
        if(len>.001){HN.dirX=dx/len;HN.dirY=dy/len;}
        AI.hunter.waypoint=null;AI.hunter.stuck=0;AI.hunter.mode='attack-position';
+       // Keep the hunter active during attack cooldown instead of parking at range.
+       if((Number(AI.hunter.attackCD)||0)>0){
+         const radius=Math.max(12,closeRadius*.78);let moveTarget;
+         if(near>radius+5){
+           const vx=target.x-HN.x,vy=target.y-HN.y,len=Math.hypot(vx,vy)||1;
+           moveTarget={x:target.x-vx/len*radius,y:target.y-vy/len*radius};
+         }else{
+           const vx=victim.x-(victim.prevX??victim.x),vy=victim.y-(victim.prevY??victim.y),vl=Math.hypot(vx,vy);
+           const fx=vl>.15?vx/vl:(Number(HN.dirX)||1),fy=vl>.15?vy/vl:(Number(HN.dirY)||0);
+           const now=performance.now()/1000;
+           if(!AI.hunter.orbitUntil||now>=AI.hunter.orbitUntil){AI.hunter.orbitSide=-(AI.hunter.orbitSide||1);AI.hunter.orbitUntil=now+.72;}
+           const sign=AI.hunter.orbitSide||1;
+           moveTarget={x:target.x-fy*radius*sign,y:target.y+fx*radius*sign};
+         }
+         if(typeof window.aiMoveSmart==='function')window.aiMoveSmart(HN,moveTarget,speed,dt,AI.hunter);else aiMoveSmart(HN,moveTarget,speed,dt,AI.hunter);
+       }
      }else{
        AI.hunter.mode='intercept';
-       aiMoveSmart(HN,target,speed,dt,AI.hunter);
+       if(typeof window.aiMoveSmart==='function')window.aiMoveSmart(HN,target,speed,dt,AI.hunter);else aiMoveSmart(HN,target,speed,dt,AI.hunter);
      }
    }
  }
