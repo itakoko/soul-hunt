@@ -4148,7 +4148,7 @@ boardAction.addEventListener('click',()=>{if(state!=='play'||playerRole!=='survi
 healAction.addEventListener('click',()=>{if(state!=='play'||playerRole!=='survivor'||S.down||S.soul||chairOf(S))return;const v=near(S,all().filter(q=>q!==S&&!q.carried&&!chairOf(q)&&!q.beingHealed&&(q.down||q.hp===1)));if(!v||d(S,v)>=110)return;v.beingHealed=true;if(v._healProgressHp!==v.hp){v.healProgress=0;v._healProgressHp=v.hp;}v.healBy='player';say(survivorName(v)+'の治療を開始（17秒）');});
 selfHealAction.addEventListener('click',()=>{if(state!=='play'||playerRole!=='survivor'||!S.down||S.carried||chairOf(S)||S.selfHealUsed)return;S.selfHealUsed=true;S.selfHealing=true;S.healProgress=0;say('自己治療開始：20秒間その場に留まってください');});
 rescueAction.addEventListener('click',()=>{if(state!=='play'||playerRole!=='survivor'||S.down||S.soul||chairOf(S))return;const ch=near(S,chairs.filter(q=>q.occupant&&q.occupant!==S));if(ch&&d(S,ch)<120&&!S.rescueProgress)rescue(ch,S);});
-const progressHud=document.createElement('div');progressHud.id='sh-action-progress';Object.assign(progressHud.style,{display:'none',position:'fixed',left:'50%',bottom:'calc(154px + env(safe-area-inset-bottom))',transform:'translateX(-50%)',zIndex:55,width:'min(290px,78vw)',padding:'8px 11px',boxSizing:'border-box',borderRadius:'10px',background:'#101827ed',border:'1px solid #ffffff55',color:'#fff',fontSize:'12px',pointerEvents:'none'});document.body.appendChild(progressHud);const progressStyle=document.createElement('style');progressStyle.textContent='#sh-action-progress .sh-progress-track{height:9px;margin-top:5px;border-radius:8px;background:#ffffff25;overflow:hidden}#sh-action-progress .sh-progress-fill{height:100%;width:0;background:#63c79a;transition:width .08s linear}#sh-action-progress .sh-progress-meta{display:flex;justify-content:space-between;gap:8px}';document.head.appendChild(progressStyle);function updateActionProgress(){if(state!=='play'||playerRole!=='survivor'){progressHud.style.display='none';return;}let entries=[];if(S.rescueProgress>0){entries.push({name:'救助中',p:Math.min(1,S.rescueProgress/(S.rescueDuration||1.5)),remaining:Math.max(0,(S.rescueDuration||1.5)-S.rescueProgress)});}const treating=all().find(v=>v!==S&&v.beingHealed&&v.healBy==='player');if(treating){const down=treating.down;const duration=17;entries.push({name:(down?'味方を治療中':'味方の治療中'),p:Math.min(1,(treating.healProgress||0)/duration),remaining:Math.max(0,duration-(treating.healProgress||0))});}if(S.selfHealing){entries.push({name:'自己治療中',p:Math.min(1,(S.healProgress||0)/20),remaining:Math.max(0,20-(S.healProgress||0))});}if(S.decodeTarget&&d(S,S.decodeTarget)<75&&Math.hypot(input.x,input.y)<.08){const p=Math.max(0,Math.min(100,Number(S.decodeTarget.p)||0)),mult=Number(window.__shPersonaEffects?.decode)||1,bonus=Math.round((mult-1)*100);if(bonus>0)entries.push({name:'解読中（人格 +'+bonus+'%）',p:p/100,meta:'進捗 '+Math.floor(p)+'%'});}
+const progressHud=document.createElement('div');progressHud.id='sh-action-progress';Object.assign(progressHud.style,{display:'none',position:'fixed',left:'50%',bottom:'calc(154px + env(safe-area-inset-bottom))',transform:'translateX(-50%)',zIndex:55,width:'min(290px,78vw)',padding:'8px 11px',boxSizing:'border-box',borderRadius:'10px',background:'#101827ed',border:'1px solid #ffffff55',color:'#fff',fontSize:'12px',pointerEvents:'none'});document.body.appendChild(progressHud);const progressStyle=document.createElement('style');progressStyle.textContent='#sh-action-progress .sh-progress-track{height:9px;margin-top:5px;border-radius:8px;background:#ffffff25;overflow:hidden}#sh-action-progress .sh-progress-fill{height:100%;width:0;background:#63c79a;transition:width .08s linear}#sh-action-progress .sh-progress-meta{display:flex;justify-content:space-between;gap:8px}';document.head.appendChild(progressStyle);function updateActionProgress(){if(state!=='play'||playerRole!=='survivor'){progressHud.style.display='none';return;}let entries=[];if(S.rescueProgress>0){entries.push({name:'救助中',p:Math.min(1,S.rescueProgress/(S.rescueDuration||1.5)),remaining:Math.max(0,(S.rescueDuration||1.5)-S.rescueProgress)});}const treating=all().find(v=>v!==S&&v.beingHealed&&v.healBy==='player');if(treating){const down=treating.down;const duration=17;entries.push({name:(down?'味方を治療中':'味方の治療中'),p:Math.min(1,(treating.healProgress||0)/duration),remaining:Math.max(0,duration-(treating.healProgress||0))});}if(S.selfHealing){entries.push({name:'自己治療中',p:Math.min(1,(S.healProgress||0)/20),remaining:Math.max(0,20-(S.healProgress||0))});}if(S.decodeTarget&&d(S,S.decodeTarget)<75&&Math.hypot(input.x,input.y)<.08){const p=Math.max(0,Math.min(100,Number(S.decodeTarget.p)||0)),rate=playerDecodeRateMultiplier(),perSecond=(100/window.SOUL_HUNT_BALANCE.survivor.decodeBaseSeconds)*rate,remaining=Math.max(0,100-p)/Math.max(.001,perSecond);entries.push({name:'解読中',p:p/100,meta:'速度 '+(rate*100).toFixed(1)+'% ・ 進捗 '+p.toFixed(1)+'% ・ 残り約'+Math.ceil(remaining)+'秒'});}
 if(gateWork&&ciphersReady()){const g=near(S,gates);if(g&&d(S,g)<125)entries.push({name:'脱出ゲート操作中',p:Math.min(1,(g.p||0)/16),remaining:Math.max(0,16-(g.p||0))});}if(!entries.length){progressHud.style.display='none';return;}progressHud.style.display='block';progressHud.innerHTML=entries.map(e=>'<div class="sh-progress-meta"><b>'+e.name+'</b><span>'+(e.meta||Math.ceil(e.remaining)+'秒')+'</span></div><div class="sh-progress-track"><div class="sh-progress-fill" style="width:'+(e.p*100)+'%"></div></div>').join('');}setInterval(updateActionProgress,100);
 
 const releaseBtn=document.createElement('button');releaseBtn.id='sh-release';releaseBtn.type='button';releaseBtn.textContent='サバイバーを離す';Object.assign(releaseBtn.style,{display:'none',position:'fixed',right:'18px',bottom:'248px',zIndex:31,width:'112px',height:'48px',borderRadius:'12px',background:'#315f86',color:'#fff',fontWeight:900});document.body.appendChild(releaseBtn);
@@ -5839,5 +5839,39 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
   window.startMatch=wrapped;
  }
  setInterval(()=>{try{updateAftereffect();}catch(e){window.__shAftereffectError=String(e);}},100);
+ // AIハンターの停滞回復：同じ障害物ルートに張り付いた場合、短い安全な迂回を試して経路を再構築する。
+ const shOriginalAIMoveForRecovery=window.aiMoveSmart;
+ if(typeof shOriginalAIMoveForRecovery==='function'&&!shOriginalAIMoveForRecovery.__shStuckRecoveryWrapped){
+  const shRecoveredAIMove=function(o,target,speed,dt,a){
+   const beforeX=o&&Number(o.x),beforeY=o&&Number(o.y);
+   const result=shOriginalAIMoveForRecovery.apply(this,arguments);
+   if(o===HN&&playerRole!=='hunter'&&state==='play'&&a&&target&&Number.isFinite(beforeX)&&Number.isFinite(beforeY)){
+    const elapsed=Math.max(0,Number(dt)||0),moved=Math.hypot(o.x-beforeX,o.y-beforeY),expected=Math.max(0,Number(speed)||0)*elapsed;
+    if(moved<Math.max(.45,expected*.08))a._shNoProgress=(Number(a._shNoProgress)||0)+elapsed;
+    else a._shNoProgress=Math.max(0,(Number(a._shNoProgress)||0)-elapsed*2);
+    const now=performance.now()/1000;
+    if(a._shNoProgress>=.8&&now>=(Number(a._shRecoveryCooldown)||0)){
+     let best=null,bestScore=Infinity;
+     for(let ring=0;ring<3;ring++)for(let n=0;n<16;n++){
+      const angle=n*Math.PI/8,radius=34+ring*24;
+      const point={x:clamp(o.x+Math.cos(angle)*radius,22,M.w-22),y:clamp(o.y+Math.sin(angle)*radius,22,M.h-22)};
+      if(circleBlocked(point.x,point.y,16,o)||!lineClear(o,point))continue;
+      const clearance=typeof aiClearance==='function'?aiClearance(point.x,point.y,16):0;
+      const canSeeTarget=lineClear(point,target);
+      const score=Math.hypot(point.x-target.x,point.y-target.y)-clearance*5-(canSeeTarget?42:0);
+      if(score<bestScore){bestScore=score;best=point;}
+     }
+     if(best){
+      if(typeof window.moveSolid==='function')window.moveSolid(o,best.x-o.x,best.y-o.y,Math.max(110,(Number(speed)||165)*1.2),Math.max(.12,elapsed));
+      a.nav=null;a.waypoint=null;a.sideUntil=0;a.stuck=0;a.mode='unstuck';
+     }
+     a._shNoProgress=0;a._shRecoveryCooldown=now+1.05;
+    }
+   }
+   return result;
+  };
+  shRecoveredAIMove.__shStuckRecoveryWrapped=true;
+  window.aiMoveSmart=shRecoveredAIMove;
+ }
 })();
 </script>
