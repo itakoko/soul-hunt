@@ -5033,6 +5033,9 @@ function findPath(from,to){
    const nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=g.cols||ny>=g.rows)continue;
    const ni=ny*g.cols+nx;if(closed[ni])continue;
    const p=cellPoint(ni,g);if(blocked(p.x,p.y))continue;
+   // A* must validate the corridor between two open cells, not just their centers.
+   // Otherwise a thin wall between cells is treated as walkable and the hunter pushes against it.
+   const currentPoint=cellPoint(id,g);if(!lineClear(currentPoint,p))continue;
    if(dx&&dy){const p1=cellPoint(y*g.cols+nx,g),p2=cellPoint(ny*g.cols+x,g);if(blocked(p1.x,p1.y)||blocked(p2.x,p2.y))continue;}
    const ns=score[id]+cost;if(ns<score[ni]){score[ni]=ns;came[ni]=id;heapPush(heap,{id:ni,f:ns+heuristic(ni)});}
   }
