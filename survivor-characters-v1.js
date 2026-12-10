@@ -50,10 +50,15 @@ function status(){renderSoulMarkers();const el=document.getElementById('sh-new-s
 function beginHunterOffenseKnockback(push,dirX,dirY){
  const soul=!!HN.soul,startX=soul?HN.sx:HN.x,startY=soul?HN.sy:HN.y;
  let allowed=0,blocked=false;
- for(let distance=3;distance<=push;distance+=3){
-  const tx=startX+dirX*Math.min(distance,push),ty=startY+dirY*Math.min(distance,push);
+ for(let distance=3;distance<push;distance+=3){
+  const tx=startX+dirX*distance,ty=startY+dirY*distance;
   if(tx<20||tx>M.w-20||ty<20||ty>M.h-20||(typeof circleBlocked==='function'&&circleBlocked(tx,ty,18))){blocked=true;break;}
-  allowed=Math.min(distance,push);
+  allowed=distance;
+ }
+ if(!blocked){
+  const tx=startX+dirX*push,ty=startY+dirY*push;
+  if(tx<20||tx>M.w-20||ty<20||ty>M.h-20||(typeof circleBlocked==='function'&&circleBlocked(tx,ty,18)))blocked=true;
+  else allowed=push;
  }
  const targetX=startX+dirX*allowed,targetY=startY+dirY*allowed;
  const duration=Math.max(.28,Math.min(.68,.24+allowed/650));
