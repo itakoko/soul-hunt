@@ -166,6 +166,38 @@ async function checkNewCharacterRuntime(id) {
   if (!status.includes(expected)) {
     throw new Error(id + " runtime HUD missing expected status: " + status);
   }
+  const spiritDisplay = await page.locator("#spirit").evaluate(el => getComputedStyle(el).display);
+  if (spiritDisplay !== "none") throw new Error(id + " incorrectly shows the Itako-only spirit selector: " + spiritDisplay);
+  if (id === "traveler") {
+    await page.locator("#soul").evaluate(el => el.click());
+    await page.evaluate(() => { input.x = 1; input.y = 0; });
+    await page.waitForTimeout(700);
+    await page.evaluate(() => { input.x = 0; input.y = 0; });
+    const before = await page.evaluate(() => ({ body: {x:S.x,y:S.y}, soul: {x:S.sx,y:S.sy} }));
+    await page.locator("#skill").evaluate(el => el.click());
+    const after = await page.evaluate(() => ({ body: {x:S.x,y:S.y}, soul: {x:S.sx,y:S.sy}, active:S.soul, used:S.shSoulSwapUsed }));
+    if (after.active || !after.used ||
+        Math.hypot(after.body.x-before.soul.x, after.body.y-before.soul.y)>1 ||
+        Math.hypot(after.soul.x-before.body.x, after.soul.y-before.body.y)>1) {
+      throw new Error("Traveler skill did not exchange the moved soul and body: " + JSON.stringify({before,after}));
+    }
+  }
+  if (id === "magician") {
+    const mark = await page.evaluate(() => ({distance:Math.hypot(S.shMagicMark.x-S.x,S.shMagicMark.y-S.y), description:document.getElementById("survivorLore")?.innerText||""}));
+    if (mark.distance > 160.5 || !mark.description.includes("160") || mark.description.includes("600")) {
+      throw new Error("Magician range/description mismatch: " + JSON.stringify(mark));
+    }
+  }
+  if (id === "offense") {
+    await page.evaluate(() => { S.x=M.w/2; S.y=M.h/2; S.faceX=1; S.faceY=0; input.x=1; input.y=0; });
+    await page.locator("#skill").evaluate(el => el.click());
+    await page.waitForTimeout(3200);
+    const dash = await page.evaluate(() => ({active:S.shBallDash>0,ball:S.shBall,x:S.x}));
+    if (!dash.active || dash.ball > 75 || dash.ball <= 0) {
+      throw new Error("Offense tackle ended before ball depletion (3.2s check): " + JSON.stringify(dash));
+    }
+    await page.evaluate(() => { input.x=0; input.y=0; });
+  }
   if (errors.length) throw new Error(id + " runtime browser errors: " + errors.join("; "));
   await page.close();
 }
