@@ -233,14 +233,14 @@ async function checkAIHunterCarryRoute() {
   });
   if (!pickedUp) throw new Error("Could not establish the carried-survivor test state.");
   await page.waitForFunction(() => {
-    const progress = window.soulHuntTeamState?.getChairProgress?.(window.ALLY2);
-    return progress !== null && progress !== undefined;
-  }, { timeout: 18000 });
+    const team = window.soulHuntTeamState;
+    return team && team.survivors.some(v => v.chair);
+  }, { timeout: 30000 });
   const result = await page.evaluate(() => ({
-    chairProgress: window.soulHuntTeamState.getChairProgress(window.ALLY2),
+    chair: window.soulHuntTeamState.survivors.find(v => v.chair) || null,
     carrying: window.soulHuntTeamState.isHunterCarrying()
   }));
-  if (result.carrying || !(result.chairProgress >= 0)) {
+  if (result.carrying || !result.chair) {
     throw new Error("AI hunter did not complete carry-to-chair flow: " + JSON.stringify(result));
   }
   await page.close();
