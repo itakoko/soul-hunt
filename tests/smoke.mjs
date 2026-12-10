@@ -288,7 +288,11 @@ async function checkAIMovementAndCarry() {
         lastX:HN.x,lastY:HN.y,stuck:0,_shNoProgress:0};
       return {distance:Math.hypot(HN.x-S.x,HN.y-S.y),x:HN.x,y:HN.y};
     });
-    await page.waitForTimeout(2600);
+    const frameCount=await page.evaluate(()=>new Promise(resolve=>{
+      let count=0;const start=performance.now();
+      const sample=now=>{count++;if(now-start>=2600)resolve(count);else requestAnimationFrame(sample);};
+      requestAnimationFrame(sample);
+    }));
     const after = await page.evaluate(() => ({distance:Math.hypot(HN.x-S.x,HN.y-S.y),x:HN.x,y:HN.y,mode:AI.hunter?.mode}));
     if(before.distance-after.distance<28) {
       const debug=await page.evaluate(()=>({
@@ -305,7 +309,7 @@ async function checkAIMovementAndCarry() {
         hunterExtra:{palletDropLock:HN.palletDropLock,palletVaulting:HN.palletVaulting,palletBreaking:HN.palletBreaking},
         target:{x:S.x,y:S.y}
       }));
-      throw new Error("AI hunter failed to close distance: "+JSON.stringify({before,after,debug}));
+      throw new Error("AI hunter failed to close distance: "+JSON.stringify({before,after,frameCount,debug}));
     }
 
     // Reproduce pickup, then require the CPU hunter to carry to a free chair and seat the survivor.
