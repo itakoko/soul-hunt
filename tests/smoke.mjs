@@ -270,15 +270,10 @@ async function checkAIMovementAndCarry() {
   {
     const { page, errors } = await openMatchAs("survivor");
     const before = await page.evaluate(() => {
-      [ALLY2,ALLY3,ALLY4].forEach(v => { v.alive=false; v.escaped=true; });
-      const safe = (x,y) => {
-        if (!circleBlocked(x,y,16)) return {x,y};
-        for (let r=35;r<=420;r+=35) for (let k=0;k<24;k++) {
-          const a=Math.PI*2*k/24,px=Math.max(35,Math.min(M.w-35,x+Math.cos(a)*r)),py=Math.max(35,Math.min(M.h-35,y+Math.sin(a)*r));
-          if (!circleBlocked(px,py,16)) return {x:px,y:py};
-        }
-        return {x:760,y:980};
-      };
+      [ALLY2,ALLY3,ALLY4].forEach((v,i) => {
+        v.alive=true;v.escaped=false;v.down=false;v.hp=2;v.carried=false;
+        const far=[[2850,1600],[2850,260],[300,1600]][i];v.x=far[0];v.y=far[1];v.sx=v.x;v.sy=v.y;
+      });
       const hp={x:1600,y:900}, sp={x:760,y:980};
       HN.x=hp.x; HN.y=hp.y; HN.soul=false; HN.stun=0; HN.attack=0; HN.attackRecovery=0;
       HN.attackState={phase:"idle",targetId:null,elapsed:0,duration:0,recovery:0,originX:HN.x,originY:HN.y};
@@ -304,14 +299,20 @@ async function checkAIMovementAndCarry() {
         return result;
       };
       window.__aiHunterDebug=debug;
-      return {distance:Math.hypot(HN.x-S.x,HN.y-S.y),x:HN.x,y:HN.y};
+      const live=[S,ALLY2,ALLY3,ALLY4].filter(v=>v&&v.alive!==false&&!v.escaped&&!v.down&&v.hp>0);
+      const nearest=live.reduce((best,v)=>Math.hypot(HN.x-v.x,HN.y-v.y)<Math.hypot(HN.x-best.x,HN.y-best.y)?v:best,live[0]);
+      return {distance:Math.hypot(HN.x-nearest.x,HN.y-nearest.y),targetId:nearest.id,x:HN.x,y:HN.y};
     });
     const frameCount=await page.evaluate(()=>new Promise(resolve=>{
       let count=0;const start=performance.now();
       const sample=now=>{count++;if(now-start>=2600)resolve(count);else requestAnimationFrame(sample);};
       requestAnimationFrame(sample);
     }));
-    const after = await page.evaluate(() => ({distance:Math.hypot(HN.x-S.x,HN.y-S.y),x:HN.x,y:HN.y,mode:AI.hunter?.mode}));
+    const after = await page.evaluate(() => {
+      const live=[S,ALLY2,ALLY3,ALLY4].filter(v=>v&&v.alive!==false&&!v.escaped&&!v.down&&v.hp>0);
+      const nearest=live.reduce((best,v)=>Math.hypot(HN.x-v.x,HN.y-v.y)<Math.hypot(HN.x-best.x,HN.y-best.y)?v:best,live[0]);
+      return {distance:Math.hypot(HN.x-nearest.x,HN.y-nearest.y),targetId:nearest.id,x:HN.x,y:HN.y,mode:AI.hunter?.mode};
+    });
     if(before.distance-after.distance<28) {
       const debug=await page.evaluate(()=>({
         hunter:{x:HN.x,y:HN.y,stun:HN.stun,attack:HN.attack,attackRecovery:HN.attackRecovery,
