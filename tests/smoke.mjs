@@ -301,9 +301,8 @@ async function checkAIMovementAndCarry() {
           navPath:AI.hunter?.nav?.path?.length,navIndex:AI.hunter?.nav?.index,
           navPoint:AI.hunter?.nav?.path?.[AI.hunter?.nav?.index||0],
           navNext:AI.hunter?.nav?.path?.[(AI.hunter?.nav?.index||0)+1],
-          navTarget:AI.hunter?.nav?.target,failedUntil:AI.hunter?.nav?.failedUntil,
-          stuck:AI.hunter?.stuck,noProgress:AI.hunter?._shNoProgress},
-        hunterExtra:{palletDropLock:HN.palletDropLock,palletVaulting:HN.palletVaulting,palletBreaking:HN.palletBreaking}
+          navTarget:AI.hunter?.nav?.target,failedUntil:AI.hunter?.nav?.failedUntil},
+        hunterExtra:{palletDropLock:HN.palletDropLock,palletVaulting:HN.palletVaulting,palletBreaking:HN.palletBreaking},
         target:{x:S.x,y:S.y}
       }));
       throw new Error("AI hunter failed to close distance: "+JSON.stringify({before,after,debug}));
