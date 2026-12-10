@@ -215,12 +215,21 @@ async function checkNewCharacterRuntime(id) {
       // and the map boundary. The real wall/boundary collision checks run below.
       window.circleBlocked=()=>false;
       M.w=10000;
+      // Keep the hunter far away so this duration-only test cannot turn into
+      // an accidental successful tackle when the test map dimensions change.
+      HN.x=1000; HN.y=1000; HN.soul=false; HN.stun=0; HN.shOffenseKnockback=null;
       S.x=5000; S.y=M.h/2; S.faceX=1; S.faceY=0; input.x=1; input.y=0;
     });
     await page.locator("#skill").evaluate(el => el.click());
     // Wait for a meaningful amount of in-game ball drain instead of assuming
     // wall-clock time maps 1:1 to simulation time in the browser smoke runner.
     await page.waitForFunction(() => S.shBall <= 75 || S.shBallDash === 0, {timeout:12000});
+    const dash = await page.evaluate(() => ({
+      active:S.shBallDash>0,ball:S.shBall,x:S.x,y:S.y,distance:S.shBallDistance,
+      cooldown:S.shBallCD,hitStun:S.hitStun,map:{w:M.w,h:M.h},
+      hunter:{x:HN.x,y:HN.y,soul:HN.soul},
+      blocked:circleBlocked(S.x,S.y,16,S)
+    }));
     await page.evaluate(() => {
       walls.splice(0,walls.length,...window.__offenseTestWalls);
       boards.splice(0,boards.length,...window.__offenseTestBoards);
@@ -229,7 +238,6 @@ async function checkNewCharacterRuntime(id) {
       S.x=window.__offenseTestPlayerPosition.x;
       S.y=window.__offenseTestPlayerPosition.y;
     });
-    const dash = await page.evaluate(() => ({active:S.shBallDash>0,ball:S.shBall,x:S.x}));
     if (!dash.active || dash.ball > 75 || dash.ball <= 0) {
       throw new Error("Offense tackle ended before expected ball drain: " + JSON.stringify(dash));
     }
