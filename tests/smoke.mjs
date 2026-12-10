@@ -218,8 +218,8 @@ async function checkAIHunterCarryRoute() {
   await page.waitForFunction(() => state === "play" && window.__shAICarryRouteReady);
   const pickedUp = await page.evaluate(() => {
     const team = window.soulHuntTeamState;
-    const victim = window.ALLY2;
-    if (!team || !victim || !window.HN) return false;
+    const victim = ALLY2;
+    if (!team || !victim || typeof HN==='undefined') return false;
     victim.x = HN.x;
     victim.y = HN.y;
     victim.down = true;
