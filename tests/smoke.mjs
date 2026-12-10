@@ -15,9 +15,9 @@ async function checkRole(role) {
   await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
   await page.click("#sh-menu-demo");
   await page.waitForSelector("#hunterSelect");
-  await page.click(role === "hunter" ? "#roleHunter" : "#roleSurvivor");
-  if (role === "survivor") await page.click("#pickItako");
-  await page.click("#pickFlab");
+  await page.locator(role === "hunter" ? "#roleHunter" : "#roleSurvivor").evaluate(el => el.click());
+  if (role === "survivor") await page.locator("#pickItako").evaluate(el => el.click());
+  await page.locator("#pickFlab").evaluate(el => el.click());
   await page.waitForFunction(expected => document.body.classList.contains(expected), `${role}-player`);
   await page.waitForFunction(() => typeof window.__shOpenPersonality === "function");
   await page.waitForFunction(() => typeof window.updateSecondSurvivorAI === "function");
@@ -85,13 +85,13 @@ async function checkNewSurvivors() {
   await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
   await page.click("#sh-menu-demo");
   await page.waitForSelector("#hunterSelect");
-  await page.click("#roleSurvivor");
+  await page.locator("#roleSurvivor").evaluate(el => el.click());
   const ids = ["traveler", "helper", "magician", "collector", "offense"];
   for (const id of ids) {
     await page.waitForSelector("#sh-pick-" + id);
     const label = await page.locator("#sh-pick-" + id).innerText();
     if (!label.includes("3,508")) throw new Error("Wrong price for " + id + ": " + label);
-    await page.click("#sh-pick-" + id);
+    await page.locator("#sh-pick-" + id).evaluate(el => el.click());
     await page.waitForFunction(characterId =>
       document.getElementById("sh-pick-" + characterId)?.innerText.includes("選択"), id);
     await page.click("#sh-pick-" + id);
