@@ -4984,6 +4984,15 @@ const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 const blocked=(x,y)=>{try{return circleBlocked(x,y,16)}catch(e){return true}};
 const STEP=64;
 function gridInfo(){return{cols:Math.ceil(M.w/STEP),rows:Math.ceil(M.h/STEP)}}
+// Cache static grid-edge visibility across AI path searches. The map walls are
+// static; only fallen/broken pallets change navigation geometry, so invalidate
+// the cache only when the set of blocking pallets changes.
+const gridEdgeVisibilityCache=new Map();
+let gridEdgeGeometrySignature='';
+function currentGridGeometrySignature(){
+ const active=(boards||[]).filter(b=>b.down&&!b.broken&&(!b.falling||(Number(b.fallElapsed)||0)>=.34));
+ return active.map(b=>[b.x,b.y,b.w,b.h].join(',')).join(';');
+}
 function cellPoint(id,g){const cx=id%g.cols,cy=Math.floor(id/g.cols);return{x:Math.min(M.w-20,cx*STEP+STEP/2),y:Math.min(M.h-20,cy*STEP+STEP/2)}}
 function cellId(p,g){return clampN(Math.floor(p.y/STEP),0,g.rows-1)*g.cols+clampN(Math.floor(p.x/STEP),0,g.cols-1)}
 function nearestOpen(p,g){
@@ -5018,6 +5027,19 @@ function findPath(from,to){
  const g=gridInfo(),total=g.cols*g.rows,start=nearestOpen(from,g),goal=nearestOpen(to,g);
  if(start<0||goal<0)return null;
  if(start===goal)return [cellPoint(goal,g)];
+ const geometrySignature=currentGridGeometrySignature();
+ if(geometrySignature!==gridEdgeGeometrySignature){
+  gridEdgeGeometrySignature=geometrySignature;
+  gridEdgeVisibilityCache.clear();
+ }
+ const edgeIsClear=(fromId,toId)=>{
+  const lo=Math.min(fromId,toId),hi=Math.max(fromId,toId),key=lo*total+hi;
+  if(gridEdgeVisibilityCache.has(key))return gridEdgeVisibilityCache.get(key);
+  const clear=lineClear(cellPoint(fromId,g),cellPoint(toId,g));
+  if(gridEdgeVisibilityCache.size>50000)gridEdgeVisibilityCache.clear();
+  gridEdgeVisibilityCache.set(key,clear);
+  return clear;
+ };
  const score=new Float64Array(total);score.fill(Infinity);
  const came=new Int32Array(total);came.fill(-1);
  const closed=new Uint8Array(total),heap=[];
@@ -5035,7 +5057,7 @@ function findPath(from,to){
    const p=cellPoint(ni,g);if(blocked(p.x,p.y))continue;
    // A* must validate the corridor between two open cells, not just their centers.
    // Otherwise a thin wall between cells is treated as walkable and the hunter pushes against it.
-   const currentPoint=cellPoint(id,g);if(!lineClear(currentPoint,p))continue;
+   if(!edgeIsClear(id,ni))continue;
    if(dx&&dy){const p1=cellPoint(y*g.cols+nx,g),p2=cellPoint(ny*g.cols+x,g);if(blocked(p1.x,p1.y)||blocked(p2.x,p2.y))continue;}
    const ns=score[id]+cost;if(ns<score[ni]){score[ni]=ns;came[ni]=id;heapPush(heap,{id:ni,f:ns+heuristic(ni)});}
   }
@@ -5051,7 +5073,19 @@ function navMove(o,target,speed,dt,a){
  const stuck=(a.stuck||0)>.48;
  // 先に直線経路を判定する。直線で到達できる近距離ではA*探索を実行しない。
  // 旧処理は毎回A*探索した後で直線経路に置き換えており、救助地点付近で無駄な探索が発生していた。
- const direct=dist(o,target)<330&&lineClear(o,target);
+ // Chase movement runs every frame for several survivors. Rechecking a full
+ // collision-sampled line of sight every frame was a major CPU spike.
+ // Revalidate at most every 120ms, or sooner after meaningful movement.
+ const directCheckDue=!Number.isFinite(nav.directCheckedAt)||now>=nav.directCheckedAt||
+   !nav.directFrom||!nav.directTarget||
+   dist(nav.directFrom,o)>20||dist(nav.directTarget,target)>28;
+ if(directCheckDue){
+  nav.direct=dist(o,target)<330&&lineClear(o,target);
+  nav.directCheckedAt=now+.12;
+  nav.directFrom={x:o.x,y:o.y};
+  nav.directTarget={x:target.x,y:target.y};
+ }
+ const direct=!!nav.direct;
  if(direct){
   nav.path=[{x:target.x,y:target.y}];nav.index=0;nav.failedUntil=0;
   nav.target={x:target.x,y:target.y};nav.replanAt=now+.48;a.stuck=0;
