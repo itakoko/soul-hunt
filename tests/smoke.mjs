@@ -279,7 +279,7 @@ async function checkAIMovementAndCarry() {
         }
         return {x:760,y:980};
       };
-      const hp=safe(400,350), sp=safe(2600,1350);
+      const hp={x:1600,y:900}, sp={x:760,y:980};
       HN.x=hp.x; HN.y=hp.y; HN.soul=false; HN.stun=0; HN.attack=0; HN.attackRecovery=0;
       HN.attackState={phase:"idle",targetId:null,elapsed:0,duration:0,recovery:0,originX:HN.x,originY:HN.y};
       S.x=sp.x; S.y=sp.y; S.sx=sp.x; S.sy=sp.y; S.hp=2; S.down=false; S.alive=true;
