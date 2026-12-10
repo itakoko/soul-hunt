@@ -128,15 +128,61 @@ async function checkNewSurvivors() {
   await page.close();
 }
 
+async function checkNewCharacterRuntime(id) {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("https://esm.sh/**", route => route.abort());
+  await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+  await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+  await page.addInitScript(ownedId => localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
+    id: "runtime-" + ownedId, clues: 0,
+    owned: ["traveler", "helper", "magician", "collector", "offense"],
+    claimed: ["survivor_launch_20261210"]
+  })), id);
+  await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#sh-clue-gift");
+  await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
+  await page.locator("#sh-menu-demo").evaluate(el => el.click());
+  await page.waitForSelector("#hunterSelect");
+  await page.locator("#roleSurvivor").evaluate(el => el.click());
+  await page.locator("#sh-pick-" + id).evaluate(el => el.click());
+  await page.locator("#pickFlab").evaluate(el => el.click());
+  await page.waitForFunction(() => document.body.classList.contains("survivor-player"));
+  if (id === "collector") {
+    await page.locator("#soul").evaluate(el => el.click());
+  } else {
+    await page.locator("#skill").evaluate(el => el.click());
+  }
+  await page.waitForTimeout(1200);
+  const status = await page.locator("#sh-new-status").innerText();
+  const expected = {
+    traveler: "位置交換",
+    helper: "補助クールタイム",
+    magician: "ステッキ",
+    collector: "小さな魂",
+    offense: "ボール耐久"
+  }[id];
+  if (!status.includes(expected)) {
+    throw new Error(id + " runtime HUD missing expected status: " + status);
+  }
+  if (errors.length) throw new Error(id + " runtime browser errors: " + errors.join("; "));
+  await page.close();
+}
+
 try {
   await checkRole("survivor");
   await checkRole("hunter");
   await checkNewSurvivors();
+  for (const id of ["traveler", "helper", "magician", "collector", "offense"]) {
+    await checkNewCharacterRuntime(id);
+  }
   if (failures.length) throw new Error("Browser runtime errors:\\n" + failures.join("\\n"));
   console.log("PASS: survivor and hunter matches start in Chromium.");
   console.log("PASS: both 8-direction personality wheels render all 32 nodes.");
   console.log("PASS: no uncaught browser runtime exceptions.");
   console.log("PASS: five new survivors, 3,508-clue purchase, AI purchases, and match start.");
+  console.log("PASS: each new survivor starts a match and activates its ability/status without browser errors.");
 } finally {
   await browser.close();
 }
