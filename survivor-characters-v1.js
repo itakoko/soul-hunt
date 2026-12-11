@@ -3,6 +3,7 @@
 'use strict';
 if(window.__SH_SURVIVOR_CHARACTERS_V1__)return;window.__SH_SURVIVOR_CHARACTERS_V1__=true;
 const PRICE=3508,KEY='soulHunt.playerAccount.v1',GIFT='survivor_launch_20261210';
+const EQUIPPED_KEY='soulHunt.equippedSurvivor.v1',ALL_IDS=['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense'];
 const NEW={
 traveler:{name:'旅人',role:'チェイス職',icon:'🧭',color:'#5b9bba',lore:'旅人のカイは、地図にない道を探すことを生業にしていた。ある夜、霧に包まれた山道で帰る場所を失った魂の声を聞く。声の主は「道は二つある。進む道と、誰かを連れ戻す道だ」と告げた。カイは魂と共鳴する術を学び、迷い込んだ人々を現世へ導くため、霧の研究施設へ足を踏み入れた。',buff:'魂との位置交換は1試合1回。ハンターが近い間は移動速度+5%。被弾後2秒間+17%。味方の解読速度+10%を7秒間付与。板・窓操作+20%。チェア耐久時間+10%。15秒間チェイスするごとに解読速度+3%、最大+15%。',debuff:'位置交換は1試合に1回のみ。'},
 helper:{name:'灯守（ともり）',role:'補助職',icon:'🕯️',color:'#b58bd7',lore:'灯守のミナは、停電した療養棟で夜勤を続けていた見習い看護師だった。暗闇の中で患者の手を握ると、不思議と互いの鼓動が聞こえ、恐怖が和らいだ。彼女はその現象を「魂の共鳴」と呼び、離れた仲間にも小さな灯を届ける方法を見つける。霧の向こうにいる誰かを一人にしないため、彼女は自ら魂となって仲間のもとへ向かう。',buff:'魂状態で味方に触れると「補助」を発動。対象の移動速度+10%を15秒、解読速度+10%を30秒付与。クールタイム40秒。',debuff:'補助を使うには魂状態で味方に接触する必要がある。'},
@@ -11,17 +12,117 @@ collector:{name:'集め人',role:'解読職',icon:'🔮',color:'#6fb6a2',lore:'�
 offense:{name:'オフェンス',role:'粘着職',icon:'🏉',color:'#c58c54',lore:'元競技選手のダンは、仲間を守るためなら自分が最後尾に残ることを選ぶ青年だった。霧の施設で目覚めた彼の手には、使い込まれたラグビーボールが残されていた。壁にぶつかる危険を知りながらも、彼は仲間を運ぶハンターの前へ走り込む。勝利よりも、誰一人置き去りにしないこと。それが彼の掲げる唯一の作戦だった。',buff:'耐久100%のボールを所持。タックル中は高速移動し、走行距離に応じてハンターをノックバック。壁・障害物に当たると距離に応じてスタン。運搬中の味方をスタンで救出可能。抵抗速度+15%、板スタン+30%。救出成功ごとに解読速度+10%、最大+20%。',debuff:'ボールは走行1秒ごとに約9%消費、再使用クールタイム5秒。壁に衝突すると自身も距離に応じてスタン。解読速度-20%。'}
 };
 const IDS=Object.keys(NEW),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function load(){let a;try{a=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(!a||typeof a!=='object')a={id:'guest-'+Math.random().toString(36).slice(2,10),clues:0,owned:[],claimed:[]};a.clues=Math.max(0,Math.floor(+a.clues||0));a.owned=Array.isArray(a.owned)?a.owned.filter(x=>IDS.includes(x)):[];a.claimed=Array.isArray(a.claimed)?a.claimed:[];return a;}
+function load(){let a;try{a=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(!a||typeof a!=='object')a={id:'guest-'+Math.random().toString(36).slice(2,10),clues:0,owned:[],claimed:[]};a.clues=Math.max(0,Math.floor(+a.clues||0));a.owned=Array.isArray(a.owned)?a.owned.filter(x=>IDS.includes(x)):[];a.claimed=Array.isArray(a.claimed)?a.claimed:[];const saved=localStorage.getItem(EQUIPPED_KEY);a.equipped=ALL_IDS.includes(a.equipped)?a.equipped:(ALL_IDS.includes(saved)?saved:'itako');return a;}
 const PENDING_KEY='soulHunt.pendingClueRewards.v1';
 function loadPending(){try{const q=JSON.parse(localStorage.getItem(PENDING_KEY)||'[]');return Array.isArray(q)?q.filter(v=>v&&typeof v.eventKey==='string'&&['cipher','match'].includes(v.type)):[];}catch(e){return [];}}
-let pendingRewards=loadPending(),account=load(),cloud=null,cloudReady=false,accountLoading=true,currentMatchKey='offline-match',rewardSequence=0,rewardQueue=Promise.resolve(),matchRewardArmed=false,matchRewarded=false,rewardSyncBusy=false,nextRewardRetryAt=0;const owns=id=>!IDS.includes(id)||account.owned.includes(id);const roleOf=v=>v===S?(playerRole==='survivor'?survivorVisual:(v&&IDS.includes(v.role)?v.role:null)):(v&&IDS.includes(v.role)?v.role:null);const hunterPoint=()=>HN.soul?{x:HN.sx,y:HN.sy}:HN;const nearHunter=v=>Math.min(dist(v,HN),dist(v,hunterPoint()));function save(){try{localStorage.setItem(KEY,JSON.stringify(account))}catch(e){}}
+let pendingRewards=loadPending(),account=load(),cloud=null,cloudReady=false,accountLoading=true,currentMatchKey='offline-match',rewardSequence=0,rewardQueue=Promise.resolve(),matchRewardArmed=false,matchRewarded=false,rewardSyncBusy=false,nextRewardRetryAt=0;const owns=id=>!IDS.includes(id)||account.owned.includes(id);const roleOf=v=>v===S?(playerRole==='survivor'?survivorVisual:(v&&IDS.includes(v.role)?v.role:null)):(v&&IDS.includes(v.role)?v.role:null);const hunterPoint=()=>HN.soul?{x:HN.sx,y:HN.sy}:HN;const nearHunter=v=>Math.min(dist(v,HN),dist(v,hunterPoint()));function save(){try{localStorage.setItem(KEY,JSON.stringify(account));localStorage.setItem(EQUIPPED_KEY,account.equipped||'itako')}catch(e){}}
 function msg(t){const e=document.getElementById('sh-clue-message');if(e)e.textContent=t;}
-function wallet(){const e=document.getElementById('sh-clue-wallet');if(e)e.textContent='🧩 手掛かり：'+account.clues.toLocaleString();const b=document.getElementById('sh-clue-gift');if(b){b.disabled=accountLoading||account.claimed.includes(GIFT);b.textContent=accountLoading?'アカウント確認中…':(b.disabled?'✓ 受け取り済み':'🎁 記念プレゼントを受け取る');}}
+function wallet(){const e=document.getElementById('sh-clue-wallet');if(e)e.textContent='🧩 手掛かり：'+account.clues.toLocaleString();const sw=document.getElementById('sh-shop-wallet');if(sw)sw.textContent='🧩 所持手掛かり：'+account.clues.toLocaleString();const b=document.getElementById('sh-clue-gift');if(b){b.disabled=accountLoading||account.claimed.includes(GIFT);b.textContent=accountLoading?'アカウント確認中…':(b.disabled?'✓ 受け取り済み':'🎁 記念プレゼントを受け取る');}}
 function persistPending(){try{localStorage.setItem(PENDING_KEY,JSON.stringify(pendingRewards));}catch(e){msg('報酬の一時保存に失敗しました。通信状態を確認してください。');}}
 function flushClueRewards(){if(!cloudReady||!cloud||!pendingRewards.length||rewardSyncBusy||Date.now()<nextRewardRetryAt)return rewardQueue;rewardSyncBusy=true;rewardQueue=rewardQueue.then(async()=>{while(cloudReady&&cloud&&pendingRewards.length){const item=pendingRewards[0];const {data,error}=await cloud.rpc('award_soul_hunt_clues',{p_event_key:item.eventKey,p_reward_type:item.type});if(error)throw error;if(!data||!Number.isFinite(Number(data.clue_fragments)))throw new Error('サーバーから報酬残高を取得できませんでした');account.clues=Math.max(0,Math.floor(Number(data.clue_fragments)));account.owned=Array.isArray(data.owned_survivor_characters)?data.owned_survivor_characters.filter(x=>IDS.includes(x)):account.owned;pendingRewards=pendingRewards.filter(v=>v.eventKey!==item.eventKey);persistPending();save();wallet();msg('手掛かり +'+item.amount+'：'+item.why+'（保存完了）');}}).catch(e=>{console.warn('clue reward sync failed',e&&e.message||e);nextRewardRetryAt=Date.now()+10000;msg('手掛かり報酬の保存に失敗しました。未保存分は保持し、10秒後または再接続時に再送します。');}).finally(()=>{rewardSyncBusy=false;});return rewardQueue;}
 function addClues(n,why){const type=why==='暗号機完成'?'cipher':'match',eventKey=currentMatchKey+':'+type+':'+(++rewardSequence),item={eventKey,type,amount:Math.max(0,Math.floor(n)),why:String(why||'報酬'),createdAt:Date.now()};if(cloudReady&&cloud){pendingRewards.push(item);persistPending();msg('手掛かり報酬をサーバーへ保存中…');flushClueRewards();}else{account.clues+=item.amount;save();wallet();msg('オフライン保存：手掛かり +'+item.amount+'（サーバー同期は未完了）');}if(why&&state==='play'&&typeof say==='function')say('手掛かり +'+n+'：'+why);}
 function claim(){if(accountLoading)return;if(account.claimed.includes(GIFT)){msg('記念プレゼントは受け取り済みです。');return;}account.claimed.push(GIFT);account.clues+=PRICE;save();wallet();msg('新キャラクター実装記念：手掛かり3,508個を受け取りました！');}
-async function buy(id){if(accountLoading){msg('アカウント情報を確認中です。少し待ってください。');return;}if(owns(id)||!NEW[id])return;if(account.clues<PRICE){msg('手掛かりが足りません。必要数：3,508');return;}if(cloudReady&&cloud){const {data,error}=await cloud.rpc('buy_soul_hunt_survivor_character',{p_character_id:id});if(error){msg(error.message==='not enough clue fragments'?'手掛かりが足りません。':error.message);return;}account.clues=Number(data.clue_fragments)||0;account.owned=Array.isArray(data.owned_survivor_characters)?data.owned_survivor_characters.filter(x=>IDS.includes(x)):account.owned;}else{account.clues-=PRICE;account.owned.push(id);}save();wallet();cards();msg(NEW[id].name+'を解放しました！');}
+async function buy(id){if(accountLoading){msg('アカウント情報を確認中です。少し待ってください。');return;}if(owns(id)||!NEW[id])return;if(account.clues<PRICE){msg('手掛かりが足りません。必要数：3,508');return;}if(cloudReady&&cloud){const {data,error}=await cloud.rpc('buy_soul_hunt_survivor_character',{p_character_id:id});if(error){msg(error.message==='not enough clue fragments'?'手掛かりが足りません。':error.message);return;}account.clues=Number(data.clue_fragments)||0;account.owned=Array.isArray(data.owned_survivor_characters)?data.owned_survivor_characters.filter(x=>IDS.includes(x)):account.owned;}else{account.clues-=PRICE;account.owned.push(id);}save();wallet();cards();renderShop();msg(NEW[id].name+'を解放しました！');}
+
+const SHOP_CHARACTERS=['itako','gambler','doctor','mercenary',...IDS];
+const SHOP_ICONS={itako:'🪬',gambler:'🎲',doctor:'🩺',mercenary:'🛡️'};
+let shopOverlay=null,shopConfirmId=null;
+function shopOwned(id){return !IDS.includes(id)||owns(id);}
+function shopMessage(t){const e=document.getElementById('sh-shop-message');if(e)e.textContent=t;}
+function renderShop(){
+ const host=document.getElementById('sh-shop-grid');if(!host)return;
+ host.innerHTML=SHOP_CHARACTERS.map(id=>{
+  const q=SURVIVOR_INFO[id]||NEW[id],owned=shopOwned(id),selected=survivorVisual===id;
+  const icon=(NEW[id]&&NEW[id].icon)||SHOP_ICONS[id]||'👤';
+  const role=q.role||'サバイバー';
+  const desc=q.buff||'能力の詳細はキャラクター図鑑で確認できます。';
+  const action=owned?(selected?'✓ 使用中':'このキャラクターを使用'):'🧩 '+PRICE.toLocaleString()+' で購入';
+  return '<article class="sh-shop-card '+(selected?'is-selected':'')+'"><div class="sh-shop-icon">'+icon+'</div><h3>'+esc(q.name)+'</h3><small>'+esc(role)+'</small><p>'+esc(desc)+'</p><button type="button" data-sh-shop-action="'+id+'" '+(accountLoading?'disabled':'')+'>'+action+'</button><em>'+(owned?'所持済み': '未購入')+'</em></article>';
+ }).join('');
+ host.querySelectorAll('[data-sh-shop-action]').forEach(btn=>btn.addEventListener('click',()=>{
+  const id=btn.dataset.shShopAction;
+  if(shopOwned(id)){equip(id);}
+  else{openShopConfirm(id);}
+ }));
+ wallet();
+}
+function openShopConfirm(id){
+ const q=NEW[id];if(!q)return;shopConfirmId=id;
+ const confirm=document.getElementById('sh-shop-confirm');if(!confirm)return;
+ document.getElementById('sh-shop-confirm-text').textContent=q.name+'を手掛かり '+PRICE.toLocaleString()+'個で購入しますか？';
+ confirm.style.display='flex';
+}
+function closeShopConfirm(){const e=document.getElementById('sh-shop-confirm');if(e)e.style.display='none';shopConfirmId=null;}
+async function confirmShopPurchase(){
+ const id=shopConfirmId;if(!id)return;
+ const b=document.getElementById('sh-shop-confirm-buy');if(b){b.disabled=true;b.textContent='購入処理中…';}
+ await buy(id);
+ closeShopConfirm();
+ if(b){b.disabled=false;b.textContent='購入する';}
+ renderShop();
+}
+async function equip(id){
+ if(accountLoading){shopMessage('アカウント情報を確認中です。少し待ってください。');return false;}
+ if(!ALL_IDS.includes(id)||!shopOwned(id)){shopMessage('このキャラクターはまだ所持していません。');return false;}
+ if(cloudReady&&cloud){
+  const {data,error}=await cloud.rpc('equip_soul_hunt_survivor_character',{p_character_id:id});
+  if(error){shopMessage(error.message==='character not owned'?'このキャラクターは未購入です。':'キャラクター変更を保存できませんでした：'+error.message);return false;}
+  account.clues=Number(data.clue_fragments)||account.clues;
+  account.owned=Array.isArray(data.owned_survivor_characters)?data.owned_survivor_characters.filter(x=>IDS.includes(x)):account.owned;
+  account.equipped=data.equipped_survivor_character||id;
+ }else{account.equipped=id;}
+ save();
+ if(typeof pickSurvivor==='function')pickSurvivor(id);
+ renderShop();wallet();shopMessage((SURVIVOR_INFO[id]||NEW[id]).name+'に変更しました。次回起動時もこのキャラクターが選択されます。');
+ return true;
+}
+function installShop(){
+ const home=document.getElementById('sh-home-menu'),button=document.getElementById('sh-menu-shop');
+ if(!home||!button||document.getElementById('sh-character-shop'))return;
+ const overlay=document.createElement('section');overlay.id='sh-character-shop';overlay.innerHTML='<div class="sh-shop-panel"><header><div><h2>🛍️ キャラクターショップ</h2><p>キャラクターを購入・変更できます。</p></div><div id="sh-shop-wallet"></div></header><div id="sh-shop-grid"></div><p id="sh-shop-message" role="status"></p><button type="button" id="sh-shop-back">← ホーム画面へ戻る</button></div>';
+ document.body.appendChild(overlay);shopOverlay=overlay;
+ const confirm=document.createElement('div');confirm.id='sh-shop-confirm';confirm.innerHTML='<div class="sh-shop-confirm-panel"><h3>購入確認</h3><p id="sh-shop-confirm-text"></p><div><button type="button" id="sh-shop-confirm-cancel">キャンセル</button><button type="button" id="sh-shop-confirm-buy">購入する</button></div></div>';
+ overlay.appendChild(confirm);
+ document.getElementById('sh-shop-confirm-cancel').addEventListener('click',closeShopConfirm);
+ document.getElementById('sh-shop-confirm-buy').addEventListener('click',confirmShopPurchase);
+ confirm.addEventListener('click',e=>{if(e.target===confirm)closeShopConfirm();});
+ button.disabled=false;button.classList.remove('is-locked');button.querySelector('em').textContent='利用可能';
+ button.querySelector('span').textContent='サバイバーの購入・変更';
+ button.addEventListener('click',()=>{renderShop();overlay.style.display='flex';home.style.display='none';});
+ document.getElementById('sh-shop-back').addEventListener('click',()=>{overlay.style.display='none';home.style.display='flex';});
+ overlay.addEventListener('click',e=>{if(e.target===overlay){overlay.style.display='none';home.style.display='flex';}});
+ const style=document.createElement('style');style.id='sh-character-shop-style';style.textContent=String.raw`
+ #sh-character-shop{position:fixed;inset:0;z-index:140;display:none;align-items:center;justify-content:center;box-sizing:border-box;padding:12px;background:rgba(5,8,15,.97);overflow:auto;color:#fff;font-family:system-ui,sans-serif}
+ .sh-shop-panel{width:min(100%,1040px);max-height:100%;overflow:auto;padding:clamp(12px,2.5vw,24px);box-sizing:border-box;border:1px solid #ffffff30;border-radius:18px;background:linear-gradient(145deg,#172238,#0b111d);box-shadow:0 18px 60px #000a}
+ .sh-shop-panel header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+ .sh-shop-panel h2{margin:0;font-size:clamp(19px,3vw,27px)}.sh-shop-panel header p{margin:5px 0 0;color:#b9c6d9;font-size:12px}
+ #sh-shop-wallet{color:#f4d58b;font-weight:900;font-size:15px}
+ #sh-shop-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+ .sh-shop-card{min-width:0;display:flex;flex-direction:column;align-items:center;padding:12px;border:1px solid #ffffff24;border-radius:13px;background:#111b2b;text-align:center}
+ .sh-shop-card.is-selected{border:2px solid #e6c778;background:#252a32}
+ .sh-shop-icon{font-size:30px}.sh-shop-card h3{margin:4px 0;font-size:15px}.sh-shop-card small{color:#b9c7dc}.sh-shop-card p{flex:1;margin:8px 0;color:#d0d8e5;font-size:11px;line-height:1.5;text-align:left}
+ .sh-shop-card button,#sh-shop-back{position:static!important;width:100%;min-height:40px;padding:8px;border:1px solid #d7b969;border-radius:9px;background:#6c5428;color:#fff;font-weight:800;font-size:12px}
+ .sh-shop-card button:disabled{opacity:.55}.sh-shop-card em{margin-top:6px;color:#c5d2e3;font-size:10px;font-style:normal}
+ #sh-shop-message{min-height:1.3em;margin:10px 0;color:#bdebd0;font-size:12px;text-align:center}
+ #sh-shop-back{display:block;max-width:260px;margin:10px auto 0;background:#253c59;border-color:#7894b8}
+ #sh-shop-confirm{position:fixed;inset:0;z-index:145;display:none;align-items:center;justify-content:center;padding:16px;background:#000b}
+ .sh-shop-confirm-panel{width:min(100%,380px);padding:18px;border:1px solid #e5c77777;border-radius:14px;background:#172238;text-align:center}
+ .sh-shop-confirm-panel h3{margin:0 0 10px}.sh-shop-confirm-panel p{font-size:13px;line-height:1.6}
+ .sh-shop-confirm-panel>div{display:flex;gap:8px}.sh-shop-confirm-panel button{position:static!important;flex:1;min-height:40px;border-radius:8px;border:1px solid #ffffff44;background:#34455e;color:#fff}
+ .sh-shop-confirm-panel button:last-child{background:#74572a;border-color:#e6c778}
+ @media(max-width:650px){#sh-shop-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.sh-shop-card{padding:9px}.sh-shop-card p{font-size:10px}}
+ @media(max-width:360px){#sh-shop-grid{grid-template-columns:1fr}}
+ `;document.head.appendChild(style);
+ renderShop();
+}
+function applyEquippedCharacter(){
+ const id=ALL_IDS.includes(account.equipped)?account.equipped:'itako';
+ account.equipped=id;
+ if(!shopOwned(id))account.equipped='itako';
+ if(typeof pickSurvivor==='function')pickSurvivor(account.equipped);
+ save();
+}
+
 function cards(){const host=document.getElementById('survivorChoices');if(!host)return;IDS.forEach(id=>{let b=document.getElementById('sh-pick-'+id);if(!b){b=document.createElement('button');b.type='button';b.id='sh-pick-'+id;b.className='sh-new-character';host.insertBefore(b,document.getElementById('survivorLore'));}const q=NEW[id];b.innerHTML='<span>'+q.icon+'</span><b>'+esc(q.name)+'</b><small>'+esc(q.role)+'</small><em>'+(owns(id)?'選択':'🧩 '+PRICE.toLocaleString())+'</em>';b.style.borderColor=survivorVisual===id?'#fff':q.color;b.onclick=()=>owns(id)?pickSurvivor(id):buy(id);});wallet();}
 function installGift(){const home=document.getElementById('sh-home-menu');if(!home||document.getElementById('sh-clue-gift'))return;const panel=home.querySelector('.sh-home-panel');if(!panel)return;const a=document.createElement('section');a.id='sh-clue-area';a.innerHTML='<div id="sh-clue-wallet"></div><button id="sh-clue-gift"></button><p id="sh-clue-message"></p><small>キャラクターは各3,508手掛かり。試合・暗号機完成報酬でも入手できます。</small>';panel.insertBefore(a,panel.querySelector('.sh-home-foot')||null);document.getElementById('sh-clue-gift').addEventListener('click',claim);wallet();}
 function styles(){if(document.getElementById('sh-survivor-characters-v1-style'))return;const st=document.createElement('style');st.id='sh-survivor-characters-v1-style';st.textContent=String.raw`
@@ -234,8 +335,8 @@ function drawNewCharacter(v,px,py,scale=1){const id=roleOf(v)||survivorCharacter
 function installDrawing(){const old=window.drawSurvivorCharacter;if(!old)return;window.drawSurvivorCharacter=function(v,px,py,scale){const id=roleOf(v)||survivorCharacterId(v);if(NEW[id]){const invisible=Number(v&&v.shInvisibleUntil)>performance.now();x.save();if(invisible)x.globalAlpha=.18;try{return drawNewCharacter(v,px,py,scale);}finally{x.restore();}}return old(v,px,py,scale);};}
 function installSoulMarkers(){if(!document.getElementById('sh-small-souls')){const e=document.createElement('div');e.id='sh-small-souls';e.style.cssText='position:fixed;inset:0;z-index:25;pointer-events:none';document.body.appendChild(e);}if(!document.getElementById('sh-new-mark')){const m=document.createElement('div');m.id='sh-new-mark';document.body.appendChild(m);}}
 function renderSoulMarkers(){const host=document.getElementById('sh-small-souls'),mark=document.getElementById('sh-new-mark');if(host)host.innerHTML='';if(mark)mark.style.display='none';if(state!=='play'||playerRole!=='survivor')return;const cam=window.soulHuntCameraState||{cx:0,cy:0,zoom:1};const rect=c.getBoundingClientRect(),screen=(p)=>({x:rect.left+rect.width/2+(p.x-(cam.cx+(rect.width/cam.zoom)/2))*cam.zoom,y:rect.top+rect.height/2+(p.y-(cam.cy+(rect.height/cam.zoom)/2))*cam.zoom});if(survivorVisual==='magician'&&S.shMagicMark&&mark){const p=screen(S.shMagicMark);mark.style.left=p.x+'px';mark.style.top=p.y+'px';mark.style.display='block';}if(survivorVisual==='collector'&&S.soul&&host){spawnCollectibles();window.__shCollectibleSouls.filter(q=>!q.got).forEach(q=>{const p=screen(q),dot=document.createElement('i');dot.style.cssText='position:absolute;width:10px;height:10px;border-radius:50%;background:#9effe0;box-shadow:0 0 12px #7dffdc;left:'+(p.x-5)+'px;top:'+(p.y-5)+'px';host.appendChild(dot);});}}
-async function initCloud(){try{const mod=await import('https://esm.sh/@supabase/supabase-js@2');cloud=mod.createClient('https://pbepbgnytxekfcldxbhz.supabase.co','sb_publishable_wBwUYMu4fHxUcloCoTPd4w_Q84_6jaz');let {data:{session},error}=await cloud.auth.getSession();if(error)throw error;if(!session){const signed=await cloud.auth.signInAnonymously();if(signed.error)throw signed.error;session=signed.data.session;}const got=await cloud.from('soul_hunt_player_accounts').select('clue_fragments,owned_survivor_characters,gift_claims').eq('user_id',session.user.id).single();if(got.error)throw got.error;account={id:session.user.id,clues:Number(got.data.clue_fragments)||0,owned:(got.data.owned_survivor_characters||[]).filter(x=>IDS.includes(x)),claimed:Array.isArray(got.data.gift_claims)?got.data.gift_claims:[]};cloudReady=true;save();}catch(e){console.warn('SOUL HUNT account sync unavailable; using local guest wallet.',e&&e.message||e);}finally{accountLoading=false;wallet();cards();if(cloudReady)flushClueRewards();}}
-function init(){addInfo();styles();const h=document.getElementById('survivorChoices');if(h){const s=document.createElement('div');s.id='sh-new-status';document.body.appendChild(s);}installSoulMarkers();installDrawing();cards();installGift();hooks();initCloud();const u=window.updateSurvivorSelection;if(u)window.updateSurvivorSelection=function(){u();cards();};const st=window.startMatch;if(st&&!st.__shNewStartGuard){const w=window.startMatch;window.startMatch=function(){if(accountLoading){msg('アカウント情報を確認中です。少し待ってください。');return;}if(IDS.includes(survivorVisual)&&!owns(survivorVisual)){msg('キャラクターを購入してください。');return;}return w.apply(this,arguments);};window.startMatch.__shNewStartGuard=true;}setInterval(()=>{installGift();wallet();if(state==='play')status();if(matchRewardArmed&&!matchRewarded&&['win','lose','draw'].includes(state)){matchRewarded=true;matchRewardArmed=false;S._shClueMatchRewarded=true;addClues(50,'試合完了');}if(cloudReady&&pendingRewards.length)flushClueRewards();},250);
+async function initCloud(){try{const mod=await import('https://esm.sh/@supabase/supabase-js@2');cloud=mod.createClient('https://pbepbgnytxekfcldxbhz.supabase.co','sb_publishable_wBwUYMu4fHxUcloCoTPd4w_Q84_6jaz');let {data:{session},error}=await cloud.auth.getSession();if(error)throw error;if(!session){const signed=await cloud.auth.signInAnonymously();if(signed.error)throw signed.error;session=signed.data.session;}const got=await cloud.from('soul_hunt_player_accounts').select('clue_fragments,owned_survivor_characters,gift_claims,equipped_survivor_character').eq('user_id',session.user.id).single();if(got.error)throw got.error;account={id:session.user.id,clues:Number(got.data.clue_fragments)||0,owned:(got.data.owned_survivor_characters||[]).filter(x=>IDS.includes(x)),claimed:Array.isArray(got.data.gift_claims)?got.data.gift_claims:[],equipped:ALL_IDS.includes(got.data.equipped_survivor_character)?got.data.equipped_survivor_character:'itako'};cloudReady=true;applyEquippedCharacter();save();}catch(e){console.warn('SOUL HUNT account sync unavailable; using local guest wallet.',e&&e.message||e);}finally{accountLoading=false;if(!cloudReady)applyEquippedCharacter();wallet();cards();renderShop();if(cloudReady)flushClueRewards();}}
+function init(){addInfo();styles();const h=document.getElementById('survivorChoices');if(h){const s=document.createElement('div');s.id='sh-new-status';document.body.appendChild(s);}installSoulMarkers();installDrawing();cards();installGift();installShop();hooks();initCloud();const u=window.updateSurvivorSelection;if(u)window.updateSurvivorSelection=function(){u();cards();};const st=window.startMatch;if(st&&!st.__shNewStartGuard){const w=window.startMatch;window.startMatch=function(){if(accountLoading){msg('アカウント情報を確認中です。少し待ってください。');return;}if(IDS.includes(survivorVisual)&&!owns(survivorVisual)){msg('キャラクターを購入してください。');return;}return w.apply(this,arguments);};window.startMatch.__shNewStartGuard=true;}setInterval(()=>{installGift();wallet();if(state==='play')status();if(matchRewardArmed&&!matchRewarded&&['win','lose','draw'].includes(state)){matchRewarded=true;matchRewardArmed=false;S._shClueMatchRewarded=true;addClues(50,'試合完了');}if(cloudReady&&pendingRewards.length)flushClueRewards();},250);
 window.addEventListener('online',()=>{if(cloudReady)flushClueRewards();});document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cloudReady)flushClueRewards();});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
