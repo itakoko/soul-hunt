@@ -16,8 +16,12 @@ async function checkHomeCharacterShop() {
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-menu-shop:not([disabled])");
   await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
+  const homeWallet = await page.locator("#sh-clue-wallet").textContent();
+  if (homeWallet !== "🧩 手掛かり：3,508") throw new Error("Home clue wallet label/balance mismatch: " + homeWallet);
   await page.click("#sh-menu-shop");
   await page.waitForSelector("#sh-character-shop", { state: "visible" });
+  const shopWallet = await page.locator("#sh-shop-wallet").textContent();
+  if (shopWallet !== "🧩 所持手掛かり：3,508") throw new Error("Shop clue wallet label/balance mismatch: " + shopWallet);
   const count = await page.locator("#sh-shop-grid .sh-shop-card").count();
   if (count !== 9) throw new Error("Home shop should show all 9 survivors, got " + count);
   await page.locator('[data-sh-shop-action="gambler"]').click();
