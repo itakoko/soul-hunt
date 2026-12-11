@@ -3,6 +3,40 @@ import { chromium } from "playwright";
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
 const failures = [];
 
+async function checkHomeCharacterShop() {
+  const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("https://esm.sh/**", route => route.abort());
+  await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+  await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+  await page.addInitScript(() => localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
+    id: "shop-smoke-account", clues: 3508, owned: [], claimed: []
+  })));
+  await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#sh-menu-shop:not([disabled])");
+  await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
+  await page.click("#sh-menu-shop");
+  await page.waitForSelector("#sh-character-shop", { state: "visible" });
+  const count = await page.locator("#sh-shop-grid .sh-shop-card").count();
+  if (count !== 9) throw new Error("Home shop should show all 9 survivors, got " + count);
+  await page.locator('[data-sh-shop-action="gambler"]').click();
+  await page.waitForFunction(() => localStorage.getItem("soulHunt.equippedSurvivor.v1") === "gambler");
+  await page.locator('[data-sh-shop-action="traveler"]').click();
+  await page.waitForSelector("#sh-shop-confirm", { state: "visible" });
+  await page.click("#sh-shop-confirm-buy");
+  await page.waitForFunction(() => {
+    const account = JSON.parse(localStorage.getItem("soulHunt.playerAccount.v1") || "{}");
+    return account.owned?.includes("traveler") && account.clues === 0;
+  });
+  await page.locator('[data-sh-shop-action="traveler"]').click();
+  await page.waitForFunction(() => localStorage.getItem("soulHunt.equippedSurvivor.v1") === "traveler");
+  if (errors.length) throw new Error("Home shop browser errors: " + errors.join("; "));
+  await page.click("#sh-shop-back");
+  await page.waitForFunction(() => getComputedStyle(document.getElementById("sh-home-menu")).display !== "none");
+  await page.close();
+}
+
 async function checkRole(role) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   page.on("pageerror", error => failures.push(`${role}: ${error.message}`));
@@ -457,12 +491,14 @@ async function checkAIMovementAndCarry() {
 try {
   await checkRole("survivor");
   await checkRole("hunter");
+  await checkHomeCharacterShop();
   await checkNewSurvivors();
   await checkAIMovementAndCarry();
   for (const id of ["traveler", "helper", "magician", "collector", "offense"]) {
     await checkNewCharacterRuntime(id);
   }
   if (failures.length) throw new Error("Browser runtime errors:\\n" + failures.join("\\n"));
+  console.log("PASS: home character shop lists, purchases, and equips survivors.");
   console.log("PASS: survivor and hunter matches start in Chromium.");
   console.log("PASS: both 8-direction personality wheels render all 32 nodes.");
   console.log("PASS: no uncaught browser runtime exceptions.");
