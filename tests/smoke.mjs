@@ -374,9 +374,15 @@ async function checkIdoraMatchIntegration() {
       [ALLY2, ALLY3, ALLY4].forEach(v => { v.alive = false; v.escaped = true; });
       S.alive = true; S.escaped = false; S.down = false; S.hp = 2; S.hitInvuln = 0;
       S.x = HN.x + 30; S.y = HN.y;
-      document.getElementById("hAttack").click();
-      const s = window.__SH_IDORA_INTEGRATION__.getState();
-      return { hp: S.hp, recovery: s.companion.attackRecovery, gauge: s.body.gauge };
+      const api = window.__SH_IDORA_INTEGRATION__;
+      const button = document.getElementById("hAttack");
+      const before = { active: api.isActive(), hunter: hunterVisual, matchState: state,
+        controlledId: api.getState().controlledId, actorKind: window.SoulHuntIdora.actorById(api.getState(), api.getState().controlledId)?.kind,
+        buttonDisabled: button.disabled, hunterAttackRecovery: HN.attackRecovery, hunterAttack: HN.attack };
+      button.click();
+      const s = api.getState();
+      return { hp: S.hp, recovery: s.companion.attackRecovery, gauge: s.body.gauge, before,
+        after: { active: api.isActive(), buttonDisabled: button.disabled, controlledId: s.controlledId } };
     });
     if (hit.hp !== 1 || hit.recovery !== 2.2 || hit.gauge !== 50) {
       throw new Error("Idora follower attack integration failed: " + JSON.stringify(hit));
