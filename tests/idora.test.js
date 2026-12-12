@@ -103,10 +103,10 @@ test('control cannot switch while a follower skill is resolving', () => {
   assert.equal(Idora.switchControl(state, follower.id), false);
   Idora.tick(state, 0.36);
   assert.equal(Idora.switchControl(state, follower.id), true);
-  Idora.tick(state, 1.01);
+  Idora.tick(state, 2.01);
   assert.equal(Idora.useSupportSkill(state, follower.id, 'test', 8), true);
   assert.equal(Idora.switchControl(state, state.body.id), false);
-  Idora.tick(state, 0.36);
+  Idora.tick(state, 2.01);
   assert.equal(Idora.switchControl(state, state.body.id), true);
 });
 
@@ -184,4 +184,28 @@ test('each Idora actor separates and returns its soul without changing another a
   assert.equal(follower.y, 320);
   assert.equal(state.body.x, 100);
   assert.equal(state.body.y, 120);
+});
+
+test('Preach control has a global two-second cooldown and preserves follower movement state', () => {
+  const state = Idora.createState();
+  Idora.start(state, 0, 0);
+  const follower = Idora.createParasite(state, { id: 's1', x: 80, y: 90 });
+  assert.ok(follower);
+  assert.equal(follower.movementState, 'idle');
+  assert.equal(Idora.switchControl(state, follower.id), true);
+  assert.equal(state.controlSwitchCooldown, 2);
+  assert.equal(follower.movementState, 'controlled');
+  assert.equal(Idora.switchControl(state, state.body.id), false);
+  Idora.tick(state, 2);
+  assert.equal(state.controlSwitchCooldown, 0);
+  assert.equal(Idora.switchControl(state, state.body.id), true);
+  assert.equal(follower.controlled, false);
+  assert.equal(state.body.controlled, true);
+});
+
+test('control range and grace period are represented independently from character skills', () => {
+  assert.equal(Idora.CONFIG.controlRangeBaseMeters, 43);
+  assert.equal(Idora.CONFIG.controlRangePresence2Meters, 60);
+  assert.equal(Idora.CONFIG.controlRangeGraceSeconds, 3);
+  assert.equal(Idora.CONFIG.controlSwitchCooldown, 2);
 });
