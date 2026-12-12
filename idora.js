@@ -178,8 +178,7 @@
       emit(state, 'soul-separated', { actorId: a.id, x: a.soulX, y: a.soulY });
       return true;
     }
-    a.x = Number.isFinite(a.soulX) ? a.soulX : a.x;
-    a.y = Number.isFinite(a.soulY) ? a.soulY : a.y;
+    // The soul returns to the actor's unchanged body position; the body never teleports.
     a.soulActive = false;
     a.soulX = a.x;
     a.soulY = a.y;
