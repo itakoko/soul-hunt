@@ -50,12 +50,14 @@ test('removal durations reflect elimination and current parasitism counts', () =
   assert.equal(state.parasitizedCount, 1);
 });
 
-test('successful follower attack grants gauge and own-host attack preserves gauge on resummon', () => {
+test('follower attack does not remove itself; damage to its host removes it and preserves gauge', () => {
   const state = Idora.createState();
   Idora.start(state, 0, 0);
   const host = { id: 's1', x: 20, y: 0 };
   const follower = Idora.createParasite(state, host);
   assert.equal(Idora.attack(state, follower.id, host), true);
+  assert.equal(state.followers.length, 1);
+  assert.equal(Idora.onHostDamaged(state, host.id), true);
   assert.equal(state.followers.length, 0);
   assert.equal(state.retainedHostGauges.s1, 50);
   Idora.tick(state, 45);
