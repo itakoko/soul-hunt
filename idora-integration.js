@@ -12,7 +12,7 @@
   const active = () => !!game.state && game.state.active && state === 'play' && hunterVisual === 'idora';
   const alive = v => v && v.alive !== false && !v.escaped && !v.down && Number(v.hp) > 0;
   const actor = () => game.state && Idora.actorById(game.state, game.state.controlledId);
-  const actorPosition = a => a && a.soulActive ? { x: a.soulX, y: a.soulY } : a;
+  const actorPosition = a => a;
   const survivors = () => SURVIVORS();
   const byId = id => survivors().find(v => survivorId(v) === id) || null;
   const sayIdora = message => { if (typeof say === 'function') say(message); };
@@ -60,8 +60,10 @@
     survivors().forEach(v => {
       if (v && alive(v)) game.state.hostPositions[survivorId(v)] = { x: v.x, y: v.y };
     });
-    game.state.companion.anchorX = game.state.body.x;
-    game.state.companion.anchorY = game.state.body.y;
+    if (game.state.companion) {
+      game.state.companion.anchorX = game.state.body.x;
+      game.state.companion.anchorY = game.state.body.y;
+    }
     game.state.followers.forEach(f => {
       const host = byId(f.hostId);
       if (host && alive(host)) { f.anchorX = host.x; f.anchorY = host.y; }
@@ -102,15 +104,12 @@
   function hitWithFollower(f, target) {
     if (!f || !target || !alive(target) || f.attackRecovery > 0) return false;
     const savedHunter = { x: HN.x, y: HN.y };
-    const savedActor = { x: f.x, y: f.y };
     const pos = actorPosition(f);
-    if (f.soulActive) { f.x = pos.x; f.y = pos.y; }
     HN.x = pos.x; HN.y = pos.y;
     let ok = false;
     try {
       ok = Idora.attack(game.state, f.id, target, victim => applyHunterDamage(victim, 1), survivorId(target));
     } finally {
-      f.x = savedActor.x; f.y = savedActor.y;
       HN.x = savedHunter.x; HN.y = savedHunter.y;
     }
     if (!ok) return false;
@@ -563,13 +562,13 @@
       x.beginPath(); x.arc(m.x,m.y,13,0,Math.PI*2); x.fillStyle = '#e5d28a'; x.fill();
       x.strokeStyle = '#fff3c4'; x.lineWidth = 3; x.stroke();
     });
-    function drawActorModel(a, isBody, spirit = false) {
-      const px = spirit ? a.soulX : a.x, py = spirit ? a.soulY : a.y;
+    function drawActorModel(a, isBody) {
+      const px = a.x, py = a.y;
       const scale = isBody ? 1.32 : 0.92;
       x.save(); x.translate(px, py);
       x.rotate(Math.atan2(a.dirY || 0, a.dirX || 1) + Math.PI / 2);
       x.scale(scale, scale);
-      x.globalAlpha = spirit ? .74 : (a.soulActive ? .46 : 1);
+      x.globalAlpha = 1;
       x.fillStyle = '#05030b';
       x.beginPath(); x.ellipse(0, 12, isBody ? 19 : 14, 7, 0, 0, Math.PI * 2); x.fill();
 
@@ -626,11 +625,7 @@
         x.moveTo(5,-21); x.quadraticCurveTo(13,-30,12,-38); x.stroke();
         x.fillStyle = '#f0d9a2'; x.beginPath(); x.arc(0,-6,3,0,Math.PI*2); x.fill();
       }
-      if (spirit) {
-        x.strokeStyle = '#8feaff'; x.lineWidth = 2; x.setLineDash([4,3]);
-        x.beginPath(); x.ellipse(0,2,isBody?29:22,isBody?43:31,0,0,Math.PI*2); x.stroke();
-        x.setLineDash([]);
-      } else if (a.id === game.state.controlledId) {
+      if (a.id === game.state.controlledId) {
         x.strokeStyle = '#ffe58a'; x.lineWidth = 2.5;
         x.beginPath(); x.ellipse(0,2,isBody?27:21,isBody?40:29,0,0,Math.PI*2); x.stroke();
       }
