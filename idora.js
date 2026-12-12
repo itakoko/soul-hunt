@@ -71,7 +71,7 @@
       controlledId: null,
       controlCooldowns: Object.create(null),
       controlCooldown: 0,
-      parasiteCooldown: CONFIG.parasiteCooldown,
+      parasiteCooldown: 0,
       assimilationUnlocked: false,
       martyrUnlocked: false,
       walls: [],
