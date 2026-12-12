@@ -385,7 +385,7 @@ async function checkIdoraMatchIntegration() {
     await page.locator("#pickItako").evaluate(el => el.click());
     await page.locator("#pickIdora").evaluate(el => el.click());
     await page.waitForFunction(() => document.body.classList.contains("survivor-player"));
-    await page.waitForFunction(() => window.__SH_IDORA_INTEGRATION__?.getState()?.followers?.length > 0, null, { timeout: 5000 });
+    await page.waitForFunction(() => window.__SH_IDORA_INTEGRATION__?.getState()?.followers?.length > 0 && window.__SH_IDORA_INTEGRATION__?.isTerrorRadiusActive(), null, { timeout: 5000 });
     const ai = await page.evaluate(() => ({
       followers: window.__SH_IDORA_INTEGRATION__.getState().followers.length,
       active: window.__SH_IDORA_INTEGRATION__.getState().active
