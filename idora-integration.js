@@ -460,7 +460,14 @@
         const len = Math.hypot(oldX, oldY), speed = a.kind === 'body'
           ? Idora.CONFIG.bodySpeed
           : Idora.CONFIG.followerSpeed * (game.state.presence >= 2 ? 1.07 : 1);
-        moveSolid(HN, oldX/len, oldY/len, speed, dt);
+        if (a.soulActive) {
+          const spirit = { x: a.soulX, y: a.soulY };
+          moveSolid(spirit, oldX/len, oldY/len, speed, dt);
+          a.soulX = spirit.x; a.soulY = spirit.y;
+          HN.soul = true; HN.sx = spirit.x; HN.sy = spirit.y;
+        } else {
+          moveSolid(HN, oldX/len, oldY/len, speed, dt);
+        }
       }
       syncActorFromHunter();
     }
