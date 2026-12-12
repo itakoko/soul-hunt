@@ -12,6 +12,7 @@
   const active = () => !!game.state && game.state.active && state === 'play' && hunterVisual === 'idora';
   const alive = v => v && v.alive !== false && !v.escaped && !v.down && Number(v.hp) > 0;
   const actor = () => game.state && Idora.actorById(game.state, game.state.controlledId);
+  const actorPosition = a => a && a.soulActive ? { x: a.soulX, y: a.soulY } : a;
   const survivors = () => SURVIVORS();
   const byId = id => survivors().find(v => survivorId(v) === id) || null;
   const sayIdora = message => { if (typeof say === 'function') say(message); };
@@ -72,10 +73,18 @@
   }
   function hitWithFollower(f, target) {
     if (!f || !target || !alive(target) || f.attackRecovery > 0) return false;
-    const saved = { x: HN.x, y: HN.y };
-    HN.x = f.x; HN.y = f.y;
-    const ok = Idora.attack(game.state, f.id, target, victim => applyHunterDamage(victim, 1), survivorId(target));
-    HN.x = saved.x; HN.y = saved.y;
+    const savedHunter = { x: HN.x, y: HN.y };
+    const savedActor = { x: f.x, y: f.y };
+    const pos = actorPosition(f);
+    if (f.soulActive) { f.x = pos.x; f.y = pos.y; }
+    HN.x = pos.x; HN.y = pos.y;
+    let ok = false;
+    try {
+      ok = Idora.attack(game.state, f.id, target, victim => applyHunterDamage(victim, 1), survivorId(target));
+    } finally {
+      f.x = savedActor.x; f.y = savedActor.y;
+      HN.x = savedHunter.x; HN.y = savedHunter.y;
+    }
     if (!ok) return false;
     HN.hitCount = (Number(HN.hitCount) || 0) + 1;
     presence = HN.hitCount >= 5 ? 2 : (HN.hitCount >= 2 ? 1 : 0);
@@ -89,7 +98,7 @@
     const a = actor();
     if (!a || a.kind === 'body') { sayIdora('イドーラ本体は攻撃できません。信者へ操作を切り替えてください'); return false; }
     if (a.attackRecovery > 0) return false;
-    const target = nearestSurvivor(a, a.kind === 'parasite' ? a.hostId : null);
+    const target = nearestSurvivor(actorPosition(a), a.kind === 'parasite' ? a.hostId : null);
     if (!target || target.distance > Idora.CONFIG.attackRange) {
       sayIdora('攻撃範囲は60 unitsです。サバイバーに近づいてください'); return false;
     }
@@ -216,7 +225,8 @@
   function createCurrentWall() {
     if (!active() || playerRole !== 'hunter') return;
     const a = actor();
-    const wall = a && Idora.createWall(game.state, a.id, a.x, a.y, game.wallAngle);
+    const pos = actorPosition(a);
+    const wall = a && Idora.createWall(game.state, a.id, pos.x, pos.y, game.wallAngle);
     if (!wall) return sayIdora('創造ゲージが不足しています');
     sayIdora('創造の壁を生成しました'); refreshUI();
   }
@@ -346,7 +356,7 @@
       : [];
     const transferReady = transferTargets.length > 0;
     const attackTarget = show && a && a.kind !== 'body'
-      ? nearestSurvivor(a, a.kind === 'parasite' ? a.hostId : null)
+      ? nearestSurvivor(actorPosition(a), a.kind === 'parasite' ? a.hostId : null)
       : null;
     const attackReady = !!(attackTarget && attackTarget.distance <= Idora.CONFIG.attackRange &&
       a.attackRecovery <= 0);
