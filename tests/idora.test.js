@@ -209,3 +209,11 @@ test('control range and grace period are represented independently from characte
   assert.equal(Idora.CONFIG.controlRangeGraceSeconds, 3);
   assert.equal(Idora.CONFIG.controlSwitchCooldown, 2);
 });
+
+test('original follower starts at a distinct position and is not stacked on Idora', () => {
+  const state = Idora.createState();
+  Idora.start(state, 300, 400);
+  assert.notEqual(state.companion.x, state.body.x);
+  assert.notEqual(state.companion.y, state.body.y);
+  assert.ok(Math.hypot(state.companion.x - state.body.x, state.companion.y - state.body.y) > 20);
+});
