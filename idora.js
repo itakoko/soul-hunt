@@ -62,7 +62,6 @@
       walls: [],
       marks: [],
       retainedHostGauges: Object.create(null),
-      supportLockUntil: 0,
       eliminatedCount: 0,
       parasitizedCount: 0,
       selectedHostId: null,
@@ -110,7 +109,7 @@
     state.body.x = Number(x) || 0;
     state.body.y = Number(y) || 0;
     state.body.createdAt = state.elapsed;
-    state.companion = addFollower(state, null, state.body.x, state.body.y, 50, true);
+    state.companion = addFollower(state, null, state.body.x, state.body.y, state.body.gauge, true);
     state.controlledId = state.companion.id;
     emit(state, 'started');
     return state;
@@ -172,7 +171,7 @@
 
   function attack(state, followerId, target, applyDamage) {
     const f = actorById(state, followerId);
-    if (!state.active || !f || !f.alive || !target || f.attackRecovery > 0) return false;
+    if (!state.active || !f || !f.alive || f.kind === 'body' || !target || f.attackRecovery > 0) return false;
     if (distance(f, target) > CONFIG.attackRange) return false;
     f.attackRecovery = CONFIG.attackRecovery;
     f.lastAttackAt = state.elapsed;
@@ -197,11 +196,13 @@
 
   function createWall(state, ownerId, x, y, angle, now = state.elapsed) {
     const owner = actorById(state, ownerId);
-    if (!state.active || !owner) return null;
+    if (!state.active || !owner || owner.kind === 'body') return null;
     const isBody = owner.kind === 'body';
     const cost = isBody ? CONFIG.idoraWallCost : (state.presence >= 1 ? CONFIG.presence1FollowerWallCost : CONFIG.followerWallCost);
     if (owner.gauge < cost) return null;
-    owner.gauge -= cost;
+    if (owner.kind === 'companion') state.body.gauge = clamp(state.body.gauge - cost, 0, 100);
+    else owner.gauge = clamp(owner.gauge - cost, 0, 100);
+    if (owner.kind === 'companion') owner.gauge = state.body.gauge;
     const duration = isBody
       ? (state.presence >= 2 ? CONFIG.presence2IdoraWallDuration : CONFIG.idoraWallDuration)
       : (state.presence >= 1 ? CONFIG.presence1FollowerWallDuration : CONFIG.followerWallDuration);
@@ -213,12 +214,11 @@
 
   function useSupportSkill(state, followerId, skillName, cooldownSeconds) {
     const f = actorById(state, followerId);
-    if (!f || !f.alive || state.elapsed < state.supportLockUntil || f.supportCooldown > 0) return false;
+    if (!f || !f.alive || f.kind === 'body' || f.supportCooldown > 0) return false;
     const cd = Math.max(0, Number(cooldownSeconds) || 0);
     f.supportCooldown = cd;
-    state.supportLockUntil = state.elapsed + cd + 20;
     allFollowers(state).forEach(other => {
-      if (other.id !== f.id) other.supportCooldown = Math.max(other.supportCooldown, 20);
+      if (other.id !== f.id) other.supportCooldown += 20;
     });
     emit(state, 'support-skill-used', { followerId, skillName: String(skillName || 'support'), cooldown: cd });
     return true;
@@ -226,8 +226,11 @@
 
   function transferGauge(state, fromId, toId) {
     const from = actorById(state, fromId), to = actorById(state, toId);
-    if (!from || !to || from.gauge < CONFIG.transferGauge) return false;
-    from.gauge -= CONFIG.transferGauge;
+    if (!from || !to || from === to) return false;
+    const sourceGauge = from.kind === 'companion' ? state.body.gauge : from.gauge;
+    if (sourceGauge < CONFIG.transferGauge || to.kind === 'body' || to.kind === 'companion') return false;
+    if (from.kind === 'companion') { state.body.gauge -= CONFIG.transferGauge; from.gauge = state.body.gauge; }
+    else from.gauge -= CONFIG.transferGauge;
     to.gauge = clamp(to.gauge + CONFIG.transferGauge, 0, 100);
     emit(state, 'gauge-transferred', { fromId, toId, amount: CONFIG.transferGauge });
     return true;
@@ -242,6 +245,7 @@
     state.walls = state.walls.filter(w => w.expiresAt > state.elapsed);
     while (state.elapsed >= state.nextPassiveAt) {
       state.body.gauge = clamp(state.body.gauge + CONFIG.idoraGaugeGain, 0, 100);
+      if (state.companion) state.companion.gauge = state.body.gauge;
       allFollowers(state).forEach(f => { if (f.kind === 'parasite') f.gauge = clamp(f.gauge + CONFIG.followerGaugeGain, 0, 100); });
       state.nextPassiveAt += CONFIG.idoraGaugeInterval;
     }
