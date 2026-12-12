@@ -487,6 +487,25 @@
       return result;
     };
   }
+  const mapInteractButton = document.getElementById('interact');
+  const hunterVaultButton = document.getElementById('sh-hunter-vault-action');
+  [mapInteractButton, hunterVaultButton].filter(Boolean).forEach(button => {
+    button.addEventListener('click', event => {
+      if (active() && playerRole === 'hunter' && actor()?.kind === 'body') {
+        event.preventDefault(); event.stopImmediatePropagation();
+        sayIdora('イドーラ本体はマップオブジェクトを操作できません。信者へ切り替えてください');
+      }
+    }, true);
+  });
+  const contextButtons = root.updateContextButtons;
+  if (typeof contextButtons === 'function') root.updateContextButtons = function () {
+    const result = contextButtons.apply(this, arguments);
+    if (active() && playerRole === 'hunter' && actor()?.kind === 'body') {
+      if (mapInteractButton) mapInteractButton.style.display = 'none';
+      if (hunterVaultButton) hunterVaultButton.style.display = 'none';
+    }
+    return result;
+  };
   const attackButton = document.getElementById('hAttack');
   if (attackButton) attackButton.addEventListener('click', event => {
     if (!active()) return;
