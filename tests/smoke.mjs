@@ -347,6 +347,13 @@ async function checkIdoraMatchIntegration() {
       throw new Error("Idora match did not activate: " + JSON.stringify(startDiagnostics));
     }
     await page.waitForFunction(() => getComputedStyle(document.getElementById('idoraControls')).display === 'flex');
+    await page.setViewportSize({ width: 1024, height: 600 });
+    const panelBounds = await page.locator("#idoraControls").boundingBox();
+    const viewportBounds = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+    if (!panelBounds || panelBounds.x < 0 || panelBounds.y < 0 || panelBounds.x + panelBounds.width > viewportBounds.width || panelBounds.y + panelBounds.height > viewportBounds.height) {
+      throw new Error("Idora controls overflow tablet landscape viewport: " + JSON.stringify({ panelBounds, viewportBounds }));
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
     await page.locator("#idoraWall").click();
     const wall = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
