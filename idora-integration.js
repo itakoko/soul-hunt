@@ -249,13 +249,13 @@
   }
   function refreshUI() {
     if (!game.ui) return;
-    const show = active() && playerRole === 'hunter';
+    const show = active() && document.body.classList.contains('hunter-player');
     game.ui.style.display = show ? 'flex' : 'none';
     const symbol = document.getElementById('idoraSymbolAction');
     if (symbol) {
-      const markNearby = active() && playerRole === 'survivor' &&
+      const markNearby = active() && document.body.classList.contains('survivor-player') &&
         game.state.marks.some(m => m.active && Math.hypot(m.x-S.x,m.y-S.y) <= 65);
-      symbol.style.display = active() && playerRole === 'survivor' && (markNearby || S.idoraSymbol) ? 'block' : 'none';
+      symbol.style.display = active() && document.body.classList.contains('survivor-player') && (markNearby || S.idoraSymbol) ? 'block' : 'none';
       symbol.textContent = S.idoraSymbol ? '原初の記号：解除／中断' : '原初の記号を拾う';
     }
     const attack = document.getElementById('hAttack');
@@ -408,6 +408,8 @@
     start: () => root.startMatch('idora'),
     attack: attackControlled,
     switchControl: id => { const ok = Idora.switchControl(game.state,id); if(ok)syncHunterFromActor(); return ok; },
-    createParasite: id => { const v=byId(id); return v && Idora.createParasite(game.state,v); }
+    createParasite: id => { const v=byId(id); return v && Idora.createParasite(game.state,v); },
+    isActive: active,
+    getDiagnostics: () => ({ active: active(), gameActive: !!game.state?.active, matchState: state, hunter: hunterVisual, playerRole, bodyClasses: document.body.className, controlsDisplay: game.ui?.style.display || null })
   };
 })(window);
