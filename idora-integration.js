@@ -61,7 +61,7 @@
     }
     s.followers.slice().forEach(f => {
       const host = byId(f.hostId);
-      if (!host) { Idora.removeFollower(s, f.id, 'host-unavailable'); return; }
+      if (!host || !alive(host)) { Idora.removeFollower(s, f.id, 'host-unavailable'); return; }
       const dist = Math.hypot(host.x - f.x, host.y - f.y);
       const maxRange = s.presence >= 2 ? 320 : 180;
       if (dist > 42) moveActor(f, host, Idora.CONFIG.followerSpeed * (s.presence >= 2 ? 1.07 : 1), dt);
