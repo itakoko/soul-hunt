@@ -262,9 +262,9 @@
     }
   }
   function updateAISymbols(dt) {
-    if (playerRole !== 'hunter' || !game.state) return;
+    if (!game.state) return;
     const threat = actor();
-    survivors().forEach(v => {
+    survivors().filter(v => playerRole !== 'survivor' || v !== S).forEach(v => {
       if (!alive(v)) { v._idoraRemoving = false; v._idoraRemovalTask = null; return; }
       if (!v.idoraSymbol) {
         const mark = game.state.marks.find(m => m.active && Math.hypot(m.x-v.x,m.y-v.y) <= 60);
