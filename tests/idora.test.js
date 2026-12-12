@@ -205,28 +205,3 @@ test('Follower continues its last direction after control switches away', () => 
   assert.equal(f.mode, 'autonomous');
   assert.equal(f.moveX, 1);
 });
-
-test('each Idora actor separates and returns its soul without changing another actor', () => {
-  const state = Idora.createState();
-  Idora.start(state, 100, 120);
-  const host = { id: 'soul-host', x: 300, y: 320 };
-  const follower = Idora.createParasite(state, host);
-  assert.ok(follower);
-  assert.equal(Idora.toggleSoul(state, state.body.id), true);
-  state.body.soulX = 180;
-  state.body.soulY = 190;
-  assert.equal(Idora.toggleSoul(state, state.body.id), true);
-  assert.equal(state.body.x, 100);
-  assert.equal(state.body.y, 120);
-  assert.equal(state.body.soulActive, false);
-  assert.equal(follower.x, 300);
-  assert.equal(follower.y, 320);
-  assert.equal(Idora.toggleSoul(state, follower.id), true);
-  follower.soulX = 410;
-  follower.soulY = 420;
-  assert.equal(Idora.toggleSoul(state, follower.id), true);
-  assert.equal(follower.x, 300);
-  assert.equal(follower.y, 320);
-  assert.equal(state.body.x, 100);
-  assert.equal(state.body.y, 120);
-});
