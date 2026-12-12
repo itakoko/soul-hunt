@@ -313,7 +313,7 @@ async function openMatchAs(role) {
 async function checkIdoraMatchIntegration() {
   // Player-controlled Idora: selection, walls, control switching and the 60-unit hit rule.
   {
-    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
     const errors = [];
     await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; });
     page.on("pageerror", error => errors.push(error.message));
@@ -347,6 +347,13 @@ async function checkIdoraMatchIntegration() {
       throw new Error("Idora match did not activate: " + JSON.stringify(startDiagnostics));
     }
     await page.waitForFunction(() => getComputedStyle(document.getElementById('idoraControls')).display === 'flex');
+    await page.evaluate(() => {
+      const original = x.setTransform.bind(x);
+      x.setTransform = function (...args) {
+        if (window.__SH_IDORA_INTEGRATION__?.isActive()) window.__shIdoraLastTransform = args;
+        return original(...args);
+      };
+    });
     await page.setViewportSize({ width: 1024, height: 600 });
     const panelBounds = await page.locator("#idoraControls").boundingBox();
     const viewportBounds = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
@@ -372,27 +379,33 @@ async function checkIdoraMatchIntegration() {
     await page.waitForTimeout(400);
     await page.locator("#idoraConvey").click();
     await page.locator("#idoraPick-idora-follower-1").click();
-    const hit = await page.evaluate(() => {
+    await page.evaluate(() => {
       [ALLY2, ALLY3, ALLY4].forEach(v => { v.alive = false; v.escaped = true; });
       S.alive = true; S.escaped = false; S.down = false; S.hp = 2; S.hitInvuln = 0;
       S.x = HN.x + 30; S.y = HN.y;
+    });
+    await page.waitForTimeout(120);
+    const beforeAttack = await page.evaluate(() => {
       const api = window.__SH_IDORA_INTEGRATION__;
       const button = document.getElementById("idoraAttack");
       const soulButton = document.getElementById("idoraSoul");
-      const before = { active: api.isActive(), hunter: hunterVisual, matchState: state,
+      return { active: api.isActive(), hunter: hunterVisual, matchState: state,
         controlledId: api.getState().controlledId, actorKind: window.SoulHuntIdora.actorById(api.getState(), api.getState().controlledId)?.kind,
         buttonDisplay: getComputedStyle(button).display, buttonDisabled: button.disabled,
-        soulButtonDisplay: getComputedStyle(soulButton).display,
-        hunterAttackRecovery: HN.attackRecovery, hunterAttack: HN.attack };
-      button.click();
-      const s = api.getState();
-      return { hp: S.hp, recovery: s.companion.attackRecovery, gauge: s.body.gauge, before,
-        after: { active: api.isActive(), buttonDisabled: button.disabled, controlledId: s.controlledId } };
+        soulButtonDisplay: getComputedStyle(soulButton).display };
     });
-    if (hit.hp !== 1 || hit.recovery !== 2.2 || hit.gauge !== 50 ||
-        hit.before.buttonDisplay === "none" || hit.before.buttonDisabled ||
-        hit.before.soulButtonDisplay === "none") {
-      throw new Error("Idora follower attack/soul controls are not usable: " + JSON.stringify(hit));
+    if (!beforeAttack.active || beforeAttack.actorKind !== "companion" ||
+        beforeAttack.buttonDisplay === "none" || beforeAttack.buttonDisabled ||
+        beforeAttack.soulButtonDisplay === "none") {
+      throw new Error("Idora follower attack/soul controls are not usable: " + JSON.stringify(beforeAttack));
+    }
+    await page.locator("#idoraAttack").click();
+    const hit = await page.evaluate(() => {
+      const s = window.__SH_IDORA_INTEGRATION__.getState();
+      return { hp:S.hp, recovery:s.companion.attackRecovery, gauge:s.body.gauge };
+    });
+    if (hit.hp !== 1 || hit.recovery !== 2.2 || hit.gauge !== 50) {
+      throw new Error("Idora follower attack did not activate from its visible button: " + JSON.stringify({beforeAttack,hit}));
     }
     await page.waitForTimeout(2300);
     await page.locator("#idoraSoul").click();
@@ -405,12 +418,18 @@ async function checkIdoraMatchIntegration() {
       const f = window.SoulHuntIdora.actorById(s, s.controlledId);
       return { body: {x:f.x,y:f.y}, soul: {x:f.soulX,y:f.soulY}, active:f.soulActive,
         hunterSoul:HN.soul, hunterSoulPos:{x:HN.sx,y:HN.sy},
-        camera:window.soulHuntCameraState && {x:window.soulHuntCameraState.focusX,y:window.soulHuntCameraState.focusY} };
+        camera:window.soulHuntCameraState && {x:window.soulHuntCameraState.focusX,y:window.soulHuntCameraState.focusY,
+          zoom:window.soulHuntCameraState.zoom,cx:window.soulHuntCameraState.cx,cy:window.soulHuntCameraState.cy},
+        dpr:devicePixelRatio, overlayTransform:window.__shIdoraLastTransform };
     });
     if (!separatedSoul.active || !separatedSoul.hunterSoul ||
         Math.hypot(separatedSoul.body.x-separatedSoul.soul.x,separatedSoul.body.y-separatedSoul.soul.y)<10 ||
         Math.hypot(separatedSoul.hunterSoulPos.x-separatedSoul.soul.x,separatedSoul.hunterSoulPos.y-separatedSoul.soul.y)>1 ||
-        Math.hypot(separatedSoul.camera.x-separatedSoul.soul.x,separatedSoul.camera.y-separatedSoul.soul.y)>1) {
+        Math.hypot(separatedSoul.camera.x-separatedSoul.soul.x,separatedSoul.camera.y-separatedSoul.y)>1 ||
+        !separatedSoul.overlayTransform ||
+        Math.abs(separatedSoul.overlayTransform[0]-separatedSoul.dpr*separatedSoul.camera.zoom)>0.001 ||
+        Math.abs(separatedSoul.overlayTransform[4]+separatedSoul.dpr*separatedSoul.camera.cx*separatedSoul.camera.zoom)>0.01 ||
+        Math.abs(separatedSoul.overlayTransform[5]+separatedSoul.dpr*separatedSoul.camera.cy*separatedSoul.camera.zoom)>0.01) {
       throw new Error("Idora soul did not move independently or camera did not follow it: " + JSON.stringify(separatedSoul));
     }
     await page.locator("#idoraWall").click();
