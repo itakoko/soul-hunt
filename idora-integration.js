@@ -565,6 +565,17 @@
       x.beginPath(); x.arc(m.x,m.y,13,0,Math.PI*2); x.fillStyle = '#e5d28a'; x.fill();
       x.strokeStyle = '#fff3c4'; x.lineWidth = 3; x.stroke();
     });
+    // The original follower's passive 8m vision reveals nearby survivors to the hunter,
+    // including through map obstacles, as in the September 2026 official adjustment.
+    if (playerRole === 'hunter' && game.state.companion?.alive) {
+      const visionRadius = metersToUnits(8);
+      survivors().filter(alive).forEach(v => {
+        if (Math.hypot(v.x-game.state.companion.x, v.y-game.state.companion.y) > visionRadius) return;
+        x.beginPath(); x.arc(v.x, v.y, 22, 0, Math.PI*2);
+        x.strokeStyle = 'rgba(255,90,110,.88)'; x.lineWidth = 3 / camera.zoom; x.stroke();
+        x.fillStyle = 'rgba(255,90,110,.16)'; x.fill();
+      });
+    }
     function drawActorModel(a, isBody) {
       const px = a.x, py = a.y;
       const scale = isBody ? 1.32 : 0.92;
