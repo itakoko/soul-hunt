@@ -110,8 +110,6 @@
       } else if (f.kind === 'companion' && f.movementState !== 'auto' && currentDistance > 24) {
         // The original follower remains close to the body and follows its footsteps.
         moveActor(f, target, Idora.CONFIG.followerSpeed, dt);
-      } else if (f.kind === 'parasite' && f.movementState === 'idle' && currentDistance > maxRange) {
-        f.movementState = 'returning';
       }
     });
   }
