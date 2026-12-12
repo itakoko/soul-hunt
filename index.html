@@ -4210,6 +4210,11 @@ Object.values(profiles).forEach(p=>p.ids.forEach(id=>rememberOriginalStyle(eleme
 function syncProfileElements(){
  const ids=allProfileIds(),active=new Set(ids),all=[...new Set([...survivorIds,...flabIds,...ivyIds,...idoraIds])];
  const hs=$('hunterSkills'),isHunter=profileKey.startsWith('hunter:');
+ const idoraPanel=$('idoraControls');
+ if(idoraPanel&&profileKey==='hunter:idora'){
+  if(!originalDisplays.has(idoraPanel))originalDisplays.set(idoraPanel,idoraPanel.style.display);
+  idoraPanel.style.display='flex';
+ }
   const fs=$('flabSoulSelect');if(fs&&profileKey==='hunter:flab'){if(!originalDisplays.has(fs))originalDisplays.set(fs,fs.style.display);fs.style.setProperty('display','grid','important');}
  // Make the parent grid visible and match its in-match dimensions BEFORE measuring children.
  // Measuring while the parent is display:none returns zero-sized rectangles.
