@@ -322,6 +322,13 @@ async function checkIdoraMatchIntegration() {
     await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
     await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
     await page.waitForSelector("#sh-home-menu");
+    await page.waitForSelector("#sh-home-menu");
+    await page.locator("#sh-encyclopedia-open").evaluate(el => el.click());
+    await page.waitForFunction(() => document.getElementById("sh-encyclopedia-grid")?.textContent.includes("原初の母 イドーラ"));
+    await page.locator("#sh-encyclopedia-close").evaluate(el => el.click());
+    await page.locator("#sh-menu-shop").evaluate(el => el.click());
+    await page.waitForSelector("#sh-hunter-shop-section");
+    await page.locator("#sh-shop-back").evaluate(el => el.click());
     await page.locator("#sh-menu-demo").evaluate(el => el.click());
     await page.waitForSelector("#hunterSelect");
     await page.locator("#roleHunter").evaluate(el => el.click());
