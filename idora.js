@@ -67,6 +67,7 @@
       body: makeActor('idora-body', 'body', 0, 0, 50),
       companion: null,
       followers: [],
+      hostPositions: Object.create(null),
       controlledId: null,
       controlCooldowns: Object.create(null),
       controlCooldown: 0,
@@ -111,6 +112,7 @@
     const id = 'idora-follower-' + state.nextId++;
     const follower = makeActor(id, companion ? 'companion' : 'parasite', x, y, clamp(gauge, 0, 100));
     follower.hostId = hostId || null;
+    follower.anchorX = x; follower.anchorY = y;
     follower.createdAt = state.elapsed;
     if (companion) state.companion = follower;
     else state.followers.push(follower);
@@ -125,6 +127,7 @@
     state.body.createdAt = state.elapsed;
     state.companion = addFollower(state, null, state.body.x, state.body.y, state.body.gauge, true);
     state.companion.mode = 'following';
+    state.companion.anchorX = state.body.x; state.companion.anchorY = state.body.y;
     state.controlledId = state.body.id;
     state.body.controlled = true;
     emit(state, 'started');
@@ -147,6 +150,9 @@
     if (state.followers.length >= CONFIG.maxFollowers) return null;
     const retainedGauge = Number(state.retainedHostGauges[resolvedHostId]);
     const f = addFollower(state, resolvedHostId, survivor.x, survivor.y, Number.isFinite(retainedGauge) ? retainedGauge : 25, false);
+    state.hostPositions[resolvedHostId] = { x: survivor.x, y: survivor.y };
+    f.anchorX = survivor.x; f.anchorY = survivor.y;
+    f.mode = 'stationary';
     if (!f) return null;
     state.parasiteCooldown = state.assimilationUnlocked ? CONFIG.assimilationCooldown : CONFIG.parasiteCooldown;
     state.parasitizedCount = Math.min(CONFIG.maxFollowers, state.parasitizedCount + 1);
@@ -161,6 +167,7 @@
     f.alive = false;
     state.followers = state.followers.filter(q => q.id !== followerId);
     state.parasitizedCount = state.followers.length;
+    if (f.hostId && state.hostPositions) delete state.hostPositions[f.hostId];
     if (reason === 'symbol') state.marks.forEach(m => { if (m.followerId === followerId) m.active = false; });
     if (state.controlledId === followerId) state.controlledId = state.companion?.id || null;
     emit(state, 'follower-removed', { followerId, reason });
@@ -222,7 +229,7 @@
     if (!state.active || !candidate || !candidate.alive) return false;
     if (candidate.kind === 'body') return true;
     const anchor = candidate.kind === 'companion' ? state.body : null;
-    if (candidate.kind === 'parasite') return !!candidate.hostId && distance(candidate, {x: candidate.anchorX, y: candidate.anchorY}) <= controlRangeUnits(state);
+    if (candidate.kind === 'parasite') return !!candidate.hostId && Number.isFinite(candidate.anchorX) && Number.isFinite(candidate.anchorY) && distance(candidate, {x: candidate.anchorX, y: candidate.anchorY}) <= controlRangeUnits(state);
     return !!anchor && distance(candidate, anchor) <= controlRangeUnits(state);
   }
   function switchControl(state, followerId) {
@@ -259,7 +266,7 @@
     if (!state.active || !Number.isFinite(dt) || dt <= 0) return;
     const radius = controlRangeUnits(state);
     allFollowers(state).forEach(a => {
-      if (!a.alive || a.id === state.controlledId) return;
+      if (!a.alive) return;
       const anchor = a.kind === 'companion' ? state.body : null;
       if (a.kind === 'parasite') {
         const host = state.hostPositions && state.hostPositions[a.hostId];
@@ -269,10 +276,18 @@
       const d = Math.hypot(a.x - a.anchorX, a.y - a.anchorY);
       if (d > radius) {
         a.outOfRangeTime += dt;
-        if (a.outOfRangeTime >= CONFIG.returnDelay) a.mode = 'returning';
+        if (a.outOfRangeTime >= CONFIG.returnDelay) {
+          if (a.id === state.controlledId) {
+            const body = state.body;
+            a.controlled = false; a.mode = 'returning';
+            state.controlledId = body.id; body.controlled = true; body.mode = 'controlled';
+            state.controlCooldown = 0;
+            emit(state, 'control-auto-return', { actorId: a.id });
+          } else a.mode = 'returning';
+        }
       } else {
         a.outOfRangeTime = 0;
-        if (a.mode === 'returning') a.mode = 'stationary';
+        if (a.mode === 'returning') a.mode = a.kind === 'companion' ? 'following' : 'stationary';
       }
     });
   }
