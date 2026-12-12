@@ -64,6 +64,36 @@ def main():
         print(external_check.stdout)
         print(external_check.stderr)
         return external_check.returncode
+    hunter_module = Path("hunter-characters-v1.js")
+    if not hunter_module.is_file():
+        raise SystemExit("Missing hunter-characters-v1.js")
+    hunter_check = subprocess.run(
+        ["node", "--check", str(hunter_module)],
+        text=True, capture_output=True
+    )
+    if hunter_check.returncode:
+        print("JavaScript syntax error in hunter-characters-v1.js:")
+        print(hunter_check.stdout)
+        print(hunter_check.stderr)
+        return hunter_check.returncode
+    hunter_source = hunter_module.read_text(encoding="utf-8")
+    hunter_contracts = [
+        "buy_soul_hunt_hunter_character",
+        "equip_soul_hunt_hunter_character",
+        "owned_hunter_characters",
+        "clueCost",
+        "sh-hunter-shop-section",
+    ]
+    missing_hunter = [item for item in hunter_contracts if item not in hunter_source]
+    if missing_hunter:
+        raise SystemExit("Missing hunter ownership contracts: " + ", ".join(missing_hunter))
+    idora_migration = Path("supabase/migrations/20261213000000_soul_hunt_hunter_character_ownership.sql")
+    if not idora_migration.is_file():
+        raise SystemExit("Missing Idora hunter ownership migration")
+    migration_source = idora_migration.read_text(encoding="utf-8")
+    for item in ("owned_hunter_characters", "buy_soul_hunt_hunter_character", "4508", "auth.uid()"):
+        if item not in migration_source:
+            raise SystemExit("Missing Idora database migration contract: " + item)
     idora = Path("idora.js")
     if not idora.is_file():
         raise SystemExit("Missing idora.js")
@@ -212,7 +242,7 @@ def main():
     if absent:
         raise SystemExit("Missing personality systems: " + ", ".join(absent))
     print(f"PASS: {len(parser.blocks)} inline JavaScript blocks parsed successfully.")
-    print("PASS: Idora integration syntax and match-engine contracts detected.")
+    print("PASS: Idora integration, hunter ownership, and database migration contracts detected.")
     print("PASS: survivor/hunter eight-direction personality systems detected.")
     print("PASS: final-talent, rank lookup, direction HUD, and Arrogance systems detected.")
     return 0
