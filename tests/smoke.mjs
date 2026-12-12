@@ -331,6 +331,7 @@ async function checkIdoraMatchIntegration() {
     await page.locator("#sh-shop-back").evaluate(el => el.click());
     await page.locator("#sh-menu-demo").evaluate(el => el.click());
     await page.waitForSelector("#hunterSelect");
+    await page.waitForFunction(() => window.__SH_PLAYER_ACCOUNT_STATE__?.().accountLoading === false);
     await page.locator("#roleHunter").evaluate(el => el.click());
     await page.waitForSelector("#pickIdora");
     await page.locator("#pickIdora").evaluate(el => el.click());
