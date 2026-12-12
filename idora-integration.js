@@ -338,6 +338,14 @@
   }
   function beginMatch(args, original) {
     const result = original.apply(this, args);
+    if (args[0] === 'idora') {
+      // Legacy startMatch wrappers normalize unknown hunters to Flaballow.
+      // Re-assert Idora after the legacy chain returns so the isolated mode stays active.
+      hunterVisual = 'idora';
+      state = 'play';
+      document.body.classList.remove('flab-player', 'ivy-player');
+      document.body.classList.add('idora-player');
+    }
     if (args[0] !== 'idora') {
       game.state = null; game.removalTask = null; refreshUI(); return result;
     }
