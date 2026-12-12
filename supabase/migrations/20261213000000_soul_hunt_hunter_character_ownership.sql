@@ -110,6 +110,8 @@ $function$;
 
 revoke all on function private.buy_soul_hunt_hunter_character(text) from public, anon;
 revoke all on function private.equip_soul_hunt_hunter_character(text) from public, anon;
+revoke all on function public.buy_soul_hunt_hunter_character(text) from public, anon;
+revoke all on function public.equip_soul_hunt_hunter_character(text) from public, anon;
 grant execute on function private.buy_soul_hunt_hunter_character(text) to authenticated;
 grant execute on function private.equip_soul_hunt_hunter_character(text) to authenticated;
 grant execute on function public.buy_soul_hunt_hunter_character(text) to authenticated;
