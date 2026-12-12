@@ -330,33 +330,42 @@
     });
     const a = actor();
     const followers = game.state ? Idora.allFollowers(game.state).filter(f => f.alive) : [];
-    const otherActors = followers.some(f => f.id !== a?.id) || (game.state?.body?.id !== a?.id && !!game.state?.body);
-    const unhosted = show && a?.kind === 'body' && survivors().some(v => alive(v) && !Idora.hostFollower(game.state, survivorId(v)));
+    const otherActors = followers.some(f => f.id !== a?.id) || (!!game.state?.body && game.state.body.id !== a?.id);
+    const eligibleHosts = show && a?.kind === 'body'
+      ? survivors().filter(v => alive(v) && !Idora.hostFollower(game.state, survivorId(v)))
+      : [];
     const parasiteReady = !!(show && a?.kind === 'body' && game.state.parasiteCooldown <= 0 &&
-      game.state.followers.length < Idora.CONFIG.maxFollowers && unhosted);
+      game.state.followers.length < Idora.CONFIG.maxFollowers && eligibleHosts.length > 0);
     const gauge = a ? ((a.kind === 'body' || a.kind === 'companion') ? game.state.body.gauge : a.gauge) : 0;
     const wallCost = !a || a.kind === 'body' ? Idora.CONFIG.idoraWallCost :
       (game.state.presence >= 1 ? Idora.CONFIG.presence1FollowerWallCost : Idora.CONFIG.followerWallCost);
     const wallReady = !!(show && a && gauge >= wallCost);
-    const transferReady = !!(show && a && gauge >= Idora.CONFIG.transferGauge &&
-      followers.some(f => f.alive && f.id !== a.id && f.kind === 'parasite' && f.gauge <= 100 - Idora.CONFIG.transferGauge));
-    const setButton = (id, visible, enabled = true, label) => {
+    const transferTargets = show && a && gauge >= Idora.CONFIG.transferGauge
+      ? followers.filter(f => f.id !== a.id && f.kind === 'parasite' &&
+          f.gauge <= 100 - Idora.CONFIG.transferGauge)
+      : [];
+    const transferReady = transferTargets.length > 0;
+    const attackTarget = show && a && a.kind !== 'body'
+      ? nearestSurvivor(a, a.kind === 'parasite' ? a.hostId : null)
+      : null;
+    const attackReady = !!(attackTarget && attackTarget.distance <= Idora.CONFIG.attackRange &&
+      a.attackRecovery <= 0);
+    const setButton = (id, visible, label) => {
       const el = document.getElementById(id);
       if (!el) return;
+      // Unavailable skills are removed from the active form, not left as disabled clutter.
       el.style.display = show && visible ? 'inline-flex' : 'none';
-      el.disabled = !enabled;
+      el.disabled = !(show && visible);
       if (label) el.textContent = label;
       el.setAttribute('aria-hidden', show && visible ? 'false' : 'true');
     };
-    setButton('idoraAttack', !!a && a.kind !== 'body', !!a && a.kind !== 'body' && a.attackRecovery <= 0);
-    setButton('idoraSoul', !!a, !!a, a?.soulActive ? '本体へ帰還' : '魂化');
-    setButton('idoraConvey', !!a && otherActors, !!a && otherActors);
-    setButton('idoraParasite', !!a && a.kind === 'body', parasiteReady,
-      game.state?.parasiteCooldown > 0 ? '寄生 CD ' + Math.ceil(game.state.parasiteCooldown) + '秒' : '寄生');
-    setButton('idoraWall', !!a, wallReady, '創造の壁' + (a && !wallReady ? '（ゲージ不足）' : ''));
-    setButton('idoraWallAngle', !!a && wallReady, !!a && wallReady,
-      game.wallAngle === 0 ? '壁向き：横' : '壁向き：縦');
-    setButton('idoraTransfer', !!a && transferReady, !!a && transferReady);
+    setButton('idoraAttack', attackReady);
+    setButton('idoraSoul', !!a, a?.soulActive ? '本体へ帰還' : '魂化');
+    setButton('idoraConvey', !!a && otherActors);
+    setButton('idoraParasite', parasiteReady);
+    setButton('idoraWall', wallReady);
+    setButton('idoraWallAngle', wallReady, game.wallAngle === 0 ? '壁向き：横' : '壁向き：縦');
+    setButton('idoraTransfer', transferReady);
     const symbol = document.getElementById('idoraSymbolAction');
     if (symbol) {
       const markNearby = active() && document.body.classList.contains('survivor-player') &&
