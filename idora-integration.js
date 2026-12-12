@@ -177,7 +177,7 @@
     items.unshift({ id: game.state.body.id, label: 'イドーラ本体（攻撃不可）', actor: game.state.body });
     showPanel(items, '操作する存在を選択', item => {
       if (!Idora.switchControl(game.state, item.id)) return sayIdora('現在の動作中は操作を切り替えられません');
-      syncHunterFromActor(); sayIdora('操作対象を切り替えました');
+      syncHunterFromActor(); refreshUI(); sayIdora('操作対象を切り替えました');
     });
   }
   function showHosts() {
