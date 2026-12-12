@@ -13,7 +13,7 @@
   const alive = v => v && v.alive !== false && !v.escaped && !v.down && Number(v.hp) > 0;
   const actor = () => game.state && Idora.actorById(game.state, game.state.controlledId);
   const survivors = () => SURVIVORS();
-  const byId = id => survivors().find(v => v.id === id) || null;
+  const byId = id => survivors().find(v => survivorId(v) === id) || null;
   const sayIdora = message => { if (typeof say === 'function') say(message); };
 
   function syncHunterFromActor() {
@@ -38,7 +38,7 @@
     }
   }
   function nearestSurvivor(origin, excludeId) {
-    return survivors().filter(alive).filter(v => v.id !== excludeId)
+    return survivors().filter(alive).filter(v => survivorId(v) !== excludeId)
       .map(v => ({ v, distance: Math.hypot(v.x - origin.x, v.y - origin.y) }))
       .sort((a, b) => a.distance - b.distance)[0] || null;
   }
@@ -73,13 +73,13 @@
     if (!f || !target || !alive(target) || f.attackRecovery > 0) return false;
     const saved = { x: HN.x, y: HN.y };
     HN.x = f.x; HN.y = f.y;
-    const ok = Idora.attack(game.state, f.id, target, victim => applyHunterDamage(victim, 1));
+    const ok = Idora.attack(game.state, f.id, target, victim => applyHunterDamage(victim, 1), survivorId(target));
     HN.x = saved.x; HN.y = saved.y;
     if (!ok) return false;
     HN.hitCount = (Number(HN.hitCount) || 0) + 1;
     presence = HN.hitCount >= 5 ? 2 : (HN.hitCount >= 2 ? 1 : 0);
     Idora.setPresence(game.state, presence);
-    if (Idora.hostFollower(game.state, target.id)) Idora.onHostDamaged(game.state, target.id);
+    if (Idora.hostFollower(game.state, survivorId(target))) Idora.onHostDamaged(game.state, survivorId(target));
     sayIdora('信者の攻撃が命中！ 創造ゲージ +' + Idora.CONFIG.hitGaugeGain + '%');
     return true;
   }
@@ -100,8 +100,8 @@
     const target = nearestSurvivor(body);
     if (!target) return;
     if (s.parasiteCooldown <= 0 && s.followers.length < Idora.CONFIG.maxFollowers) {
-      const host = survivors().filter(alive).find(v => !Idora.hostFollower(s, v.id));
-      if (host) Idora.createParasite(s, host);
+      const host = survivors().filter(alive).find(v => !Idora.hostFollower(s, survivorId(v)));
+      if (host) Idora.createParasite(s, host, s.elapsed, survivorId(host));
     }
     const dist = Math.hypot(target.v.x - body.x, target.v.y - body.y);
     if (dist > 190) moveActor(body, target.v, Idora.CONFIG.bodySpeed, dt);
@@ -182,11 +182,11 @@
   }
   function showHosts() {
     if (!active() || playerRole !== 'hunter') return;
-    const items = survivors().filter(alive).filter(v => !Idora.hostFollower(game.state, v.id))
-      .map(v => ({ id: v.id, label: v.name || v.role || v.id, host: v }));
+    const items = survivors().filter(alive).filter(v => !Idora.hostFollower(game.state, survivorId(v)))
+      .map(v => ({ id: survivorId(v), label: v.name || v.role || survivorId(v), host: v }));
     game.parasiteMode = true;
     showPanel(items, '寄生するサバイバーを選択（45秒CD）', item => {
-      const f = Idora.createParasite(game.state, item.host);
+      const f = Idora.createParasite(game.state, item.host, game.state.elapsed, survivorId(item.host));
       game.parasiteMode = false;
       if (!f) return sayIdora('寄生できません。クールタイムまたは信者数を確認してください');
       sayIdora('信者を生成しました。原初の記号が残されました');
@@ -252,7 +252,7 @@
     if (!game.removalTask) return;
     const task = game.removalTask;
     const target = byId(task.targetSurvivorId);
-    if (!target || !Idora.hostFollower(game.state, target.id)) { game.removalTask = null; return; }
+    if (!target || !Idora.hostFollower(game.state, survivorId(target))) { game.removalTask = null; return; }
     if (Math.hypot(input.x, input.y) > .08) { game.removalTask = null; return; }
     if (Idora.advanceRemoval(game.state, task, dt)) {
       const host = task.targetSurvivorId;
@@ -273,7 +273,7 @@
       const task = v._idoraRemovalTask;
       if (task) {
         const target = byId(task.targetSurvivorId);
-        const follower = target && Idora.hostFollower(game.state, target.id);
+        const follower = target && Idora.hostFollower(game.state, survivorId(target));
         if (!follower || (threat && Math.hypot(threat.x-v.x,threat.y-v.y) < 220) || v.hitStun > 0) {
           v._idoraRemovalTask = null; v._idoraRemoving = false;
           return;
@@ -284,16 +284,16 @@
         return;
       }
       if (!v.idoraSymbol || (threat && Math.hypot(threat.x-v.x,threat.y-v.y) < 320)) return;
-      const own = Idora.hostFollower(game.state, v.id);
-      const ally = survivors().filter(q => q !== v && Idora.hostFollower(game.state, q.id))
+      const own = Idora.hostFollower(game.state, survivorId(v));
+      const ally = survivors().filter(q => q !== v && Idora.hostFollower(game.state, survivorId(q)))
         .sort((a,b) => Math.hypot(a.x-v.x,a.y-v.y)-Math.hypot(b.x-v.x,b.y-v.y))[0];
       const target = own ? v : ally;
       if (!target) return;
-      const follower = Idora.hostFollower(game.state, target.id);
+      const follower = Idora.hostFollower(game.state, survivorId(target));
       if (!follower) return;
-      const removal = Idora.beginRemoval(game.state, follower.id, v.id, target === v);
+      const removal = Idora.beginRemoval(game.state, follower.id, survivorId(v), target === v);
       if (removal) {
-        removal.targetSurvivorId = target.id;
+        removal.targetSurvivorId = survivorId(target);
         v._idoraRemovalTask = removal;
         v._idoraRemoving = true;
       }
@@ -526,7 +526,7 @@
     start: () => root.startMatch('idora'),
     attack: attackControlled,
     switchControl: id => { const ok = Idora.switchControl(game.state,id); if(ok)syncHunterFromActor(); return ok; },
-    createParasite: id => { const v=byId(id); return v && Idora.createParasite(game.state,v); },
+    createParasite: id => { const v=byId(id); return v && Idora.createParasite(game.state,v,game.state.elapsed,survivorId(v)); },
     updateAISymbols,
     isActive: active,
     isTerrorRadiusActive: () => active() && playerRole === 'survivor' && !!actor() && actor().kind !== 'body',
