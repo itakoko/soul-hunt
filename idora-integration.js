@@ -55,20 +55,49 @@
     moveSolid(proxy, nx, ny, speed, dt);
     a.x = proxy.x; a.y = proxy.y;
   }
+  function updateHostAnchors() {
+    if (!game.state) return;
+    game.state.hostPositions = Object.create(null);
+    survivors().forEach(v => {
+      if (v && alive(v)) game.state.hostPositions[survivorId(v)] = { x: v.x, y: v.y };
+    });
+    game.state.companion.anchorX = game.state.body.x;
+    game.state.companion.anchorY = game.state.body.y;
+    game.state.followers.forEach(f => {
+      const host = byId(f.hostId);
+      if (host && alive(host)) { f.anchorX = host.x; f.anchorY = host.y; }
+    });
+  }
   function followActors(dt) {
     const s = game.state, body = s.body;
-    // The original follower is an independent actor. Never auto-pull or teleport it
-    // onto Idora's body; it stays at its own coordinates until explicitly controlled.
+    const moveTowardAnchor = (f, anchor, speed) => {
+      if (!anchor) return;
+      const d = Math.hypot(anchor.x-f.x, anchor.y-f.y);
+      if (d > 30) moveActor(f, anchor, speed, dt);
+      else if (f.mode === 'returning') f.mode = f.kind === 'companion' ? 'following' : 'stationary';
+    };
+    const advanceAutonomous = f => {
+      const len = Math.hypot(f.moveX || 0, f.moveY || 0);
+      if (len > .05) {
+        const proxy = { x: f.x, y: f.y };
+        moveSolid(proxy, f.moveX, f.moveY, Idora.CONFIG.followerSpeed, dt);
+        f.x = proxy.x; f.y = proxy.y;
+      }
+    };
+    const companion = s.companion;
+    if (companion && companion.id !== s.controlledId) {
+      if (companion.mode === 'following') moveTowardAnchor(companion, body, Idora.CONFIG.followerSpeed);
+      else if (companion.mode === 'returning') moveTowardAnchor(companion, body, Idora.CONFIG.bodySpeed);
+      else if (companion.mode === 'autonomous') advanceAutonomous(companion);
+    }
     s.followers.slice().forEach(f => {
       const host = byId(f.hostId);
       if (!host || !alive(host)) { Idora.removeFollower(s, f.id, 'host-unavailable'); return; }
-      // Only unselected followers follow their hosts. The selected follower moves independently.
       if (f.id === s.controlledId) return;
-      const dist = Math.hypot(host.x - f.x, host.y - f.y);
-      const maxRange = s.presence >= 2 ? 320 : 180;
-      if (dist > 42) moveActor(f, host, Idora.CONFIG.followerSpeed * (s.presence >= 2 ? 1.07 : 1), dt);
-      const nowDist = Math.hypot(host.x - f.x, host.y - f.y);
-      if (nowDist > maxRange) { f.x = host.x - (host.faceX || 1) * 34; f.y = host.y - (host.faceY || 0) * 34; }
+      if (f.mode === 'returning') moveTowardAnchor(f, host, Idora.CONFIG.bodySpeed);
+      else if (f.mode === 'autonomous') advanceAutonomous(f);
+      // Stationary parasite followers remain at their own location until controlled
+      // or until their host moves outside the control radius for the return delay.
     });
   }
   function hitWithFollower(f, target) {
@@ -137,6 +166,18 @@
     b.addEventListener('click', handler);
     return b;
   }
+  function createLongPressButton(id, label, handler) {
+    const b = createButton(id, label, () => {});
+    let holdTimer = null, fired = false;
+    const cancel = () => { if (holdTimer) clearTimeout(holdTimer); holdTimer = null; };
+    b.addEventListener('pointerdown', () => {
+      fired = false; cancel();
+      holdTimer = setTimeout(() => { fired = true; handler(); }, 2000);
+    });
+    ['pointerup','pointerleave','pointercancel'].forEach(type => b.addEventListener(type, cancel));
+    b.addEventListener('click', e => { e.preventDefault(); if (!fired) sayIdora('寄生は2秒間ボタンを長押ししてください'); fired = false; });
+    return b;
+  }
   function buildUI() {
     if (game.ui) game.ui.remove();
     const panel = document.createElement('div');
@@ -148,12 +189,8 @@
     attack.style.cssText += 'width:100%;min-height:48px;background:#8f3048;border-color:#f0a4b8;font-size:15px;';
     panel.append(attack);
     row.append(
-      createButton('idoraSoul', '魂化', toggleControlledSoul),
-      createButton('idoraConvey', '操作対象', showFollowers),
-      createButton('idoraParasite', '寄生', showHosts),
-      createButton('idoraWall', '創造の壁', createCurrentWall),
-      createButton('idoraWallAngle', '壁向き：横', toggleWallAngle),
-      createButton('idoraTransfer', '創造ゲージ移譲', transferGauge)
+      createButton('idoraConvey', '伝道', showFollowers),
+      createLongPressButton('idoraParasite', '寄生（2秒長押し）', showHosts)
     );
     const list = document.createElement('div');
     list.id = 'idoraSelectionList';
@@ -181,44 +218,32 @@
     list.style.display = items.length ? 'flex' : 'none';
     if (!items.length) sayIdora('対象がいません');
   }
-  function toggleControlledSoul() {
-    if (!active() || playerRole !== 'hunter') return;
-    const a = actor();
-    if (!a) return;
-    if (!Idora.toggleSoul(game.state, a.id)) return sayIdora('魂化を切り替えられません');
-    if (a.soulActive) {
-      HN.soul = true; HN.sx = a.soulX; HN.sy = a.soulY;
-      sayIdora((a.kind === 'body' ? 'イドーラ' : '信者') + 'の魂を分離しました');
-    } else {
-      HN.soul = false; HN.x = a.x; HN.y = a.y;
-      HN.sx = a.x; HN.sy = a.y;
-      sayIdora((a.kind === 'body' ? 'イドーラ' : '信者') + 'が本体へ帰還しました');
-    }
-    refreshUI();
-  }
+
   function showFollowers() {
-    if (!active() || playerRole !== 'hunter') return;
-    const items = Idora.allFollowers(game.state).filter(f => f.alive).map(f => ({
-      id: f.id, label: (f.kind === 'companion' ? '同行信者' : '信者：' + (byId(f.hostId)?.name || f.hostId)) +
-        (f.supportCooldown > 0 ? ' / CD ' + Math.ceil(f.supportCooldown) + '秒' : ''),
-      actor: f
-    }));
-    items.unshift({ id: game.state.body.id, label: 'イドーラ本体（攻撃不可）', actor: game.state.body });
-    showPanel(items, '操作する存在を選択', item => {
-      if (!Idora.switchControl(game.state, item.id)) return sayIdora('現在の動作中は操作を切り替えられません');
-      syncHunterFromActor(); refreshUI(); sayIdora('操作対象を切り替えました');
+    if (!active() || playerRole !== 'hunter' || game.state.controlCooldown > 0) return;
+    const current = actor();
+    const items = [{ id: game.state.body.id, label: 'イドーラ本体', actor: game.state.body }]
+      .concat(Idora.allFollowers(game.state).filter(f => f.alive && f.id !== current?.id && Idora.canControl(game.state, f.id))
+        .map(f => ({ id: f.id, label: f.kind === 'companion'
+          ? '原生信者' : '寄生信者：' + (byId(f.hostId)?.name || f.hostId), actor: f })))
+      .filter(item => item.id !== current?.id);
+    showPanel(items, '伝道：操作する存在を選択', item => {
+      if (!Idora.switchControl(game.state, item.id)) return sayIdora('操作範囲外、または切り替えクールタイム中です');
+      syncHunterFromActor(); refreshUI(); sayIdora('伝道：操作対象を切り替えました');
     });
   }
   function showHosts() {
     if (!active() || playerRole !== 'hunter') return;
-    const items = survivors().filter(alive).filter(v => !Idora.hostFollower(game.state, survivorId(v)))
+    const body = game.state.body;
+    const maxRange = Idora.CONFIG.parasiteTargetRangeMeters * 33.333;
+    const items = survivors().filter(alive)
+      .filter(v => !Idora.hostFollower(game.state, survivorId(v)))
+      .filter(v => Math.hypot(v.x-body.x, v.y-body.y) <= maxRange)
       .map(v => ({ id: survivorId(v), label: v.name || v.role || survivorId(v), host: v }));
-    game.parasiteMode = true;
-    showPanel(items, '寄生するサバイバーを選択（45秒CD）', item => {
+    showPanel(items, '寄生対象を選択（本体から約10m以内）', item => {
       const f = Idora.createParasite(game.state, item.host, game.state.elapsed, survivorId(item.host));
-      game.parasiteMode = false;
-      if (!f) return sayIdora('寄生できません。クールタイムまたは信者数を確認してください');
-      sayIdora('信者を生成しました。原初の記号が残されました');
+      if (!f) return sayIdora('寄生できません。対象・クールタイム・信者数を確認してください');
+      sayIdora('寄生信者を生成し、魔女の記号を配置しました');
       refreshUI();
     });
   }
