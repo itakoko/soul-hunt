@@ -79,9 +79,10 @@
  const oldStart=root.startMatch;
  if(typeof oldStart==='function'){
   const guarded=function(h){
-   if(h===ID){
-    if(!ready){if(typeof root.say==='function')root.say('ハンターの所持情報を確認できません。ショップを開いて同期してください。');return false;}
-    if(!owns(ID)){message('イドーラは未購入です。ショップで手掛かり4,508個を使って解放してください。');return false;}
+   if(h===ID && playerRole==='hunter'){
+    if(!ready && client){if(typeof root.say==='function')root.say('ハンターの所持情報を確認できません。ショップで同期状態を確認してください。');return false;}
+    if(ready && !owns(ID)){message('イドーラは未購入です。ショップで手掛かり4,508個を使って解放してください。');return false;}
+    if(!ready && !client && typeof root.say==='function')root.say('オフライン試遊：購入状態は保存されません。');
    }
    return oldStart.apply(this,arguments);
   };
