@@ -1,0 +1,238 @@
+/* Soul Hunt - Idora (Primeval Mother) isolated gameplay subsystem.
+ * This module is deliberately isolated from the existing Flaballow/Ivy hunter state.
+ * Integration points are exposed through window.SoulHuntIdora; this file does not
+ * replace the shared hunter state or mutate existing survivor/hunter prototypes.
+ */
+(function (root) {
+  'use strict';
+  if (root.SoulHuntIdora) return;
+
+  const CONFIG = Object.freeze({
+    id: 'idora',
+    name: '原初の母',
+    realName: 'イドーラ',
+    clueCost: 4508,
+    attackRange: 60,
+    attackRecovery: 2.2,
+    parasiteCooldown: 45,
+    idoraWallCost: 25,
+    followerWallCost: 40,
+    idoraWallDuration: 15,
+    followerWallDuration: 8,
+    presence1FollowerWallCost: 25,
+    presence1FollowerWallDuration: 12,
+    presence2IdoraWallDuration: 22,
+    idoraGaugeInterval: 25,
+    idoraGaugeGain: 30,
+    followerGaugeGain: 15,
+    hitGaugeGain: 25,
+    transferGauge: 25,
+    followerSpeedBonusPresence2: 7,
+    followerPalletBreakBonusPresence2: 7,
+    allyRemovalSeconds: 7,
+    maxGauge: 100,
+    bodySpeed: 230,
+    followerSpeed: 165,
+    maxFollowers: 4
+  });
+
+  const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, Number(n) || 0));
+  const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+  const makeActor = (id, kind, x, y, gauge) => ({
+    id, kind, x, y, dirX: 1, dirY: 0, gauge,
+    hostId: null, controlled: false, alive: true,
+    attackRecovery: 0, supportCooldown: 0,
+    createdAt: 0, lastAttackAt: 0, removalProgress: 0
+  });
+
+  function createState() {
+    return {
+      version: 1,
+      active: false,
+      presence: 0,
+      elapsed: 0,
+      nextPassiveAt: 25,
+      nextId: 1,
+      body: makeActor('idora-body', 'body', 0, 0, 50),
+      companion: null,
+      followers: [],
+      controlledId: null,
+      controlCooldowns: Object.create(null),
+      parasiteCooldown: 0,
+      walls: [],
+      marks: [],
+      supportLockUntil: 0,
+      eliminatedCount: 0,
+      parasitizedCount: 0,
+      selectedHostId: null,
+      events: []
+    };
+  }
+
+  function emit(state, type, detail) {
+    state.events.push({ type, detail: detail || {}, at: state.elapsed });
+    if (state.events.length > 80) state.events.splice(0, state.events.length - 80);
+  }
+  function actorById(state, id) {
+    if (state.body.id === id) return state.body;
+    if (state.companion && state.companion.id === id) return state.companion;
+    return state.followers.find(f => f.id === id) || null;
+  }
+  function allFollowers(state) {
+    return (state.companion ? [state.companion] : []).concat(state.followers);
+  }
+  function hostFollower(state, hostId) {
+    return state.followers.find(f => f.hostId === hostId && f.alive) || null;
+  }
+  function removalSeconds(state, self = true) {
+    if (!self) return CONFIG.allyRemovalSeconds;
+    const eliminated = clamp(state.eliminatedCount, 0, 3);
+    const base = [35, 25, 20, 15][eliminated];
+    const parasitized = clamp(state.parasitizedCount, 0, 4);
+    const reduction = [0, 0, 10, 15, 15][parasitized];
+    return Math.max(5, base - reduction);
+  }
+  function addFollower(state, hostId, x, y, gauge, companion = false) {
+    if (!companion && state.followers.length >= CONFIG.maxFollowers) return null;
+    const id = 'idora-follower-' + state.nextId++;
+    const follower = makeActor(id, companion ? 'companion' : 'parasite', x, y, clamp(gauge, 0, 100));
+    follower.hostId = hostId || null;
+    follower.createdAt = state.elapsed;
+    if (companion) state.companion = follower;
+    else state.followers.push(follower);
+    return follower;
+  }
+
+  function start(state, x, y) {
+    Object.assign(state, createState());
+    state.active = true;
+    state.body.x = Number(x) || 0;
+    state.body.y = Number(y) || 0;
+    state.body.createdAt = state.elapsed;
+    state.companion = addFollower(state, null, state.body.x, state.body.y, 50, true);
+    state.controlledId = state.companion.id;
+    emit(state, 'started');
+    return state;
+  }
+
+  function setPresence(state, level) {
+    state.presence = clamp(Math.floor(level), 0, 2);
+    emit(state, 'presence', { level: state.presence });
+  }
+
+  function createParasite(state, survivor, now = state.elapsed) {
+    if (!state.active || !survivor || state.parasiteCooldown > 0) return null;
+    if (hostFollower(state, survivor.id)) return null;
+    if (state.followers.length >= CONFIG.maxFollowers) return null;
+    const f = addFollower(state, survivor.id, survivor.x, survivor.y, 25, false);
+    if (!f) return null;
+    state.parasiteCooldown = CONFIG.parasiteCooldown;
+    state.parasitizedCount = Math.min(CONFIG.maxFollowers, state.parasitizedCount + 1);
+    state.marks.push({ id: 'idora-mark-' + f.id, hostId: survivor.id, x: survivor.x, y: survivor.y, followerId: f.id, active: true, createdAt: now });
+    emit(state, 'parasite-created', { followerId: f.id, hostId: survivor.id });
+    return f;
+  }
+
+  function removeFollower(state, followerId, reason = 'symbol') {
+    const f = state.followers.find(q => q.id === followerId);
+    if (!f) return false;
+    f.alive = false;
+    state.followers = state.followers.filter(q => q.id !== followerId);
+    state.marks.forEach(m => { if (m.followerId === followerId) m.active = false; });
+    if (state.controlledId === followerId) state.controlledId = state.companion?.id || null;
+    emit(state, 'follower-removed', { followerId, reason });
+    return true;
+  }
+
+  function beginRemoval(state, followerId, removerId, self = false) {
+    const f = state.followers.find(q => q.id === followerId && q.alive);
+    if (!f) return null;
+    return { followerId, removerId, requiredSeconds: removalSeconds(state, self), elapsed: 0, self };
+  }
+  function advanceRemoval(state, task, dt) {
+    if (!task || !Number.isFinite(dt) || dt <= 0) return false;
+    task.elapsed = Math.min(task.requiredSeconds, task.elapsed + dt);
+    if (task.elapsed >= task.requiredSeconds) return removeFollower(state, task.followerId, 'symbol');
+    return false;
+  }
+
+  function switchControl(state, followerId) {
+    const f = actorById(state, followerId);
+    if (!state.active || !f || !f.alive || state.controlCooldowns[followerId] > 0) return false;
+    const current = actorById(state, state.controlledId);
+    if (current && (current.attackRecovery > 0 || current._usingSkill)) return false;
+    state.controlledId = followerId;
+    state.controlCooldowns[followerId] = 1;
+    allFollowers(state).forEach(q => { q.controlled = q.id === followerId; });
+    emit(state, 'control-changed', { followerId });
+    return true;
+  }
+
+  function attack(state, followerId, target, applyDamage) {
+    const f = actorById(state, followerId);
+    if (!state.active || !f || !f.alive || !target || f.attackRecovery > 0) return false;
+    if (distance(f, target) > CONFIG.attackRange) return false;
+    f.attackRecovery = CONFIG.attackRecovery;
+    f.lastAttackAt = state.elapsed;
+    f.gauge = clamp(f.gauge + CONFIG.hitGaugeGain, 0, 100);
+    if (typeof applyDamage === 'function') applyDamage(target, f);
+    if (f.kind === 'parasite' && f.hostId === target.id) {
+      // The host's own follower vanishes on a successful attack but retains its gauge.
+      f.alive = false;
+      state.followers = state.followers.filter(q => q.id !== f.id);
+      const mark = state.marks.find(m => m.followerId === f.id);
+      if (mark) mark.active = false;
+    } else if (f.kind === 'parasite') {
+      state.parasiteCooldown = Math.max(0, state.parasiteCooldown - CONFIG.parasiteCooldown * 0.4);
+    }
+    emit(state, 'follower-hit', { followerId, targetId: target.id, gauge: f.gauge });
+    return true;
+  }
+
+  function createWall(state, ownerId, x, y, angle, now = state.elapsed) {
+    const owner = actorById(state, ownerId);
+    if (!state.active || !owner) return null;
+    const isBody = owner.kind === 'body';
+    const cost = isBody ? CONFIG.idoraWallCost : (state.presence >= 1 ? CONFIG.presence1FollowerWallCost : CONFIG.followerWallCost);
+    if (owner.gauge < cost) return null;
+    owner.gauge -= cost;
+    const duration = isBody
+      ? (state.presence >= 2 ? CONFIG.presence2IdoraWallDuration : CONFIG.idoraWallDuration)
+      : (state.presence >= 1 ? CONFIG.presence1FollowerWallDuration : CONFIG.followerWallDuration);
+    const wall = { id: 'idora-wall-' + state.nextId++, ownerId, x, y, angle: Number(angle) || 0, width: 112, thickness: 22, expiresAt: now + duration, solidFor: ['survivor', 'hunter'] };
+    state.walls.push(wall);
+    emit(state, 'wall-created', { wallId: wall.id, ownerId, duration });
+    return wall;
+  }
+
+  function transferGauge(state, fromId, toId) {
+    const from = actorById(state, fromId), to = actorById(state, toId);
+    if (!from || !to || from.gauge < CONFIG.transferGauge) return false;
+    from.gauge -= CONFIG.transferGauge;
+    to.gauge = clamp(to.gauge + CONFIG.transferGauge, 0, 100);
+    emit(state, 'gauge-transferred', { fromId, toId, amount: CONFIG.transferGauge });
+    return true;
+  }
+
+  function tick(state, dt) {
+    if (!state.active || !Number.isFinite(dt) || dt <= 0) return;
+    state.elapsed += dt;
+    state.parasiteCooldown = Math.max(0, state.parasiteCooldown - dt);
+    Object.keys(state.controlCooldowns).forEach(k => state.controlCooldowns[k] = Math.max(0, state.controlCooldowns[k] - dt));
+    [state.body].concat(allFollowers(state)).forEach(a => { a.attackRecovery = Math.max(0, a.attackRecovery - dt); a.supportCooldown = Math.max(0, a.supportCooldown - dt); });
+    state.walls = state.walls.filter(w => w.expiresAt > state.elapsed);
+    while (state.elapsed >= state.nextPassiveAt) {
+      state.body.gauge = clamp(state.body.gauge + CONFIG.idoraGaugeGain, 0, 100);
+      allFollowers(state).forEach(f => { if (f.kind === 'parasite') f.gauge = clamp(f.gauge + CONFIG.followerGaugeGain, 0, 100); });
+      state.nextPassiveAt += CONFIG.idoraGaugeInterval;
+    }
+  }
+
+  const api = Object.freeze({
+    CONFIG, createState, start, tick, setPresence, createParasite, removeFollower,
+    beginRemoval, advanceRemoval, switchControl, attack, createWall, transferGauge,
+    actorById, allFollowers, hostFollower, removalSeconds
+  });
+  root.SoulHuntIdora = api;
+  root.__shIdoraSubsystemLoaded = true;
+})(window);
