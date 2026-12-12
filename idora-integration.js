@@ -329,11 +329,40 @@
     if (!game.ui) return;
     const show = active() && document.body.classList.contains('hunter-player');
     game.ui.style.display = show ? 'flex' : 'none';
-    // Idora uses one dedicated control panel; do not leave Flaballow/Ivy controls underneath it.
+    // Keep legacy hunter controls out of the Idora panel.
     ['hunterSkills','hSoul','hSoulReturn','hAttack','hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','flabSoulSelect'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.style.display = show ? 'none' : el.style.display;
     });
+    const a = actor();
+    const followers = Idora.allFollowers(game.state || {}).filter(f => f.alive);
+    const otherActors = followers.some(f => f.id !== a?.id) || (game.state?.body?.id !== a?.id && !!game.state?.body);
+    const unhosted = show && a?.kind === 'body' && survivors().some(v => alive(v) && !Idora.hostFollower(game.state, survivorId(v)));
+    const parasiteReady = !!(show && a?.kind === 'body' && game.state.parasiteCooldown <= 0 &&
+      game.state.followers.length < Idora.CONFIG.maxFollowers && unhosted);
+    const gauge = a ? ((a.kind === 'body' || a.kind === 'companion') ? game.state.body.gauge : a.gauge) : 0;
+    const wallCost = !a || a.kind === 'body' ? Idora.CONFIG.idoraWallCost :
+      (game.state.presence >= 1 ? Idora.CONFIG.presence1FollowerWallCost : Idora.CONFIG.followerWallCost);
+    const wallReady = !!(show && a && gauge >= wallCost);
+    const transferReady = !!(show && a && gauge >= Idora.CONFIG.transferGauge &&
+      followers.some(f => f.alive && f.id !== a.id && f.kind === 'parasite' && f.gauge <= 100 - Idora.CONFIG.transferGauge));
+    const setButton = (id, visible, enabled = true, label) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.style.display = show && visible ? 'inline-flex' : 'none';
+      el.disabled = !enabled;
+      if (label) el.textContent = label;
+      el.setAttribute('aria-hidden', show && visible ? 'false' : 'true');
+    };
+    setButton('idoraAttack', !!a && a.kind !== 'body', !!a && a.kind !== 'body' && a.attackRecovery <= 0);
+    setButton('idoraSoul', !!a, !!a, a?.soulActive ? '本体へ帰還' : '魂化');
+    setButton('idoraConvey', !!a && otherActors, !!a && otherActors);
+    setButton('idoraParasite', !!a && a.kind === 'body', parasiteReady,
+      game.state?.parasiteCooldown > 0 ? '寄生 CD ' + Math.ceil(game.state.parasiteCooldown) + '秒' : '寄生');
+    setButton('idoraWall', !!a, wallReady, '創造の壁' + (a && !wallReady ? '（ゲージ不足）' : ''));
+    setButton('idoraWallAngle', !!a && wallReady, !!a && wallReady,
+      game.wallAngle === 0 ? '壁向き：横' : '壁向き：縦');
+    setButton('idoraTransfer', !!a && transferReady, !!a && transferReady);
     const symbol = document.getElementById('idoraSymbolAction');
     if (symbol) {
       const markNearby = active() && document.body.classList.contains('survivor-player') &&
@@ -341,18 +370,15 @@
       symbol.style.display = active() && document.body.classList.contains('survivor-player') && (markNearby || S.idoraSymbol) ? 'block' : 'none';
       symbol.textContent = S.idoraSymbol ? '原初の記号：解除／中断' : '原初の記号を拾う';
     }
-    const attack = document.getElementById('hAttack');
-    if (attack && active()) {
-      const a = actor(); attack.textContent = a?.kind === 'body' ? '攻撃不可（本体）' : '攻撃';
-      attack.disabled = !a || a.kind === 'body' || a.attackRecovery > 0;
-    }
-    const gauge = document.getElementById('idoraStatus');
-    if (gauge) {
-      gauge.style.display = active() ? 'block' : 'none';
+    const status = document.getElementById('idoraStatus');
+    if (status) {
+      status.style.display = active() ? 'block' : 'none';
       if (active()) {
-        const a = actor();
-        gauge.textContent = '創造：' + Math.floor(game.state.body.gauge) + '% / 操作：' +
-          (a?.kind === 'body' ? '本体' : a?.kind === 'companion' ? '同行信者' : '信者') +
+        const current = actor();
+        const form = current?.kind === 'body' ? 'イドーラ本体' :
+          current?.kind === 'companion' ? '同行信者' : '寄生信者';
+        status.textContent = '創造：' + Math.floor(game.state.body.gauge) + '% / 操作：' +
+          form + (current?.soulActive ? '（魂化中）' : '') +
           ' / 信者：' + game.state.followers.length + '体';
       }
     }
