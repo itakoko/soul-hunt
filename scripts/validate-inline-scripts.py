@@ -81,7 +81,7 @@ def main():
         "buy_soul_hunt_hunter_character",
         "equip_soul_hunt_hunter_character",
         "owned_hunter_characters",
-        "clueCost",
+        "PRICE=4508",
         "sh-hunter-shop-section",
     ]
     missing_hunter = [item for item in hunter_contracts if item not in hunter_source]
