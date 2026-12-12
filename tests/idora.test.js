@@ -27,9 +27,10 @@ test('parasites have independent starting gauges and respect the four-follower c
   const state = Idora.createState();
   Idora.start(state, 100, 100);
   const survivors = [1, 2, 3, 4, 5].map(id => ({ id: 's' + id, x: 100 + id * 10, y: 100 }));
-  survivors.slice(0, 4).forEach((v, i) => { if (i) Idora.tick(state, 45); assert.ok(Idora.createParasite(state, v)); });
+  let initialFollowerGauge = null;
+  survivors.slice(0, 4).forEach((v, i) => { if (i) Idora.tick(state, 45); const follower = Idora.createParasite(state, v); assert.ok(follower); if (i === 0) initialFollowerGauge = follower.gauge; });
   assert.equal(state.followers.length, 4);
-  assert.equal(state.followers[0].gauge, 25);
+  assert.equal(initialFollowerGauge, 25);
   assert.equal(Idora.createParasite(state, survivors[4]), null);
 });
 
