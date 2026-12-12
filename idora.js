@@ -117,7 +117,9 @@
     state.body.x = Number(x) || 0;
     state.body.y = Number(y) || 0;
     state.body.createdAt = state.elapsed;
-    state.companion = addFollower(state, null, state.body.x, state.body.y, state.body.gauge, true);
+    // Spawn the original follower beside Idora, not on the same coordinates.
+    // It stays independently positioned until it actually leaves its control radius.
+    state.companion = addFollower(state, null, state.body.x + 42, state.body.y + 18, state.body.gauge, true);
     state.controlledId = state.body.id;
     state.body.controlled = true;
     emit(state, 'started');
