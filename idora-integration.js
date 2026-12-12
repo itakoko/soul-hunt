@@ -56,14 +56,8 @@
   }
   function followActors(dt) {
     const s = game.state, body = s.body;
-    if (s.companion && s.companion.alive) {
-      const c = s.companion, dist = Math.hypot(body.x - c.x, body.y - c.y);
-      // The selected actor is fully player-controlled; never pull it back to its host.
-      if (c.id !== s.controlledId) {
-        if (dist > 54) moveActor(c, body, Idora.CONFIG.followerSpeed, dt);
-        if (dist > 190) { c.x = body.x - (body.dirX || 1) * 48; c.y = body.y - (body.dirY || 0) * 48; }
-      }
-    }
+    // The original follower is an independent actor. Never auto-pull or teleport it
+    // onto Idora's body; it stays at its own coordinates until explicitly controlled.
     s.followers.slice().forEach(f => {
       const host = byId(f.hostId);
       if (!host || !alive(host)) { Idora.removeFollower(s, f.id, 'host-unavailable'); return; }
