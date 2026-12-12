@@ -64,6 +64,92 @@ def main():
         print(external_check.stdout)
         print(external_check.stderr)
         return external_check.returncode
+    hunter_module = Path("hunter-characters-v1.js")
+    if not hunter_module.is_file():
+        raise SystemExit("Missing hunter-characters-v1.js")
+    hunter_check = subprocess.run(
+        ["node", "--check", str(hunter_module)],
+        text=True, capture_output=True
+    )
+    if hunter_check.returncode:
+        print("JavaScript syntax error in hunter-characters-v1.js:")
+        print(hunter_check.stdout)
+        print(hunter_check.stderr)
+        return hunter_check.returncode
+    hunter_source = hunter_module.read_text(encoding="utf-8")
+    hunter_contracts = [
+        "buy_soul_hunt_hunter_character",
+        "equip_soul_hunt_hunter_character",
+        "owned_hunter_characters",
+        "PRICE=4508",
+        "sh-hunter-shop-section",
+    ]
+    missing_hunter = [item for item in hunter_contracts if item not in hunter_source]
+    if missing_hunter:
+        raise SystemExit("Missing hunter ownership contracts: " + ", ".join(missing_hunter))
+    idora_migration = Path("supabase/migrations/20261213000000_soul_hunt_hunter_character_ownership.sql")
+    if not idora_migration.is_file():
+        raise SystemExit("Missing Idora hunter ownership migration")
+    migration_source = idora_migration.read_text(encoding="utf-8")
+    for item in ("owned_hunter_characters", "buy_soul_hunt_hunter_character", "4508", "auth.uid()"):
+        if item not in migration_source:
+            raise SystemExit("Missing Idora database migration contract: " + item)
+    idora = Path("idora.js")
+    if not idora.is_file():
+        raise SystemExit("Missing idora.js")
+    idora_check = subprocess.run(
+        ["node", "--check", str(idora)],
+        text=True, capture_output=True
+    )
+    if idora_check.returncode:
+        print("JavaScript syntax error in idora.js:")
+        print(idora_check.stdout)
+        print(idora_check.stderr)
+        return idora_check.returncode
+    idora_integration = Path("idora-integration.js")
+    if not idora_integration.is_file():
+        raise SystemExit("Missing idora-integration.js")
+    integration_check = subprocess.run(
+        ["node", "--check", str(idora_integration)],
+        text=True, capture_output=True
+    )
+    if integration_check.returncode:
+        print("JavaScript syntax error in idora-integration.js:")
+        print(integration_check.stdout)
+        print(integration_check.stderr)
+        return integration_check.returncode
+    integration_source = idora_integration.read_text(encoding="utf-8")
+    idora_layout_contracts = ["hunter:idora", "idoraIds", "idoraConvey", "idoraParasite", "idoraWall", "idoraSymbolAction"]
+    missing_layout = [item for item in idora_layout_contracts if item not in source]
+    if missing_layout:
+        raise SystemExit("Missing Idora control-layout contracts: " + ", ".join(missing_layout))
+    integration_contracts = [
+        "function beginMatch",
+        "function aiDecision",
+        "function attackControlled",
+        "function createCurrentWall",
+        "function symbolAction",
+        "wallBlocksPoint",
+        "root.__SH_IDORA_INTEGRATION__",
+    ]
+    missing_integration = [item for item in integration_contracts if item not in integration_source]
+    if missing_integration:
+        raise SystemExit("Missing Idora integration contracts: " + ", ".join(missing_integration))
+    idora_source = idora.read_text(encoding="utf-8")
+    idora_contracts = [
+        "clueCost: 4508",
+        "attackRange: 60",
+        "attackRecovery: 2.2",
+        "function createParasite",
+        "function createWall",
+        "function wallBlocksPoint",
+        "function useSupportSkill",
+        "function removalSeconds",
+    ]
+    missing_idora = [item for item in idora_contracts if item not in idora_source]
+    if missing_idora:
+        raise SystemExit("Missing Idora subsystem contracts: " + ", ".join(missing_idora))
+
     new_character_contracts = [
         "traveler:{name:'旅人'",
         "helper:{name:'灯守",
@@ -160,6 +246,7 @@ def main():
     if absent:
         raise SystemExit("Missing personality systems: " + ", ".join(absent))
     print(f"PASS: {len(parser.blocks)} inline JavaScript blocks parsed successfully.")
+    print("PASS: Idora integration, hunter ownership, button layout, and database migration contracts detected.")
     print("PASS: survivor/hunter eight-direction personality systems detected.")
     print("PASS: final-talent, rank lookup, direction HUD, and Arrogance systems detected.")
     return 0

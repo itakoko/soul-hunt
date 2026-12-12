@@ -49,6 +49,20 @@ async function checkRole(role) {
   await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-home-menu");
+  const idoraModule = await page.evaluate(() => ({
+    loaded: window.__shIdoraSubsystemLoaded === true,
+    name: window.SoulHuntIdora?.CONFIG?.name,
+    clueCost: window.SoulHuntIdora?.CONFIG?.clueCost,
+    attackRange: window.SoulHuntIdora?.CONFIG?.attackRange,
+    attackRecovery: window.SoulHuntIdora?.CONFIG?.attackRecovery,
+    integrationLoaded: typeof window.__SH_IDORA_INTEGRATION__ === "object",
+    idoraPicker: !!document.getElementById("pickIdora")
+  }));
+  if (!idoraModule.loaded || idoraModule.name !== "原初の母" || idoraModule.clueCost !== 4508 ||
+      idoraModule.attackRange !== 60 || idoraModule.attackRecovery !== 2.2 ||
+      !idoraModule.integrationLoaded || !idoraModule.idoraPicker) {
+    throw new Error("Idora subsystem failed to load safely: " + JSON.stringify(idoraModule));
+  }
   await page.waitForSelector("#sh-clue-gift");
   await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
   await page.click("#sh-menu-demo");
@@ -293,6 +307,142 @@ async function openMatchAs(role) {
   await page.locator("#pickFlab").evaluate(el => el.click());
   await page.waitForFunction(expected => document.body.classList.contains(expected), role + "-player");
   return { page, errors };
+}
+
+
+async function checkIdoraMatchIntegration() {
+  // Player-controlled Idora: selection, walls, control switching and the 60-unit hit rule.
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const errors = [];
+    await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; });
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("https://esm.sh/**", route => route.abort());
+    await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+    await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+    await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#sh-home-menu");
+    await page.waitForSelector("#sh-home-menu");
+    await page.locator("#sh-encyclopedia-open").evaluate(el => el.click());
+    await page.waitForFunction(() => document.getElementById("sh-encyclopedia-grid")?.textContent.includes("原初の母 イドーラ"));
+    await page.locator("#sh-encyclopedia-close").evaluate(el => el.click());
+    await page.locator("#sh-menu-shop").evaluate(el => el.click());
+    await page.waitForSelector("#sh-hunter-shop-section");
+    await page.locator("#sh-shop-back").evaluate(el => el.click());
+    await page.locator("#sh-menu-demo").evaluate(el => el.click());
+    await page.waitForSelector("#hunterSelect");
+    await page.waitForFunction(() => window.__SH_PLAYER_ACCOUNT_STATE__?.().accountLoading === false);
+    await page.locator("#roleHunter").evaluate(el => el.click());
+    await page.waitForSelector("#pickIdora");
+    await page.locator("#pickIdora").evaluate(el => el.click());
+    await page.waitForTimeout(800);
+    const startDiagnostics = await page.evaluate(() => ({
+      integration: !!window.__SH_IDORA_INTEGRATION__,
+      state: window.__SH_IDORA_INTEGRATION__?.getState()?.active,
+      active: window.__SH_IDORA_INTEGRATION__?.isActive(),
+      diagnostics: window.__SH_IDORA_INTEGRATION__?.getDiagnostics(),
+      hunterPlayer: document.body.classList.contains('hunter-player')
+    }));
+    if (!startDiagnostics.integration || !startDiagnostics.state || !startDiagnostics.active || !startDiagnostics.hunterPlayer) {
+      throw new Error("Idora match did not activate: " + JSON.stringify(startDiagnostics));
+    }
+    await page.waitForFunction(() => getComputedStyle(document.getElementById('idoraControls')).display === 'flex');
+    await page.setViewportSize({ width: 1024, height: 600 });
+    const panelBounds = await page.locator("#idoraControls").boundingBox();
+    const viewportBounds = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+    if (!panelBounds || panelBounds.x < 0 || panelBounds.y < 0 || panelBounds.x + panelBounds.width > viewportBounds.width || panelBounds.y + panelBounds.height > viewportBounds.height) {
+      throw new Error("Idora controls overflow tablet landscape viewport: " + JSON.stringify({ panelBounds, viewportBounds }));
+    }
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.locator("#idoraWall").click();
+    const wall = await page.evaluate(() => {
+      const s = window.__SH_IDORA_INTEGRATION__.getState();
+      const w = s.walls[0];
+      return {
+        count: s.walls.length,
+        gauge: s.body.gauge,
+        survivorBlocked: window.SoulHuntIdora.wallBlocksPoint(s, w.x, w.y, "survivor"),
+        hunterBlocked: window.SoulHuntIdora.wallBlocksPoint(s, w.x, w.y, "hunter")
+      };
+    });
+    if (wall.count !== 1 || wall.gauge !== 25 || !wall.survivorBlocked || !wall.hunterBlocked) {
+      throw new Error("Idora wall integration failed: " + JSON.stringify(wall));
+    }
+    // Wall creation briefly locks control switching; wait for the documented skill lock to expire.
+    await page.waitForTimeout(400);
+    await page.locator("#idoraConvey").click();
+    await page.locator("#idoraPick-idora-follower-1").click();
+    const hit = await page.evaluate(() => {
+      [ALLY2, ALLY3, ALLY4].forEach(v => { v.alive = false; v.escaped = true; });
+      S.alive = true; S.escaped = false; S.down = false; S.hp = 2; S.hitInvuln = 0;
+      S.x = HN.x + 30; S.y = HN.y;
+      const api = window.__SH_IDORA_INTEGRATION__;
+      const button = document.getElementById("hAttack");
+      const before = { active: api.isActive(), hunter: hunterVisual, matchState: state,
+        controlledId: api.getState().controlledId, actorKind: window.SoulHuntIdora.actorById(api.getState(), api.getState().controlledId)?.kind,
+        buttonDisabled: button.disabled, hunterAttackRecovery: HN.attackRecovery, hunterAttack: HN.attack };
+      button.click();
+      const s = api.getState();
+      return { hp: S.hp, recovery: s.companion.attackRecovery, gauge: s.body.gauge, before,
+        after: { active: api.isActive(), buttonDisabled: button.disabled, controlledId: s.controlledId } };
+    });
+    if (hit.hp !== 1 || hit.recovery !== 2.2 || hit.gauge !== 50) {
+      throw new Error("Idora follower attack integration failed: " + JSON.stringify(hit));
+    }
+    const aiSymbol = await page.evaluate(() => {
+      S.hitStun = 0; S.hitInvuln = 0; S.idoraSymbol = false;
+      const api = window.__SH_IDORA_INTEGRATION__;
+      const state = api.getState();
+      const follower = api.createParasite(survivorId(S));
+      if (!follower) return { created: false };
+      state.companion.x = S.x + 1000; state.companion.y = S.y;
+      api.updateAISymbols(0.016);
+      const first = { symbol: S.idoraSymbol, removing: S._idoraRemoving, task: S._idoraRemovalTask,
+        markActive: state.marks.some(m => m.active), followerCount: state.followers.length,
+        threat: { x: state.companion.x, y: state.companion.y }, survivor: { x: S.x, y: S.y } };
+      api.updateAISymbols(36);
+      const second = { symbol: S.idoraSymbol, removing: S._idoraRemoving, task: S._idoraRemovalTask,
+        followerCount: state.followers.length };
+      return {
+        created: true,
+        pickedAndStarted: first.symbol === true && first.removing === true,
+        symbolConsumed: S.idoraSymbol === false,
+        followerRemoved: !window.SoulHuntIdora.hostFollower(state, S.id),
+        first, second
+      };
+    });
+    if (!aiSymbol.created || !aiSymbol.pickedAndStarted || !aiSymbol.symbolConsumed || !aiSymbol.followerRemoved) {
+      throw new Error("Idora AI symbol removal failed: " + JSON.stringify(aiSymbol));
+    }
+    if (errors.length) throw new Error("Idora hunter match runtime errors: " + errors.join("; "));
+    await page.close();
+  }
+  // CPU Idora must create a follower in an actual survivor match.
+  {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const errors = [];
+    await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; });
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("https://esm.sh/**", route => route.abort());
+    await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+    await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+    await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#sh-home-menu");
+    await page.locator("#sh-menu-demo").evaluate(el => el.click());
+    await page.waitForSelector("#hunterSelect");
+    await page.locator("#roleSurvivor").evaluate(el => el.click());
+    await page.locator("#pickItako").evaluate(el => el.click());
+    await page.locator("#pickIdora").evaluate(el => el.click());
+    await page.waitForFunction(() => document.body.classList.contains("survivor-player"));
+    await page.waitForFunction(() => window.__SH_IDORA_INTEGRATION__?.getState()?.followers?.length > 0 && window.__SH_IDORA_INTEGRATION__?.isTerrorRadiusActive(), null, { timeout: 5000 });
+    const ai = await page.evaluate(() => ({
+      followers: window.__SH_IDORA_INTEGRATION__.getState().followers.length,
+      active: window.__SH_IDORA_INTEGRATION__.getState().active
+    }));
+    if (!ai.active || ai.followers < 1) throw new Error("CPU Idora did not create a follower: " + JSON.stringify(ai));
+    if (errors.length) throw new Error("Idora AI match runtime errors: " + errors.join("; "));
+    await page.close();
+  }
 }
 
 async function checkIvyStoneTransferChase() {
@@ -574,6 +724,7 @@ try {
   await checkHomeCharacterShop();
   await checkNewSurvivors();
   await checkAIMovementAndCarry();
+  await checkIdoraMatchIntegration();
   await checkIvyStoneTransferChase();
   for (const id of ["traveler", "helper", "magician", "collector", "offense"]) {
     await checkNewCharacterRuntime(id);
@@ -584,6 +735,7 @@ try {
   console.log("PASS: both 8-direction personality wheels render all 32 nodes.");
   console.log("PASS: no uncaught browser runtime exceptions.");
   console.log("PASS: five new survivors, 3,508-clue purchase, AI purchases, and match start.");
+  console.log("PASS: Idora player/AI match integration, walls, control switching, and follower attack.");
   console.log("PASS: each new survivor starts a match and activates its ability/status without browser errors.");
 } finally {
   await browser.close();
