@@ -133,7 +133,7 @@
   function createButton(id, label, handler) {
     const b = document.createElement('button');
     b.type = 'button'; b.id = id; b.textContent = label;
-    b.style.cssText = 'position:relative;flex:0 0 auto;max-width:100%;white-space:normal;min-height:38px;padding:7px 10px;border:1px solid #bba6e8;border-radius:9px;background:#211a35;color:#fff;font-weight:800;font-size:12px;touch-action:manipulation;';
+    b.style.cssText = 'position:relative;box-sizing:border-box;width:100%;min-width:0;max-width:100%;white-space:normal;min-height:44px;padding:8px 9px;border:1px solid #bba6e8;border-radius:10px;background:#211a35;color:#fff;font-weight:800;font-size:12px;line-height:1.25;touch-action:manipulation;';
     b.addEventListener('click', handler);
     return b;
   }
@@ -141,11 +141,11 @@
     if (game.ui) game.ui.remove();
     const panel = document.createElement('div');
     panel.id = 'idoraControls';
-    panel.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:80;display:none;flex-direction:column;gap:7px;width:min(300px,44vw);box-sizing:border-box;padding:9px;border-radius:12px;background:#090d18f2;border:1px solid #bba6e8;max-height:58vh;overflow:auto;';
+    panel.style.cssText = 'position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:80;display:none;flex-direction:column;gap:8px;width:min(340px,40vw);min-width:220px;box-sizing:border-box;padding:10px;border-radius:14px;background:rgba(9,13,24,.94);border:1px solid #bba6e8;box-shadow:0 8px 24px #0008;max-height:62vh;overflow:auto;';
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;width:100%;gap:5px;';
+    row.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;width:100%;gap:7px;';
     const attack = createButton('idoraAttack', '攻撃', attackControlled);
-    attack.style.cssText += 'width:100%;min-height:48px;background:#8f3048;border-color:#f0a4b8;font-size:15px;';
+    attack.style.cssText += 'width:100%;min-height:50px;background:#8f3048;border-color:#f0a4b8;font-size:15px;';
     panel.append(attack);
     row.append(
       createButton('idoraSoul', '魂化', toggleControlledSoul),
@@ -332,7 +332,7 @@
   function refreshUI() {
     if (!game.ui) return;
     const show = active() && document.body.classList.contains('hunter-player');
-    game.ui.style.display = show ? 'flex' : 'none';
+    game.ui.style.setProperty('display', show ? 'flex' : 'none', 'important');
     // Keep legacy hunter controls out of the Idora panel.
     ['hunterSkills','hSoul','hSoulReturn','hAttack','hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','flabSoulSelect'].forEach(id => {
       const el = document.getElementById(id);
@@ -364,8 +364,10 @@
       const el = document.getElementById(id);
       if (!el) return;
       // Unavailable skills are removed from the active form, not left as disabled clutter.
-      el.style.display = show && visible ? 'inline-flex' : 'none';
+      el.style.setProperty('display', show && visible ? 'inline-flex' : 'none', 'important');
       el.disabled = !(show && visible);
+      el.style.setProperty('visibility', show && visible ? 'visible' : 'hidden', 'important');
+      el.style.setProperty('pointer-events', show && visible ? 'auto' : 'none', 'important');
       if (label) el.textContent = label;
       el.setAttribute('aria-hidden', show && visible ? 'false' : 'true');
     };
@@ -531,7 +533,14 @@
     const camera = root.soulHuntCameraState;
     if (!camera) return result;
     x.save();
-    x.setTransform(camera.zoom, 0, 0, camera.zoom, -camera.cx*camera.zoom, -camera.cy*camera.zoom);
+    // Match the base renderer's centered camera transform exactly. Without the
+     // half-viewport translation, Idora/follower overlays appear displaced from
+     // their world positions even though the map camera itself is centered.
+     const viewportW = x.canvas ? x.canvas.width : root.innerWidth;
+     const viewportH = x.canvas ? x.canvas.height : root.innerHeight;
+     x.setTransform(camera.zoom, 0, 0, camera.zoom,
+       viewportW / 2 - camera.cx * camera.zoom,
+       viewportH / 2 - camera.cy * camera.zoom);
     const controlled = actor();
     if (playerRole === 'survivor' && controlled && controlled.kind !== 'body') {
       const radius = Number(window.__shIdentityVRangeUnits?.(32)) || 1066;
