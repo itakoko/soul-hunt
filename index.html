@@ -4285,7 +4285,7 @@ function restoreActiveHunterProfile(){
  const activeIds=activeKey==='hunter:ivy'?ivyIds:activeKey==='hunter:idora'?idoraIds:flabIds;
  const all=[...new Set([...flabIds,...ivyIds,...idoraIds])];
  all.forEach(id=>{const el=element(id);if(el){el.style.setProperty('display',activeIds.includes(id)?'block':'none','important');}});
- const idoraPanel=$('idoraControls');if(idoraPanel)idoraPanel.style.display=activeKey==='hunter:idora'?'flex':'none';
+ const idoraPanel=$('idoraControls');if(idoraPanel)idoraPanel.style.display=activeKey==='hunter:idora'&&state==='play'&&playerRole==='hunter'?'flex':'none';
  const fs=$('flabSoulSelect');if(fs)fs.style.setProperty('display',activeKey==='hunter:flab'&&HN&&HN.fourControl?'grid':'none','important');
  const hs=$('hunterSkills');if(hs)hs.style.setProperty('display','grid','important');
  profileKey=activeKey;
