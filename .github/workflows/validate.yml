@@ -5,6 +5,7 @@ on:
     branches: [main, deploy/personality-complete-20261209]
     paths:
       - "index.html"
+      - "idora.js"
       - "survivor-characters-v1.js"
       - "scripts/**"
       - "tests/**"
