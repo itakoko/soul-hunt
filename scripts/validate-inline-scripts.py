@@ -119,6 +119,10 @@ def main():
         print(integration_check.stderr)
         return integration_check.returncode
     integration_source = idora_integration.read_text(encoding="utf-8")
+    idora_layout_contracts = ["hunter:idora", "idoraIds", "idoraConvey", "idoraParasite", "idoraWall", "idoraSymbolAction"]
+    missing_layout = [item for item in idora_layout_contracts if item not in source]
+    if missing_layout:
+        raise SystemExit("Missing Idora control-layout contracts: " + ", ".join(missing_layout))
     integration_contracts = [
         "function beginMatch",
         "function aiDecision",
@@ -242,7 +246,7 @@ def main():
     if absent:
         raise SystemExit("Missing personality systems: " + ", ".join(absent))
     print(f"PASS: {len(parser.blocks)} inline JavaScript blocks parsed successfully.")
-    print("PASS: Idora integration, hunter ownership, and database migration contracts detected.")
+    print("PASS: Idora integration, hunter ownership, button layout, and database migration contracts detected.")
     print("PASS: survivor/hunter eight-direction personality systems detected.")
     print("PASS: final-talent, rank lookup, direction HUD, and Arrogance systems detected.")
     return 0
