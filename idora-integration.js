@@ -13,6 +13,7 @@
   const alive = v => v && v.alive !== false && !v.escaped && !v.down && Number(v.hp) > 0;
   const actor = () => game.state && Idora.actorById(game.state, game.state.controlledId);
   const actorPosition = a => a;
+  const metersToUnits = m => Number(root.__shIdentityVRangeUnits?.(m)) || m * 33.333;
   const survivors = () => SURVIVORS();
   const byId = id => survivors().find(v => survivorId(v) === id) || null;
   const sayIdora = message => { if (typeof say === 'function') say(message); };
@@ -137,7 +138,8 @@
     const target = nearestSurvivor(body);
     if (!target) return;
     if (s.parasiteCooldown <= 0 && s.followers.length < Idora.CONFIG.maxFollowers) {
-      const host = survivors().filter(alive).find(v => !Idora.hostFollower(s, survivorId(v)));
+      const host = survivors().filter(alive).filter(v => !Idora.hostFollower(s, survivorId(v)))
+        .find(v => Math.hypot(v.x-body.x, v.y-body.y) <= metersToUnits(Idora.CONFIG.parasiteTargetRangeMeters));
       if (host) Idora.createParasite(s, host, s.elapsed, survivorId(host));
     }
     const dist = Math.hypot(target.v.x - body.x, target.v.y - body.y);
@@ -242,7 +244,7 @@
   function showHosts() {
     if (!active() || playerRole !== 'hunter' || actor()?.kind !== 'body' || game.state.parasiteCooldown > 0) return;
     const body = game.state.body;
-    const maxRange = Idora.CONFIG.parasiteTargetRangeMeters * 33.333;
+    const maxRange = metersToUnits(Idora.CONFIG.parasiteTargetRangeMeters);
     const items = survivors().filter(alive)
       .filter(v => !Idora.hostFollower(game.state, survivorId(v)))
       .filter(v => Math.hypot(v.x-body.x, v.y-body.y) <= maxRange)
@@ -375,7 +377,7 @@
     if (a?.kind !== 'body' && Idora.canControl(game.state, game.state.body.id) && game.state.body.id !== a?.id)
       switchTargets.push(game.state.body);
     const body = game.state?.body;
-    const maxRange = Idora.CONFIG.parasiteTargetRangeMeters * 33.333;
+    const maxRange = metersToUnits(Idora.CONFIG.parasiteTargetRangeMeters);
     const eligibleHosts = show && a?.kind === 'body'
       ? survivors().filter(v => alive(v) && !Idora.hostFollower(game.state, survivorId(v)) &&
           Math.hypot(v.x-body.x, v.y-body.y) <= maxRange)
@@ -446,6 +448,7 @@
     game.state = Idora.createState();
     Idora.start(game.state, HN.x, HN.y);
     game.state.body.x = HN.x; game.state.body.y = HN.y;
+    updateHostAnchors();
     game.removalTask = null;
     survivors().forEach(v => { v.idoraSymbol = false; v._idoraRemoving = false; v._idoraRemovalTask = null; v._idoraEliminationCounted = false; });
     HN.soul = false; HN.fourControl = false; HN.hitCount = 0; HN.attackRecovery = 0;
