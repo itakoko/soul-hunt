@@ -492,7 +492,7 @@
       x.strokeStyle = '#d8c8f4'; x.lineWidth = 7;
       x.beginPath(); x.moveTo(-5, 1); x.lineTo(-9, 13); x.moveTo(5, 1); x.lineTo(9, 13); x.stroke();
       x.fillStyle = f.kind === 'companion' ? '#b7a4e8' : '#8b70bd';
-      x.beginPath(); x.roundRect(-10, -12, 20, 21, 6); x.fill();
+      x.fillRect(-10, -12, 20, 21);
       x.fillStyle = '#e7dcff'; x.beginPath(); x.arc(0, -18, 8, 0, Math.PI*2); x.fill();
       x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
       if (f.id === game.state.controlledId) {
