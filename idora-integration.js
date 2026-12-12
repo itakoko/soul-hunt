@@ -56,12 +56,17 @@
     const s = game.state, body = s.body;
     if (s.companion && s.companion.alive) {
       const c = s.companion, dist = Math.hypot(body.x - c.x, body.y - c.y);
-      if (dist > 54) moveActor(c, body, Idora.CONFIG.followerSpeed, dt);
-      if (dist > 190) { c.x = body.x - (body.dirX || 1) * 48; c.y = body.y - (body.dirY || 0) * 48; }
+      // The selected actor is fully player-controlled; never pull it back to its host.
+      if (c.id !== s.controlledId) {
+        if (dist > 54) moveActor(c, body, Idora.CONFIG.followerSpeed, dt);
+        if (dist > 190) { c.x = body.x - (body.dirX || 1) * 48; c.y = body.y - (body.dirY || 0) * 48; }
+      }
     }
     s.followers.slice().forEach(f => {
       const host = byId(f.hostId);
       if (!host || !alive(host)) { Idora.removeFollower(s, f.id, 'host-unavailable'); return; }
+      // Only unselected followers follow their hosts. The selected follower moves independently.
+      if (f.id === s.controlledId) return;
       const dist = Math.hypot(host.x - f.x, host.y - f.y);
       const maxRange = s.presence >= 2 ? 320 : 180;
       if (dist > 42) moveActor(f, host, Idora.CONFIG.followerSpeed * (s.presence >= 2 ? 1.07 : 1), dt);
@@ -131,11 +136,14 @@
     if (game.ui) game.ui.remove();
     const panel = document.createElement('div');
     panel.id = 'idoraControls';
-    panel.style.cssText = 'position:fixed;right:10px;bottom:178px;z-index:65;display:none;flex-direction:column;gap:6px;max-width:min(230px,43vw);padding:8px;border-radius:12px;background:#090d18eF;border:1px solid #bba6e8;max-height:45vh;overflow:auto;';
+    panel.style.cssText = 'position:fixed;right:12px;bottom:12px;z-index:80;display:none;flex-direction:column;gap:7px;width:min(300px,44vw);box-sizing:border-box;padding:9px;border-radius:12px;background:#090d18f2;border:1px solid #bba6e8;max-height:58vh;overflow:auto;';
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;width:100%;gap:5px;';
+    const attack = createButton('idoraAttack', '攻撃', attackControlled);
+    attack.style.cssText += 'width:100%;min-height:48px;background:#8f3048;border-color:#f0a4b8;font-size:15px;';
+    panel.append(attack);
     row.append(
-      createButton('idoraConvey', '伝道', showFollowers),
+      createButton('idoraConvey', '操作対象', showFollowers),
       createButton('idoraParasite', '寄生', showHosts),
       createButton('idoraWall', '創造の壁', createCurrentWall),
       createButton('idoraWallAngle', '壁向き：横', toggleWallAngle),
@@ -303,6 +311,11 @@
     if (!game.ui) return;
     const show = active() && document.body.classList.contains('hunter-player');
     game.ui.style.display = show ? 'flex' : 'none';
+    // Idora uses one dedicated control panel; do not leave Flaballow/Ivy controls underneath it.
+    ['hunterSkills','hSoul','hSoulReturn','hAttack','hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','flabSoulSelect'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.style.display = show ? 'none' : el.style.display;
+    });
     const symbol = document.getElementById('idoraSymbolAction');
     if (symbol) {
       const markNearby = active() && document.body.classList.contains('survivor-player') &&
@@ -472,11 +485,22 @@
       x.strokeStyle = '#fff3c4'; x.lineWidth = 3; x.stroke();
     });
     Idora.allFollowers(game.state).filter(f => f.alive).forEach(f => {
-      x.beginPath(); x.arc(f.x,f.y,15,0,Math.PI*2);
-      x.fillStyle = f.kind === 'companion' ? '#b4a4ec' : '#8e75bd'; x.fill();
+      // Clear humanoid silhouette rather than the previous tiny dot marker.
+      x.save(); x.translate(f.x, f.y); x.rotate(Math.atan2(f.dirY || 0, f.dirX || 1) + Math.PI / 2);
+      x.globalAlpha = 0.28; x.fillStyle = '#000'; x.beginPath(); x.ellipse(0, 7, 18, 9, 0, 0, Math.PI*2); x.fill();
+      x.globalAlpha = 1; x.lineCap = 'round'; x.lineJoin = 'round';
+      x.strokeStyle = '#d8c8f4'; x.lineWidth = 7;
+      x.beginPath(); x.moveTo(-5, 1); x.lineTo(-9, 13); x.moveTo(5, 1); x.lineTo(9, 13); x.stroke();
+      x.fillStyle = f.kind === 'companion' ? '#b7a4e8' : '#8b70bd';
+      x.fillRect(-10, -12, 20, 21);
+      x.fillStyle = '#e7dcff'; x.beginPath(); x.arc(0, -18, 8, 0, Math.PI*2); x.fill();
       x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
-      x.fillStyle = '#fff'; x.font = 'bold 11px sans-serif'; x.textAlign = 'center';
-      x.fillText(f.kind === 'companion' ? '同行' : '信者', f.x, f.y-23);
+      if (f.id === game.state.controlledId) {
+        x.strokeStyle = '#ffe58a'; x.lineWidth = 3; x.beginPath(); x.ellipse(0, 0, 22, 29, 0, 0, Math.PI*2); x.stroke();
+      }
+      x.fillStyle = '#fff'; x.font = 'bold 10px sans-serif'; x.textAlign = 'center';
+      x.fillText(f.kind === 'companion' ? '同行信者' : '信者', 0, -32);
+      x.restore();
     });
     x.restore();
     return result;
