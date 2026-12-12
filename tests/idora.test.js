@@ -27,7 +27,7 @@ test('parasites have independent starting gauges and respect the four-follower c
   const state = Idora.createState();
   Idora.start(state, 100, 100);
   const survivors = [1, 2, 3, 4, 5].map(id => ({ id: 's' + id, x: 100 + id * 10, y: 100 }));
-  survivors.slice(0, 4).forEach(v => assert.ok(Idora.createParasite(state, v)));
+  survivors.slice(0, 4).forEach((v, i) => { if (i) Idora.tick(state, 45); assert.ok(Idora.createParasite(state, v)); });
   assert.equal(state.followers.length, 4);
   assert.equal(state.followers[0].gauge, 25);
   assert.equal(Idora.createParasite(state, survivors[4]), null);
@@ -38,7 +38,7 @@ test('removal durations reflect elimination and current parasitism counts', () =
   Idora.start(state, 0, 0);
   assert.equal(Idora.removalSeconds(state, true), 35);
   assert.equal(Idora.removalSeconds(state, false), 7);
-  ['s1', 's2'].forEach((id, i) => Idora.createParasite(state, { id, x: i * 10, y: 0 }));
+  ['s1', 's2'].forEach((id, i) => { if (i) Idora.tick(state, 45); assert.ok(Idora.createParasite(state, { id, x: i * 10, y: 0 })); });
   assert.equal(Idora.removalSeconds(state, true), 25);
   state.eliminatedCount = 2;
   assert.equal(Idora.removalSeconds(state, true), 10);
@@ -54,6 +54,7 @@ test('successful follower attack grants gauge and own-host attack preserves gaug
   assert.equal(Idora.attack(state, follower.id, host), true);
   assert.equal(state.followers.length, 0);
   assert.equal(state.retainedHostGauges.s1, 50);
+  Idora.tick(state, 45);
   const again = Idora.createParasite(state, host);
   assert.equal(again.gauge, 50);
 });
@@ -62,6 +63,7 @@ test('support skill adds twenty seconds to every other follower cooldown', () =>
   const state = Idora.createState();
   Idora.start(state, 0, 0);
   const f1 = Idora.createParasite(state, { id: 's1', x: 10, y: 0 });
+  Idora.tick(state, 45);
   const f2 = Idora.createParasite(state, { id: 's2', x: 20, y: 0 });
   assert.equal(Idora.useSupportSkill(state, f1.id, 'test', 8), true);
   assert.equal(f1.supportCooldown, 8);
