@@ -1958,6 +1958,19 @@ else{
  HN.skillTimer-=dt;HN.boost=Math.max(0,HN.boost-dt);HN.possession=Math.max(0,HN.possession-dt);HN.teleportTimer-=dt;
  // Route the live match loop through the advanced hunter decision layer.
  if(typeof window.aiHunterDecision==='function')window.aiHunterDecision(dt);else aiHunterDecision(dt);
+// AIハンターの判断タイマーや上位ラッパーが停止しても、攻撃可能距離に入ったら
+// 生存サバイバーへの通常攻撃を最終段で保証する。追跡判断とは独立して毎フレーム確認する。
+if(state==='play'&&playerRole==='survivor'&&HN&&!HN.soul&&HN.stun<=0&&HN.attack<=0&&HN.attackRecovery<=0&&
+   !HN.hunterVaulting&&!HN.palletBreaking&&
+   (!HN.attackState||HN.attackState.phase==='idle')){
+ const attackTarget=window.nearestSurvivorToHunter?.();
+ const attackRange=typeof hunterNormalAttackRange==='function'?hunterNormalAttackRange():80;
+ if(attackTarget&&!attackTarget.down&&!attackTarget.escaped&&attackTarget.alive!==false&&Number(attackTarget.hp)>0&&
+    Math.hypot(HN.x-attackTarget.x,HN.y-attackTarget.y)<=attackRange){
+   HN.dir=Math.atan2(attackTarget.y-HN.y,attackTarget.x-HN.x);
+   if(typeof window.hunterAttack==='function')window.hunterAttack();
+ }
+}
  if(hunterVisual==='flab'){
    HN.flabAI=Math.max(0,(HN.flabAI||0)-dt);
  } else if(hunterVisual==='ivy'){
