@@ -253,6 +253,8 @@
   function updateSymbol(dt) {
     if (!game.removalTask) return;
     const task = game.removalTask;
+    const target = byId(task.targetSurvivorId);
+    if (!target || !Idora.hostFollower(game.state, target.id)) { game.removalTask = null; return; }
     if (Math.hypot(input.x, input.y) > .08) { game.removalTask = null; return; }
     if (Idora.advanceRemoval(game.state, task, dt)) {
       const host = task.targetSurvivorId;
