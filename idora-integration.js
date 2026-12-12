@@ -236,6 +236,14 @@
     }
     refreshUI();
   }
+  function trackEliminations() {
+    survivors().forEach(v => {
+      if (v && v.alive === false && v.escaped !== true && !v._idoraEliminationCounted) {
+        v._idoraEliminationCounted = true;
+        game.state.eliminatedCount = Math.min(4, game.state.eliminatedCount + 1);
+      }
+    });
+  }
   function updateSymbol(dt) {
     if (!game.removalTask) return;
     const task = game.removalTask;
@@ -354,6 +362,7 @@
     const oldX = input.x, oldY = input.y;
     if (playerRole === 'hunter') { input.x = 0; input.y = 0; }
     const result = oldUpdate.apply(this, arguments);
+    trackEliminations();
     if (playerRole === 'hunter') {
       input.x = oldX; input.y = oldY;
       const a = actor();
