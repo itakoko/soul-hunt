@@ -41,6 +41,7 @@
   const makeActor = (id, kind, x, y, gauge) => ({
     id, kind, x, y, dirX: 1, dirY: 0, gauge,
     hostId: null, controlled: false, alive: true,
+    soulActive: false, soulX: x, soulY: y,
     attackRecovery: 0, supportCooldown: 0,
     createdAt: 0, lastAttackAt: 0, removalProgress: 0
   });
@@ -167,6 +168,25 @@
     return false;
   }
 
+  function toggleSoul(state, actorId) {
+    const a = actorById(state, actorId);
+    if (!state.active || !a || !a.alive) return false;
+    if (!a.soulActive) {
+      a.soulX = a.x;
+      a.soulY = a.y;
+      a.soulActive = true;
+      emit(state, 'soul-separated', { actorId: a.id, x: a.soulX, y: a.soulY });
+      return true;
+    }
+    a.x = Number.isFinite(a.soulX) ? a.soulX : a.x;
+    a.y = Number.isFinite(a.soulY) ? a.soulY : a.y;
+    a.soulActive = false;
+    a.soulX = a.x;
+    a.soulY = a.y;
+    emit(state, 'soul-returned', { actorId: a.id, x: a.x, y: a.y });
+    return true;
+  }
+
   function switchControl(state, followerId) {
     const f = actorById(state, followerId);
     if (!state.active || !f || !f.alive || state.controlCooldowns[followerId] > 0) return false;
@@ -284,7 +304,7 @@
 
   const api = Object.freeze({
     CONFIG, createState, start, tick, setPresence, createParasite, removeFollower,
-    beginRemoval, advanceRemoval, onHostDamaged, switchControl, attack, createWall, transferGauge, useSupportSkill,
+    beginRemoval, advanceRemoval, onHostDamaged, switchControl, toggleSoul, attack, createWall, transferGauge, useSupportSkill,
     actorById, allFollowers, hostFollower, removalSeconds, wallBlocksPoint
   });
   root.SoulHuntIdora = api;
