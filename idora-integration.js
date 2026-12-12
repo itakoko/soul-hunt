@@ -21,7 +21,7 @@
     if (!a) return;
     HN.x = a.x; HN.y = a.y;
     HN.dirX = a.dirX || 1; HN.dirY = a.dirY || 0;
-    HN.attack = 0; HN.attackRecovery = a.attackRecovery || 0;
+    HN.attack = 0; HN.attackRecovery = 0;
     HN.soul = false; HN.fourControl = false;
     HN.attackState = { phase: 'idle', targetId: null, elapsed: 0, duration: 0, recovery: 0,
       originX: HN.x, originY: HN.y, hitConfirmed: false };
@@ -149,6 +149,10 @@
     panel.append(row, list);
     document.body.append(panel);
     game.ui = panel;
+    const previousSymbol = document.getElementById('idoraSymbolAction'); if (previousSymbol) previousSymbol.remove();
+    const status = document.createElement('div'); status.id = 'idoraStatus';
+    status.style.cssText = 'position:fixed;right:10px;top:10px;z-index:66;padding:7px 10px;border-radius:9px;background:#090d18eF;border:1px solid #bba6e8;color:#fff;font-size:12px;line-height:1.5;pointer-events:none;display:none;';
+    document.body.append(status);
     const symbol = createButton('idoraSymbolAction', '原初の記号', symbolAction);
     symbol.style.cssText += 'position:fixed;right:12px;bottom:215px;z-index:66;display:none;';
     document.body.append(symbol);
@@ -259,12 +263,15 @@
       const a = actor(); attack.textContent = a?.kind === 'body' ? '攻撃不可（本体）' : '攻撃';
       attack.disabled = !a || a.kind === 'body' || a.attackRecovery > 0;
     }
-    const gauge = document.getElementById('hud');
-    if (gauge && active()) {
-      const a = actor();
-      gauge.innerHTML = '原初の母：' + Math.floor(game.state.body.gauge) + '%<br>操作：' +
-        (a?.kind === 'body' ? '本体' : a?.kind === 'companion' ? '同行信者' : '信者') +
-        '<br>信者数：' + game.state.followers.length + ' / ' + Idora.CONFIG.maxFollowers;
+    const gauge = document.getElementById('idoraStatus');
+    if (gauge) {
+      gauge.style.display = active() ? 'block' : 'none';
+      if (active()) {
+        const a = actor();
+        gauge.textContent = '創造：' + Math.floor(game.state.body.gauge) + '% / 操作：' +
+          (a?.kind === 'body' ? '本体' : a?.kind === 'companion' ? '同行信者' : '信者') +
+          ' / 信者：' + game.state.followers.length + '体';
+      }
     }
   }
   function installUI() {
