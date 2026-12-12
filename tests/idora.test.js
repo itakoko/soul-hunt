@@ -77,6 +77,22 @@ test('support skill adds twenty seconds to every other follower cooldown', () =>
   assert.equal(Idora.useSupportSkill(state, f2.id, 'test', 8), false);
 });
 
+test('control cannot switch while a follower skill is resolving', () => {
+  const state = Idora.createState();
+  Idora.start(state, 0, 0);
+  const follower = Idora.createParasite(state, { id: 's1', x: 20, y: 0 });
+  const wall = Idora.createWall(state, state.body.id, 0, 0, 0);
+  assert.ok(wall);
+  assert.equal(Idora.switchControl(state, follower.id), false);
+  Idora.tick(state, 0.36);
+  assert.equal(Idora.switchControl(state, follower.id), true);
+  Idora.tick(state, 1.01);
+  assert.equal(Idora.useSupportSkill(state, follower.id, 'test', 8), true);
+  assert.equal(Idora.switchControl(state, state.body.id), false);
+  Idora.tick(state, 0.36);
+  assert.equal(Idora.switchControl(state, state.body.id), true);
+});
+
 test('walls consume the correct gauge and block both factions until expiry', () => {
   const state = Idora.createState();
   Idora.start(state, 200, 200);
