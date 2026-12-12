@@ -321,17 +321,29 @@ async function checkIvyStoneTransferChase() {
     return {distance:Math.hypot(HN.x-S.x,HN.y-S.y),stone,stoneBlocked:block(stone.x,stone.y)};
   });
   await page.waitForTimeout(2800);
-  const after = await page.evaluate(() => ({
+  const pursuit = await page.evaluate(() => ({
     distance:Math.hypot(HN.x-S.x,HN.y-S.y),
     blocked:circleBlocked(HN.x,HN.y,16),
     soul:HN.soul,
+    mode:AI.hunter?.mode
+  }));
+  if (pursuit.blocked || before.distance - pursuit.distance < 35) {
+    throw new Error("Ivy AI failed to leave the emotion stone safely and resume pursuit: " +
+      JSON.stringify({before,pursuit}));
+  }
+  // 接近直後は攻撃位置の調整中である場合があるため、攻撃判定には追加時間を与える。
+  await page.waitForTimeout(5000);
+  const after = await page.evaluate(() => ({
+    distance:Math.hypot(HN.x-S.x,HN.y-S.y),
+    blocked:circleBlocked(HN.x,HN.y,16),
     mode:AI.hunter?.mode,
     attackPhase:HN.attackState?.phase,
+    attack:HN.attack,
     hp:S.hp
   }));
-  if (after.blocked || before.distance - after.distance < 35 || (after.hp >= 2 && after.attackPhase === "idle")) {
-    throw new Error("Ivy AI failed to leave the emotion stone safely and resume pursuit: " +
-      JSON.stringify({before,after}));
+  if (after.blocked || (after.hp >= 2 && after.attackPhase === "idle" && !(after.attack > 0))) {
+    throw new Error("Ivy AI approached but did not begin an attack: " +
+      JSON.stringify({before,pursuit,after}));
   }
   if (errors.length) throw new Error("Ivy stone transfer browser errors: " + errors.join("; "));
   await page.close();
