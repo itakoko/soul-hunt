@@ -255,6 +255,44 @@
       sayIdora('原初の記号：信者を解除しました'); game.removalTask = null;
     }
   }
+  function updateAISymbols(dt) {
+    if (playerRole !== 'hunter' || !game.state) return;
+    const threat = actor();
+    survivors().forEach(v => {
+      if (!alive(v)) { v._idoraRemoving = false; v._idoraRemovalTask = null; return; }
+      if (!v.idoraSymbol) {
+        const mark = game.state.marks.find(m => m.active && Math.hypot(m.x-v.x,m.y-v.y) <= 60);
+        if (mark) { mark.active = false; v.idoraSymbol = true; }
+      }
+      const task = v._idoraRemovalTask;
+      if (task) {
+        const target = byId(task.targetSurvivorId);
+        const follower = target && Idora.hostFollower(game.state, target.id);
+        if (!follower || (threat && Math.hypot(threat.x-v.x,threat.y-v.y) < 220) || v.hitStun > 0) {
+          v._idoraRemovalTask = null; v._idoraRemoving = false;
+          return;
+        }
+        if (Idora.advanceRemoval(game.state, task, dt)) {
+          v.idoraSymbol = false; v._idoraRemovalTask = null; v._idoraRemoving = false;
+        }
+        return;
+      }
+      if (!v.idoraSymbol || (threat && Math.hypot(threat.x-v.x,threat.y-v.y) < 320)) return;
+      const own = Idora.hostFollower(game.state, v.id);
+      const ally = survivors().filter(q => q !== v && Idora.hostFollower(game.state, q.id))
+        .sort((a,b) => Math.hypot(a.x-v.x,a.y-v.y)-Math.hypot(b.x-v.x,b.y-v.y))[0];
+      const target = own ? v : ally;
+      if (!target) return;
+      const follower = Idora.hostFollower(game.state, target.id);
+      if (!follower) return;
+      const removal = Idora.beginRemoval(game.state, follower.id, v.id, target === v);
+      if (removal) {
+        removal.targetSurvivorId = target.id;
+        v._idoraRemovalTask = removal;
+        v._idoraRemoving = true;
+      }
+    });
+  }
   function refreshUI() {
     if (!game.ui) return;
     const show = active() && document.body.classList.contains('hunter-player');
@@ -319,6 +357,11 @@
     const wrapped = function () { return beginMatch(arguments, oldStart); };
     wrapped.__shIdoraWrapped = true; root.startMatch = wrapped;
   }
+  const oldMoveSolid = root.moveSolid;
+  if (typeof oldMoveSolid === 'function') root.moveSolid = function (o) {
+    if (active() && o && o._idoraRemoving) return;
+    return oldMoveSolid.apply(this, arguments);
+  };
   const oldBlock = root.block;
   if (typeof oldBlock === 'function') {
     root.block = function (px, py, who) {
@@ -377,6 +420,7 @@
     followActors(dt);
     if (playerRole !== 'hunter') syncHunterFromActor();
     updateSymbol(dt);
+    updateAISymbols(dt);
     if (playerRole === 'hunter') {
       const a = actor();
       if (a && a.kind !== 'body' && a.attackRecovery <= 0) {
@@ -449,6 +493,7 @@
     attack: attackControlled,
     switchControl: id => { const ok = Idora.switchControl(game.state,id); if(ok)syncHunterFromActor(); return ok; },
     createParasite: id => { const v=byId(id); return v && Idora.createParasite(game.state,v); },
+    updateAISymbols,
     isActive: active,
     isTerrorRadiusActive: () => active() && playerRole === 'survivor' && !!actor() && actor().kind !== 'body',
     getDiagnostics: () => ({ active: active(), gameActive: !!game.state?.active, matchState: state, hunter: hunterVisual, playerRole, bodyClasses: document.body.className, controlsDisplay: game.ui?.style.display || null })
