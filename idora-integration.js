@@ -102,7 +102,7 @@
         // Original follower returns to Idora; leech followers return to their host.
         const stopDistance = f.kind === 'companion' ? 24 : 18;
         if (currentDistance > stopDistance) {
-          moveActor(f, target, Idora.CONFIG.followerSpeed * 1.35, dt);
+          moveActor(f, target, Idora.CONFIG.bodySpeed, dt);
         } else {
           f.movementState = 'idle';
           f.moveIntentX = 0; f.moveIntentY = 0; f.rangeOutsideTime = 0;
@@ -114,6 +114,27 @@
         f.movementState = 'returning';
       }
     });
+  }
+  function enforceControlledRange(dt) {
+    const s = game.state, current = actor();
+    if (!s || !current || current.kind === 'body') return;
+    const target = followTarget(current);
+    if (!target || (current.kind === 'parasite' && !alive(target))) {
+      if (current.kind === 'parasite') Idora.removeFollower(s, current.id, 'host-unavailable');
+      s.controlledId = s.body.id; s.body.controlled = true; syncHunterFromActor(); return;
+    }
+    const outside = Math.hypot(target.x - current.x, target.y - current.y) > controlRangeUnits(current);
+    current.rangeOutsideTime = outside ? (Number(current.rangeOutsideTime) || 0) + dt : 0;
+    if (current.rangeOutsideTime >= Idora.CONFIG.controlRangeGraceSeconds) {
+      current.controlled = false;
+      current.movementState = 'returning';
+      current.rangeOutsideTime = 0;
+      s.controlledId = s.body.id;
+      s.body.controlled = true;
+      s.controlSwitchCooldown = 0;
+      syncHunterFromActor();
+      sayIdora('操作範囲外：イドーラ本体へ自動的に操作を戻しました');
+    }
   }
   function hitWithFollower(f, target) {
     if (!f || !target || !alive(target) || f.attackRecovery > 0) return false;
@@ -201,7 +222,7 @@
     );
     const list = document.createElement('div');
     list.id = 'idoraSelectionList';
-    list.style.cssText = 'display:none;flex-direction:column;gap:5px;';
+    list.style.cssText = 'display:none;position:fixed;right:clamp(210px,26vw,390px);bottom:clamp(100px,18vh,190px);width:240px;height:240px;border-radius:50%;z-index:95;background:radial-gradient(circle,#241b36f5 0%,#101321f5 66%,#080b13f2 100%);border:2px solid #bba6e8;box-shadow:0 12px 38px #000b;pointer-events:auto;';
     panel.append(row, list);
     document.body.append(panel);
     game.ui = panel;
@@ -449,7 +470,8 @@
     };
     setButton('idoraAttack', attackReady);
     setButton('idoraSoul', !!a, a?.soulActive ? '本体へ帰還' : '魂化');
-    setButton('idoraConvey', !!a && otherActors);
+    setButton('idoraConvey', !!a && otherActors,
+      game.state?.controlSwitchCooldown > 0 ? '伝道 ' + Math.ceil(game.state.controlSwitchCooldown) + '秒' : '伝道');
     setButton('idoraParasite', parasiteReady);
     setButton('idoraWall', wallReady);
     setButton('idoraWallAngle', wallReady, game.wallAngle === 0 ? '壁向き：横' : '壁向き：縦');
@@ -467,9 +489,11 @@
       if (active()) {
         const current = actor();
         const form = current?.kind === 'body' ? 'イドーラ本体' :
-          current?.kind === 'companion' ? '同行信者' : '寄生信者';
+          current?.kind === 'companion' ? '原生信者' : '寄生信者';
+        const cooldown = Math.ceil(game.state.controlSwitchCooldown || 0);
         status.textContent = '創造：' + Math.floor(game.state.body.gauge) + '% / 操作：' +
           form + (current?.soulActive ? '（魂化中）' : '') +
+          ' / 伝道：' + (cooldown > 0 ? cooldown + '秒' : '可能') +
           ' / 信者：' + game.state.followers.length + '体';
       }
     }
@@ -589,6 +613,7 @@
       syncActorFromHunter();
     }
     followActors(dt);
+    if (playerRole === 'hunter') enforceControlledRange(dt);
     if (playerRole !== 'hunter') syncHunterFromActor();
     updateSymbol(dt);
     updateAISymbols(dt);
@@ -619,10 +644,21 @@
        viewportH / 2 - camera.cy * camera.zoom);
     const controlled = actor();
     if (playerRole === 'survivor' && controlled && controlled.kind !== 'body') {
-      const radius = Number(window.__shIdentityVRangeUnits?.(32)) || 1066;
-      x.beginPath(); x.arc(controlled.x, controlled.y, radius, 0, Math.PI * 2);
-      x.strokeStyle = 'rgba(206, 170, 255, .22)'; x.lineWidth = 4 / camera.zoom;
-      x.setLineDash([14 / camera.zoom, 12 / camera.zoom]); x.stroke(); x.setLineDash([]);
+      const radius = controlRangeUnits(controlled);
+      const origin = followTarget(controlled);
+      if (origin) {
+        x.beginPath(); x.arc(origin.x, origin.y, radius, 0, Math.PI * 2);
+        x.strokeStyle = 'rgba(206, 170, 255, .22)'; x.lineWidth = 4 / camera.zoom;
+        x.setLineDash([14 / camera.zoom, 12 / camera.zoom]); x.stroke(); x.setLineDash([]);
+      }
+    } else if (playerRole === 'hunter' && controlled && controlled.kind !== 'body') {
+      const radius = controlRangeUnits(controlled);
+      const origin = followTarget(controlled);
+      if (origin) {
+        x.beginPath(); x.arc(origin.x, origin.y, radius, 0, Math.PI * 2);
+        x.strokeStyle = 'rgba(255, 105, 125, .42)'; x.lineWidth = 3 / camera.zoom;
+        x.setLineDash([12 / camera.zoom, 9 / camera.zoom]); x.stroke(); x.setLineDash([]);
+      }
     }
     game.state.walls.forEach(w => {
       x.save(); x.translate(w.x,w.y); x.rotate(w.angle);
