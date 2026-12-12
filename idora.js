@@ -189,7 +189,11 @@
     f.lastAttackAt = state.elapsed;
     f.gauge = clamp(f.gauge + CONFIG.hitGaugeGain, 0, 100);
     if (f.kind === 'companion') { state.body.gauge = f.gauge; }
-    if (typeof applyDamage === 'function') applyDamage(target, f);
+    if (typeof applyDamage === 'function' && applyDamage(target, f) === false) {
+      f.gauge = clamp(f.gauge - CONFIG.hitGaugeGain, 0, 100);
+      f.attackRecovery = 0;
+      return false;
+    }
     state.walls.forEach(w => { w.expiresAt = Math.min(w.expiresAt, state.elapsed + 1); });
     if (f.kind === 'parasite') {
       const targetOwnFollower = hostFollower(state, target.id);
