@@ -111,6 +111,7 @@
     state.body.createdAt = state.elapsed;
     state.companion = addFollower(state, null, state.body.x, state.body.y, state.body.gauge, true);
     state.controlledId = state.companion.id;
+    state.companion.controlled = true;
     emit(state, 'started');
     return state;
   }
@@ -202,7 +203,6 @@
     if (!state.active || !owner) return null;
     const isBody = owner.kind === 'body';
     const cost = isBody ? CONFIG.idoraWallCost : (state.presence >= 1 ? CONFIG.presence1FollowerWallCost : CONFIG.followerWallCost);
-    if (owner.gauge < cost) return null;
     const sharedGauge = owner.kind === 'companion' || owner.kind === 'body';
     const availableGauge = sharedGauge ? state.body.gauge : owner.gauge;
     if (availableGauge < cost) return null;
