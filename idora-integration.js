@@ -22,14 +22,16 @@
     HN.x = a.x; HN.y = a.y;
     HN.dirX = a.dirX || 1; HN.dirY = a.dirY || 0;
     HN.attack = 0; HN.attackRecovery = 0;
-    HN.soul = false; HN.fourControl = false;
+    HN.soul = !!a.soulActive; HN.sx = Number(a.soulX) || a.x; HN.sy = Number(a.soulY) || a.y;
+    HN.fourControl = false;
     HN.attackState = { phase: 'idle', targetId: null, elapsed: 0, duration: 0, recovery: 0,
       originX: HN.x, originY: HN.y, hitConfirmed: false };
   }
   function syncActorFromHunter() {
     const a = actor();
     if (!a) return;
-    a.x = HN.x; a.y = HN.y;
+    if (HN.soul) { a.soulActive = true; a.soulX = Number(HN.sx) || a.soulX || a.x; a.soulY = Number(HN.sy) || a.soulY || a.y; }
+    else { a.x = HN.x; a.y = HN.y; a.soulActive = false; a.soulX = a.x; a.soulY = a.y; }
     if (Math.hypot(input.x, input.y) > .08) {
       const len = Math.hypot(input.x, input.y);
       a.dirX = input.x / len; a.dirY = input.y / len;
@@ -143,6 +145,7 @@
     attack.style.cssText += 'width:100%;min-height:48px;background:#8f3048;border-color:#f0a4b8;font-size:15px;';
     panel.append(attack);
     row.append(
+      createButton('idoraSoul', '魂化', toggleControlledSoul),
       createButton('idoraConvey', '操作対象', showFollowers),
       createButton('idoraParasite', '寄生', showHosts),
       createButton('idoraWall', '創造の壁', createCurrentWall),
@@ -174,6 +177,21 @@
     });
     list.style.display = items.length ? 'flex' : 'none';
     if (!items.length) sayIdora('対象がいません');
+  }
+  function toggleControlledSoul() {
+    if (!active() || playerRole !== 'hunter') return;
+    const a = actor();
+    if (!a) return;
+    if (!Idora.toggleSoul(game.state, a.id)) return sayIdora('魂化を切り替えられません');
+    if (a.soulActive) {
+      HN.soul = true; HN.sx = a.soulX; HN.sy = a.soulY;
+      sayIdora((a.kind === 'body' ? 'イドーラ' : '信者') + 'の魂を分離しました');
+    } else {
+      HN.soul = false; HN.x = a.x; HN.y = a.y;
+      HN.sx = a.x; HN.sy = a.y;
+      sayIdora((a.kind === 'body' ? 'イドーラ' : '信者') + 'が本体へ帰還しました');
+    }
+    refreshUI();
   }
   function showFollowers() {
     if (!active() || playerRole !== 'hunter') return;
@@ -374,8 +392,9 @@
     const role = document.getElementById('role');
     if (role) role.textContent = '操作：' + (playerRole === 'hunter' ? '原初の母 イドーラ' : 'サバイバー');
     const curse = document.getElementById('curseUI'); if (curse) curse.style.display = 'none';
-    const hide = ['hSoul','hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','hSoulReturn'];
+    const hide = ['hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];
     hide.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+    ['hSoul','hSoulReturn'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
     const attack = document.getElementById('hAttack'); if (attack) attack.style.display = playerRole === 'hunter' ? 'block' : 'none';
     syncHunterFromActor(); refreshUI(); return result;
   }
@@ -441,7 +460,14 @@
         const len = Math.hypot(oldX, oldY), speed = a.kind === 'body'
           ? Idora.CONFIG.bodySpeed
           : Idora.CONFIG.followerSpeed * (game.state.presence >= 2 ? 1.07 : 1);
-        moveSolid(HN, oldX/len, oldY/len, speed, dt);
+        if (a.soulActive) {
+          const spirit = { x: a.soulX, y: a.soulY };
+          moveSolid(spirit, oldX/len, oldY/len, speed, dt);
+          a.soulX = spirit.x; a.soulY = spirit.y;
+          HN.soul = true; HN.sx = spirit.x; HN.sy = spirit.y;
+        } else {
+          moveSolid(HN, oldX/len, oldY/len, speed, dt);
+        }
       }
       syncActorFromHunter();
     }
@@ -484,23 +510,58 @@
       x.beginPath(); x.arc(m.x,m.y,13,0,Math.PI*2); x.fillStyle = '#e5d28a'; x.fill();
       x.strokeStyle = '#fff3c4'; x.lineWidth = 3; x.stroke();
     });
-    Idora.allFollowers(game.state).filter(f => f.alive).forEach(f => {
-      // Clear humanoid silhouette rather than the previous tiny dot marker.
-      x.save(); x.translate(f.x, f.y); x.rotate(Math.atan2(f.dirY || 0, f.dirX || 1) + Math.PI / 2);
-      x.globalAlpha = 0.28; x.fillStyle = '#000'; x.beginPath(); x.ellipse(0, 7, 18, 9, 0, 0, Math.PI*2); x.fill();
-      x.globalAlpha = 1; x.lineCap = 'round'; x.lineJoin = 'round';
-      x.strokeStyle = '#d8c8f4'; x.lineWidth = 7;
-      x.beginPath(); x.moveTo(-5, 1); x.lineTo(-9, 13); x.moveTo(5, 1); x.lineTo(9, 13); x.stroke();
-      x.fillStyle = f.kind === 'companion' ? '#b7a4e8' : '#8b70bd';
-      x.fillRect(-10, -12, 20, 21);
-      x.fillStyle = '#e7dcff'; x.beginPath(); x.arc(0, -18, 8, 0, Math.PI*2); x.fill();
-      x.strokeStyle = '#fff'; x.lineWidth = 2; x.stroke();
-      if (f.id === game.state.controlledId) {
-        x.strokeStyle = '#ffe58a'; x.lineWidth = 3; x.beginPath(); x.ellipse(0, 0, 22, 29, 0, 0, Math.PI*2); x.stroke();
+    function drawActorModel(a, isBody, spirit = false) {
+      const px = spirit ? a.soulX : a.x, py = spirit ? a.soulY : a.y;
+      const scale = isBody ? 1.28 : 1;
+      x.save(); x.translate(px, py);
+      x.rotate(Math.atan2(a.dirY || 0, a.dirX || 1) + Math.PI / 2);
+      x.scale(scale, scale);
+      x.globalAlpha = .26; x.fillStyle = '#05030b';
+      x.beginPath(); x.ellipse(0, 8, 17, 8, 0, 0, Math.PI * 2); x.fill();
+      x.globalAlpha = spirit ? .72 : (a.soulActive ? .52 : 1);
+      // Long, layered mantle and trailing veils.
+      const mantle = x.createLinearGradient(-13, -12, 14, 24);
+      mantle.addColorStop(0, isBody ? '#d9c9ef' : '#c7b5e4');
+      mantle.addColorStop(.28, isBody ? '#514064' : '#6f5a89');
+      mantle.addColorStop(1, '#171020');
+      x.fillStyle = mantle;
+      x.beginPath(); x.moveTo(-9, -14); x.quadraticCurveTo(-18, 1, -15, 21);
+      x.quadraticCurveTo(-7, 17, 0, 25); x.quadraticCurveTo(8, 17, 15, 21);
+      x.quadraticCurveTo(18, 1, 9, -14); x.closePath(); x.fill();
+      x.strokeStyle = isBody ? '#b9a2d6' : '#9d87ba'; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(-7, -9); x.quadraticCurveTo(-20, 7, -22, 20);
+      x.moveTo(7, -9); x.quadraticCurveTo(20, 7, 22, 20); x.stroke();
+      // Arms and narrow lower body.
+      x.strokeStyle = '#d9c9e8'; x.lineWidth = 4; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(-9, -8); x.lineTo(-15, 6); x.moveTo(9, -8); x.lineTo(15, 6); x.stroke();
+      x.strokeStyle = '#241a30'; x.lineWidth = 5;
+      x.beginPath(); x.moveTo(-5, 17); x.lineTo(-7, 27); x.moveTo(5, 17); x.lineTo(7, 27); x.stroke();
+      // Head, face veil and crown-like tendrils.
+      x.fillStyle = '#d8c9e5'; x.beginPath(); x.ellipse(0, -20, 7, 9, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#241a31'; x.beginPath(); x.arc(0, -23, 9, Math.PI, Math.PI * 2); x.fill();
+      x.strokeStyle = '#cbb5e8'; x.lineWidth = 2;
+      x.beginPath(); x.moveTo(-5, -27); x.quadraticCurveTo(-18, -35, -17, -45);
+      x.moveTo(5, -27); x.quadraticCurveTo(18, -35, 17, -45);
+      x.moveTo(-2, -29); x.quadraticCurveTo(-8, -43, -3, -49);
+      x.moveTo(2, -29); x.quadraticCurveTo(8, -43, 3, -49); x.stroke();
+      x.fillStyle = '#f1e5ff'; x.fillRect(-4, -22, 2, 2); x.fillRect(2, -22, 2, 2);
+      if (spirit) {
+        x.strokeStyle = '#8feaff'; x.lineWidth = 2; x.setLineDash([4, 3]);
+        x.beginPath(); x.ellipse(0, 0, 25, 35, 0, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+      } else if (a.id === game.state.controlledId) {
+        x.strokeStyle = '#ffe58a'; x.lineWidth = 2.5;
+        x.beginPath(); x.ellipse(0, 0, 23, 33, 0, 0, Math.PI * 2); x.stroke();
       }
-      x.fillStyle = '#fff'; x.font = 'bold 10px sans-serif'; x.textAlign = 'center';
-      x.fillText(f.kind === 'companion' ? '同行信者' : '信者', 0, -32);
       x.restore();
+    }
+    // Idora herself is rendered only on the hunter's own client; survivors never see her.
+    if (playerRole === 'hunter') {
+      drawActorModel(game.state.body, true, false);
+      if (game.state.body.soulActive) drawActorModel(game.state.body, true, true);
+    }
+    Idora.allFollowers(game.state).filter(f => f.alive).forEach(f => {
+      drawActorModel(f, false, false);
+      if (f.soulActive) drawActorModel(f, false, true);
     });
     x.restore();
     return result;
@@ -550,6 +611,7 @@
     start: () => root.startMatch('idora'),
     attack: attackControlled,
     switchControl: id => { const ok = Idora.switchControl(game.state,id); if(ok)syncHunterFromActor(); return ok; },
+    toggleSoul: () => { const a=actor(); return !!a && Idora.toggleSoul(game.state,a.id); },
     createParasite: id => { const v=byId(id); return v && Idora.createParasite(game.state,v,game.state.elapsed,survivorId(v)); },
     updateAISymbols,
     isActive: active,
