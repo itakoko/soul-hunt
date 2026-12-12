@@ -358,6 +358,9 @@
     }
     followActors(dt);
     if (playerRole !== 'hunter') syncHunterFromActor();
+    if (game.state.presence >= 2 && HN.palletBreaking && HN.palletBreaking.breaking) {
+      HN.palletBreaking.breakElapsed = (Number(HN.palletBreaking.breakElapsed) || 0) + dt * (Idora.CONFIG.followerPalletBreakBonusPresence2 / 100);
+    }
     updateSymbol(dt);
     if (playerRole === 'hunter') {
       const a = actor();
