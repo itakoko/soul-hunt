@@ -147,6 +147,13 @@
     return true;
   }
 
+  function onHostDamaged(state, hostId) {
+    const follower = hostFollower(state, hostId);
+    if (!follower) return false;
+    state.retainedHostGauges[hostId] = follower.gauge;
+    return removeFollower(state, follower.id, 'host-damaged');
+  }
+
   function beginRemoval(state, followerId, removerId, self = false) {
     const f = state.followers.find(q => q.id === followerId && q.alive);
     if (!f) return null;
@@ -184,15 +191,7 @@
     if (f.kind === 'companion') { state.body.gauge = f.gauge; }
     if (typeof applyDamage === 'function') applyDamage(target, f);
     state.walls.forEach(w => { w.expiresAt = Math.min(w.expiresAt, state.elapsed + 1); });
-    if (f.kind === 'parasite' && f.hostId === target.id) {
-      // The host's own follower vanishes on a successful attack; its gauge is retained for resummoning.
-      state.retainedHostGauges[target.id] = f.gauge;
-      f.alive = false;
-      state.followers = state.followers.filter(q => q.id !== f.id);
-      state.parasitizedCount = state.followers.length;
-      const mark = state.marks.find(m => m.followerId === f.id);
-      if (mark) mark.active = false;
-    } else if (f.kind === 'parasite') {
+    if (f.kind === 'parasite') {
       const targetOwnFollower = hostFollower(state, target.id);
       if (targetOwnFollower && targetOwnFollower.id !== f.id) {
         state.parasiteCooldown = Math.max(0, state.parasiteCooldown - CONFIG.parasiteCooldown * 0.4);
@@ -271,7 +270,7 @@
 
   const api = Object.freeze({
     CONFIG, createState, start, tick, setPresence, createParasite, removeFollower,
-    beginRemoval, advanceRemoval, switchControl, attack, createWall, transferGauge, useSupportSkill,
+    beginRemoval, advanceRemoval, onHostDamaged, switchControl, attack, createWall, transferGauge, useSupportSkill,
     actorById, allFollowers, hostFollower, removalSeconds, wallBlocksPoint
   });
   root.SoulHuntIdora = api;
