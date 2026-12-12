@@ -551,45 +551,74 @@
     });
     function drawActorModel(a, isBody, spirit = false) {
       const px = spirit ? a.soulX : a.x, py = spirit ? a.soulY : a.y;
-      const scale = isBody ? 1.28 : 1;
+      const scale = isBody ? 1.32 : 0.92;
       x.save(); x.translate(px, py);
       x.rotate(Math.atan2(a.dirY || 0, a.dirX || 1) + Math.PI / 2);
       x.scale(scale, scale);
-      x.globalAlpha = .26; x.fillStyle = '#05030b';
-      x.beginPath(); x.ellipse(0, 8, 17, 8, 0, 0, Math.PI * 2); x.fill();
-      x.globalAlpha = spirit ? .72 : (a.soulActive ? .52 : 1);
-      // Long, layered mantle and trailing veils.
-      const mantle = x.createLinearGradient(-13, -12, 14, 24);
-      mantle.addColorStop(0, isBody ? '#d9c9ef' : '#c7b5e4');
-      mantle.addColorStop(.28, isBody ? '#514064' : '#6f5a89');
-      mantle.addColorStop(1, '#171020');
-      x.fillStyle = mantle;
-      x.beginPath(); x.moveTo(-9, -14); x.quadraticCurveTo(-18, 1, -15, 21);
-      x.quadraticCurveTo(-7, 17, 0, 25); x.quadraticCurveTo(8, 17, 15, 21);
-      x.quadraticCurveTo(18, 1, 9, -14); x.closePath(); x.fill();
-      x.strokeStyle = isBody ? '#b9a2d6' : '#9d87ba'; x.lineWidth = 2;
-      x.beginPath(); x.moveTo(-7, -9); x.quadraticCurveTo(-20, 7, -22, 20);
-      x.moveTo(7, -9); x.quadraticCurveTo(20, 7, 22, 20); x.stroke();
-      // Arms and narrow lower body.
-      x.strokeStyle = '#d9c9e8'; x.lineWidth = 4; x.lineCap = 'round';
-      x.beginPath(); x.moveTo(-9, -8); x.lineTo(-15, 6); x.moveTo(9, -8); x.lineTo(15, 6); x.stroke();
-      x.strokeStyle = '#241a30'; x.lineWidth = 5;
-      x.beginPath(); x.moveTo(-5, 17); x.lineTo(-7, 27); x.moveTo(5, 17); x.lineTo(7, 27); x.stroke();
-      // Head, face veil and crown-like tendrils.
-      x.fillStyle = '#d8c9e5'; x.beginPath(); x.ellipse(0, -20, 7, 9, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#241a31'; x.beginPath(); x.arc(0, -23, 9, Math.PI, Math.PI * 2); x.fill();
-      x.strokeStyle = '#cbb5e8'; x.lineWidth = 2;
-      x.beginPath(); x.moveTo(-5, -27); x.quadraticCurveTo(-18, -35, -17, -45);
-      x.moveTo(5, -27); x.quadraticCurveTo(18, -35, 17, -45);
-      x.moveTo(-2, -29); x.quadraticCurveTo(-8, -43, -3, -49);
-      x.moveTo(2, -29); x.quadraticCurveTo(8, -43, 3, -49); x.stroke();
-      x.fillStyle = '#f1e5ff'; x.fillRect(-4, -22, 2, 2); x.fillRect(2, -22, 2, 2);
+      x.globalAlpha = spirit ? .74 : (a.soulActive ? .46 : 1);
+      x.fillStyle = '#05030b';
+      x.beginPath(); x.ellipse(0, 12, isBody ? 19 : 14, 7, 0, 0, Math.PI * 2); x.fill();
+
+      if (isBody) {
+        // Idora: a tall, veiled mother figure with a crown and long layered robes.
+        const robe = x.createLinearGradient(-16, -18, 18, 34);
+        robe.addColorStop(0, '#eee1fa'); robe.addColorStop(.22, '#8d719f');
+        robe.addColorStop(.62, '#493453'); robe.addColorStop(1, '#17101f');
+        x.fillStyle = robe;
+        x.beginPath(); x.moveTo(-9,-16); x.quadraticCurveTo(-19,0,-21,29);
+        x.quadraticCurveTo(-12,34,0,30); x.quadraticCurveTo(12,34,21,29);
+        x.quadraticCurveTo(19,0,9,-16); x.closePath(); x.fill();
+        x.strokeStyle = '#c9b3dc'; x.lineWidth = 2;
+        x.beginPath(); x.moveTo(-8,-10); x.quadraticCurveTo(-22,9,-25,26);
+        x.moveTo(8,-10); x.quadraticCurveTo(22,9,25,26);
+        x.moveTo(0,-8); x.lineTo(0,28); x.stroke();
+        x.fillStyle = '#24172d';
+        x.beginPath(); x.moveTo(-8,17); x.lineTo(-5,30); x.lineTo(0,25);
+        x.lineTo(5,30); x.lineTo(8,17); x.closePath(); x.fill();
+        // Veil and mantle.
+        x.strokeStyle = '#ddc9ec'; x.lineWidth = 3; x.lineCap = 'round';
+        x.beginPath(); x.moveTo(-8,-10); x.quadraticCurveTo(-18,2,-15,16);
+        x.moveTo(8,-10); x.quadraticCurveTo(18,2,15,16); x.stroke();
+        x.fillStyle = '#d9c8e8'; x.beginPath(); x.ellipse(0,-22,8,10,0,0,Math.PI*2); x.fill();
+        x.fillStyle = '#21152b'; x.beginPath(); x.arc(0,-26,9,Math.PI,Math.PI*2); x.fill();
+        x.fillStyle = '#f4e7ff'; x.fillRect(-4,-23,2,2); x.fillRect(2,-23,2,2);
+        // Crown: multiple curved tendrils make the main body unmistakable.
+        x.strokeStyle = '#d9c4ee'; x.lineWidth = 2.4;
+        x.beginPath();
+        x.moveTo(-6,-29); x.quadraticCurveTo(-19,-39,-17,-51);
+        x.moveTo(-2,-31); x.quadraticCurveTo(-10,-46,-5,-56);
+        x.moveTo(2,-31); x.quadraticCurveTo(10,-46,5,-56);
+        x.moveTo(6,-29); x.quadraticCurveTo(19,-39,17,-51);
+        x.stroke();
+        x.fillStyle = '#e9d9f7'; x.beginPath(); x.arc(0,-32,3,0,Math.PI*2); x.fill();
+      } else {
+        // Followers: smaller, hunched leech-like attendants, deliberately distinct
+        // from the tall Idora body; host identity is shown by their colored crest.
+        const mantle = x.createLinearGradient(-13,-10,13,24);
+        mantle.addColorStop(0, '#cbb9e6'); mantle.addColorStop(.35, '#705985');
+        mantle.addColorStop(1, '#20182b');
+        x.fillStyle = mantle;
+        x.beginPath(); x.moveTo(-8,-10); x.quadraticCurveTo(-17,1,-14,18);
+        x.lineTo(-8,24); x.lineTo(0,19); x.lineTo(8,24); x.lineTo(14,18);
+        x.quadraticCurveTo(17,1,8,-10); x.closePath(); x.fill();
+        x.strokeStyle = '#a992c8'; x.lineWidth = 2;
+        x.beginPath(); x.moveTo(-8,-4); x.lineTo(-17,11); x.moveTo(8,-4); x.lineTo(17,11);
+        x.moveTo(-5,17); x.lineTo(-7,26); x.moveTo(5,17); x.lineTo(7,26); x.stroke();
+        x.fillStyle = '#d8c9e7'; x.beginPath(); x.ellipse(0,-15,7,8,0,0,Math.PI*2); x.fill();
+        x.fillStyle = '#201629'; x.beginPath(); x.arc(0,-18,8,Math.PI,Math.PI*2); x.fill();
+        x.fillStyle = '#f5e7ff'; x.fillRect(-3,-16,2,2); x.fillRect(2,-16,2,2);
+        x.strokeStyle = '#bca4dc'; x.lineWidth = 2;
+        x.beginPath(); x.moveTo(-5,-21); x.quadraticCurveTo(-13,-30,-12,-38);
+        x.moveTo(5,-21); x.quadraticCurveTo(13,-30,12,-38); x.stroke();
+        x.fillStyle = '#f0d9a2'; x.beginPath(); x.arc(0,-6,3,0,Math.PI*2); x.fill();
+      }
       if (spirit) {
-        x.strokeStyle = '#8feaff'; x.lineWidth = 2; x.setLineDash([4, 3]);
-        x.beginPath(); x.ellipse(0, 0, 25, 35, 0, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+        x.strokeStyle = '#8feaff'; x.lineWidth = 2; x.setLineDash([4,3]);
+        x.beginPath(); x.ellipse(0,2,isBody?29:22,isBody?43:31,0,0,Math.PI*2); x.stroke();
+        x.setLineDash([]);
       } else if (a.id === game.state.controlledId) {
         x.strokeStyle = '#ffe58a'; x.lineWidth = 2.5;
-        x.beginPath(); x.ellipse(0, 0, 23, 33, 0, 0, Math.PI * 2); x.stroke();
+        x.beginPath(); x.ellipse(0,2,isBody?27:21,isBody?40:29,0,0,Math.PI*2); x.stroke();
       }
       x.restore();
     }
