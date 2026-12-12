@@ -4282,9 +4282,10 @@ function openEditor(){const guess=inferProfile();side.value=guess.split(':')[0];
 function restoreActiveHunterProfile(){
  if(typeof playerRole==='undefined'||playerRole!=='hunter')return;
  const activeKey='hunter:'+(typeof hunterVisual!=='undefined'?hunterVisual:'flab');
- const activeIds=activeKey==='hunter:ivy'?ivyIds:flabIds;
+ const activeIds=activeKey==='hunter:ivy'?ivyIds:activeKey==='hunter:idora'?idoraIds:flabIds;
  const all=[...new Set([...flabIds,...ivyIds,...idoraIds])];
  all.forEach(id=>{const el=element(id);if(el){el.style.setProperty('display',activeIds.includes(id)?'block':'none','important');}});
+ const idoraPanel=$('idoraControls');if(idoraPanel)idoraPanel.style.display=activeKey==='hunter:idora'?'flex':'none';
  const fs=$('flabSoulSelect');if(fs)fs.style.setProperty('display',activeKey==='hunter:flab'&&HN&&HN.fourControl?'grid':'none','important');
  const hs=$('hunterSkills');if(hs)hs.style.setProperty('display','grid','important');
  profileKey=activeKey;
