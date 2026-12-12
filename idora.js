@@ -121,16 +121,17 @@
     emit(state, 'presence', { level: state.presence });
   }
 
-  function createParasite(state, survivor, now = state.elapsed) {
+  function createParasite(state, survivor, now = state.elapsed, hostId = survivor && survivor.id) {
     if (!state.active || !survivor || state.parasiteCooldown > 0) return null;
-    if (hostFollower(state, survivor.id)) return null;
+    const resolvedHostId = hostId == null ? survivor.id : hostId;
+    if (hostFollower(state, resolvedHostId)) return null;
     if (state.followers.length >= CONFIG.maxFollowers) return null;
-    const retainedGauge = Number(state.retainedHostGauges[survivor.id]);
-    const f = addFollower(state, survivor.id, survivor.x, survivor.y, Number.isFinite(retainedGauge) ? retainedGauge : 25, false);
+    const retainedGauge = Number(state.retainedHostGauges[resolvedHostId]);
+    const f = addFollower(state, resolvedHostId, survivor.x, survivor.y, Number.isFinite(retainedGauge) ? retainedGauge : 25, false);
     if (!f) return null;
     state.parasiteCooldown = CONFIG.parasiteCooldown;
     state.parasitizedCount = Math.min(CONFIG.maxFollowers, state.parasitizedCount + 1);
-    state.marks.push({ id: 'idora-mark-' + f.id, hostId: survivor.id, x: survivor.x, y: survivor.y, followerId: f.id, active: true, createdAt: now });
+    state.marks.push({ id: 'idora-mark-' + f.id, hostId: resolvedHostId, x: survivor.x, y: survivor.y, followerId: f.id, active: true, createdAt: now });
     emit(state, 'parasite-created', { followerId: f.id, hostId: survivor.id });
     return f;
   }
@@ -181,7 +182,7 @@
     return true;
   }
 
-  function attack(state, followerId, target, applyDamage) {
+  function attack(state, followerId, target, applyDamage, targetId = target && target.id) {
     const f = actorById(state, followerId);
     if (!state.active || !f || !f.alive || f.kind === 'body' || !target || f.attackRecovery > 0) return false;
     if (distance(f, target) > CONFIG.attackRange) return false;
@@ -196,13 +197,14 @@
       return false;
     }
     state.walls.forEach(w => { w.expiresAt = Math.min(w.expiresAt, state.elapsed + 1); });
+    const resolvedTargetId = targetId == null ? target.id : targetId;
     if (f.kind === 'parasite') {
-      const targetOwnFollower = hostFollower(state, target.id);
+      const targetOwnFollower = hostFollower(state, resolvedTargetId);
       if (targetOwnFollower && targetOwnFollower.id !== f.id) {
         state.parasiteCooldown = Math.max(0, state.parasiteCooldown - CONFIG.parasiteCooldown * 0.4);
       }
     }
-    emit(state, 'follower-hit', { followerId, targetId: target.id, gauge: f.gauge });
+    emit(state, 'follower-hit', { followerId, targetId: resolvedTargetId, gauge: f.gauge });
     return true;
   }
 
