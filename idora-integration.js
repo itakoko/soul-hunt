@@ -327,6 +327,11 @@
   if (typeof oldRange === 'function') root.hunterNormalAttackRange = function () {
     return active() ? Idora.CONFIG.attackRange : oldRange.apply(this, arguments);
   };
+  const oldDrawIvyStanding = root.drawIvyStanding;
+  if (typeof oldDrawIvyStanding === 'function') root.drawIvyStanding = function (px, py, scale, alpha) {
+    if (active() && Math.abs(px-HN.x)<.01 && Math.abs(py-HN.y)<.01) return;
+    return oldDrawIvyStanding.apply(this, arguments);
+  };
   const oldDrawStanding = root.drawFlabStanding;
   if (typeof oldDrawStanding === 'function') root.drawFlabStanding = function (px, py, scale, alpha) {
     if (active() && Math.abs(px-HN.x)<.01 && Math.abs(py-HN.y)<.01) return;
