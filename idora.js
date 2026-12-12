@@ -110,8 +110,8 @@
     state.body.y = Number(y) || 0;
     state.body.createdAt = state.elapsed;
     state.companion = addFollower(state, null, state.body.x, state.body.y, state.body.gauge, true);
-    state.controlledId = state.companion.id;
-    state.companion.controlled = true;
+    state.controlledId = state.body.id;
+    state.body.controlled = true;
     emit(state, 'started');
     return state;
   }
@@ -166,7 +166,10 @@
     if (current && (current.attackRecovery > 0 || current._usingSkill)) return false;
     state.controlledId = followerId;
     state.controlCooldowns[followerId] = 1;
-    allFollowers(state).forEach(q => { q.controlled = q.id === followerId; });
+    if (current) current.controlled = false;
+    f.controlled = true;
+    allFollowers(state).forEach(q => { if (q.id !== followerId) q.controlled = false; });
+    state.body.controlled = state.body.id === followerId;
     emit(state, 'control-changed', { followerId });
     return true;
   }
@@ -180,6 +183,7 @@
     f.gauge = clamp(f.gauge + CONFIG.hitGaugeGain, 0, 100);
     if (f.kind === 'companion') { state.body.gauge = f.gauge; }
     if (typeof applyDamage === 'function') applyDamage(target, f);
+    state.walls.forEach(w => { w.expiresAt = Math.min(w.expiresAt, state.elapsed + 1); });
     if (f.kind === 'parasite' && f.hostId === target.id) {
       // The host's own follower vanishes on a successful attack; its gauge is retained for resummoning.
       state.retainedHostGauges[target.id] = f.gauge;
