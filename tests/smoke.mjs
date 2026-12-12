@@ -327,7 +327,9 @@ async function checkIdoraMatchIntegration() {
     await page.waitForSelector("#pickIdora");
     await page.locator("#pickIdora").evaluate(el => el.click());
     await page.waitForFunction(() => document.body.classList.contains("hunter-player") &&
-      window.__SH_IDORA_INTEGRATION__?.getState()?.active);
+      window.__SH_IDORA_INTEGRATION__?.getState()?.active &&
+      window.__SH_IDORA_INTEGRATION__?.isActive());
+    await page.waitForFunction(() => getComputedStyle(document.getElementById('idoraControls')).display === 'flex');
     await page.locator("#idoraWall").click();
     const wall = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
