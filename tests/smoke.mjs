@@ -397,13 +397,18 @@ async function checkIdoraMatchIntegration() {
       if (!follower) return { created: false };
       state.companion.x = S.x + 1000; state.companion.y = S.y;
       api.updateAISymbols(0.016);
-      const pickedAndStarted = S.idoraSymbol === true && S._idoraRemoving === true;
+      const first = { symbol: S.idoraSymbol, removing: S._idoraRemoving, task: S._idoraRemovalTask,
+        markActive: state.marks.some(m => m.active), followerCount: state.followers.length,
+        threat: { x: state.companion.x, y: state.companion.y }, survivor: { x: S.x, y: S.y } };
       api.updateAISymbols(36);
+      const second = { symbol: S.idoraSymbol, removing: S._idoraRemoving, task: S._idoraRemovalTask,
+        followerCount: state.followers.length };
       return {
         created: true,
-        pickedAndStarted,
+        pickedAndStarted: first.symbol === true && first.removing === true,
         symbolConsumed: S.idoraSymbol === false,
-        followerRemoved: !window.SoulHuntIdora.hostFollower(state, S.id)
+        followerRemoved: !window.SoulHuntIdora.hostFollower(state, S.id),
+        first, second
       };
     });
     if (!aiSymbol.created || !aiSymbol.pickedAndStarted || !aiSymbol.symbolConsumed || !aiSymbol.followerRemoved) {
