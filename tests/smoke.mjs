@@ -304,6 +304,26 @@ async function checkIvyStoneTransferChase() {
     S.x = 1850; S.y = 900; S.prevX = S.x; S.prevY = S.y;
     S.soul = false; S.down = false; S.alive = true; S.escaped = false;
     S.hp = 2; S.possessedByIvy = true; S.ivyPossessionCD = 0;
+    window.__ivyTrace = [];
+    const originalHunterAttack = window.hunterAttack;
+    window.hunterAttack = function() {
+      const result = originalHunterAttack.apply(this, arguments);
+      window.__ivyTrace.push({type:"attack-call",result,phase:HN.attackState?.phase,
+        soul:HN.soul,stun:HN.stun,recovery:HN.attackRecovery,
+        vault:!!HN.hunterVaulting,pallet:!!HN.palletBreaking,
+        distance:Math.hypot(HN.x-S.x,HN.y-S.y)});
+      return result;
+    };
+    window.__ivyTraceTimer = setInterval(() => {
+      const target = window.nearestSurvivorToHunter?.();
+      window.__ivyTrace.push({type:"tick",time:performance.now(),
+        mode:AI.hunter?.mode,decision:AI.hunter?.decision,attackCD:AI.hunter?.attackCD,
+        phase:HN.attackState?.phase,attack:HN.attack,stun:HN.stun,recovery:HN.attackRecovery,
+        soul:HN.soul,fourControl:HN.fourControl,vault:!!HN.hunterVaulting,pallet:!!HN.palletBreaking,
+        target:target?{x:target.x,y:target.y,hp:target.hp,escaped:target.escaped,down:target.down}:null,
+        distance:target?Math.hypot(HN.x-target.x,HN.y-target.y):null,
+        range:hunterNormalAttackRange()});
+    },150);
     [ALLY2, ALLY3, ALLY4].forEach(v => { v.down = false; v.hp = 0; v.alive = true; v.escaped = true; });
     let stone = {x:S.x,y:S.y};
     for (let radius = 0; radius <= 150; radius += 10) {
@@ -339,8 +359,10 @@ async function checkIvyStoneTransferChase() {
     mode:AI.hunter?.mode,
     attackPhase:HN.attackState?.phase,
     attack:HN.attack,
-    hp:S.hp
+    hp:S.hp,
+    trace:window.__ivyTrace?.slice(-80)
   }));
+  clearInterval(await page.evaluate(() => window.__ivyTraceTimer));
   if (after.blocked || (after.hp >= 2 && after.attackPhase === "idle" && !(after.attack > 0))) {
     throw new Error("Ivy AI approached but did not begin an attack: " +
       JSON.stringify({before,pursuit,after}));
