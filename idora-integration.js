@@ -123,7 +123,7 @@
   function createButton(id, label, handler) {
     const b = document.createElement('button');
     b.type = 'button'; b.id = id; b.textContent = label;
-    b.style.cssText = 'min-height:38px;padding:7px 10px;border:1px solid #bba6e8;border-radius:9px;background:#211a35;color:#fff;font-weight:800;font-size:12px;touch-action:manipulation;';
+    b.style.cssText = 'position:relative;flex:0 0 auto;max-width:100%;white-space:normal;min-height:38px;padding:7px 10px;border:1px solid #bba6e8;border-radius:9px;background:#211a35;color:#fff;font-weight:800;font-size:12px;touch-action:manipulation;';
     b.addEventListener('click', handler);
     return b;
   }
@@ -133,7 +133,7 @@
     panel.id = 'idoraControls';
     panel.style.cssText = 'position:fixed;right:10px;bottom:178px;z-index:65;display:none;flex-direction:column;gap:6px;max-width:min(230px,43vw);padding:8px;border-radius:12px;background:#090d18eF;border:1px solid #bba6e8;max-height:45vh;overflow:auto;';
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px;';
+    row.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;width:100%;gap:5px;';
     row.append(
       createButton('idoraConvey', '伝道', showFollowers),
       createButton('idoraParasite', '寄生', showHosts),
