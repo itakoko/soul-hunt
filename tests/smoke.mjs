@@ -334,9 +334,17 @@ async function checkIdoraMatchIntegration() {
     await page.locator("#roleHunter").evaluate(el => el.click());
     await page.waitForSelector("#pickIdora");
     await page.locator("#pickIdora").evaluate(el => el.click());
-    await page.waitForFunction(() => document.body.classList.contains("hunter-player") &&
-      window.__SH_IDORA_INTEGRATION__?.getState()?.active &&
-      window.__SH_IDORA_INTEGRATION__?.isActive());
+    await page.waitForTimeout(800);
+    const startDiagnostics = await page.evaluate(() => ({
+      integration: !!window.__SH_IDORA_INTEGRATION__,
+      state: window.__SH_IDORA_INTEGRATION__?.getState()?.active,
+      active: window.__SH_IDORA_INTEGRATION__?.isActive(),
+      diagnostics: window.__SH_IDORA_INTEGRATION__?.getDiagnostics(),
+      hunterPlayer: document.body.classList.contains('hunter-player')
+    }));
+    if (!startDiagnostics.integration || !startDiagnostics.state || !startDiagnostics.active || !startDiagnostics.hunterPlayer) {
+      throw new Error("Idora match did not activate: " + JSON.stringify(startDiagnostics));
+    }
     await page.waitForFunction(() => getComputedStyle(document.getElementById('idoraControls')).display === 'flex');
     await page.locator("#idoraWall").click();
     const wall = await page.evaluate(() => {
