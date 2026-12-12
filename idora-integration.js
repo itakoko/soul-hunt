@@ -22,14 +22,16 @@
     HN.x = a.x; HN.y = a.y;
     HN.dirX = a.dirX || 1; HN.dirY = a.dirY || 0;
     HN.attack = 0; HN.attackRecovery = 0;
-    HN.soul = false; HN.fourControl = false;
+    HN.soul = !!a.soulActive; HN.sx = Number(a.soulX) || a.x; HN.sy = Number(a.soulY) || a.y;
+    HN.fourControl = false;
     HN.attackState = { phase: 'idle', targetId: null, elapsed: 0, duration: 0, recovery: 0,
       originX: HN.x, originY: HN.y, hitConfirmed: false };
   }
   function syncActorFromHunter() {
     const a = actor();
     if (!a) return;
-    a.x = HN.x; a.y = HN.y;
+    if (HN.soul) { a.soulActive = true; a.soulX = Number(HN.sx) || a.soulX || a.x; a.soulY = Number(HN.sy) || a.soulY || a.y; }
+    else { a.x = HN.x; a.y = HN.y; a.soulActive = false; a.soulX = a.x; a.soulY = a.y; }
     if (Math.hypot(input.x, input.y) > .08) {
       const len = Math.hypot(input.x, input.y);
       a.dirX = input.x / len; a.dirY = input.y / len;
@@ -143,6 +145,7 @@
     attack.style.cssText += 'width:100%;min-height:48px;background:#8f3048;border-color:#f0a4b8;font-size:15px;';
     panel.append(attack);
     row.append(
+      createButton('idoraSoul', '魂化', toggleControlledSoul),
       createButton('idoraConvey', '操作対象', showFollowers),
       createButton('idoraParasite', '寄生', showHosts),
       createButton('idoraWall', '創造の壁', createCurrentWall),
@@ -174,6 +177,21 @@
     });
     list.style.display = items.length ? 'flex' : 'none';
     if (!items.length) sayIdora('対象がいません');
+  }
+  function toggleControlledSoul() {
+    if (!active() || playerRole !== 'hunter') return;
+    const a = actor();
+    if (!a) return;
+    if (!Idora.toggleSoul(game.state, a.id)) return sayIdora('魂化を切り替えられません');
+    if (a.soulActive) {
+      HN.soul = true; HN.sx = a.soulX; HN.sy = a.soulY;
+      sayIdora((a.kind === 'body' ? 'イドーラ' : '信者') + 'の魂を分離しました');
+    } else {
+      HN.soul = false; HN.x = a.x; HN.y = a.y;
+      HN.sx = a.x; HN.sy = a.y;
+      sayIdora((a.kind === 'body' ? 'イドーラ' : '信者') + 'が本体へ帰還しました');
+    }
+    refreshUI();
   }
   function showFollowers() {
     if (!active() || playerRole !== 'hunter') return;
@@ -374,8 +392,9 @@
     const role = document.getElementById('role');
     if (role) role.textContent = '操作：' + (playerRole === 'hunter' ? '原初の母 イドーラ' : 'サバイバー');
     const curse = document.getElementById('curseUI'); if (curse) curse.style.display = 'none';
-    const hide = ['hSoul','hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','hSoulReturn'];
+    const hide = ['hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];
     hide.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
+    ['hSoul','hSoulReturn'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
     const attack = document.getElementById('hAttack'); if (attack) attack.style.display = playerRole === 'hunter' ? 'block' : 'none';
     syncHunterFromActor(); refreshUI(); return result;
   }
@@ -550,6 +569,7 @@
     start: () => root.startMatch('idora'),
     attack: attackControlled,
     switchControl: id => { const ok = Idora.switchControl(game.state,id); if(ok)syncHunterFromActor(); return ok; },
+    toggleSoul: () => { const a=actor(); return !!a && Idora.toggleSoul(game.state,a.id); },
     createParasite: id => { const v=byId(id); return v && Idora.createParasite(game.state,v,game.state.elapsed,survivorId(v)); },
     updateAISymbols,
     isActive: active,
