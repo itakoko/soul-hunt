@@ -252,7 +252,7 @@
     const from = actorById(state, fromId), to = actorById(state, toId);
     if (!from || !to || from === to) return false;
     const sourceGauge = (from.kind === 'companion' || from.kind === 'body') ? state.body.gauge : from.gauge;
-    if (sourceGauge < CONFIG.transferGauge || to.kind === 'body' || to.kind === 'companion') return false;
+    if (sourceGauge < CONFIG.transferGauge || to.kind === 'body' || to.kind === 'companion' || to.gauge > 100 - CONFIG.transferGauge) return false;
     if (from.kind === 'companion' || from.kind === 'body') { state.body.gauge -= CONFIG.transferGauge; if (state.companion) state.companion.gauge = state.body.gauge; }
     else from.gauge -= CONFIG.transferGauge;
     to.gauge = clamp(to.gauge + CONFIG.transferGauge, 0, 100);
