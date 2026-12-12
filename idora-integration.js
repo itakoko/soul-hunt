@@ -487,9 +487,9 @@
       return result;
     };
   }
-  const mapInteractButton = document.getElementById('interact');
+  const mapInteractButtons = [document.getElementById('sh-action'), document.getElementById('interact'), document.getElementById('sh-hunter-break-pallet')].filter(Boolean);
   const hunterVaultButton = document.getElementById('sh-hunter-vault-action');
-  [mapInteractButton, hunterVaultButton].filter(Boolean).forEach(button => {
+  mapInteractButtons.concat(hunterVaultButton ? [hunterVaultButton] : []).forEach(button => {
     button.addEventListener('click', event => {
       if (active() && playerRole === 'hunter' && actor()?.kind === 'body') {
         event.preventDefault(); event.stopImmediatePropagation();
@@ -501,7 +501,7 @@
   if (typeof contextButtons === 'function') root.updateContextButtons = function () {
     const result = contextButtons.apply(this, arguments);
     if (active() && playerRole === 'hunter' && actor()?.kind === 'body') {
-      if (mapInteractButton) mapInteractButton.style.display = 'none';
+      mapInteractButtons.forEach(button => { button.style.display = 'none'; });
       if (hunterVaultButton) hunterVaultButton.style.display = 'none';
     }
     return result;
