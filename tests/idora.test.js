@@ -115,3 +115,13 @@ test('follower hit makes all created walls disappear after one second', () => {
   Idora.tick(state, 1.1);
   assert.equal(state.walls.length, 0);
 });
+
+test('rejected damage does not consume follower gauge or start attack recovery', () => {
+  const state = Idora.createState();
+  Idora.start(state, 0, 0);
+  const follower = Idora.companion || state.companion;
+  const before = follower.gauge;
+  assert.equal(Idora.attack(state, follower.id, { id: 's1', x: 10, y: 0 }, () => false), false);
+  assert.equal(follower.gauge, before);
+  assert.equal(follower.attackRecovery, 0);
+});
