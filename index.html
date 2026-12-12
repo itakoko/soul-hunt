@@ -4091,7 +4091,7 @@ window.addEventListener('resize',placeControls);setInterval(refresh,250);refresh
 if(window.__shControlEditorV2)return;window.__shControlEditorV2=true;
 const KEY='soul-hunt-control-layout-v2';
 const legacyKey='soul-hunt-control-layout-v1';
-const survivorCommonIds=['soul','soulReturn','act','skill','sh-flywheel-action','mirror','gate','stoneBreak','sh-board-action','sh-survivor-pallet-vault','sh-heal-action','sh-selfheal-action','sh-rescue-action'];
+const survivorCommonIds=['soul','soulReturn','act','skill','sh-flywheel-action','mirror','gate','stoneBreak','sh-board-action','sh-survivor-pallet-vault','sh-heal-action','sh-selfheal-action','sh-rescue-action','idoraSymbolAction'];
 const survivorIds=[...survivorCommonIds,'spirit','gamblerGiveUp'];
 const itakoIds=[...survivorCommonIds,'spirit'];
 const gamblerIds=[...survivorCommonIds,'gamblerGiveUp'];
@@ -4099,6 +4099,7 @@ const doctorIds=[...survivorCommonIds];
 const mercenaryIds=[...survivorCommonIds];
 const flabIds=['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack','flabPick0','flabPick1','flabPick2','flabPick3','sh-vault-action','sh-action','sh-release'];
 const ivyIds=['hSoul','hSoulReturn','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','sh-vault-action','sh-action','sh-release'];
+const idoraIds=['hAttack','idoraConvey','idoraParasite','idoraWall','idoraWallAngle','idoraTransfer','sh-action','sh-release','sh-hunter-break-pallet','sh-hunter-vault-action'];
 const profiles={
  'survivor:itako':{label:'サバイバー：いたこ',ids:itakoIds},
  'survivor:gambler':{label:'サバイバー：ギャンブラー',ids:gamblerIds},
@@ -4110,7 +4111,8 @@ const profiles={
  'survivor:collector':{label:'サバイバー：集め人',ids:survivorCommonIds},
  'survivor:offense':{label:'サバイバー：オフェンス',ids:survivorCommonIds},
  'hunter:flab':{label:'ハンター：四魂師 フラバルー',ids:flabIds},
- 'hunter:ivy':{label:'ハンター：魂葬師 アイヴィ',ids:ivyIds}
+ 'hunter:ivy':{label:'ハンター：魂葬師 アイヴィ',ids:ivyIds},
+ 'hunter:idora':{label:'ハンター：原初の母 イドーラ',ids:idoraIds}
 };
 let store={profiles:{},builtins:{}},profileKey='survivor:itako',editing=false,selected='skill',drag=null,copyCount=0,originalDisplays=new Map(),originalStyleAttrs=new Map();
 let undoStack=[],redoStack=[],historyApplying=false;
@@ -4124,11 +4126,11 @@ function defaultLayoutFor(ids){
  const items={},phone=document.body.classList.contains('ui-smartphone'),panelW=Math.min(phone?300:395,innerWidth*(phone?.58:.46));
  const buttonW=(panelW-30)/2,buttonH=phone?44:53,gapX=10,gapY=10;
  const rightCenter=innerWidth-12-10-buttonW/2,leftCenter=rightCenter-buttonW-gapX;
- if(profileKey==='hunter:flab'||profileKey==='hunter:ivy'){
-  const ivy=profileKey==='hunter:ivy';
-  const core=ivy?['hSoul','hSoulReturn','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry']:['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack'];
+ if(profileKey==='hunter:flab'||profileKey==='hunter:ivy'||profileKey==='hunter:idora'){
+  const ivy=profileKey==='hunter:ivy',idora=profileKey==='hunter:idora';
+  const core=idora?['hAttack','idoraConvey','idoraParasite','idoraWall','idoraTransfer','idoraWallAngle']:(ivy?['hSoul','hSoulReturn','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry']:['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack']);
   core.forEach((id,i)=>{if(!ids.includes(id))return;const col=i%2,row=Math.floor(i/2);items[id]={x:col?rightCenter:leftCenter,y:innerHeight-51-(Math.ceil(core.length/2)-1-row)*(buttonH+gapY),w:buttonW,h:buttonH,scale:1};});
-  if(!ivy){
+  if(!ivy&&!idora){
    const pickW=Math.min(54,(panelW-24-15)/4),pickH=36,gap=5,total=pickW*4+gap*3,startX=innerWidth-12-panelW+(panelW-total)/2+pickW/2;
    ['flabPick0','flabPick1','flabPick2','flabPick3'].forEach((id,i)=>{if(ids.includes(id))items[id]={x:startX+i*(pickW+gap),y:Math.max(pickH/2+8,innerHeight-51-(Math.ceil(core.length/2)*(buttonH+gapY))-pickH/2-7),w:pickW,h:pickH,scale:1};});
   }
@@ -4206,7 +4208,7 @@ function rememberOriginalStyle(el){if(el&&!originalStyleAttrs.has(el))originalSt
 // Capture every built-in control's untouched inline style before the editor can move anything.
 Object.values(profiles).forEach(p=>p.ids.forEach(id=>rememberOriginalStyle(element(id))));
 function syncProfileElements(){
- const ids=allProfileIds(),active=new Set(ids),all=[...new Set([...survivorIds,...flabIds,...ivyIds])];
+ const ids=allProfileIds(),active=new Set(ids),all=[...new Set([...survivorIds,...flabIds,...ivyIds,...idoraIds])];
  const hs=$('hunterSkills'),isHunter=profileKey.startsWith('hunter:');
   const fs=$('flabSoulSelect');if(fs&&profileKey==='hunter:flab'){if(!originalDisplays.has(fs))originalDisplays.set(fs,fs.style.display);fs.style.setProperty('display','grid','important');}
  // Make the parent grid visible and match its in-match dimensions BEFORE measuring children.
