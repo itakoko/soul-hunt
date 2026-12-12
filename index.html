@@ -1586,7 +1586,7 @@ function aiHunterDecision(dt){
   if(a.decision>0)return;
   a.decision=0.2;
   const controlled=hunterControlledPosition();
-  const survivors=SURVIVORS().filter(v=>!v.down);
+  const survivors=SURVIVORS().filter(v=>!v.down&&!v.escaped&&v.alive!==false&&Number(v.hp)>0);
   if(!survivors.length)return;
   const traits=a.profile?.traits||{aggression:.5,persistence:.5,prediction:.5,skillUse:.5};
   const memory=a.memory||(a.memory={lastTargetId:null,lastTargetUntil:0,failedRoutes:0,lastThreatAt:0});
