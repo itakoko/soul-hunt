@@ -124,4 +124,5 @@ test('rejected damage does not consume follower gauge or start attack recovery',
   assert.equal(Idora.attack(state, follower.id, { id: 's1', x: 10, y: 0 }, () => false), false);
   assert.equal(follower.gauge, before);
   assert.equal(follower.attackRecovery, 0);
+  assert.equal(state.body.gauge, before);
 });
