@@ -225,7 +225,7 @@
     if (current && (current.attackRecovery > 0 || current._usingSkill || current._skillLock > 0)) return false;
     if (current && current.kind !== 'body') {
       current.controlled = false;
-      current.mode = (Math.hypot(current.moveX, current.moveY) > .05) ? 'autonomous' : 'stationary';
+      current.mode = (Math.hypot(current.moveX, current.moveY) > .05) ? 'autonomous' : (current.kind === 'companion' ? 'following' : 'stationary');
       current.outOfRangeTime = 0;
     }
     state.controlledId = followerId;
