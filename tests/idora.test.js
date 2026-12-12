@@ -31,7 +31,7 @@ test('parasites have independent starting gauges and respect the four-follower c
   Idora.start(state, 100, 100);
   const survivors = [1, 2, 3, 4, 5].map(id => ({ id: 's' + id, x: 100 + id * 10, y: 100 }));
   let initialFollowerGauge = null;
-  survivors.slice(0, 4).forEach((v, i) => { if (i) Idora.tick(state, 45); const follower = Idora.createParasite(state, v); assert.ok(follower); if (i === 0) initialFollowerGauge = follower.gauge; });
+  survivors.slice(0, 4).forEach((v, i) => { if (i) Idora.tick(state, 75); const follower = Idora.createParasite(state, v); assert.ok(follower); if (i === 0) initialFollowerGauge = follower.gauge; });
   assert.equal(state.followers.length, 4);
   assert.equal(initialFollowerGauge, 25);
   assert.equal(Idora.createParasite(state, survivors[4]), null);
@@ -42,7 +42,7 @@ test('removal durations reflect elimination and current parasitism counts', () =
   Idora.start(state, 0, 0);
   assert.equal(Idora.removalSeconds(state, true), 35);
   assert.equal(Idora.removalSeconds(state, false), 7);
-  ['s1', 's2'].forEach((id, i) => { if (i) Idora.tick(state, 45); assert.ok(Idora.createParasite(state, { id, x: i * 10, y: 0 })); });
+  ['s1', 's2'].forEach((id, i) => { if (i) Idora.tick(state, 75); assert.ok(Idora.createParasite(state, { id, x: i * 10, y: 0 })); });
   assert.equal(Idora.removalSeconds(state, true), 25);
   state.eliminatedCount = 2;
   assert.equal(Idora.removalSeconds(state, true), 10);
@@ -55,12 +55,12 @@ test('follower attack does not remove itself; damage to its host removes it and 
   Idora.start(state, 0, 0);
   const host = { id: 's1', x: 20, y: 0 };
   const follower = Idora.createParasite(state, host);
-  assert.equal(Idora.attack(state, follower.id, host), true);
+  assert.equal(Idora.attack(state, follower.id, { id: 's2', x: 20, y: 0 }), true);
   assert.equal(state.followers.length, 1);
   assert.equal(Idora.onHostDamaged(state, host.id), true);
   assert.equal(state.followers.length, 0);
   assert.equal(state.retainedHostGauges.s1, 50);
-  Idora.tick(state, 45);
+  Idora.tick(state, 75);
   const again = Idora.createParasite(state, host);
   assert.equal(again.gauge, 50);
 });
@@ -69,7 +69,7 @@ test('creation gauge transfer is exact and never overflows target capacity', () 
   const state = Idora.createState();
   Idora.start(state, 0, 0);
   const f1 = Idora.createParasite(state, { id: 's1', x: 10, y: 0 });
-  Idora.tick(state, 45);
+  Idora.tick(state, 75);
   const f2 = Idora.createParasite(state, { id: 's2', x: 20, y: 0 });
   f2.gauge = 80;
   const sourceBefore = state.body.gauge;
@@ -86,7 +86,7 @@ test('support skill adds twenty seconds to every other follower cooldown', () =>
   const state = Idora.createState();
   Idora.start(state, 0, 0);
   const f1 = Idora.createParasite(state, { id: 's1', x: 10, y: 0 });
-  Idora.tick(state, 45);
+  Idora.tick(state, 75);
   const f2 = Idora.createParasite(state, { id: 's2', x: 20, y: 0 });
   assert.equal(Idora.useSupportSkill(state, f1.id, 'test', 8), true);
   assert.equal(f1.supportCooldown, 8);
@@ -103,7 +103,7 @@ test('control cannot switch while a follower skill is resolving', () => {
   assert.equal(Idora.switchControl(state, follower.id), false);
   Idora.tick(state, 0.36);
   assert.equal(Idora.switchControl(state, follower.id), true);
-  Idora.tick(state, 1.01);
+  Idora.tick(state, 2.01);
   assert.equal(Idora.useSupportSkill(state, follower.id, 'test', 8), true);
   assert.equal(Idora.switchControl(state, state.body.id), false);
   Idora.tick(state, 0.36);
@@ -160,6 +160,51 @@ test('rejected damage does not consume follower gauge or start attack recovery',
   assert.equal(state.body.gauge, before);
 });
 
+
+test('Leech starts ready, uses 75 seconds, and Assimilation resets it to 45 seconds', () => {
+  const state = Idora.createState();
+  Idora.start(state, 0, 0);
+  assert.equal(state.parasiteCooldown, 0);
+  const first = Idora.createParasite(state, { id: 's1', x: 10, y: 0 });
+  assert.ok(first);
+  assert.equal(state.parasiteCooldown, 75);
+  Idora.setPresence(state, 1);
+  assert.equal(state.assimilationUnlocked, true);
+  assert.equal(state.parasiteCooldown, 0);
+  const second = Idora.createParasite(state, { id: 's2', x: 20, y: 0 });
+  assert.ok(second);
+  assert.equal(state.parasiteCooldown, 45);
+});
+
+test('Preach uses a two-second global cooldown and only controls followers inside range', () => {
+  const state = Idora.createState();
+  Idora.start(state, 0, 0);
+  const f = Idora.createParasite(state, { id: 'host', x: 0, y: 0 });
+  assert.ok(f);
+  assert.equal(Idora.canControl(state, f.id), true);
+  assert.equal(Idora.switchControl(state, f.id), true);
+  assert.equal(state.controlCooldown, 2);
+  assert.equal(Idora.switchControl(state, state.body.id), false);
+  Idora.tick(state, 2.01);
+  assert.equal(Idora.switchControl(state, state.body.id), true);
+  f.x = f.anchorX + Idora.controlRangeUnits(state) + 10;
+  Idora.tick(state, 3.01);
+  assert.equal(f.mode, 'returning');
+  assert.equal(state.controlledId, state.body.id);
+});
+
+test('Follower continues its last direction after control switches away', () => {
+  const state = Idora.createState();
+  Idora.start(state, 0, 0);
+  const f = Idora.createParasite(state, { id: 'host', x: 0, y: 0 });
+  assert.ok(f);
+  assert.equal(Idora.switchControl(state, f.id), true);
+  assert.equal(Idora.setAutonomousDirection(state, f.id, 1, 0), true);
+  Idora.tick(state, 2.01);
+  assert.equal(Idora.switchControl(state, state.body.id), true);
+  assert.equal(f.mode, 'autonomous');
+  assert.equal(f.moveX, 1);
+});
 
 test('each Idora actor separates and returns its soul without changing another actor', () => {
   const state = Idora.createState();
