@@ -304,7 +304,7 @@ async function checkIvyStoneTransferChase() {
     S.x = 1850; S.y = 900; S.prevX = S.x; S.prevY = S.y;
     S.soul = false; S.down = false; S.alive = true; S.escaped = false;
     S.hp = 2; S.possessedByIvy = true; S.ivyPossessionCD = 0;
-    [ALLY2, ALLY3, ALLY4].forEach(v => { v.down = true; v.hp = 0; v.alive = true; v.escaped = false; });
+    [ALLY2, ALLY3, ALLY4].forEach(v => { v.down = false; v.hp = 0; v.alive = true; v.escaped = true; });
     let stone = {x:S.x,y:S.y};
     for (let radius = 0; radius <= 150; radius += 10) {
       let found = false;
@@ -326,9 +326,10 @@ async function checkIvyStoneTransferChase() {
     blocked:circleBlocked(HN.x,HN.y,16),
     soul:HN.soul,
     mode:AI.hunter?.mode,
-    attackPhase:HN.attackState?.phase
+    attackPhase:HN.attackState?.phase,
+    hp:S.hp
   }));
-  if (after.blocked || before.distance - after.distance < 35) {
+  if (after.blocked || before.distance - after.distance < 35 || (after.hp >= 2 && after.attackPhase === "idle")) {
     throw new Error("Ivy AI failed to leave the emotion stone safely and resume pursuit: " +
       JSON.stringify({before,after}));
   }
