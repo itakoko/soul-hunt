@@ -141,7 +141,7 @@
     f.alive = false;
     state.followers = state.followers.filter(q => q.id !== followerId);
     state.parasitizedCount = state.followers.length;
-    state.marks.forEach(m => { if (m.followerId === followerId) m.active = false; });
+    if (reason === 'symbol') state.marks.forEach(m => { if (m.followerId === followerId) m.active = false; });
     if (state.controlledId === followerId) state.controlledId = state.companion?.id || null;
     emit(state, 'follower-removed', { followerId, reason });
     return true;
