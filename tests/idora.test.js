@@ -19,7 +19,10 @@ test('start creates an indestructible companion sharing Idora gauge', () => {
   Idora.start(state, 300, 400);
   assert.equal(state.body.gauge, 50);
   assert.equal(state.companion.gauge, 50);
-  assert.equal(state.controlledId, state.companion.id);
+  assert.equal(state.controlledId, state.body.id);
+  assert.equal(state.body.controlled, true);
+  assert.equal(state.companion.controlled, false);
+  assert.equal(Idora.attack(state, state.body.id, { id: 's1', x: 1, y: 1 }), false);
   assert.equal(Idora.removeFollower(state, state.companion.id), false);
 });
 
@@ -97,4 +100,16 @@ test('presence upgrades follower walls and Idora walls independently', () => {
   Idora.setPresence(state, 2);
   const ownWall = Idora.createWall(state, state.body.id, 0, 0, 0);
   assert.equal(ownWall.expiresAt - state.elapsed, 22);
+});
+
+test('follower hit makes all created walls disappear after one second', () => {
+  const state = Idora.createState();
+  Idora.start(state, 0, 0);
+  const follower = Idora.createParasite(state, { id: 's1', x: 20, y: 0 });
+  const wall = Idora.createWall(state, state.body.id, 0, 0, 0);
+  assert.ok(wall);
+  assert.equal(Idora.attack(state, follower.id, { id: 's2', x: 40, y: 0 }), true);
+  assert.equal(wall.expiresAt, state.elapsed + 1);
+  Idora.tick(state, 1.1);
+  assert.equal(state.walls.length, 0);
 });
