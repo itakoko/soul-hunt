@@ -55,20 +55,64 @@
     moveSolid(proxy, nx, ny, speed, dt);
     a.x = proxy.x; a.y = proxy.y;
   }
+  function controlRangeUnits(f) {
+    const meters = game.state?.presence >= 2
+      ? Idora.CONFIG.controlRangePresence2Meters
+      : Idora.CONFIG.controlRangeBaseMeters;
+    return Number(root.__shIdentityVRangeUnits?.(meters)) || meters * 29.6;
+  }
+  function followTarget(f) {
+    if (f.kind === 'companion') return game.state.body;
+    return byId(f.hostId);
+  }
   function followActors(dt) {
     const s = game.state, body = s.body;
-    // The original follower is an independent actor. Never auto-pull or teleport it
-    // onto Idora's body; it stays at its own coordinates until explicitly controlled.
-    s.followers.slice().forEach(f => {
-      const host = byId(f.hostId);
-      if (!host || !alive(host)) { Idora.removeFollower(s, f.id, 'host-unavailable'); return; }
-      // Only unselected followers follow their hosts. The selected follower moves independently.
-      if (f.id === s.controlledId) return;
-      const dist = Math.hypot(host.x - f.x, host.y - f.y);
-      const maxRange = s.presence >= 2 ? 320 : 180;
-      if (dist > 42) moveActor(f, host, Idora.CONFIG.followerSpeed * (s.presence >= 2 ? 1.07 : 1), dt);
-      const nowDist = Math.hypot(host.x - f.x, host.y - f.y);
-      if (nowDist > maxRange) { f.x = host.x - (host.faceX || 1) * 34; f.y = host.y - (host.faceY || 0) * 34; }
+    Idora.allFollowers(s).slice().forEach(f => {
+      if (!f.alive || f.id === s.controlledId) return;
+      const target = followTarget(f);
+      if (!target || (f.kind === 'parasite' && !alive(target))) {
+        if (f.kind === 'parasite') Idora.removeFollower(s, f.id, 'host-unavailable');
+        return;
+      }
+      const distance = Math.hypot(target.x - f.x, target.y - f.y);
+      const maxRange = controlRangeUnits(f);
+
+      // A follower switched away while moving keeps that direction (automatic control).
+      if (f.movementState === 'auto') {
+        const intent = Math.hypot(f.moveIntentX || 0, f.moveIntentY || 0);
+        if (intent > .01) {
+          const proxy = { x: f.x, y: f.y };
+          moveSolid(proxy, f.moveIntentX, f.moveIntentY,
+            Idora.CONFIG.followerSpeed * (s.presence >= 2 ? 1.07 : 1), dt);
+          f.x = proxy.x; f.y = proxy.y;
+        }
+      }
+
+      const currentDistance = Math.hypot(target.x - f.x, target.y - f.y);
+      if (currentDistance > maxRange) {
+        f.rangeOutsideTime = (Number(f.rangeOutsideTime) || 0) + dt;
+        if (f.rangeOutsideTime >= Idora.CONFIG.controlRangeGraceSeconds) {
+          f.movementState = 'returning';
+        }
+      } else {
+        f.rangeOutsideTime = 0;
+      }
+
+      if (f.movementState === 'returning') {
+        // Original follower returns to Idora; leech followers return to their host.
+        const stopDistance = f.kind === 'companion' ? 24 : 18;
+        if (currentDistance > stopDistance) {
+          moveActor(f, target, Idora.CONFIG.followerSpeed * 1.35, dt);
+        } else {
+          f.movementState = 'idle';
+          f.moveIntentX = 0; f.moveIntentY = 0; f.rangeOutsideTime = 0;
+        }
+      } else if (f.kind === 'companion' && f.movementState !== 'auto' && currentDistance > 24) {
+        // The original follower remains close to the body and follows its footsteps.
+        moveActor(f, target, Idora.CONFIG.followerSpeed, dt);
+      } else if (f.kind === 'parasite' && f.movementState === 'idle' && currentDistance > maxRange) {
+        f.movementState = 'returning';
+      }
     });
   }
   function hitWithFollower(f, target) {
@@ -149,7 +193,7 @@
     panel.append(attack);
     row.append(
       createButton('idoraSoul', '魂化', toggleControlledSoul),
-      createButton('idoraConvey', '操作対象', showFollowers),
+      createButton('idoraConvey', '伝道', showFollowers),
       createButton('idoraParasite', '寄生', showHosts),
       createButton('idoraWall', '創造の壁', createCurrentWall),
       createButton('idoraWallAngle', '壁向き：横', toggleWallAngle),
@@ -173,13 +217,27 @@
     const list = document.getElementById('idoraSelectionList');
     if (!list) return;
     list.replaceChildren();
-    const title = document.createElement('strong'); title.textContent = label; list.append(title);
-    items.forEach(item => {
-      const b = createButton('idoraPick-' + item.id, item.label, () => { onPick(item); list.style.display = 'none'; });
+    if (!items.length) { list.style.display = 'none'; sayIdora('操作可能な信者がいません'); return; }
+    list.style.display = 'block';
+    const title = document.createElement('div');
+    title.textContent = label;
+    title.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:90px;text-align:center;font-size:12px;font-weight:900;line-height:1.4;color:#f3eaff;pointer-events:none;';
+    list.append(title);
+    const close = createButton('idoraWheelClose', '閉じる', () => { list.style.display = 'none'; });
+    close.style.cssText += 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:42px;min-height:42px;border-radius:22px;background:#45365f;font-size:11px;';
+    list.append(close);
+    const radius = items.length <= 3 ? 77 : 91;
+    items.forEach((item, index) => {
+      const angle = -Math.PI / 2 + (Math.PI * 2 * index / items.length);
+      const dx = Math.round(Math.cos(angle) * radius);
+      const dy = Math.round(Math.sin(angle) * radius);
+      const b = createButton('idoraPick-' + item.id, item.label, () => {
+        onPick(item); list.style.display = 'none';
+      });
+      b.style.cssText += 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) translate(' + dx + 'px,' + dy + 'px);width:82px;height:68px;min-height:68px;padding:5px;border-radius:50%;font-size:10px;background:' +
+        (item.actor?.kind === 'body' ? '#59467c' : item.actor?.kind === 'companion' ? '#315e75' : '#563b55') + ';';
       list.append(b);
     });
-    list.style.display = items.length ? 'flex' : 'none';
-    if (!items.length) sayIdora('対象がいません');
   }
   function toggleControlledSoul() {
     if (!active() || playerRole !== 'hunter') return;
@@ -198,15 +256,33 @@
   }
   function showFollowers() {
     if (!active() || playerRole !== 'hunter') return;
-    const items = Idora.allFollowers(game.state).filter(f => f.alive).map(f => ({
-      id: f.id, label: (f.kind === 'companion' ? '同行信者' : '信者：' + (byId(f.hostId)?.name || f.hostId)) +
-        (f.supportCooldown > 0 ? ' / CD ' + Math.ceil(f.supportCooldown) + '秒' : ''),
+    const body = game.state.body;
+    const range = controlRangeUnits;
+    const items = Idora.allFollowers(game.state).filter(f => {
+      if (!f.alive) return false;
+      const origin = followTarget(f);
+      return !!origin && Math.hypot(origin.x - f.x, origin.y - f.y) <= range(f);
+    }).map(f => ({
+      id: f.id,
+      label: f.kind === 'companion' ? '原生信者' : '寄生信者\n' + (byId(f.hostId)?.name || '宿主'),
       actor: f
     }));
-    items.unshift({ id: game.state.body.id, label: 'イドーラ本体（攻撃不可）', actor: game.state.body });
-    showPanel(items, '操作する存在を選択', item => {
-      if (!Idora.switchControl(game.state, item.id)) return sayIdora('現在の動作中は操作を切り替えられません');
-      syncHunterFromActor(); refreshUI(); sayIdora('操作対象を切り替えました');
+    items.unshift({ id: body.id, label: 'イドーラ\n本体', actor: body });
+    showPanel(items, '伝道\n操作する存在を選択', item => {
+      const current = actor();
+      if (current && current.kind !== 'body') {
+        const len = Math.hypot(input.x, input.y);
+        if (len > .08) {
+          current.movementState = 'auto';
+          current.moveIntentX = input.x / len;
+          current.moveIntentY = input.y / len;
+        } else if (current.movementState !== 'returning') {
+          current.movementState = 'idle';
+          current.moveIntentX = 0; current.moveIntentY = 0;
+        }
+      }
+      if (!Idora.switchControl(game.state, item.id)) return sayIdora('攻撃硬直中・スキル動作中、または伝道クールタイム中です');
+      syncHunterFromActor(); refreshUI(); sayIdora('伝道：操作対象を切り替えました');
     });
   }
   function showHosts() {
