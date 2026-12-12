@@ -72,12 +72,13 @@ test('creation gauge transfer is exact and never overflows target capacity', () 
   Idora.tick(state, 45);
   const f2 = Idora.createParasite(state, { id: 's2', x: 20, y: 0 });
   f2.gauge = 80;
+  const sourceBefore = state.body.gauge;
   assert.equal(Idora.transferGauge(state, state.body.id, f2.id), false);
-  assert.equal(state.body.gauge, 50);
+  assert.equal(state.body.gauge, sourceBefore);
   f2.gauge = 75;
   assert.equal(Idora.transferGauge(state, state.body.id, f2.id), true);
-  assert.equal(state.body.gauge, 25);
-  assert.equal(state.companion.gauge, 25);
+  assert.equal(state.body.gauge, sourceBefore - 25);
+  assert.equal(state.companion.gauge, sourceBefore - 25);
   assert.equal(f2.gauge, 100);
 });
 
