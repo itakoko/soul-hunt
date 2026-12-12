@@ -139,6 +139,7 @@
     if (!f) return false;
     f.alive = false;
     state.followers = state.followers.filter(q => q.id !== followerId);
+    state.parasitizedCount = state.followers.length;
     state.marks.forEach(m => { if (m.followerId === followerId) m.active = false; });
     if (state.controlledId === followerId) state.controlledId = state.companion?.id || null;
     emit(state, 'follower-removed', { followerId, reason });
@@ -176,12 +177,14 @@
     f.attackRecovery = CONFIG.attackRecovery;
     f.lastAttackAt = state.elapsed;
     f.gauge = clamp(f.gauge + CONFIG.hitGaugeGain, 0, 100);
+    if (f.kind === 'companion') { state.body.gauge = f.gauge; }
     if (typeof applyDamage === 'function') applyDamage(target, f);
     if (f.kind === 'parasite' && f.hostId === target.id) {
       // The host's own follower vanishes on a successful attack; its gauge is retained for resummoning.
       state.retainedHostGauges[target.id] = f.gauge;
       f.alive = false;
       state.followers = state.followers.filter(q => q.id !== f.id);
+      state.parasitizedCount = state.followers.length;
       const mark = state.marks.find(m => m.followerId === f.id);
       if (mark) mark.active = false;
     } else if (f.kind === 'parasite') {
@@ -196,13 +199,15 @@
 
   function createWall(state, ownerId, x, y, angle, now = state.elapsed) {
     const owner = actorById(state, ownerId);
-    if (!state.active || !owner || owner.kind === 'body') return null;
+    if (!state.active || !owner) return null;
     const isBody = owner.kind === 'body';
     const cost = isBody ? CONFIG.idoraWallCost : (state.presence >= 1 ? CONFIG.presence1FollowerWallCost : CONFIG.followerWallCost);
     if (owner.gauge < cost) return null;
-    if (owner.kind === 'companion') state.body.gauge = clamp(state.body.gauge - cost, 0, 100);
+    const sharedGauge = owner.kind === 'companion' || owner.kind === 'body';
+    const availableGauge = sharedGauge ? state.body.gauge : owner.gauge;
+    if (availableGauge < cost) return null;
+    if (sharedGauge) { state.body.gauge = clamp(state.body.gauge - cost, 0, 100); if (state.companion) state.companion.gauge = state.body.gauge; }
     else owner.gauge = clamp(owner.gauge - cost, 0, 100);
-    if (owner.kind === 'companion') owner.gauge = state.body.gauge;
     const duration = isBody
       ? (state.presence >= 2 ? CONFIG.presence2IdoraWallDuration : CONFIG.idoraWallDuration)
       : (state.presence >= 1 ? CONFIG.presence1FollowerWallDuration : CONFIG.followerWallDuration);
@@ -224,12 +229,21 @@
     return true;
   }
 
+  function wallBlocksPoint(state, x, y, actorType = 'survivor', radius = 0) {
+    return state.walls.some(w => {
+      if (!w.solidFor.includes(actorType)) return false;
+      const dx = x - w.x, dy = y - w.y, c = Math.cos(w.angle), sn = Math.sin(w.angle);
+      const along = dx * c + dy * sn, across = -dx * sn + dy * c;
+      return Math.abs(along) <= w.width / 2 + radius && Math.abs(across) <= w.thickness / 2 + radius;
+    });
+  }
+
   function transferGauge(state, fromId, toId) {
     const from = actorById(state, fromId), to = actorById(state, toId);
     if (!from || !to || from === to) return false;
-    const sourceGauge = from.kind === 'companion' ? state.body.gauge : from.gauge;
+    const sourceGauge = (from.kind === 'companion' || from.kind === 'body') ? state.body.gauge : from.gauge;
     if (sourceGauge < CONFIG.transferGauge || to.kind === 'body' || to.kind === 'companion') return false;
-    if (from.kind === 'companion') { state.body.gauge -= CONFIG.transferGauge; from.gauge = state.body.gauge; }
+    if (from.kind === 'companion' || from.kind === 'body') { state.body.gauge -= CONFIG.transferGauge; if (state.companion) state.companion.gauge = state.body.gauge; }
     else from.gauge -= CONFIG.transferGauge;
     to.gauge = clamp(to.gauge + CONFIG.transferGauge, 0, 100);
     emit(state, 'gauge-transferred', { fromId, toId, amount: CONFIG.transferGauge });
@@ -254,7 +268,7 @@
   const api = Object.freeze({
     CONFIG, createState, start, tick, setPresence, createParasite, removeFollower,
     beginRemoval, advanceRemoval, switchControl, attack, createWall, transferGauge, useSupportSkill,
-    actorById, allFollowers, hostFollower, removalSeconds
+    actorById, allFollowers, hostFollower, removalSeconds, wallBlocksPoint
   });
   root.SoulHuntIdora = api;
   root.__shIdoraSubsystemLoaded = true;
