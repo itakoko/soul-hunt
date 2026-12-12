@@ -2819,7 +2819,20 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
       // If distant, use an available emotion stone as a real intercept point.
       if(!HN.soul && HN.stones.length && nearBody>230){
         let best=HN.stones.filter(st=>!st.carried&&(st.cd||0)<=0).sort((a,b)=>Math.hypot(a.x-predicted.x,a.y-predicted.y)-Math.hypot(b.x-predicted.x,b.y-predicted.y))[0];
-        if(best && Math.hypot(HN.x-best.x,HN.y-best.y)>180){HN.x=best.x;HN.y=best.y;best.cd=window.SOUL_HUNT_BALANCE.hunter.ivyTransferCooldown;HN.ivyTransferFx={x:HN.x,y:HN.y,ttl:1};a.skillCD=2;return;}
+        if(best && Math.hypot(HN.x-best.x,HN.y-best.y)>180){
+          // 感情の石はサバイバー位置に生成されるため、石の座標へ直接移動すると
+          // 壁・障害物の内部に本体が出現してAI移動が止まることがある。
+          // 必ず安全な本体位置へ補正し、直前の経路探索状態も破棄して追跡を再開する。
+          const safe=findSafeHunterBodyPoint(best.x,best.y);
+          if(safe){
+            HN.x=safe.x;HN.y=safe.y;
+            best.cd=window.SOUL_HUNT_BALANCE.hunter.ivyTransferCooldown;
+            HN.ivyTransferFx={x:HN.x,y:HN.y,ttl:1};
+            if(AI.hunter){AI.hunter.waypoint=null;AI.hunter.nav=null;AI.hunter.sideUntil=0;AI.hunter.stuck=0;AI.hunter.lastX=HN.x;AI.hunter.lastY=HN.y;AI.hunter.mode='chase-after-transfer';}
+            a.skillCD=2;return;
+          }
+          // 安全地点が見つからない場合は転移を諦め、通常の追跡経路へ進む。
+        }
       }
       // Send soul scouting when chase distance is large, then try possession on approach.
       if(!HN.soul && nearBody>250 && HN.soulTimer<=0){HN.soul=true;HN.sx=HN.x;HN.sy=HN.y;HN.soulTimer=12;a.skillCD=1;return;}
