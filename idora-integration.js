@@ -210,13 +210,21 @@
     const list = document.getElementById('idoraSelectionList');
     if (!list) return;
     list.replaceChildren();
-    const title = document.createElement('strong'); title.textContent = label; list.append(title);
-    items.forEach(item => {
+    list.style.display = items.length ? 'grid' : 'none';
+    list.style.gridTemplateColumns = 'repeat(3,minmax(0,1fr))';
+    list.style.gap = '7px';
+    const title = document.createElement('strong');
+    title.textContent = label;
+    title.style.cssText = 'grid-column:1/-1;text-align:center;padding:5px;color:#eee5ff;';
+    list.append(title);
+    items.forEach((item, index) => {
       const b = createButton('idoraPick-' + item.id, item.label, () => { onPick(item); list.style.display = 'none'; });
+      b.style.cssText += 'min-width:0;width:100%;aspect-ratio:1;border-radius:50%;display:flex;align-items:center;justify-content:center;text-align:center;padding:5px;line-height:1.2;font-size:11px;white-space:normal;';
+      b.setAttribute('aria-label', item.label);
+      b.dataset.wheelIndex = String(index);
       list.append(b);
     });
-    list.style.display = items.length ? 'flex' : 'none';
-    if (!items.length) sayIdora('対象がいません');
+    if (!items.length) sayIdora('操作範囲内に切り替え可能な信者がいません');
   }
 
   function showFollowers() {
