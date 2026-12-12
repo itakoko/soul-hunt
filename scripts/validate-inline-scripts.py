@@ -119,7 +119,7 @@ def main():
         print(integration_check.stderr)
         return integration_check.returncode
     integration_source = idora_integration.read_text(encoding="utf-8")
-    idora_layout_contracts = ["hunter:idora", "idoraIds", "idoraConvey", "idoraParasite", "idoraWall", "idoraSymbolAction"]
+    idora_layout_contracts = ["hunter:idora", "idoraIds", "idoraAttack", "idoraConvey", "idoraParasite", "idoraSymbolAction"]
     missing_layout = [item for item in idora_layout_contracts if item not in source]
     if missing_layout:
         raise SystemExit("Missing Idora control-layout contracts: " + ", ".join(missing_layout))
@@ -127,7 +127,10 @@ def main():
         "function beginMatch",
         "function aiDecision",
         "function attackControlled",
-        "function createCurrentWall",
+        "function showFollowers",
+        "function showHosts",
+        "function updateHostAnchors",
+        "function followActors",
         "function symbolAction",
         "wallBlocksPoint",
         "root.__SH_IDORA_INTEGRATION__",
@@ -141,9 +144,10 @@ def main():
         "attackRange: 60",
         "attackRecovery: 2.2",
         "function createParasite",
-        "function createWall",
+        "function switchControl",
+        "function canControl",
+        "function updateFollowerModes",
         "function wallBlocksPoint",
-        "function useSupportSkill",
         "function removalSeconds",
     ]
     missing_idora = [item for item in idora_contracts if item not in idora_source]

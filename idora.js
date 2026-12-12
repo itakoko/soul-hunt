@@ -14,7 +14,16 @@
     clueCost: 4508,
     attackRange: 60,
     attackRecovery: 2.2,
-    parasiteCooldown: 45,
+    parasiteCooldown: 75,
+    assimilationCooldown: 45,
+    controlCooldown: 2,
+    controlRangeMeters: 43,
+    martyrRangeMeters: 60,
+    controlRangeFallbackUnits: 1433,
+    martyrRangeFallbackUnits: 2000,
+    parasiteTargetRangeMeters: 10,
+    parasitePlacementRangeMeters: 20,
+    returnDelay: 3,
     idoraWallCost: 25,
     followerWallCost: 40,
     idoraWallDuration: 15,
@@ -41,7 +50,8 @@
   const makeActor = (id, kind, x, y, gauge) => ({
     id, kind, x, y, dirX: 1, dirY: 0, gauge,
     hostId: null, controlled: false, alive: true,
-    soulActive: false, soulX: x, soulY: y,
+    mode: kind === 'body' ? 'controlled' : 'following',
+    moveX: 0, moveY: 0, outOfRangeTime: 0,
     attackRecovery: 0, supportCooldown: 0,
     createdAt: 0, lastAttackAt: 0, removalProgress: 0
   });
@@ -57,9 +67,13 @@
       body: makeActor('idora-body', 'body', 0, 0, 50),
       companion: null,
       followers: [],
+      hostPositions: Object.create(null),
       controlledId: null,
       controlCooldowns: Object.create(null),
+      controlCooldown: 0,
       parasiteCooldown: 0,
+      assimilationUnlocked: false,
+      martyrUnlocked: false,
       walls: [],
       marks: [],
       retainedHostGauges: Object.create(null),
@@ -98,6 +112,7 @@
     const id = 'idora-follower-' + state.nextId++;
     const follower = makeActor(id, companion ? 'companion' : 'parasite', x, y, clamp(gauge, 0, 100));
     follower.hostId = hostId || null;
+    follower.anchorX = x; follower.anchorY = y;
     follower.createdAt = state.elapsed;
     if (companion) state.companion = follower;
     else state.followers.push(follower);
@@ -111,6 +126,8 @@
     state.body.y = Number(y) || 0;
     state.body.createdAt = state.elapsed;
     state.companion = addFollower(state, null, state.body.x, state.body.y, state.body.gauge, true);
+    state.companion.mode = 'following';
+    state.companion.anchorX = state.body.x; state.companion.anchorY = state.body.y;
     state.controlledId = state.body.id;
     state.body.controlled = true;
     emit(state, 'started');
@@ -119,7 +136,11 @@
 
   function setPresence(state, level) {
     state.presence = clamp(Math.floor(level), 0, 2);
-    emit(state, 'presence', { level: state.presence });
+    const hadAssimilation = state.assimilationUnlocked;
+    state.assimilationUnlocked = state.presence >= 1;
+    state.martyrUnlocked = state.presence >= 2;
+    if (!hadAssimilation && state.assimilationUnlocked) state.parasiteCooldown = 0;
+    emit(state, 'presence', { level: state.presence, assimilation: state.assimilationUnlocked, martyr: state.martyrUnlocked });
   }
 
   function createParasite(state, survivor, now = state.elapsed, hostId = survivor && survivor.id) {
@@ -129,8 +150,11 @@
     if (state.followers.length >= CONFIG.maxFollowers) return null;
     const retainedGauge = Number(state.retainedHostGauges[resolvedHostId]);
     const f = addFollower(state, resolvedHostId, survivor.x, survivor.y, Number.isFinite(retainedGauge) ? retainedGauge : 25, false);
+    state.hostPositions[resolvedHostId] = { x: survivor.x, y: survivor.y };
+    f.anchorX = survivor.x; f.anchorY = survivor.y;
+    f.mode = 'stationary';
     if (!f) return null;
-    state.parasiteCooldown = CONFIG.parasiteCooldown;
+    state.parasiteCooldown = state.assimilationUnlocked ? CONFIG.assimilationCooldown : CONFIG.parasiteCooldown;
     state.parasitizedCount = Math.min(CONFIG.maxFollowers, state.parasitizedCount + 1);
     state.marks.push({ id: 'idora-mark-' + f.id, hostId: resolvedHostId, x: survivor.x, y: survivor.y, followerId: f.id, active: true, createdAt: now });
     emit(state, 'parasite-created', { followerId: f.id, hostId: survivor.id });
@@ -143,8 +167,13 @@
     f.alive = false;
     state.followers = state.followers.filter(q => q.id !== followerId);
     state.parasitizedCount = state.followers.length;
+    if (f.hostId && state.hostPositions) delete state.hostPositions[f.hostId];
     if (reason === 'symbol') state.marks.forEach(m => { if (m.followerId === followerId) m.active = false; });
-    if (state.controlledId === followerId) state.controlledId = state.companion?.id || null;
+    if (state.controlledId === followerId) {
+      state.controlledId = state.body.id;
+      state.body.controlled = true;
+      state.body.mode = 'controlled';
+    }
     emit(state, 'follower-removed', { followerId, reason });
     return true;
   }
@@ -168,37 +197,85 @@
     return false;
   }
 
-  function toggleSoul(state, actorId) {
-    const a = actorById(state, actorId);
-    if (!state.active || !a || !a.alive) return false;
-    if (!a.soulActive) {
-      a.soulX = a.x;
-      a.soulY = a.y;
-      a.soulActive = true;
-      emit(state, 'soul-separated', { actorId: a.id, x: a.soulX, y: a.soulY });
-      return true;
-    }
-    // The soul returns to the actor's unchanged body position; the body never teleports.
-    a.soulActive = false;
-    a.soulX = a.x;
-    a.soulY = a.y;
-    emit(state, 'soul-returned', { actorId: a.id, x: a.x, y: a.y });
-    return true;
+  function metersToUnits(meters) {
+    return typeof root.__shIdentityVRangeUnits === 'function'
+      ? Number(root.__shIdentityVRangeUnits(meters)) || meters * 33.333
+      : meters * 33.333;
   }
-
+  function controlRangeUnits(state) {
+    return metersToUnits(state.martyrUnlocked ? CONFIG.martyrRangeMeters : CONFIG.controlRangeMeters);
+  }
+  function anchorFor(state, actor) {
+    if (!actor || actor.kind === 'body') return null;
+    if (actor.kind === 'companion') return state.body;
+    return actor.hostId ? null : state.body;
+  }
+  function canControl(state, actorId) {
+    const candidate = actorById(state, actorId);
+    if (!state.active || !candidate || !candidate.alive) return false;
+    if (candidate.kind === 'body') return true;
+    const anchor = candidate.kind === 'companion' ? state.body : null;
+    if (candidate.kind === 'parasite') return !!candidate.hostId && Number.isFinite(candidate.anchorX) && Number.isFinite(candidate.anchorY) && distance(candidate, {x: candidate.anchorX, y: candidate.anchorY}) <= controlRangeUnits(state);
+    return !!anchor && distance(candidate, anchor) <= controlRangeUnits(state);
+  }
   function switchControl(state, followerId) {
     const f = actorById(state, followerId);
-    if (!state.active || !f || !f.alive || state.controlCooldowns[followerId] > 0) return false;
+    if (!canControl(state, followerId) || state.controlCooldown > 0) return false;
     const current = actorById(state, state.controlledId);
-    if (current && (current.attackRecovery > 0 || current._usingSkill)) return false;
+    if (current && (current.attackRecovery > 0 || current._usingSkill || current._skillLock > 0)) return false;
+    if (current && current.kind !== 'body') {
+      current.controlled = false;
+      current.mode = (Math.hypot(current.moveX, current.moveY) > .05) ? 'autonomous' : (current.kind === 'companion' ? 'following' : 'stationary');
+      current.outOfRangeTime = 0;
+    }
     state.controlledId = followerId;
-    state.controlCooldowns[followerId] = 1;
-    if (current) current.controlled = false;
+    state.controlCooldown = CONFIG.controlCooldown;
     f.controlled = true;
-    allFollowers(state).forEach(q => { if (q.id !== followerId) q.controlled = false; });
+    f.mode = 'controlled';
+    f.outOfRangeTime = 0;
     state.body.controlled = state.body.id === followerId;
-    emit(state, 'control-changed', { followerId });
+    if (f.kind === 'body') state.body.mode = 'controlled';
+    emit(state, 'control-changed', { followerId, mode: f.mode, cooldown: CONFIG.controlCooldown });
     return true;
+  }
+  function setAutonomousDirection(state, actorId, dx, dy) {
+    const a = actorById(state, actorId);
+    if (!a || !a.alive || a.kind === 'body') return false;
+    const len = Math.hypot(Number(dx) || 0, Number(dy) || 0);
+    if (len < .05) return false;
+    a.moveX = dx / len; a.moveY = dy / len;
+    a.dirX = a.moveX; a.dirY = a.moveY;
+    if (a.id !== state.controlledId) a.mode = 'autonomous';
+    return true;
+  }
+  function updateFollowerModes(state, dt) {
+    if (!state.active || !Number.isFinite(dt) || dt <= 0) return;
+    const radius = controlRangeUnits(state);
+    allFollowers(state).forEach(a => {
+      if (!a.alive) return;
+      const anchor = a.kind === 'companion' ? state.body : null;
+      if (a.kind === 'parasite') {
+        const host = state.hostPositions && state.hostPositions[a.hostId];
+        if (host) { a.anchorX = host.x; a.anchorY = host.y; }
+      } else if (anchor) { a.anchorX = anchor.x; a.anchorY = anchor.y; }
+      if (!Number.isFinite(a.anchorX) || !Number.isFinite(a.anchorY)) return;
+      const d = Math.hypot(a.x - a.anchorX, a.y - a.anchorY);
+      if (d > radius) {
+        a.outOfRangeTime += dt;
+        if (a.outOfRangeTime >= CONFIG.returnDelay) {
+          if (a.id === state.controlledId) {
+            const body = state.body;
+            a.controlled = false; a.mode = 'returning';
+            state.controlledId = body.id; body.controlled = true; body.mode = 'controlled';
+            state.controlCooldown = 0;
+            emit(state, 'control-auto-return', { actorId: a.id });
+          } else a.mode = 'returning';
+        }
+      } else {
+        a.outOfRangeTime = 0;
+        if (a.mode === 'returning') a.mode = a.kind === 'companion' ? 'following' : 'stationary';
+      }
+    });
   }
 
   function attack(state, followerId, target, applyDamage, targetId = target && target.id) {
@@ -217,11 +294,11 @@
     }
     state.walls.forEach(w => { w.expiresAt = Math.min(w.expiresAt, state.elapsed + 1); });
     const resolvedTargetId = targetId == null ? target.id : targetId;
-    if (f.kind === 'parasite') {
-      const targetOwnFollower = hostFollower(state, resolvedTargetId);
-      if (targetOwnFollower && targetOwnFollower.id !== f.id) {
-        state.parasiteCooldown = Math.max(0, state.parasiteCooldown - CONFIG.parasiteCooldown * 0.4);
-      }
+    if (f.kind === 'companion' || resolvedTargetId !== f.hostId) {
+      state.parasiteCooldown *= 0.6;
+    }
+    if (f.kind === 'parasite' && resolvedTargetId === f.hostId) {
+      removeFollower(state, f.id, 'host-hit');
     }
     emit(state, 'follower-hit', { followerId, targetId: resolvedTargetId, gauge: f.gauge });
     return true;
@@ -285,6 +362,7 @@
     if (!state.active || !Number.isFinite(dt) || dt <= 0) return;
     state.elapsed += dt;
     state.parasiteCooldown = Math.max(0, state.parasiteCooldown - dt);
+    state.controlCooldown = Math.max(0, state.controlCooldown - dt);
     Object.keys(state.controlCooldowns).forEach(k => state.controlCooldowns[k] = Math.max(0, state.controlCooldowns[k] - dt));
     [state.body].concat(allFollowers(state)).forEach(a => {
       a.attackRecovery = Math.max(0, a.attackRecovery - dt);
@@ -292,6 +370,7 @@
       a._skillLock = Math.max(0, (Number(a._skillLock) || 0) - dt);
       a._usingSkill = a._skillLock > 0;
     });
+    updateFollowerModes(state, dt);
     state.walls = state.walls.filter(w => w.expiresAt > state.elapsed);
     while (state.elapsed >= state.nextPassiveAt) {
       state.body.gauge = clamp(state.body.gauge + CONFIG.idoraGaugeGain, 0, 100);
@@ -303,7 +382,7 @@
 
   const api = Object.freeze({
     CONFIG, createState, start, tick, setPresence, createParasite, removeFollower,
-    beginRemoval, advanceRemoval, onHostDamaged, switchControl, toggleSoul, attack, createWall, transferGauge, useSupportSkill,
+    beginRemoval, advanceRemoval, onHostDamaged, switchControl, canControl, controlRangeUnits, setAutonomousDirection, updateFollowerModes, attack, createWall, transferGauge, useSupportSkill,
     actorById, allFollowers, hostFollower, removalSeconds, wallBlocksPoint
   });
   root.SoulHuntIdora = api;
