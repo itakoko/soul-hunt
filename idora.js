@@ -219,6 +219,7 @@
     const duration = isBody
       ? (state.presence >= 2 ? CONFIG.presence2IdoraWallDuration : CONFIG.idoraWallDuration)
       : (state.presence >= 1 ? CONFIG.presence1FollowerWallDuration : CONFIG.followerWallDuration);
+    owner._usingSkill = true; owner._skillLock = Math.max(Number(owner._skillLock) || 0, 0.35);
     const wall = { id: 'idora-wall-' + state.nextId++, ownerId, x, y, angle: Number(angle) || 0, width: 112, thickness: 22, expiresAt: now + duration, solidFor: ['survivor', 'hunter'] };
     state.walls.push(wall);
     emit(state, 'wall-created', { wallId: wall.id, ownerId, duration });
@@ -230,6 +231,7 @@
     if (!f || !f.alive || f.kind === 'body' || f.supportCooldown > 0) return false;
     const cd = Math.max(0, Number(cooldownSeconds) || 0);
     f.supportCooldown = cd;
+    f._usingSkill = true; f._skillLock = Math.max(Number(f._skillLock) || 0, 0.35);
     allFollowers(state).forEach(other => {
       if (other.id !== f.id) other.supportCooldown += 20;
     });
@@ -263,7 +265,12 @@
     state.elapsed += dt;
     state.parasiteCooldown = Math.max(0, state.parasiteCooldown - dt);
     Object.keys(state.controlCooldowns).forEach(k => state.controlCooldowns[k] = Math.max(0, state.controlCooldowns[k] - dt));
-    [state.body].concat(allFollowers(state)).forEach(a => { a.attackRecovery = Math.max(0, a.attackRecovery - dt); a.supportCooldown = Math.max(0, a.supportCooldown - dt); });
+    [state.body].concat(allFollowers(state)).forEach(a => {
+      a.attackRecovery = Math.max(0, a.attackRecovery - dt);
+      a.supportCooldown = Math.max(0, a.supportCooldown - dt);
+      a._skillLock = Math.max(0, (Number(a._skillLock) || 0) - dt);
+      a._usingSkill = a._skillLock > 0;
+    });
     state.walls = state.walls.filter(w => w.expiresAt > state.elapsed);
     while (state.elapsed >= state.nextPassiveAt) {
       state.body.gauge = clamp(state.body.gauge + CONFIG.idoraGaugeGain, 0, 100);
