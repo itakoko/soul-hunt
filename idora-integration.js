@@ -71,7 +71,10 @@
   }
   function hitWithFollower(f, target) {
     if (!f || !target || !alive(target) || f.attackRecovery > 0) return false;
+    const saved = { x: HN.x, y: HN.y };
+    HN.x = f.x; HN.y = f.y;
     const ok = Idora.attack(game.state, f.id, target, victim => applyHunterDamage(victim, 1));
+    HN.x = saved.x; HN.y = saved.y;
     if (!ok) return false;
     HN.hitCount = (Number(HN.hitCount) || 0) + 1;
     presence = HN.hitCount >= 5 ? 2 : (HN.hitCount >= 2 ? 1 : 0);
@@ -308,6 +311,11 @@
       return Idora.wallBlocksPoint(game.state, px, py, who === HN ? 'hunter' : 'survivor', 16);
     };
   }
+  const oldHunterAttack = root.hunterAttack;
+  if (typeof oldHunterAttack === 'function') root.hunterAttack = function () {
+    if (active()) return attackControlled();
+    return oldHunterAttack.apply(this, arguments);
+  };
   const oldRange = root.hunterNormalAttackRange;
   if (typeof oldRange === 'function') root.hunterNormalAttackRange = function () {
     return active() ? Idora.CONFIG.attackRange : oldRange.apply(this, arguments);
