@@ -295,6 +295,47 @@ async function openMatchAs(role) {
   return { page, errors };
 }
 
+async function checkIvyStoneTransferChase() {
+  const { page, errors } = await openMatchAs("survivor");
+  const before = await page.evaluate(() => {
+    hunterVisual = "ivy";
+    HN.x = 1100; HN.y = 900; HN.soul = false; HN.soulTimer = 30;
+    HN.stun = 0; HN.attack = 0; HN.attackRecovery = 0;
+    S.x = 1850; S.y = 900; S.prevX = S.x; S.prevY = S.y;
+    S.soul = false; S.down = false; S.alive = true; S.escaped = false;
+    S.hp = 2; S.possessedByIvy = true; S.ivyPossessionCD = 0;
+    [ALLY2, ALLY3, ALLY4].forEach(v => { v.down = true; v.hp = 0; v.alive = true; v.escaped = false; });
+    let stone = {x:S.x,y:S.y};
+    for (let radius = 0; radius <= 150; radius += 10) {
+      let found = false;
+      for (let k = 0; k < 36; k++) {
+        const angle = Math.PI * 2 * k / 36;
+        const p = {x:S.x + Math.cos(angle) * radius,y:S.y + Math.sin(angle) * radius};
+        if (block(p.x,p.y)) { stone = p; found = true; break; }
+      }
+      if (found) break;
+    }
+    HN.stones = [{...stone,cd:0,ttl:120,age:0,carried:false,emotionStone:true,owner:S}];
+    AI.hunter = {mode:"approach",waypoint:null,nav:null,side:0,sideUntil:0,decision:0,
+      skillCD:0,attackCD:0,lastX:HN.x,lastY:HN.y,stuck:0,_shNoProgress:0};
+    return {distance:Math.hypot(HN.x-S.x,HN.y-S.y),stone,stoneBlocked:block(stone.x,stone.y)};
+  });
+  await page.waitForTimeout(2800);
+  const after = await page.evaluate(() => ({
+    distance:Math.hypot(HN.x-S.x,HN.y-S.y),
+    blocked:circleBlocked(HN.x,HN.y,16),
+    soul:HN.soul,
+    mode:AI.hunter?.mode,
+    attackPhase:HN.attackState?.phase
+  }));
+  if (after.blocked || before.distance - after.distance < 35) {
+    throw new Error("Ivy AI failed to leave the emotion stone safely and resume pursuit: " +
+      JSON.stringify({before,after}));
+  }
+  if (errors.length) throw new Error("Ivy stone transfer browser errors: " + errors.join("; "));
+  await page.close();
+}
+
 async function checkAIMovementAndCarry() {
   // Survivor 3 must spawn outside wall collision and navigate toward a cipher.
   {
@@ -498,6 +539,7 @@ try {
   await checkHomeCharacterShop();
   await checkNewSurvivors();
   await checkAIMovementAndCarry();
+  await checkIvyStoneTransferChase();
   for (const id of ["traveler", "helper", "magician", "collector", "offense"]) {
     await checkNewCharacterRuntime(id);
   }
