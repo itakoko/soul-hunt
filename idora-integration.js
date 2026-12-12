@@ -353,7 +353,7 @@
     const role = document.getElementById('role');
     if (role) role.textContent = '操作：' + (playerRole === 'hunter' ? '原初の母 イドーラ' : 'サバイバー');
     const curse = document.getElementById('curseUI'); if (curse) curse.style.display = 'none';
-    const hide = ['hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','hSoulReturn'];
+    const hide = ['hSoul','hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','hSoulReturn'];
     hide.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
     const attack = document.getElementById('hAttack'); if (attack) attack.style.display = playerRole === 'hunter' ? 'block' : 'none';
     syncHunterFromActor(); refreshUI(); return result;
