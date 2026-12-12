@@ -65,6 +65,22 @@ test('follower attack does not remove itself; damage to its host removes it and 
   assert.equal(again.gauge, 50);
 });
 
+test('creation gauge transfer is exact and never overflows target capacity', () => {
+  const state = Idora.createState();
+  Idora.start(state, 0, 0);
+  const f1 = Idora.createParasite(state, { id: 's1', x: 10, y: 0 });
+  Idora.tick(state, 45);
+  const f2 = Idora.createParasite(state, { id: 's2', x: 20, y: 0 });
+  f2.gauge = 80;
+  assert.equal(Idora.transferGauge(state, state.body.id, f2.id), false);
+  assert.equal(state.body.gauge, 50);
+  f2.gauge = 75;
+  assert.equal(Idora.transferGauge(state, state.body.id, f2.id), true);
+  assert.equal(state.body.gauge, 25);
+  assert.equal(state.companion.gauge, 25);
+  assert.equal(f2.gauge, 100);
+});
+
 test('support skill adds twenty seconds to every other follower cooldown', () => {
   const state = Idora.createState();
   Idora.start(state, 0, 0);
