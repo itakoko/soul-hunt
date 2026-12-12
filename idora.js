@@ -169,7 +169,11 @@
     state.parasitizedCount = state.followers.length;
     if (f.hostId && state.hostPositions) delete state.hostPositions[f.hostId];
     if (reason === 'symbol') state.marks.forEach(m => { if (m.followerId === followerId) m.active = false; });
-    if (state.controlledId === followerId) state.controlledId = state.companion?.id || null;
+    if (state.controlledId === followerId) {
+      state.controlledId = state.body.id;
+      state.body.controlled = true;
+      state.body.mode = 'controlled';
+    }
     emit(state, 'follower-removed', { followerId, reason });
     return true;
   }
