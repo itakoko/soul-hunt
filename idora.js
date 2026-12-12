@@ -193,24 +193,6 @@
     return false;
   }
 
-  function toggleSoul(state, actorId) {
-    const a = actorById(state, actorId);
-    if (!state.active || !a || !a.alive) return false;
-    if (!a.soulActive) {
-      a.soulX = a.x;
-      a.soulY = a.y;
-      a.soulActive = true;
-      emit(state, 'soul-separated', { actorId: a.id, x: a.soulX, y: a.soulY });
-      return true;
-    }
-    // The soul returns to the actor's unchanged body position; the body never teleports.
-    a.soulActive = false;
-    a.soulX = a.x;
-    a.soulY = a.y;
-    emit(state, 'soul-returned', { actorId: a.id, x: a.x, y: a.y });
-    return true;
-  }
-
   function metersToUnits(meters) {
     return typeof root.__shIdentityVRangeUnits === 'function'
       ? Number(root.__shIdentityVRangeUnits(meters)) || meters * 33.333
@@ -396,7 +378,7 @@
 
   const api = Object.freeze({
     CONFIG, createState, start, tick, setPresence, createParasite, removeFollower,
-    beginRemoval, advanceRemoval, onHostDamaged, switchControl, canControl, controlRangeUnits, setAutonomousDirection, updateFollowerModes, toggleSoul, attack, createWall, transferGauge, useSupportSkill,
+    beginRemoval, advanceRemoval, onHostDamaged, switchControl, canControl, controlRangeUnits, setAutonomousDirection, updateFollowerModes, attack, createWall, transferGauge, useSupportSkill,
     actorById, allFollowers, hostFollower, removalSeconds, wallBlocksPoint
   });
   root.SoulHuntIdora = api;
