@@ -342,6 +342,7 @@
       syncActorFromHunter();
     }
     followActors(dt);
+    if (playerRole !== 'hunter') syncHunterFromActor();
     updateSymbol(dt);
     if (playerRole === 'hunter') {
       const a = actor();
@@ -358,7 +359,7 @@
     const result = oldDraw.apply(this, arguments);
     if (!active()) return result;
     const camera = root.soulHuntCameraState;
-    if (!camera || !root.x) return result;
+    if (!camera) return result;
     x.save();
     x.setTransform(camera.zoom, 0, 0, camera.zoom, -camera.cx*camera.zoom, -camera.cy*camera.zoom);
     game.state.walls.forEach(w => {
