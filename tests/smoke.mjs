@@ -368,6 +368,8 @@ async function checkIdoraMatchIntegration() {
     if (wall.count !== 1 || wall.gauge !== 25 || !wall.survivorBlocked || !wall.hunterBlocked) {
       throw new Error("Idora wall integration failed: " + JSON.stringify(wall));
     }
+    // Wall creation briefly locks control switching; wait for the documented skill lock to expire.
+    await page.waitForTimeout(400);
     await page.locator("#idoraConvey").click();
     await page.locator("#idoraPick-idora-follower-1").click();
     const hit = await page.evaluate(() => {
