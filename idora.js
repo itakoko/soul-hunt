@@ -33,7 +33,11 @@
     maxGauge: 100,
     bodySpeed: 230,
     followerSpeed: 165,
-    maxFollowers: 4
+    maxFollowers: 4,
+    controlRangeBaseMeters: 43,
+    controlRangePresence2Meters: 60,
+    controlSwitchCooldown: 2,
+    controlRangeGraceSeconds: 3
   });
 
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, Number(n) || 0));
@@ -42,6 +46,8 @@
     id, kind, x, y, dirX: 1, dirY: 0, gauge,
     hostId: null, controlled: false, alive: true,
     soulActive: false, soulX: x, soulY: y,
+    movementState: kind === 'body' ? 'controlled' : 'idle',
+    moveIntentX: 0, moveIntentY: 0, rangeOutsideTime: 0,
     attackRecovery: 0, supportCooldown: 0,
     createdAt: 0, lastAttackAt: 0, removalProgress: 0
   });
@@ -59,6 +65,7 @@
       followers: [],
       controlledId: null,
       controlCooldowns: Object.create(null),
+      controlSwitchCooldown: 0,
       parasiteCooldown: 0,
       walls: [],
       marks: [],
@@ -188,16 +195,19 @@
 
   function switchControl(state, followerId) {
     const f = actorById(state, followerId);
-    if (!state.active || !f || !f.alive || state.controlCooldowns[followerId] > 0) return false;
+    if (!state.active || !f || !f.alive || state.controlSwitchCooldown > 0) return false;
     const current = actorById(state, state.controlledId);
     if (current && (current.attackRecovery > 0 || current._usingSkill)) return false;
+    if (f.kind !== 'body' && f.movementState === 'returning') return false;
     state.controlledId = followerId;
-    state.controlCooldowns[followerId] = 1;
+    state.controlSwitchCooldown = CONFIG.controlSwitchCooldown;
     if (current) current.controlled = false;
     f.controlled = true;
+    f.movementState = 'controlled';
+    f.rangeOutsideTime = 0;
     allFollowers(state).forEach(q => { if (q.id !== followerId) q.controlled = false; });
     state.body.controlled = state.body.id === followerId;
-    emit(state, 'control-changed', { followerId });
+    emit(state, 'control-changed', { followerId, cooldown: CONFIG.controlSwitchCooldown });
     return true;
   }
 
@@ -285,6 +295,7 @@
     if (!state.active || !Number.isFinite(dt) || dt <= 0) return;
     state.elapsed += dt;
     state.parasiteCooldown = Math.max(0, state.parasiteCooldown - dt);
+    state.controlSwitchCooldown = Math.max(0, (Number(state.controlSwitchCooldown) || 0) - dt);
     Object.keys(state.controlCooldowns).forEach(k => state.controlCooldowns[k] = Math.max(0, state.controlCooldowns[k] - dt));
     [state.body].concat(allFollowers(state)).forEach(a => {
       a.attackRecovery = Math.max(0, a.attackRecovery - dt);
