@@ -12,6 +12,7 @@
   const active = () => !!game.state && game.state.active && state === 'play' && hunterVisual === 'idora';
   const alive = v => v && v.alive !== false && !v.escaped && !v.down && Number(v.hp) > 0;
   const actor = () => game.state && Idora.actorById(game.state, game.state.controlledId);
+  const actorPosition = a => a && a.soulActive ? { x: a.soulX, y: a.soulY } : a;
   const survivors = () => SURVIVORS();
   const byId = id => survivors().find(v => survivorId(v) === id) || null;
   const sayIdora = message => { if (typeof say === 'function') say(message); };
@@ -56,14 +57,8 @@
   }
   function followActors(dt) {
     const s = game.state, body = s.body;
-    if (s.companion && s.companion.alive) {
-      const c = s.companion, dist = Math.hypot(body.x - c.x, body.y - c.y);
-      // The selected actor is fully player-controlled; never pull it back to its host.
-      if (c.id !== s.controlledId) {
-        if (dist > 54) moveActor(c, body, Idora.CONFIG.followerSpeed, dt);
-        if (dist > 190) { c.x = body.x - (body.dirX || 1) * 48; c.y = body.y - (body.dirY || 0) * 48; }
-      }
-    }
+    // The original follower is an independent actor. Never auto-pull or teleport it
+    // onto Idora's body; it stays at its own coordinates until explicitly controlled.
     s.followers.slice().forEach(f => {
       const host = byId(f.hostId);
       if (!host || !alive(host)) { Idora.removeFollower(s, f.id, 'host-unavailable'); return; }
@@ -78,10 +73,18 @@
   }
   function hitWithFollower(f, target) {
     if (!f || !target || !alive(target) || f.attackRecovery > 0) return false;
-    const saved = { x: HN.x, y: HN.y };
-    HN.x = f.x; HN.y = f.y;
-    const ok = Idora.attack(game.state, f.id, target, victim => applyHunterDamage(victim, 1), survivorId(target));
-    HN.x = saved.x; HN.y = saved.y;
+    const savedHunter = { x: HN.x, y: HN.y };
+    const savedActor = { x: f.x, y: f.y };
+    const pos = actorPosition(f);
+    if (f.soulActive) { f.x = pos.x; f.y = pos.y; }
+    HN.x = pos.x; HN.y = pos.y;
+    let ok = false;
+    try {
+      ok = Idora.attack(game.state, f.id, target, victim => applyHunterDamage(victim, 1), survivorId(target));
+    } finally {
+      f.x = savedActor.x; f.y = savedActor.y;
+      HN.x = savedHunter.x; HN.y = savedHunter.y;
+    }
     if (!ok) return false;
     HN.hitCount = (Number(HN.hitCount) || 0) + 1;
     presence = HN.hitCount >= 5 ? 2 : (HN.hitCount >= 2 ? 1 : 0);
@@ -95,7 +98,7 @@
     const a = actor();
     if (!a || a.kind === 'body') { sayIdora('イドーラ本体は攻撃できません。信者へ操作を切り替えてください'); return false; }
     if (a.attackRecovery > 0) return false;
-    const target = nearestSurvivor(a, a.kind === 'parasite' ? a.hostId : null);
+    const target = nearestSurvivor(actorPosition(a), a.kind === 'parasite' ? a.hostId : null);
     if (!target || target.distance > Idora.CONFIG.attackRange) {
       sayIdora('攻撃範囲は60 unitsです。サバイバーに近づいてください'); return false;
     }
@@ -222,7 +225,8 @@
   function createCurrentWall() {
     if (!active() || playerRole !== 'hunter') return;
     const a = actor();
-    const wall = a && Idora.createWall(game.state, a.id, a.x, a.y, game.wallAngle);
+    const pos = actorPosition(a);
+    const wall = a && Idora.createWall(game.state, a.id, pos.x, pos.y, game.wallAngle);
     if (!wall) return sayIdora('創造ゲージが不足しています');
     sayIdora('創造の壁を生成しました'); refreshUI();
   }
@@ -329,11 +333,49 @@
     if (!game.ui) return;
     const show = active() && document.body.classList.contains('hunter-player');
     game.ui.style.display = show ? 'flex' : 'none';
-    // Idora uses one dedicated control panel; do not leave Flaballow/Ivy controls underneath it.
+    // Keep legacy hunter controls out of the Idora panel.
     ['hunterSkills','hSoul','hSoulReturn','hAttack','hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','flabSoulSelect'].forEach(id => {
       const el = document.getElementById(id);
       if (el) el.style.display = show ? 'none' : el.style.display;
     });
+    const a = actor();
+    const followers = game.state ? Idora.allFollowers(game.state).filter(f => f.alive) : [];
+    const otherActors = followers.some(f => f.id !== a?.id) || (!!game.state?.body && game.state.body.id !== a?.id);
+    const eligibleHosts = show && a?.kind === 'body'
+      ? survivors().filter(v => alive(v) && !Idora.hostFollower(game.state, survivorId(v)))
+      : [];
+    const parasiteReady = !!(show && a?.kind === 'body' && game.state.parasiteCooldown <= 0 &&
+      game.state.followers.length < Idora.CONFIG.maxFollowers && eligibleHosts.length > 0);
+    const gauge = a ? ((a.kind === 'body' || a.kind === 'companion') ? game.state.body.gauge : a.gauge) : 0;
+    const wallCost = !a || a.kind === 'body' ? Idora.CONFIG.idoraWallCost :
+      (game.state.presence >= 1 ? Idora.CONFIG.presence1FollowerWallCost : Idora.CONFIG.followerWallCost);
+    const wallReady = !!(show && a && gauge >= wallCost);
+    const transferTargets = show && a && gauge >= Idora.CONFIG.transferGauge
+      ? followers.filter(f => f.id !== a.id && f.kind === 'parasite' &&
+          f.gauge <= 100 - Idora.CONFIG.transferGauge)
+      : [];
+    const transferReady = transferTargets.length > 0;
+    const attackTarget = show && a && a.kind !== 'body'
+      ? nearestSurvivor(actorPosition(a), a.kind === 'parasite' ? a.hostId : null)
+      : null;
+    const attackReady = !!(attackTarget && attackTarget.distance <= Idora.CONFIG.attackRange &&
+      a.attackRecovery <= 0);
+    const setButton = (id, visible, label) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      // Unavailable skills are removed from the active form, not left as disabled clutter.
+      el.style.display = show && visible ? 'inline-flex' : 'none';
+      el.disabled = !(show && visible);
+      if (label) el.textContent = label;
+      el.setAttribute('aria-hidden', show && visible ? 'false' : 'true');
+    };
+    setButton('idoraAttack', attackReady);
+    setButton('idoraSoul', !!a, a?.soulActive ? '本体へ帰還' : '魂化');
+    setButton('idoraConvey', !!a && otherActors);
+    setButton('idoraParasite', parasiteReady);
+    setButton('idoraWall', wallReady);
+    setButton('idoraWallAngle', wallReady, game.wallAngle === 0 ? '壁向き：横' : '壁向き：縦');
+    setButton('idoraTransfer', transferReady);
     const symbol = document.getElementById('idoraSymbolAction');
     if (symbol) {
       const markNearby = active() && document.body.classList.contains('survivor-player') &&
@@ -341,18 +383,15 @@
       symbol.style.display = active() && document.body.classList.contains('survivor-player') && (markNearby || S.idoraSymbol) ? 'block' : 'none';
       symbol.textContent = S.idoraSymbol ? '原初の記号：解除／中断' : '原初の記号を拾う';
     }
-    const attack = document.getElementById('hAttack');
-    if (attack && active()) {
-      const a = actor(); attack.textContent = a?.kind === 'body' ? '攻撃不可（本体）' : '攻撃';
-      attack.disabled = !a || a.kind === 'body' || a.attackRecovery > 0;
-    }
-    const gauge = document.getElementById('idoraStatus');
-    if (gauge) {
-      gauge.style.display = active() ? 'block' : 'none';
+    const status = document.getElementById('idoraStatus');
+    if (status) {
+      status.style.display = active() ? 'block' : 'none';
       if (active()) {
-        const a = actor();
-        gauge.textContent = '創造：' + Math.floor(game.state.body.gauge) + '% / 操作：' +
-          (a?.kind === 'body' ? '本体' : a?.kind === 'companion' ? '同行信者' : '信者') +
+        const current = actor();
+        const form = current?.kind === 'body' ? 'イドーラ本体' :
+          current?.kind === 'companion' ? '同行信者' : '寄生信者';
+        status.textContent = '創造：' + Math.floor(game.state.body.gauge) + '% / 操作：' +
+          form + (current?.soulActive ? '（魂化中）' : '') +
           ' / 信者：' + game.state.followers.length + '体';
       }
     }
@@ -512,45 +551,74 @@
     });
     function drawActorModel(a, isBody, spirit = false) {
       const px = spirit ? a.soulX : a.x, py = spirit ? a.soulY : a.y;
-      const scale = isBody ? 1.28 : 1;
+      const scale = isBody ? 1.32 : 0.92;
       x.save(); x.translate(px, py);
       x.rotate(Math.atan2(a.dirY || 0, a.dirX || 1) + Math.PI / 2);
       x.scale(scale, scale);
-      x.globalAlpha = .26; x.fillStyle = '#05030b';
-      x.beginPath(); x.ellipse(0, 8, 17, 8, 0, 0, Math.PI * 2); x.fill();
-      x.globalAlpha = spirit ? .72 : (a.soulActive ? .52 : 1);
-      // Long, layered mantle and trailing veils.
-      const mantle = x.createLinearGradient(-13, -12, 14, 24);
-      mantle.addColorStop(0, isBody ? '#d9c9ef' : '#c7b5e4');
-      mantle.addColorStop(.28, isBody ? '#514064' : '#6f5a89');
-      mantle.addColorStop(1, '#171020');
-      x.fillStyle = mantle;
-      x.beginPath(); x.moveTo(-9, -14); x.quadraticCurveTo(-18, 1, -15, 21);
-      x.quadraticCurveTo(-7, 17, 0, 25); x.quadraticCurveTo(8, 17, 15, 21);
-      x.quadraticCurveTo(18, 1, 9, -14); x.closePath(); x.fill();
-      x.strokeStyle = isBody ? '#b9a2d6' : '#9d87ba'; x.lineWidth = 2;
-      x.beginPath(); x.moveTo(-7, -9); x.quadraticCurveTo(-20, 7, -22, 20);
-      x.moveTo(7, -9); x.quadraticCurveTo(20, 7, 22, 20); x.stroke();
-      // Arms and narrow lower body.
-      x.strokeStyle = '#d9c9e8'; x.lineWidth = 4; x.lineCap = 'round';
-      x.beginPath(); x.moveTo(-9, -8); x.lineTo(-15, 6); x.moveTo(9, -8); x.lineTo(15, 6); x.stroke();
-      x.strokeStyle = '#241a30'; x.lineWidth = 5;
-      x.beginPath(); x.moveTo(-5, 17); x.lineTo(-7, 27); x.moveTo(5, 17); x.lineTo(7, 27); x.stroke();
-      // Head, face veil and crown-like tendrils.
-      x.fillStyle = '#d8c9e5'; x.beginPath(); x.ellipse(0, -20, 7, 9, 0, 0, Math.PI * 2); x.fill();
-      x.fillStyle = '#241a31'; x.beginPath(); x.arc(0, -23, 9, Math.PI, Math.PI * 2); x.fill();
-      x.strokeStyle = '#cbb5e8'; x.lineWidth = 2;
-      x.beginPath(); x.moveTo(-5, -27); x.quadraticCurveTo(-18, -35, -17, -45);
-      x.moveTo(5, -27); x.quadraticCurveTo(18, -35, 17, -45);
-      x.moveTo(-2, -29); x.quadraticCurveTo(-8, -43, -3, -49);
-      x.moveTo(2, -29); x.quadraticCurveTo(8, -43, 3, -49); x.stroke();
-      x.fillStyle = '#f1e5ff'; x.fillRect(-4, -22, 2, 2); x.fillRect(2, -22, 2, 2);
+      x.globalAlpha = spirit ? .74 : (a.soulActive ? .46 : 1);
+      x.fillStyle = '#05030b';
+      x.beginPath(); x.ellipse(0, 12, isBody ? 19 : 14, 7, 0, 0, Math.PI * 2); x.fill();
+
+      if (isBody) {
+        // Idora: a tall, veiled mother figure with a crown and long layered robes.
+        const robe = x.createLinearGradient(-16, -18, 18, 34);
+        robe.addColorStop(0, '#eee1fa'); robe.addColorStop(.22, '#8d719f');
+        robe.addColorStop(.62, '#493453'); robe.addColorStop(1, '#17101f');
+        x.fillStyle = robe;
+        x.beginPath(); x.moveTo(-9,-16); x.quadraticCurveTo(-19,0,-21,29);
+        x.quadraticCurveTo(-12,34,0,30); x.quadraticCurveTo(12,34,21,29);
+        x.quadraticCurveTo(19,0,9,-16); x.closePath(); x.fill();
+        x.strokeStyle = '#c9b3dc'; x.lineWidth = 2;
+        x.beginPath(); x.moveTo(-8,-10); x.quadraticCurveTo(-22,9,-25,26);
+        x.moveTo(8,-10); x.quadraticCurveTo(22,9,25,26);
+        x.moveTo(0,-8); x.lineTo(0,28); x.stroke();
+        x.fillStyle = '#24172d';
+        x.beginPath(); x.moveTo(-8,17); x.lineTo(-5,30); x.lineTo(0,25);
+        x.lineTo(5,30); x.lineTo(8,17); x.closePath(); x.fill();
+        // Veil and mantle.
+        x.strokeStyle = '#ddc9ec'; x.lineWidth = 3; x.lineCap = 'round';
+        x.beginPath(); x.moveTo(-8,-10); x.quadraticCurveTo(-18,2,-15,16);
+        x.moveTo(8,-10); x.quadraticCurveTo(18,2,15,16); x.stroke();
+        x.fillStyle = '#d9c8e8'; x.beginPath(); x.ellipse(0,-22,8,10,0,0,Math.PI*2); x.fill();
+        x.fillStyle = '#21152b'; x.beginPath(); x.arc(0,-26,9,Math.PI,Math.PI*2); x.fill();
+        x.fillStyle = '#f4e7ff'; x.fillRect(-4,-23,2,2); x.fillRect(2,-23,2,2);
+        // Crown: multiple curved tendrils make the main body unmistakable.
+        x.strokeStyle = '#d9c4ee'; x.lineWidth = 2.4;
+        x.beginPath();
+        x.moveTo(-6,-29); x.quadraticCurveTo(-19,-39,-17,-51);
+        x.moveTo(-2,-31); x.quadraticCurveTo(-10,-46,-5,-56);
+        x.moveTo(2,-31); x.quadraticCurveTo(10,-46,5,-56);
+        x.moveTo(6,-29); x.quadraticCurveTo(19,-39,17,-51);
+        x.stroke();
+        x.fillStyle = '#e9d9f7'; x.beginPath(); x.arc(0,-32,3,0,Math.PI*2); x.fill();
+      } else {
+        // Followers: smaller, hunched leech-like attendants, deliberately distinct
+        // from the tall Idora body; host identity is shown by their colored crest.
+        const mantle = x.createLinearGradient(-13,-10,13,24);
+        mantle.addColorStop(0, '#cbb9e6'); mantle.addColorStop(.35, '#705985');
+        mantle.addColorStop(1, '#20182b');
+        x.fillStyle = mantle;
+        x.beginPath(); x.moveTo(-8,-10); x.quadraticCurveTo(-17,1,-14,18);
+        x.lineTo(-8,24); x.lineTo(0,19); x.lineTo(8,24); x.lineTo(14,18);
+        x.quadraticCurveTo(17,1,8,-10); x.closePath(); x.fill();
+        x.strokeStyle = '#a992c8'; x.lineWidth = 2;
+        x.beginPath(); x.moveTo(-8,-4); x.lineTo(-17,11); x.moveTo(8,-4); x.lineTo(17,11);
+        x.moveTo(-5,17); x.lineTo(-7,26); x.moveTo(5,17); x.lineTo(7,26); x.stroke();
+        x.fillStyle = '#d8c9e7'; x.beginPath(); x.ellipse(0,-15,7,8,0,0,Math.PI*2); x.fill();
+        x.fillStyle = '#201629'; x.beginPath(); x.arc(0,-18,8,Math.PI,Math.PI*2); x.fill();
+        x.fillStyle = '#f5e7ff'; x.fillRect(-3,-16,2,2); x.fillRect(2,-16,2,2);
+        x.strokeStyle = '#bca4dc'; x.lineWidth = 2;
+        x.beginPath(); x.moveTo(-5,-21); x.quadraticCurveTo(-13,-30,-12,-38);
+        x.moveTo(5,-21); x.quadraticCurveTo(13,-30,12,-38); x.stroke();
+        x.fillStyle = '#f0d9a2'; x.beginPath(); x.arc(0,-6,3,0,Math.PI*2); x.fill();
+      }
       if (spirit) {
-        x.strokeStyle = '#8feaff'; x.lineWidth = 2; x.setLineDash([4, 3]);
-        x.beginPath(); x.ellipse(0, 0, 25, 35, 0, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
+        x.strokeStyle = '#8feaff'; x.lineWidth = 2; x.setLineDash([4,3]);
+        x.beginPath(); x.ellipse(0,2,isBody?29:22,isBody?43:31,0,0,Math.PI*2); x.stroke();
+        x.setLineDash([]);
       } else if (a.id === game.state.controlledId) {
         x.strokeStyle = '#ffe58a'; x.lineWidth = 2.5;
-        x.beginPath(); x.ellipse(0, 0, 23, 33, 0, 0, Math.PI * 2); x.stroke();
+        x.beginPath(); x.ellipse(0,2,isBody?27:21,isBody?40:29,0,0,Math.PI*2); x.stroke();
       }
       x.restore();
     }
