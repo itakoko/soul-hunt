@@ -4292,6 +4292,15 @@ function restoreActiveHunterProfile(){
  const saved=store.profiles[activeKey]&&store.profiles[activeKey].items||{};
  const base=builtInCharacterProfile().items||{};
  activeIds.forEach(id=>{const el=element(id);if(!el)return;const it=saved[id]||base[id];if(it)apply(el,it);});
+ // Old tablet/phone layouts can retain coordinates from a different viewport.
+ // Keep the essential Idora soul toggle reachable after an orientation/viewport change.
+ if(activeKey==='hunter:idora'){
+  const soul=element('idoraSoul'),fallback=base.idoraSoul;
+  if(soul&&fallback){
+   const r=soul.getBoundingClientRect();
+   if(!r.width||!r.height||r.right<8||r.bottom<8||r.left>innerWidth-8||r.top>innerHeight-8)apply(soul,fallback);
+  }
+ }
 }
 function closeEditor(){editing=false;drag=null;document.body.classList.remove('sh-layout-editing');screen.style.display='none';document.querySelectorAll('.sh-layout-selected').forEach(e=>e.classList.remove('sh-layout-selected'));restoreVisibility();restoreActiveHunterProfile();save();toggle.style.display='block';}
 toggle.addEventListener('click',openEditor);$('sh-layout-close').addEventListener('click',closeEditor);
