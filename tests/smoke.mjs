@@ -49,6 +49,17 @@ async function checkRole(role) {
   await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-home-menu");
+  const idoraModule = await page.evaluate(() => ({
+    loaded: window.__shIdoraSubsystemLoaded === true,
+    name: window.SoulHuntIdora?.CONFIG?.name,
+    clueCost: window.SoulHuntIdora?.CONFIG?.clueCost,
+    attackRange: window.SoulHuntIdora?.CONFIG?.attackRange,
+    attackRecovery: window.SoulHuntIdora?.CONFIG?.attackRecovery
+  }));
+  if (!idoraModule.loaded || idoraModule.name !== "原初の母" || idoraModule.clueCost !== 4508 ||
+      idoraModule.attackRange !== 60 || idoraModule.attackRecovery !== 2.2) {
+    throw new Error("Idora subsystem failed to load safely: " + JSON.stringify(idoraModule));
+  }
   await page.waitForSelector("#sh-clue-gift");
   await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
   await page.click("#sh-menu-demo");
