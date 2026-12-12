@@ -220,7 +220,7 @@
     );
     const list = document.createElement('div');
     list.id = 'idoraSelectionList';
-    list.style.cssText = 'display:none;position:fixed;right:clamp(210px,26vw,390px);bottom:clamp(100px,18vh,190px);width:240px;height:240px;border-radius:50%;z-index:95;background:radial-gradient(circle,#241b36f5 0%,#101321f5 66%,#080b13f2 100%);border:2px solid #bba6e8;box-shadow:0 12px 38px #000b;pointer-events:auto;';
+    list.style.cssText = 'display:none;position:fixed;right:clamp(12px,calc(50vw - 120px),390px);bottom:clamp(100px,18vh,190px);width:240px;height:240px;border-radius:50%;z-index:95;background:radial-gradient(circle,#241b36f5 0%,#101321f5 66%,#080b13f2 100%);border:2px solid #bba6e8;box-shadow:0 12px 38px #000b;pointer-events:auto;';
     panel.append(row, list);
     document.body.append(panel);
     game.ui = panel;
@@ -280,7 +280,7 @@
     const items = Idora.allFollowers(game.state).filter(f => {
       if (!f.alive) return false;
       const origin = followTarget(f);
-      return !!origin && Math.hypot(origin.x - f.x, origin.y - f.y) <= range(f);
+      return !!origin && f.movementState !== 'returning' && Math.hypot(origin.x - f.x, origin.y - f.y) <= range(f);
     }).map(f => ({
       id: f.id,
       label: f.kind === 'companion' ? '原生信者' : '寄生信者\n' + (byId(f.hostId)?.name || '宿主'),
