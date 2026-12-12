@@ -191,6 +191,7 @@
     if (f.kind === 'companion') { state.body.gauge = f.gauge; }
     if (typeof applyDamage === 'function' && applyDamage(target, f) === false) {
       f.gauge = clamp(f.gauge - CONFIG.hitGaugeGain, 0, 100);
+      if (f.kind === 'companion') state.body.gauge = f.gauge;
       f.attackRecovery = 0;
       return false;
     }
