@@ -347,6 +347,9 @@
     if (!active()) return oldUpdate.apply(this, arguments);
     Idora.tick(game.state, dt);
     if (playerRole === 'hunter') syncHunterFromActor();
+    if (game.state.presence >= 2 && HN.palletBreaking && HN.palletBreaking.breaking) {
+      HN.palletBreaking.breakElapsed = (Number(HN.palletBreaking.breakElapsed) || 0) + dt * (Idora.CONFIG.followerPalletBreakBonusPresence2 / 100);
+    }
     const oldX = input.x, oldY = input.y;
     if (playerRole === 'hunter') { input.x = 0; input.y = 0; }
     const result = oldUpdate.apply(this, arguments);
@@ -363,9 +366,6 @@
     }
     followActors(dt);
     if (playerRole !== 'hunter') syncHunterFromActor();
-    if (game.state.presence >= 2 && HN.palletBreaking && HN.palletBreaking.breaking) {
-      HN.palletBreaking.breakElapsed = (Number(HN.palletBreaking.breakElapsed) || 0) + dt * (Idora.CONFIG.followerPalletBreakBonusPresence2 / 100);
-    }
     updateSymbol(dt);
     if (playerRole === 'hunter') {
       const a = actor();
@@ -405,6 +405,21 @@
     x.restore();
     return result;
   };
+  const palletBreakButton = document.getElementById('sh-hunter-break-pallet');
+  if (palletBreakButton) {
+    palletBreakButton.addEventListener('click', event => {
+      if (active() && actor()?.kind === 'body') {
+        event.preventDefault(); event.stopImmediatePropagation();
+        sayIdora('イドーラ本体はマップオブジェクトを操作できません。信者へ切り替えてください');
+      }
+    }, true);
+    const oldContextButtons = root.updateContextButtons;
+    if (typeof oldContextButtons === 'function') root.updateContextButtons = function () {
+      const result = oldContextButtons.apply(this, arguments);
+      if (active() && actor()?.kind === 'body') palletBreakButton.style.display = 'none';
+      return result;
+    };
+  }
   const attackButton = document.getElementById('hAttack');
   if (attackButton) attackButton.addEventListener('click', event => {
     if (!active()) return;
