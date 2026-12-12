@@ -61,6 +61,7 @@
       parasiteCooldown: 0,
       walls: [],
       marks: [],
+      retainedHostGauges: Object.create(null),
       supportLockUntil: 0,
       eliminatedCount: 0,
       parasitizedCount: 0,
@@ -124,7 +125,8 @@
     if (!state.active || !survivor || state.parasiteCooldown > 0) return null;
     if (hostFollower(state, survivor.id)) return null;
     if (state.followers.length >= CONFIG.maxFollowers) return null;
-    const f = addFollower(state, survivor.id, survivor.x, survivor.y, 25, false);
+    const retainedGauge = Number(state.retainedHostGauges[survivor.id]);
+    const f = addFollower(state, survivor.id, survivor.x, survivor.y, Number.isFinite(retainedGauge) ? retainedGauge : 25, false);
     if (!f) return null;
     state.parasiteCooldown = CONFIG.parasiteCooldown;
     state.parasitizedCount = Math.min(CONFIG.maxFollowers, state.parasitizedCount + 1);
@@ -177,13 +179,17 @@
     f.gauge = clamp(f.gauge + CONFIG.hitGaugeGain, 0, 100);
     if (typeof applyDamage === 'function') applyDamage(target, f);
     if (f.kind === 'parasite' && f.hostId === target.id) {
-      // The host's own follower vanishes on a successful attack but retains its gauge.
+      // The host's own follower vanishes on a successful attack; its gauge is retained for resummoning.
+      state.retainedHostGauges[target.id] = f.gauge;
       f.alive = false;
       state.followers = state.followers.filter(q => q.id !== f.id);
       const mark = state.marks.find(m => m.followerId === f.id);
       if (mark) mark.active = false;
     } else if (f.kind === 'parasite') {
-      state.parasiteCooldown = Math.max(0, state.parasiteCooldown - CONFIG.parasiteCooldown * 0.4);
+      const targetOwnFollower = hostFollower(state, target.id);
+      if (targetOwnFollower && targetOwnFollower.id !== f.id) {
+        state.parasiteCooldown = Math.max(0, state.parasiteCooldown - CONFIG.parasiteCooldown * 0.4);
+      }
     }
     emit(state, 'follower-hit', { followerId, targetId: target.id, gauge: f.gauge });
     return true;
@@ -203,6 +209,19 @@
     state.walls.push(wall);
     emit(state, 'wall-created', { wallId: wall.id, ownerId, duration });
     return wall;
+  }
+
+  function useSupportSkill(state, followerId, skillName, cooldownSeconds) {
+    const f = actorById(state, followerId);
+    if (!f || !f.alive || state.elapsed < state.supportLockUntil || f.supportCooldown > 0) return false;
+    const cd = Math.max(0, Number(cooldownSeconds) || 0);
+    f.supportCooldown = cd;
+    state.supportLockUntil = state.elapsed + cd + 20;
+    allFollowers(state).forEach(other => {
+      if (other.id !== f.id) other.supportCooldown = Math.max(other.supportCooldown, 20);
+    });
+    emit(state, 'support-skill-used', { followerId, skillName: String(skillName || 'support'), cooldown: cd });
+    return true;
   }
 
   function transferGauge(state, fromId, toId) {
@@ -230,7 +249,7 @@
 
   const api = Object.freeze({
     CONFIG, createState, start, tick, setPresence, createParasite, removeFollower,
-    beginRemoval, advanceRemoval, switchControl, attack, createWall, transferGauge,
+    beginRemoval, advanceRemoval, switchControl, attack, createWall, transferGauge, useSupportSkill,
     actorById, allFollowers, hostFollower, removalSeconds
   });
   root.SoulHuntIdora = api;
