@@ -393,7 +393,7 @@ async function checkIdoraMatchIntegration() {
       S.hitStun = 0; S.hitInvuln = 0; S.idoraSymbol = false;
       const api = window.__SH_IDORA_INTEGRATION__;
       const state = api.getState();
-      const follower = api.createParasite(S.id);
+      const follower = api.createParasite(survivorId(S));
       if (!follower) return { created: false };
       state.companion.x = S.x + 1000; state.companion.y = S.y;
       api.updateAISymbols(0.016);
