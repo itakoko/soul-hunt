@@ -209,10 +209,16 @@
   }
   function transferGauge() {
     if (!active() || playerRole !== 'hunter') return;
-    const target = Idora.allFollowers(game.state).find(f => f.alive && f.id !== game.state.controlledId && f.kind === 'parasite');
-    if (!target || !Idora.transferGauge(game.state, game.state.controlledId, target.id))
-      return sayIdora('移譲できる信者がいないか、創造ゲージが25%未満です');
-    sayIdora('創造ゲージ25%を移譲しました');
+    const items = Idora.allFollowers(game.state)
+      .filter(f => f.alive && f.id !== game.state.controlledId && f.kind === 'parasite')
+      .map(f => ({ id: f.id, label: '信者：' + (byId(f.hostId)?.name || f.hostId) + '（ゲージ ' + Math.floor(f.gauge) + '%）' }));
+    if (!items.length) return sayIdora('移譲できる信者がいません');
+    showPanel(items, '創造ゲージ25%を移譲する信者を選択', item => {
+      if (!Idora.transferGauge(game.state, game.state.controlledId, item.id))
+        return sayIdora('創造ゲージが25%未満のため移譲できません');
+      sayIdora('選択した信者へ創造ゲージ25%を移譲しました');
+      refreshUI();
+    });
   }
   function symbolAction() {
     if (!active() || playerRole !== 'survivor') return;
