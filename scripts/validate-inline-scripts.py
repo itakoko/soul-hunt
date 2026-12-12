@@ -64,6 +64,33 @@ def main():
         print(external_check.stdout)
         print(external_check.stderr)
         return external_check.returncode
+    idora = Path("idora.js")
+    if not idora.is_file():
+        raise SystemExit("Missing idora.js")
+    idora_check = subprocess.run(
+        ["node", "--check", str(idora)],
+        text=True, capture_output=True
+    )
+    if idora_check.returncode:
+        print("JavaScript syntax error in idora.js:")
+        print(idora_check.stdout)
+        print(idora_check.stderr)
+        return idora_check.returncode
+    idora_source = idora.read_text(encoding="utf-8")
+    idora_contracts = [
+        "clueCost: 4508",
+        "attackRange: 60",
+        "attackRecovery: 2.2",
+        "function createParasite",
+        "function createWall",
+        "function wallBlocksPoint",
+        "function useSupportSkill",
+        "function removalSeconds",
+    ]
+    missing_idora = [item for item in idora_contracts if item not in idora_source]
+    if missing_idora:
+        raise SystemExit("Missing Idora subsystem contracts: " + ", ".join(missing_idora))
+
     new_character_contracts = [
         "traveler:{name:'旅人'",
         "helper:{name:'灯守",
