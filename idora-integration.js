@@ -292,6 +292,7 @@
     game.state = Idora.createState();
     Idora.start(game.state, HN.x, HN.y);
     game.state.body.x = HN.x; game.state.body.y = HN.y;
+    S.idoraSymbol = false; game.removalTask = null;
     HN.soul = false; HN.fourControl = false; HN.hitCount = 0; HN.attackRecovery = 0;
     presence = 0; game.removalTask = null; game.wallAngle = 0; game.parasiteMode = false;
     const label = document.getElementById('hunterPortraitLabel');
