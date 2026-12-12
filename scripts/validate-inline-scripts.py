@@ -96,7 +96,7 @@ def main():
         "function createCurrentWall",
         "function symbolAction",
         "wallBlocksPoint",
-        "window.__SH_IDORA_INTEGRATION__",
+        "root.__SH_IDORA_INTEGRATION__",
     ]
     missing_integration = [item for item in integration_contracts if item not in integration_source]
     if missing_integration:
