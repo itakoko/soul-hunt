@@ -510,15 +510,15 @@
       x.beginPath(); x.arc(m.x,m.y,13,0,Math.PI*2); x.fillStyle = '#e5d28a'; x.fill();
       x.strokeStyle = '#fff3c4'; x.lineWidth = 3; x.stroke();
     });
-    function drawActorModel(a, isBody) {
-      const px = a.soulActive ? a.soulX : a.x, py = a.soulActive ? a.soulY : a.y;
+    function drawActorModel(a, isBody, spirit = false) {
+      const px = spirit ? a.soulX : a.x, py = spirit ? a.soulY : a.y;
       const scale = isBody ? 1.28 : 1;
       x.save(); x.translate(px, py);
       x.rotate(Math.atan2(a.dirY || 0, a.dirX || 1) + Math.PI / 2);
       x.scale(scale, scale);
       x.globalAlpha = .26; x.fillStyle = '#05030b';
       x.beginPath(); x.ellipse(0, 8, 17, 8, 0, 0, Math.PI * 2); x.fill();
-      x.globalAlpha = 1;
+      x.globalAlpha = spirit ? .72 : (a.soulActive ? .52 : 1);
       // Long, layered mantle and trailing veils.
       const mantle = x.createLinearGradient(-13, -12, 14, 24);
       mantle.addColorStop(0, isBody ? '#d9c9ef' : '#c7b5e4');
@@ -545,7 +545,7 @@
       x.moveTo(-2, -29); x.quadraticCurveTo(-8, -43, -3, -49);
       x.moveTo(2, -29); x.quadraticCurveTo(8, -43, 3, -49); x.stroke();
       x.fillStyle = '#f1e5ff'; x.fillRect(-4, -22, 2, 2); x.fillRect(2, -22, 2, 2);
-      if (a.soulActive) {
+      if (spirit) {
         x.strokeStyle = '#8feaff'; x.lineWidth = 2; x.setLineDash([4, 3]);
         x.beginPath(); x.ellipse(0, 0, 25, 35, 0, 0, Math.PI * 2); x.stroke(); x.setLineDash([]);
       } else if (a.id === game.state.controlledId) {
@@ -555,8 +555,14 @@
       x.restore();
     }
     // Idora herself is rendered only on the hunter's own client; survivors never see her.
-    if (playerRole === 'hunter') drawActorModel(game.state.body, true);
-    Idora.allFollowers(game.state).filter(f => f.alive).forEach(f => drawActorModel(f, false));
+    if (playerRole === 'hunter') {
+      drawActorModel(game.state.body, true, false);
+      if (game.state.body.soulActive) drawActorModel(game.state.body, true, true);
+    }
+    Idora.allFollowers(game.state).filter(f => f.alive).forEach(f => {
+      drawActorModel(f, false, false);
+      if (f.soulActive) drawActorModel(f, false, true);
+    });
     x.restore();
     return result;
   };
