@@ -335,7 +335,7 @@
       if (el) el.style.display = show ? 'none' : el.style.display;
     });
     const a = actor();
-    const followers = Idora.allFollowers(game.state || {}).filter(f => f.alive);
+    const followers = game.state ? Idora.allFollowers(game.state).filter(f => f.alive) : [];
     const otherActors = followers.some(f => f.id !== a?.id) || (game.state?.body?.id !== a?.id && !!game.state?.body);
     const unhosted = show && a?.kind === 'body' && survivors().some(v => alive(v) && !Idora.hostFollower(game.state, survivorId(v)));
     const parasiteReady = !!(show && a?.kind === 'body' && game.state.parasiteCooldown <= 0 &&
