@@ -6,6 +6,7 @@ on:
     paths:
       - "index.html"
       - "idora.js"
+      - "idora-integration.js"
       - "survivor-characters-v1.js"
       - "scripts/**"
       - "tests/**"
