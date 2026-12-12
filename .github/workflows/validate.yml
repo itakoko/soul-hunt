@@ -7,6 +7,7 @@ on:
       - "index.html"
       - "idora.js"
       - "idora-integration.js"
+      - "hunter-characters-v1.js"
       - "survivor-characters-v1.js"
       - "scripts/**"
       - "tests/**"
