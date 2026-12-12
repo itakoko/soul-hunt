@@ -88,7 +88,7 @@
     const a = actor();
     if (!a || a.kind === 'body') { sayIdora('イドーラ本体は攻撃できません。信者へ操作を切り替えてください'); return false; }
     if (a.attackRecovery > 0) return false;
-    const target = nearestSurvivor(a);
+    const target = nearestSurvivor(a, a.kind === 'parasite' ? a.hostId : null);
     if (!target || target.distance > Idora.CONFIG.attackRange) {
       sayIdora('攻撃範囲は60 unitsです。サバイバーに近づいてください'); return false;
     }
@@ -107,18 +107,16 @@
     if (dist > 190) moveActor(body, target.v, Idora.CONFIG.bodySpeed, dt);
     followActors(dt);
     const all = Idora.allFollowers(s).filter(f => f.alive && f.kind !== 'body');
-    all.forEach(f => {
-      const hostId = f.hostId;
-      const prey = nearestSurvivor(f, hostId);
-      if (prey && prey.distance <= Idora.CONFIG.attackRange) hitWithFollower(f, prey.v);
-    });
     const best = all.slice().sort((a, b) => {
-      const da = nearestSurvivor(a, a.hostId)?.distance ?? Infinity;
-      const db = nearestSurvivor(b, b.hostId)?.distance ?? Infinity;
+      const da = nearestSurvivor(a, a.kind === 'parasite' ? a.hostId : null)?.distance ?? Infinity;
+      const db = nearestSurvivor(b, b.kind === 'parasite' ? b.hostId : null)?.distance ?? Infinity;
       return da - db;
     })[0];
-    if (best && best.id !== s.controlledId && best.attackRecovery <= 0) {
-      s.controlledId = best.id;
+    if (best && best.id !== s.controlledId) Idora.switchControl(s, best.id);
+    const controlled = actor();
+    if (controlled && controlled.kind !== 'body' && controlled.attackRecovery <= 0) {
+      const prey = nearestSurvivor(controlled, controlled.kind === 'parasite' ? controlled.hostId : null);
+      if (prey && prey.distance <= Idora.CONFIG.attackRange) hitWithFollower(controlled, prey.v);
     }
     syncHunterFromActor();
   }
