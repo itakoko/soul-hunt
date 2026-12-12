@@ -365,6 +365,26 @@ async function checkIdoraMatchIntegration() {
     if (hit.hp !== 1 || hit.recovery !== 2.2 || hit.gauge !== 50) {
       throw new Error("Idora follower attack integration failed: " + JSON.stringify(hit));
     }
+    const aiSymbol = await page.evaluate(() => {
+      S.hitStun = 0; S.hitInvuln = 0; S.idoraSymbol = false;
+      const api = window.__SH_IDORA_INTEGRATION__;
+      const state = api.getState();
+      const follower = api.createParasite(S.id);
+      if (!follower) return { created: false };
+      state.companion.x = S.x + 1000; state.companion.y = S.y;
+      api.updateAISymbols(0.016);
+      const pickedAndStarted = S.idoraSymbol === true && S._idoraRemoving === true;
+      api.updateAISymbols(36);
+      return {
+        created: true,
+        pickedAndStarted,
+        symbolConsumed: S.idoraSymbol === false,
+        followerRemoved: !window.SoulHuntIdora.hostFollower(state, S.id)
+      };
+    });
+    if (!aiSymbol.created || !aiSymbol.pickedAndStarted || !aiSymbol.symbolConsumed || !aiSymbol.followerRemoved) {
+      throw new Error("Idora AI symbol removal failed: " + JSON.stringify(aiSymbol));
+    }
     if (errors.length) throw new Error("Idora hunter match runtime errors: " + errors.join("; "));
     await page.close();
   }
