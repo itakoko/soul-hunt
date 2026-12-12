@@ -395,6 +395,13 @@
     if (!camera) return result;
     x.save();
     x.setTransform(camera.zoom, 0, 0, camera.zoom, -camera.cx*camera.zoom, -camera.cy*camera.zoom);
+    const controlled = actor();
+    if (playerRole === 'survivor' && controlled && controlled.kind !== 'body') {
+      const radius = Number(window.__shIdentityVRangeUnits?.(32)) || 1066;
+      x.beginPath(); x.arc(controlled.x, controlled.y, radius, 0, Math.PI * 2);
+      x.strokeStyle = 'rgba(206, 170, 255, .22)'; x.lineWidth = 4 / camera.zoom;
+      x.setLineDash([14 / camera.zoom, 12 / camera.zoom]); x.stroke(); x.setLineDash([]);
+    }
     game.state.walls.forEach(w => {
       x.save(); x.translate(w.x,w.y); x.rotate(w.angle);
       x.fillStyle = '#a7a0bd'; x.strokeStyle = '#f1eaff'; x.lineWidth = 3;
@@ -443,6 +450,7 @@
     switchControl: id => { const ok = Idora.switchControl(game.state,id); if(ok)syncHunterFromActor(); return ok; },
     createParasite: id => { const v=byId(id); return v && Idora.createParasite(game.state,v); },
     isActive: active,
+    isTerrorRadiusActive: () => active() && playerRole === 'survivor' && !!actor() && actor().kind !== 'body',
     getDiagnostics: () => ({ active: active(), gameActive: !!game.state?.active, matchState: state, hunter: hunterVisual, playerRole, bodyClasses: document.body.className, controlsDisplay: game.ui?.style.display || null })
   };
 })(window);
