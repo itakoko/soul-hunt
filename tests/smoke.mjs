@@ -462,22 +462,31 @@ async function checkIdoraMatchIntegration() {
       const follower = api.createParasite(survivorId(S));
       if (!follower) return { created: false };
       state.companion.x = S.x + 1000; state.companion.y = S.y;
+      state.companion.soulActive = true;
+      state.companion.soulX = S.x + 100; state.companion.soulY = S.y;
+      api.updateAISymbols(0.016);
+      const protectedBySoul = { symbol: S.idoraSymbol, removing: S._idoraRemoving };
+      // Move only the separated soul away: the body's coordinates stay unchanged.
+      state.companion.soulX = S.x + 1000;
       api.updateAISymbols(0.016);
       const first = { symbol: S.idoraSymbol, removing: S._idoraRemoving, task: S._idoraRemovalTask,
         markActive: state.marks.some(m => m.active), followerCount: state.followers.length,
-        threat: { x: state.companion.x, y: state.companion.y }, survivor: { x: S.x, y: S.y } };
+        body: { x: state.companion.x, y: state.companion.y },
+        soul: { x: state.companion.soulX, y: state.companion.soulY },
+        survivor: { x: S.x, y: S.y } };
       api.updateAISymbols(36);
       const second = { symbol: S.idoraSymbol, removing: S._idoraRemoving, task: S._idoraRemovalTask,
         followerCount: state.followers.length };
       return {
         created: true,
+        ignoredNearbySoul: protectedBySoul.symbol === true && protectedBySoul.removing !== true,
         pickedAndStarted: first.symbol === true && first.removing === true,
         symbolConsumed: S.idoraSymbol === false,
         followerRemoved: !window.SoulHuntIdora.hostFollower(state, S.id),
-        first, second
+        protectedBySoul, first, second
       };
     });
-    if (!aiSymbol.created || !aiSymbol.pickedAndStarted || !aiSymbol.symbolConsumed || !aiSymbol.followerRemoved) {
+    if (!aiSymbol.created || !aiSymbol.ignoredNearbySoul || !aiSymbol.pickedAndStarted || !aiSymbol.symbolConsumed || !aiSymbol.followerRemoved) {
       throw new Error("Idora AI symbol removal failed: " + JSON.stringify(aiSymbol));
     }
     if (errors.length) throw new Error("Idora hunter match runtime errors: " + errors.join("; "));
