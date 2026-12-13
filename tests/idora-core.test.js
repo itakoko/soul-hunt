@@ -53,6 +53,23 @@ test('soul separation is independent for body and follower', () => {
   assert.equal(state.companion.soulActive, true);
 });
 
+test('soul position is retained after returning and re-entering soul form', () => {
+  const state = freshState();
+  const follower = state.companion;
+  const bodyPosition = { x: follower.x, y: follower.y };
+  assert.equal(Idora.toggleSoul(state, follower.id), true);
+  follower.soulX = 420;
+  follower.soulY = 360;
+  assert.equal(Idora.toggleSoul(state, follower.id), true);
+  assert.equal(follower.soulX, 420);
+  assert.equal(follower.soulY, 360);
+  assert.equal(follower.x, bodyPosition.x);
+  assert.equal(follower.y, bodyPosition.y);
+  assert.equal(Idora.toggleSoul(state, follower.id), true);
+  assert.equal(follower.soulX, 420);
+  assert.equal(follower.soulY, 360);
+});
+
 test('control transfer selects the follower without moving the mother body', () => {
   const state = freshState();
   const before = { x: state.body.x, y: state.body.y };
