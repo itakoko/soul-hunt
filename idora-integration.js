@@ -186,7 +186,9 @@
     }
     const dist = Math.hypot(target.v.x - body.x, target.v.y - body.y);
     if (dist > 190) moveActor(body, target.v, Idora.CONFIG.bodySpeed, dt);
-    followActors(dt);
+    // The wrapped shared update advances follower following exactly once per frame.
+    // Do not advance it here as well: the previous double tick made AI followers
+    // move twice as fast and exhausted their range grace period twice as quickly.
     const all = Idora.allFollowers(s).filter(f => f.alive && f.kind !== 'body');
     const best = all.slice().sort((a, b) => {
       const da = nearestSurvivor(a, a.kind === 'parasite' ? a.hostId : null)?.distance ?? Infinity;
