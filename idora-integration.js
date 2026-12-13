@@ -847,8 +847,10 @@
         x.beginPath(); x.moveTo(-7, -5); x.lineTo(-13, 15); x.moveTo(7, -5); x.lineTo(13, 15); x.stroke();
       }
 
-      const attackAge = Number.isFinite(a.lastAttackAt) ? game.state.elapsed - a.lastAttackAt : 99;
-      if (!spirit && attackAge >= 0 && attackAge < 0.34) {
+      const attackAge = Number.isFinite(a.lastAttackAt) && a.lastAttackAt > 0
+        ? game.state.elapsed - a.lastAttackAt : 99;
+      const attackOnThisForm = a.soulActive ? spirit : !spirit;
+      if (attackOnThisForm && attackAge >= 0 && attackAge < 0.34) {
         const fade = 1 - attackAge / 0.34;
         x.save();
         x.globalAlpha *= fade;
