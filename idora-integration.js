@@ -398,6 +398,9 @@
   function updateAISymbols(dt) {
     if (!game.state) return;
     const threat = actor();
+    // A separated soul is the active threat position; checking only the body's
+    // coordinates lets survivor AI begin removal while the hunter is beside it.
+    const threatPosition = threat ? actorPosition(threat) : null;
     survivors().filter(v => playerRole !== 'survivor' || v !== S).forEach(v => {
       if (!alive(v)) { v._idoraRemoving = false; v._idoraRemovalTask = null; return; }
       if (!v.idoraSymbol) {
@@ -408,7 +411,7 @@
       if (task) {
         const target = byId(task.targetSurvivorId);
         const follower = target && Idora.hostFollower(game.state, survivorId(target));
-        if (!follower || (threat && Math.hypot(threat.x-v.x,threat.y-v.y) < 220) || v.hitStun > 0) {
+        if (!follower || (threatPosition && Math.hypot(threatPosition.x-v.x,threatPosition.y-v.y) < 220) || v.hitStun > 0) {
           v._idoraRemovalTask = null; v._idoraRemoving = false;
           return;
         }
@@ -417,7 +420,7 @@
         }
         return;
       }
-      if (!v.idoraSymbol || (threat && Math.hypot(threat.x-v.x,threat.y-v.y) < 320)) return;
+      if (!v.idoraSymbol || (threatPosition && Math.hypot(threatPosition.x-v.x,threatPosition.y-v.y) < 320)) return;
       const own = Idora.hostFollower(game.state, survivorId(v));
       const ally = survivors().filter(q => q !== v && Idora.hostFollower(game.state, survivorId(q)))
         .sort((a,b) => Math.hypot(a.x-v.x,a.y-v.y)-Math.hypot(b.x-v.x,b.y-v.y))[0];
