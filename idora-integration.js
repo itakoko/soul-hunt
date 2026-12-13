@@ -228,7 +228,7 @@
     );
     const list = document.createElement('div');
     list.id = 'idoraSelectionList';
-    list.style.cssText = 'display:none;position:fixed;right:clamp(12px,calc(50vw - 120px),390px);bottom:clamp(100px,18vh,190px);width:240px;height:240px;border-radius:50%;z-index:95;background:radial-gradient(circle,#241b36f5 0%,#101321f5 66%,#080b13f2 100%);border:2px solid #bba6e8;box-shadow:0 12px 38px #000b;pointer-events:auto;';
+    list.style.cssText = 'display:none;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:clamp(190px,30vh,300px);width:min(320px,calc(100vw - 20px));max-height:min(48vh,360px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:7px;border-radius:14px;z-index:95;background:rgba(12,14,25,.98);border:1px solid #bba6e8;box-shadow:0 12px 38px #000b;pointer-events:auto;';
     panel.append(row, list);
     document.body.append(panel);
     game.ui = panel;
@@ -245,24 +245,21 @@
     if (!list) return;
     list.replaceChildren();
     if (!items.length) { list.style.display = 'none'; sayIdora('操作可能な信者がいません'); return; }
-    list.style.display = 'block';
+    list.style.display = 'grid';
     const title = document.createElement('div');
     title.textContent = label;
-    title.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:90px;text-align:center;font-size:12px;font-weight:900;line-height:1.4;color:#f3eaff;pointer-events:none;';
+    title.style.cssText = 'grid-column:1/-1;position:static;width:auto;padding:2px 4px 6px;text-align:center;font-size:13px;font-weight:900;line-height:1.45;color:#f3eaff;white-space:pre-line;';
     list.append(title);
     const close = createButton('idoraWheelClose', '閉じる', () => { list.style.display = 'none'; });
-    close.style.cssText += 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:42px;min-height:42px;border-radius:22px;background:#45365f;font-size:11px;';
+    close.style.cssText += 'grid-column:1/-1;position:relative;width:100%;height:auto;min-height:38px;transform:none;border-radius:9px;background:#45365f;font-size:11px;';
     list.append(close);
-    const radius = items.length <= 3 ? 77 : 91;
-    items.forEach((item, index) => {
-      const angle = -Math.PI / 2 + (Math.PI * 2 * index / items.length);
-      const dx = Math.round(Math.cos(angle) * radius);
-      const dy = Math.round(Math.sin(angle) * radius);
+    items.forEach(item => {
       const b = createButton('idoraPick-' + item.id, item.label, () => {
         onPick(item); list.style.display = 'none';
       });
-      b.style.cssText += 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) translate(' + dx + 'px,' + dy + 'px);width:82px;height:68px;min-height:68px;padding:5px;border-radius:50%;font-size:10px;background:' +
-        (item.actor?.kind === 'body' ? '#59467c' : item.actor?.kind === 'companion' ? '#315e75' : '#563b55') + ';';
+      const kind = item.actor?.kind;
+      const bg = kind === 'body' ? '#59467c' : kind === 'companion' ? '#315e75' : '#563b55';
+      b.style.cssText += 'position:relative;left:auto;top:auto;transform:none;width:100%;height:auto;min-height:58px;padding:8px 6px;border-radius:10px;font-size:11px;white-space:pre-line;overflow-wrap:anywhere;background:' + bg + ';';
       list.append(b);
     });
   }
