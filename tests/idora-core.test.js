@@ -206,3 +206,17 @@ test('Idora follower artwork stays fixed-facing while movement path uses cached 
   assert.match(integrationSource, /root\.aiFindPath\(proxy, target, proxy\)/);
   assert.match(integrationSource, /path\.repathAt = now \+ \.85/);
 });
+
+test('Idora shared hunter state preserves the active follower attack recovery timer', () => {
+  assert.match(integrationSource, /HN\.attackRecovery = Math\.max\(0, Number\(a\.attackRecovery\) \|\| 0\)/);
+  assert.doesNotMatch(integrationSource, /HN\.attack = 0; HN\.attackRecovery = 0/);
+  assert.match(integrationSource, /recovery: HN\.attackRecovery/);
+  assert.match(integrationSource, /攻撃硬直 ' \+ attackRecovery\.toFixed\(1\) \+ '秒'/);
+  assert.match(integrationSource, /const attackReady = !!\(attackVisible && attackRecovery <= 0/);
+});
+
+test('Idora wall preview and creation use the actor soul anchor even when body is controlled', () => {
+  assert.match(integrationSource, /Walls are anchored to this actor's separated soul coordinates/);
+  assert.match(integrationSource, /a\.soulInitialized && Number\.isFinite\(a\.soulX\) && Number\.isFinite\(a\.soulY\)/);
+  assert.match(integrationSource, /const wall = Idora\.createWall\(game\.state, a\.id, preview\.x, preview\.y, preview\.angle\)/);
+});
