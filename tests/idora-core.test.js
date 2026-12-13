@@ -167,7 +167,7 @@ test('Idora integration shares hunter attack geometry and uses obstacle-aware fo
 
 test('hunter attack control is exposed for follower actors, not the mother body', () => {
   assert.match(integrationSource, /const attackVisible = !!\(show && a && a\.kind !== 'body'\)/);
-  assert.match(integrationSource, /setButton\('hAttack', attackVisible, game\.attack\?\.phase === 'windup' \? '攻撃準備中' : '攻撃', attackReady\)/);
+  assert.match(integrationSource, /setButton\('hAttack', attackVisible, attackLabel, attackReady\)/);
 });
 
 test('Idora reuses shared hunter attack and soul controls with a bottom-center gauge HUD', () => {
