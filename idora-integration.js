@@ -609,7 +609,6 @@
       HN.palletBreaking.breakElapsed = (Number(HN.palletBreaking.breakElapsed) || 0) + dt * (Idora.CONFIG.followerPalletBreakBonusPresence2 / 100);
     }
     const oldX = input.x, oldY = input.y;
-    const savedSoulFlag = HN.soul;
     if (playerRole === 'hunter') {
       input.x = 0; input.y = 0;
       // The legacy update has an unconditional HN.soul auto-steering block
