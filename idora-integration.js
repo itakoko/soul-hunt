@@ -37,7 +37,7 @@
       a.soulX = Number.isFinite(HN.sx) ? HN.sx : a.soulX;
       a.soulY = Number.isFinite(HN.sy) ? HN.sy : a.soulY;
     }
-    else { a.x = HN.x; a.y = HN.y; a.soulActive = false; a.soulX = a.x; a.soulY = a.y; }
+    else { a.x = HN.x; a.y = HN.y; a.soulActive = false; /* retain a.soulX/a.soulY for the next activation */ }
     if (Math.hypot(input.x, input.y) > .08) {
       const len = Math.hypot(input.x, input.y);
       a.dirX = input.x / len; a.dirY = input.y / len;
