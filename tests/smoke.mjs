@@ -438,7 +438,23 @@ async function checkIdoraMatchIntegration() {
         !(hit.attackCooldown > 0 && hit.attackCooldown <= 1) || hit.gauge !== 50) {
       throw new Error("Idora follower attack did not separate hit stun from re-attack cooldown: " + JSON.stringify({beforeAttack,hit}));
     }
-    await page.waitForTimeout(2300);
+    // The normal hunter attack cooldown expires before the 2.2s hit-control lock.
+    await page.waitForTimeout(1050);
+    const independentTimers = await page.evaluate(() => {
+      const s = window.__SH_IDORA_INTEGRATION__.getState();
+      return {
+        hitStun: s.companion.hitStun,
+        attackCooldown: s.companion.attackCooldown,
+        attackDisabled: document.getElementById("hAttack").disabled,
+        soulDisabled: document.getElementById("hSoul").disabled,
+        wallDisabled: document.getElementById("idoraWall").disabled
+      };
+    });
+    if (!(independentTimers.hitStun > 0.8) || independentTimers.attackCooldown !== 0 ||
+        independentTimers.attackDisabled || !independentTimers.soulDisabled || !independentTimers.wallDisabled) {
+      throw new Error("Idora hit-stun and re-attack controls were not independent: " + JSON.stringify(independentTimers));
+    }
+    await page.waitForTimeout(1200);
     await page.locator("#hSoul").click();
     await page.evaluate(() => { input.x = 1; input.y = 0; });
     await page.waitForTimeout(650);
