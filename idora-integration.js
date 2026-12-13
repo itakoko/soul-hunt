@@ -29,16 +29,13 @@
     HN.attackRecovery = Math.max(0, Number(a.attackRecovery) || 0);
     HN.soul = !!a.soulActive; HN.sx = Number.isFinite(a.soulX) ? a.soulX : a.x; HN.sy = Number.isFinite(a.soulY) ? a.soulY : a.y;
     HN.fourControl = false;
-    const attackPhase = game.attack?.actorId === a.id ? game.attack.phase :
-      (HN.attackRecovery > 0 ? 'recovery' : 'idle');
+    // Idora runs its own wind-up/recovery controller. Keep the legacy
+    // hunter attack-state machine idle so the shared update loop cannot
+    // advance or cancel Idora's independent attack a second time. The real
+    // cooldown remains exposed through HN.attackRecovery and the Idora button.
     HN.attackState = {
-      phase: attackPhase, targetId: game.attack?.targetId ?? null,
-      elapsed: Number(game.attack?.elapsed) || 0,
-      duration: Number(game.attack?.duration) || 0,
-      recovery: HN.attackRecovery,
-      originX: Number(game.attack?.originX) || HN.x,
-      originY: Number(game.attack?.originY) || HN.y,
-      hitConfirmed: !!game.attack?.hit
+      phase: 'idle', targetId: null, elapsed: 0, duration: 0, recovery: 0,
+      originX: HN.x, originY: HN.y, hitConfirmed: false
     };
   }
   function syncActorFromHunter() {
