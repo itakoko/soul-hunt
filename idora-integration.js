@@ -8,7 +8,7 @@
   const Idora = root.SoulHuntIdora;
   if (!Idora) throw new Error('Idora subsystem must load before its integration');
 
-  const game = { state: null, removalTask: null, parasiteMode: false, wallAngle: 0, ui: null, conveyBlockedUntil: 0, attack: null };
+  const game = { state: null, removalTask: null, parasiteMode: false, wallAngle: 0, wallPlacementActive: false, ui: null, conveyBlockedUntil: 0, attack: null };
   const legacyControlDisplay = new Map();
   const active = () => !!game.state && game.state.active && state === 'play' && hunterVisual === 'idora';
   const alive = v => v && v.alive !== false && !v.escaped && !v.down && Number(v.hp) > 0;
@@ -26,7 +26,9 @@
     HN.attack = 0;
     // Keep the shared hunter HUD and recovery animation in sync with Idora's
     // actual follower cooldown instead of clearing it on every frame.
-    HN.attackRecovery = Math.max(0, Number(a.attackRecovery) || 0);
+    const attackCycleRemaining = game.attack?.actorId === a.id && game.attack.phase === 'recovery'
+      ? Math.max(0, (Number(game.attack.duration) || 0) - (Number(game.attack.elapsed) || 0)) : 0;
+    HN.attackRecovery = Math.max(0, Number(a.attackCooldown) || 0, attackCycleRemaining);
     HN.soul = !!a.soulActive; HN.sx = Number.isFinite(a.soulX) ? a.soulX : a.x; HN.sy = Number.isFinite(a.soulY) ? a.soulY : a.y;
     HN.fourControl = false;
     // Idora runs its own wind-up/recovery controller. Keep the legacy
@@ -199,7 +201,7 @@
     }
   }
   function hitWithFollower(f, target) {
-    if (!f || !target || !alive(target) || f.attackRecovery > 0) return false;
+    if (!f || !target || !alive(target) || f.attackCooldown > 0 || f.hitStun > 0) return false;
     const savedHunter = { x: HN.x, y: HN.y };
     const savedActor = { x: f.x, y: f.y };
     const pos = actorPosition(f);
@@ -216,6 +218,7 @@
       HN.x = savedHunter.x; HN.y = savedHunter.y;
     }
     if (!ok) return false;
+    f.attackCooldown = attackCooldownSeconds();
     HN.hitCount = (Number(HN.hitCount) || 0) + 1;
     presence = HN.hitCount >= 5 ? 2 : (HN.hitCount >= 2 ? 1 : 0);
     Idora.setPresence(game.state, presence);
@@ -223,11 +226,15 @@
     sayIdora('信者の攻撃が命中！ 創造ゲージ +' + Idora.CONFIG.hitGaugeGain + '%');
     return true;
   }
+  function attackCooldownSeconds() {
+    const base = Number(root.SOUL_HUNT_BALANCE?.hunter?.recovery) || Idora.CONFIG.attackCooldown;
+    return Math.max(.1, base * (Number(root.__shPersonaEffects?.recovery) || 1));
+  }
   function attackControlled() {
     if (!active() || playerRole !== 'hunter') return false;
     const a = actor();
     if (!a || a.kind === 'body') { sayIdora('イドーラ本体は攻撃できません。信者へ操作を切り替えてください'); return false; }
-    if (a.attackRecovery > 0 || game.attack?.phase === 'windup') return false;
+    if (a.attackCooldown > 0 || game.attack?.phase === 'windup' || game.attack?.phase === 'recovery') return false;
     const origin = actorPosition(a);
     const facingLength = Math.hypot(a.dirX || 0, a.dirY || 0) || 1;
     const facingX = (a.dirX || 1) / facingLength;
@@ -254,7 +261,13 @@
   }
   function advanceControlledAttack(dt) {
     const attack = game.attack;
-    if (!attack || attack.phase !== 'windup') return;
+    if (!attack) return;
+    if (attack.phase === 'recovery') {
+      attack.elapsed += Math.max(0, Number(dt) || 0);
+      if (attack.elapsed >= attack.duration) { game.attack = null; refreshUI(); }
+      return;
+    }
+    if (attack.phase !== 'windup') return;
     attack.elapsed += Math.max(0, Number(dt) || 0);
     if (attack.elapsed < attack.duration) return;
     const a = actor();
@@ -268,13 +281,14 @@
       if (stillInSector && hitWithFollower(a, target)) {
         attack.hit = true;
       } else {
-        a.attackRecovery = Idora.CONFIG.attackRecovery;
+        a.attackCooldown = attackCooldownSeconds();
       }
     } else if (a) {
-      a.attackRecovery = Idora.CONFIG.attackRecovery;
+      a.attackCooldown = attackCooldownSeconds();
     }
     attack.phase = 'recovery';
     attack.elapsed = 0;
+    attack.duration = attackCooldownSeconds();
     refreshUI();
   }
   function aiDecision(dt) {
@@ -299,7 +313,7 @@
     })[0];
     if (best && best.id !== s.controlledId) Idora.switchControl(s, best.id);
     const controlled = actor();
-    if (controlled && controlled.kind !== 'body' && controlled.attackRecovery <= 0) {
+    if (controlled && controlled.kind !== 'body' && controlled.attackCooldown <= 0 && controlled.hitStun <= 0) {
       const prey = nearestSurvivor(controlled, controlled.kind === 'parasite' ? controlled.hostId : null);
       if (prey && prey.distance <= Idora.CONFIG.attackRange) hitWithFollower(controlled, prey.v);
     }
@@ -327,8 +341,9 @@
     };
     addControl('idoraConvey', '伝道', showFollowers);
     addControl('idoraParasite', '寄生', showHosts);
-    addControl('idoraWall', '創造の壁', createCurrentWall);
+    addControl('idoraWall', '壁設置モード', createCurrentWall);
     addControl('idoraWallAngle', '壁向き：横', toggleWallAngle);
+    addControl('idoraWallCancel', '設置キャンセル', cancelWallPlacement);
     addControl('idoraTransfer', '創造ゲージ移譲', transferGauge);
     const list = document.createElement('div');
     list.id = 'idoraSelectionList';
@@ -456,26 +471,42 @@
       : { x: a.x, y: a.y };
     const len = Math.hypot(a.dirX || 0, a.dirY || 0) || 1;
     const facingX = (a.dirX || 1) / len, facingY = (a.dirY || 0) / len;
-    const spawnOffset = 48;
     const gauge = (a.kind === 'body' || a.kind === 'companion') ? game.state.body.gauge : a.gauge;
     const cost = a.kind === 'body' ? Idora.CONFIG.idoraWallCost :
       (game.state.presence >= 1 ? Idora.CONFIG.presence1FollowerWallCost : Idora.CONFIG.followerWallCost);
-    return { x: pos.x + facingX * spawnOffset, y: pos.y + facingY * spawnOffset,
-      angle: game.wallAngle, width: 112, thickness: 22,
-      ready: Number(gauge) >= cost };
+    const duration = a.kind === 'body'
+      ? (game.state.presence >= 2 ? Idora.CONFIG.presence2IdoraWallDuration : Idora.CONFIG.idoraWallDuration)
+      : (game.state.presence >= 1 ? Idora.CONFIG.presence1FollowerWallDuration : Idora.CONFIG.followerWallDuration);
+    return { x: pos.x, y: pos.y, angle: game.wallAngle, width: 112, thickness: 22,
+      cost, duration, gauge: Number(gauge) || 0, ready: Number(gauge) >= cost };
   }
   function createCurrentWall() {
     if (!active() || playerRole !== 'hunter') return;
-    const a = actor(), preview = wallPlacementFor(a);
-    if (!preview || !preview.ready) return sayIdora('創造ゲージが不足しています');
+    const a = actor();
+    if (!game.wallPlacementActive) {
+      game.wallPlacementActive = true;
+      game.wallAngle = 0;
+      sayIdora('壁の設置位置を表示しました。魂の位置を確認し、向きを調整して「壁を設置」を押してください');
+      refreshUI();
+      return;
+    }
+    const preview = wallPlacementFor(a);
+    if (!preview || !preview.ready) return sayIdora('創造ゲージが不足しています。必要量を確認してください');
     const wall = Idora.createWall(game.state, a.id, preview.x, preview.y, preview.angle);
     if (!wall) return sayIdora('創造ゲージが不足しています');
-    sayIdora('表示された位置に創造の壁を生成しました'); refreshUI();
+    game.wallPlacementActive = false;
+    sayIdora('魂の位置に創造の壁を設置しました'); refreshUI();
   }
   function toggleWallAngle() {
+    if (!game.wallPlacementActive) return;
     game.wallAngle = game.wallAngle === 0 ? Math.PI / 2 : 0;
-    const b = document.getElementById('idoraWallAngle');
-    if (b) b.textContent = game.wallAngle === 0 ? '壁向き：横' : '壁向き：縦';
+    refreshUI();
+  }
+  function cancelWallPlacement() {
+    if (!game.wallPlacementActive) return;
+    game.wallPlacementActive = false;
+    sayIdora('壁の設置をキャンセルしました');
+    refreshUI();
   }
   function transferGauge() {
     if (!active() || playerRole !== 'hunter') return;
@@ -610,12 +641,12 @@
       : [];
     const transferReady = transferTargets.length > 0;
     const attackVisible = !!(show && a && a.kind !== 'body');
-    const attackRecovery = Math.max(0, Number(a?.attackRecovery) || 0);
-    const attackReady = !!(attackVisible && attackRecovery <= 0 && game.attack?.phase !== 'windup');
+    const attackCooldown = Math.max(0, Number(a?.attackCooldown) || 0);
+    const attackReady = !!(attackVisible && attackCooldown <= 0 && game.attack?.phase !== 'windup' && game.attack?.phase !== 'recovery');
     const attackLabel = game.attack?.phase === 'windup' && game.attack.actorId === a?.id
       ? '攻撃予備動作'
-      : attackRecovery > 0
-        ? '攻撃硬直 ' + attackRecovery.toFixed(1) + '秒'
+      : attackCooldown > 0
+        ? '再攻撃まで ' + attackCooldown.toFixed(1) + '秒'
         : '攻撃';
     const conveyRemaining = Math.max(0, (Number(game.conveyBlockedUntil) || 0) - (Number(game.state?.elapsed) || 0));
     const setButton = (id, visible, label, enabled = visible) => {
@@ -639,8 +670,10 @@
         game.state?.controlSwitchCooldown > 0 ? '伝道 ' + Math.ceil(game.state.controlSwitchCooldown) + '秒' : '伝道',
       conveyRemaining <= 0 && (Number(game.state?.controlSwitchCooldown) || 0) <= 0 && game.attack?.phase !== 'windup');
     setButton('idoraParasite', parasiteReady);
-    setButton('idoraWall', wallReady);
-    setButton('idoraWallAngle', wallReady, game.wallAngle === 0 ? '壁向き：横' : '壁向き：縦');
+    setButton('idoraWall', !!a, game.wallPlacementActive ? '壁を設置' : '壁の設置位置を確認', !game.wallPlacementActive || wallReady);
+    setButton('idoraWallAngle', !!a && game.wallPlacementActive,
+      game.wallAngle === 0 ? '向きを90°回転（横→縦）' : '向きを90°回転（縦→横）');
+    setButton('idoraWallCancel', !!a && game.wallPlacementActive, '設置キャンセル');
     setButton('idoraTransfer', transferReady);
     const symbol = document.getElementById('idoraSymbolAction');
     if (symbol) {
@@ -699,7 +732,7 @@
     if (args[0] !== 'idora') {
       game.state = null; game.removalTask = null; game.attack = null; refreshUI(); return result;
     }
-    game.attack = null; game.conveyBlockedUntil = 0;
+    game.attack = null; game.conveyBlockedUntil = 0; game.wallPlacementActive = false;
     game.state = Idora.createState();
     Idora.start(game.state, HN.x, HN.y);
     game.state.body.x = HN.x; game.state.body.y = HN.y;
@@ -789,7 +822,7 @@
       input.x = oldX; input.y = oldY;
       const a = actor();
       HN.soul = !!(a && a.soulActive);
-      if (a && !HN.stun && game.attack?.phase !== 'windup' && Math.hypot(oldX, oldY) > .08) {
+      if (a && !HN.stun && a.hitStun <= 0 && game.attack?.phase !== 'windup' && Math.hypot(oldX, oldY) > .08) {
         const len = Math.hypot(oldX, oldY), speed = a.kind === 'body'
           ? Idora.CONFIG.bodySpeed
           : Idora.CONFIG.followerSpeed * (game.state.presence >= 2 ? 1.07 : 1);
@@ -863,23 +896,28 @@
       }
     }
     if (playerRole === 'hunter' && controlled) {
-      const preview = wallPlacementFor(controlled);
+      const preview = game.wallPlacementActive ? wallPlacementFor(controlled) : null;
       if (preview) {
         x.save();
         x.strokeStyle = preview.ready ? '#fff4a8' : '#ff8c8c';
         x.fillStyle = preview.ready ? 'rgba(255,226,112,.22)' : 'rgba(255,90,90,.14)';
         x.lineWidth = 4 / camera.zoom;
-        x.setLineDash([10 / camera.zoom, 6 / camera.zoom]);
-        x.beginPath(); x.moveTo(actorPosition(controlled).x, actorPosition(controlled).y);
-        x.lineTo(preview.x, preview.y); x.stroke(); x.setLineDash([]);
+        x.setLineDash([]);
+        x.beginPath(); x.arc(preview.x, preview.y, 27 / camera.zoom, 0, Math.PI * 2);
+        x.strokeStyle = preview.ready ? 'rgba(255,244,168,.95)' : 'rgba(255,130,130,.95)';
+        x.lineWidth = 3 / camera.zoom; x.stroke();
         x.translate(preview.x, preview.y); x.rotate(preview.angle);
+        x.shadowColor = preview.ready ? '#ffe88a' : '#ff5555'; x.shadowBlur = 14 / camera.zoom;
         x.fillRect(-preview.width/2, -preview.thickness/2, preview.width, preview.thickness);
-        x.strokeRect(-preview.width/2, -preview.thickness/2, preview.width, preview.thickness);
-        x.beginPath(); x.arc(0, 0, 13 / camera.zoom, 0, Math.PI * 2); x.stroke();
+        x.shadowBlur = 0; x.strokeRect(-preview.width/2, -preview.thickness/2, preview.width, preview.thickness);
+        [-1,1].forEach(sign => { x.beginPath(); x.arc(sign * preview.width/2, 0, 5 / camera.zoom, 0, Math.PI * 2); x.fill(); });
+        x.beginPath(); x.moveTo(-preview.width/2, 0); x.lineTo(preview.width/2, 0);
+        x.strokeStyle = '#fff'; x.lineWidth = 2 / camera.zoom; x.stroke();
         x.restore();
         x.save(); x.fillStyle = preview.ready ? '#fff4a8' : '#ffb0b0'; x.font = 'bold 15px sans-serif';
         x.textAlign = 'center'; x.shadowColor = '#000'; x.shadowBlur = 5;
-        x.fillText(preview.ready ? '壁の設置位置' : '壁の設置位置（ゲージ不足）', preview.x, preview.y - 24);
+        x.fillText(preview.ready ? '魂の位置に壁を設置' : 'ゲージ不足：' + Math.ceil(preview.cost - preview.gauge) + '%必要', preview.x, preview.y - 34);
+        x.fillText('消費 ' + preview.cost + '% / 持続 ' + preview.duration + '秒', preview.x, preview.y + 42);
         x.restore();
       }
     }
