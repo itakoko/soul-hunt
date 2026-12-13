@@ -100,6 +100,8 @@ test('2.2s hit stun locks control while the normal attack cooldown is independen
   const target = { id: 's1', x: follower.x + 20, y: follower.y, hp: 2 };
   let damageCalls = 0;
 
+  assert.equal(Idora.switchControl(state, follower.id), true);
+  Idora.tick(state, Idora.CONFIG.controlSwitchCooldown + 0.01);
   assert.equal(
     Idora.attack(state, follower.id, target, () => { damageCalls += 1; return true; }, target.id),
     true
