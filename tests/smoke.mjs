@@ -440,16 +440,14 @@ async function checkIdoraMatchIntegration() {
         Math.abs(separatedSoul.overlayTransform[5]+separatedSoul.dpr*separatedSoul.camera.cy*separatedSoul.camera.zoom)>0.01) {
       throw new Error("Idora soul did not move independently or camera did not follow it: " + JSON.stringify(separatedSoul));
     }
+    const wallsBefore = await page.evaluate(() => window.__SH_IDORA_INTEGRATION__.getState().walls.length);
     await page.locator("#idoraWall").click();
-    const soulWall = await page.evaluate(() => {
+    const soulWall = await page.evaluate((before) => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
       const f = window.SoulHuntIdora.actorById(s, s.controlledId);
-      const before = s.walls.length;
-      const wallButton = document.getElementById('idoraWall');
-      if (wallButton) wallButton.click();
       const w = s.walls[s.walls.length-1];
       return { wall:{x:w?.x,y:w?.y}, soul:{x:f.soulX,y:f.soulY}, count:s.walls.length, before };
-    });
+    }, wallsBefore);
     if (soulWall.count !== soulWall.before + 1 || Math.hypot(soulWall.wall.x-soulWall.soul.x,soulWall.wall.y-soulWall.soul.y)>1) {
       throw new Error("Idora wall was not created at the active soul position: " + JSON.stringify(soulWall));
     }
