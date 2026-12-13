@@ -45,7 +45,7 @@
   const makeActor = (id, kind, x, y, gauge) => ({
     id, kind, x, y, dirX: 1, dirY: 0, gauge,
     hostId: null, controlled: false, alive: true,
-    soulActive: false, soulX: x, soulY: y,
+    soulActive: false, soulX: x, soulY: y, soulInitialized: false,
     movementState: kind === 'body' ? 'controlled' : 'idle',
     moveIntentX: 0, moveIntentY: 0, rangeOutsideTime: 0,
     attackRecovery: 0, supportCooldown: 0,
@@ -181,17 +181,15 @@
     const a = actorById(state, actorId);
     if (!state.active || !a || !a.alive) return false;
     if (!a.soulActive) {
-      a.soulX = a.x;
-      a.soulY = a.y;
+      if (!a.soulInitialized) { a.soulX = a.x; a.soulY = a.y; a.soulInitialized = true; }
       a.soulActive = true;
       emit(state, 'soul-separated', { actorId: a.id, x: a.soulX, y: a.soulY });
       return true;
     }
     // The soul returns to the actor's unchanged body position; the body never teleports.
     a.soulActive = false;
-    a.soulX = a.x;
-    a.soulY = a.y;
-    emit(state, 'soul-returned', { actorId: a.id, x: a.x, y: a.y });
+    // Keep the separated soul coordinates: the next soul-form activation resumes here.
+    emit(state, 'soul-returned', { actorId: a.id, x: a.soulX, y: a.soulY });
     return true;
   }
 
