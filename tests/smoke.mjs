@@ -481,6 +481,14 @@ async function checkIdoraMatchIntegration() {
     }
     await page.evaluate(() => { window.__shIdoraWallsBefore = window.__SH_IDORA_INTEGRATION__.getState().walls.length; });
     await page.locator("#idoraWall").click();
+    const wallPreview = await page.evaluate(() => ({
+      label: document.getElementById("idoraWall").textContent,
+      count: window.__SH_IDORA_INTEGRATION__.getState().walls.length
+    }));
+    if (wallPreview.label !== "壁を設置" || wallPreview.count !== window.__shIdoraWallsBefore) {
+      throw new Error("Idora wall preview mode did not activate at the soul anchor: " + JSON.stringify(wallPreview));
+    }
+    await page.locator("#idoraWall").click();
     const soulWall = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
       const f = window.SoulHuntIdora.actorById(s, s.controlledId);
@@ -488,8 +496,8 @@ async function checkIdoraMatchIntegration() {
       return { wall:{x:w?.x,y:w?.y}, soul:{x:f.soulX,y:f.soulY}, count:s.walls.length, before:window.__shIdoraWallsBefore };
     });
     const wallOffset = Math.hypot(soulWall.wall.x-soulWall.soul.x,soulWall.wall.y-soulWall.soul.y);
-    if (soulWall.count !== soulWall.before + 1 || Math.abs(wallOffset-48)>1) {
-      throw new Error("Idora wall was not created 48 units ahead of the active soul: " + JSON.stringify({...soulWall, wallOffset}));
+    if (soulWall.count !== soulWall.before + 1 || wallOffset > 0.01) {
+      throw new Error("Idora wall was not confirmed at the exact active soul anchor: " + JSON.stringify({...soulWall, wallOffset}));
     }
     const returnButtonVisible = await page.evaluate(() =>
       getComputedStyle(document.getElementById("hSoulReturn")).display !== "none" &&
