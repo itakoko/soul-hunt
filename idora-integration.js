@@ -825,6 +825,21 @@
         x.beginPath(); x.moveTo(-7, -5); x.lineTo(-13, 15); x.moveTo(7, -5); x.lineTo(13, 15); x.stroke();
       }
 
+      const attackAge = Number.isFinite(a.lastAttackAt) ? game.state.elapsed - a.lastAttackAt : 99;
+      if (!spirit && attackAge >= 0 && attackAge < 0.34) {
+        const fade = 1 - attackAge / 0.34;
+        x.save();
+        x.globalAlpha *= fade;
+        x.strokeStyle = '#f3d7ff'; x.lineWidth = 4.2;
+        x.shadowColor = '#c58cff'; x.shadowBlur = 12;
+        x.beginPath(); x.arc(0, -13, isBody ? 35 : 27, -Math.PI * .92, -Math.PI * .08);
+        x.stroke();
+        x.strokeStyle = '#ffffff'; x.lineWidth = 1.5; x.shadowBlur = 0;
+        x.beginPath(); x.arc(0, -13, isBody ? 27 : 21, -Math.PI * .82, -Math.PI * .18);
+        x.stroke();
+        x.restore();
+      }
+
       if (spirit) {
         x.strokeStyle = '#d6b8ff'; x.lineWidth = 2.4;
         x.setLineDash([5, 4]);
