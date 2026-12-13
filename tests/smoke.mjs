@@ -452,8 +452,9 @@ async function checkIdoraMatchIntegration() {
       const w = s.walls[s.walls.length-1];
       return { wall:{x:w?.x,y:w?.y}, soul:{x:f.soulX,y:f.soulY}, count:s.walls.length, before:window.__shIdoraWallsBefore };
     });
-    if (soulWall.count !== soulWall.before + 1 || Math.hypot(soulWall.wall.x-soulWall.soul.x,soulWall.wall.y-soulWall.soul.y)>1) {
-      throw new Error("Idora wall was not created at the active soul position: " + JSON.stringify(soulWall));
+    const wallOffset = Math.hypot(soulWall.wall.x-soulWall.soul.x,soulWall.wall.y-soulWall.soul.y);
+    if (soulWall.count !== soulWall.before + 1 || Math.abs(wallOffset-48)>1) {
+      throw new Error("Idora wall was not created 48 units ahead of the active soul: " + JSON.stringify({...soulWall, wallOffset}));
     }
     const aiSymbol = await page.evaluate(() => {
       S.hitStun = 0; S.hitInvuln = 0; S.idoraSymbol = false;
