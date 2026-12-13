@@ -178,3 +178,31 @@ test('Idora reuses shared hunter attack and soul controls with a bottom-center g
   assert.match(integrationSource, /left:50%;bottom:max\(14px,env\(safe-area-inset-bottom\)\)/);
   assert.match(integrationSource, /returnSoulToBody\(game\.state, a\.id\)/);
 });
+
+
+test('Idora return cooldown blocks preaching for one full second', () => {
+  assert.match(integrationSource, /game\.conveyBlockedUntil = game\.state\.elapsed \+ 1/);
+  assert.match(integrationSource, /conveyRemaining <= 0 &&/);
+  assert.match(integrationSource, /伝道 ' \+ Math\.ceil\(conveyRemaining\)/);
+});
+
+test('Idora wall placement shows a preview at the exact wall collision dimensions', () => {
+  assert.match(integrationSource, /function wallPlacementFor/);
+  assert.match(integrationSource, /width: 112, thickness: 22/);
+  assert.match(integrationSource, /壁の設置位置/);
+  assert.match(integrationSource, /preview\.x, preview\.y/);
+});
+
+test('Idora attack uses a visible wind-up and does not show its attack sector continuously', () => {
+  assert.match(integrationSource, /phase: 'windup', actorId: a\.id/);
+  assert.match(integrationSource, /function advanceControlledAttack/);
+  assert.match(integrationSource, /game\.attack\?\.phase === 'windup'/);
+  assert.doesNotMatch(integrationSource, /const soulPosition = actorPosition\(controlled\);[\s\S]{0,700}x\.arc\(soulPosition/);
+});
+
+test('Idora follower artwork stays fixed-facing while movement path uses cached waypoints', () => {
+  assert.match(integrationSource, /Keep the portrait-facing sprite fixed/);
+  assert.doesNotMatch(integrationSource, /x\.rotate\(facing\)/);
+  assert.match(integrationSource, /root\.aiFindPath\(proxy, target, proxy\)/);
+  assert.match(integrationSource, /path\.repathAt = now \+ \.85/);
+});
