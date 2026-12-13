@@ -23,7 +23,7 @@
     HN.x = a.x; HN.y = a.y;
     HN.dirX = a.dirX || 1; HN.dirY = a.dirY || 0;
     HN.attack = 0; HN.attackRecovery = 0;
-    HN.soul = !!a.soulActive; HN.sx = Number(a.soulX) || a.x; HN.sy = Number(a.soulY) || a.y;
+    HN.soul = !!a.soulActive; HN.sx = Number.isFinite(a.soulX) ? a.soulX : a.x; HN.sy = Number.isFinite(a.soulY) ? a.soulY : a.y;
     HN.fourControl = false;
     HN.attackState = { phase: 'idle', targetId: null, elapsed: 0, duration: 0, recovery: 0,
       originX: HN.x, originY: HN.y, hitConfirmed: false };
@@ -288,7 +288,8 @@
     const items = Idora.allFollowers(game.state).filter(f => {
       if (!f.alive) return false;
       const origin = followTarget(f);
-      return !!origin && f.movementState !== 'returning' && Math.hypot(origin.x - f.x, origin.y - f.y) <= range(f);
+      const pos = actorPosition(f);
+      return !!origin && f.movementState !== 'returning' && Math.hypot(origin.x - pos.x, origin.y - pos.y) <= range(f);
     }).map(f => ({
       id: f.id,
       label: f.kind === 'companion' ? '原生信者' : '寄生信者\n' + (byId(f.hostId)?.name || '宿主'),
@@ -646,9 +647,10 @@
      // their world positions even though the map camera itself is centered.
      // The main renderer translates by the world-space camera origin. Use the
      // same transform; canvas.width may be DPR-scaled and is not the CSS viewport.
-     x.setTransform(camera.zoom, 0, 0, camera.zoom,
-       -camera.cx * camera.zoom,
-       -camera.cy * camera.zoom);
+     const dpr = Number(root.devicePixelRatio) || 1;
+     x.setTransform(dpr * camera.zoom, 0, 0, dpr * camera.zoom,
+       -dpr * camera.cx * camera.zoom,
+       -dpr * camera.cy * camera.zoom);
     const controlled = actor();
     if (playerRole === 'survivor' && controlled && controlled.kind !== 'body') {
       const radius = controlRangeUnits(controlled);
