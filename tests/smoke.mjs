@@ -432,10 +432,11 @@ async function checkIdoraMatchIntegration() {
     await page.waitForTimeout(300);
     const hit = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
-      return { hp:S.hp, recovery:s.companion.attackRecovery, gauge:s.body.gauge };
+      return { hp:S.hp, hitStun:s.companion.hitStun, attackCooldown:s.companion.attackCooldown, gauge:s.body.gauge };
     });
-    if (hit.hp !== 1 || !(hit.recovery > 1.8 && hit.recovery <= 2.2) || hit.gauge !== 50) {
-      throw new Error("Idora follower attack did not activate from its visible button: " + JSON.stringify({beforeAttack,hit}));
+    if (hit.hp !== 1 || !(hit.hitStun > 1.8 && hit.hitStun <= 2.2) ||
+        !(hit.attackCooldown > 0 && hit.attackCooldown <= 1) || hit.gauge !== 50) {
+      throw new Error("Idora follower attack did not separate hit stun from re-attack cooldown: " + JSON.stringify({beforeAttack,hit}));
     }
     await page.waitForTimeout(2300);
     await page.locator("#hSoul").click();
