@@ -228,7 +228,7 @@
     );
     const list = document.createElement('div');
     list.id = 'idoraSelectionList';
-    list.style.cssText = 'display:none;position:fixed;right:max(10px,env(safe-area-inset-right));bottom:clamp(190px,30vh,300px);width:min(320px,calc(100vw - 20px));max-height:min(48vh,360px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:7px;border-radius:14px;z-index:95;background:rgba(12,14,25,.98);border:1px solid #bba6e8;box-shadow:0 12px 38px #000b;pointer-events:auto;';
+    list.style.cssText = 'display:none;position:fixed;right:max(10px,env(safe-area-inset-right));top:50%;bottom:auto;transform:translateY(-50%);width:min(320px,calc(100vw - 20px));max-height:min(60vh,360px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:7px;border-radius:14px;z-index:95;background:rgba(12,14,25,.98);border:1px solid #bba6e8;box-shadow:0 12px 38px #000b;pointer-events:auto;';
     panel.append(row, list);
     document.body.append(panel);
     game.ui = panel;
