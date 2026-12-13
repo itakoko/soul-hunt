@@ -390,6 +390,7 @@
     if (!active() || playerRole !== 'hunter') return;
     const a = actor();
     if (!a) return;
+    if (a.hitStun > 0) return sayIdora('攻撃命中後の操作硬直中です');
     if (!Idora.toggleSoul(game.state, a.id)) return sayIdora('魂化を切り替えられません');
     if (a.soulActive) {
       HN.soul = true; HN.sx = a.soulX; HN.sy = a.soulY;
@@ -406,7 +407,7 @@
   function returnControlledSoul() {
     if (!active() || playerRole !== 'hunter') return false;
     const a = actor();
-    if (!a || !a.soulActive) return false;
+    if (!a || !a.soulActive || a.hitStun > 0) return false;
     if (!Idora.returnSoulToBody(game.state, a.id)) return false;
     game.conveyBlockedUntil = game.state.elapsed + 1;
     HN.soul = false;
@@ -418,7 +419,7 @@
     return true;
   }
   function showFollowers() {
-    if (!active() || playerRole !== 'hunter' || game.attack?.phase === 'windup') return;
+    if (!active() || playerRole !== 'hunter' || game.attack?.phase === 'windup' || actor()?.hitStun > 0) return;
     const body = game.state.body;
     const range = controlRangeUnits;
     const items = Idora.allFollowers(game.state).filter(f => {
@@ -450,7 +451,7 @@
     });
   }
   function showHosts() {
-    if (!active() || playerRole !== 'hunter') return;
+    if (!active() || playerRole !== 'hunter' || actor()?.hitStun > 0) return;
     const items = survivors().filter(alive).filter(v => !Idora.hostFollower(game.state, survivorId(v)))
       .map(v => ({ id: survivorId(v), label: v.name || v.role || survivorId(v), host: v }));
     game.parasiteMode = true;
@@ -481,6 +482,7 @@
   function createCurrentWall() {
     if (!active() || playerRole !== 'hunter') return;
     const a = actor();
+    if (a?.hitStun > 0) return sayIdora('攻撃命中後の操作硬直中です');
     if (!game.wallPlacementActive) {
       game.wallPlacementActive = true;
       game.wallAngle = 0;
@@ -496,7 +498,7 @@
     sayIdora('魂の位置に創造の壁を設置しました'); refreshUI();
   }
   function toggleWallAngle() {
-    if (!game.wallPlacementActive) return;
+    if (!game.wallPlacementActive || actor()?.hitStun > 0) return;
     game.wallAngle = game.wallAngle === 0 ? Math.PI / 2 : 0;
     refreshUI();
   }
@@ -507,7 +509,7 @@
     refreshUI();
   }
   function transferGauge() {
-    if (!active() || playerRole !== 'hunter') return;
+    if (!active() || playerRole !== 'hunter' || actor()?.hitStun > 0) return;
     const items = Idora.allFollowers(game.state)
       .filter(f => f.alive && f.id !== game.state.controlledId && f.kind === 'parasite')
       .map(f => ({ id: f.id, label: '信者：' + (byId(f.hostId)?.name || f.hostId) + '（ゲージ ' + Math.floor(f.gauge) + '%）' }));
@@ -639,6 +641,7 @@
       : [];
     const transferReady = transferTargets.length > 0;
     const attackVisible = !!(show && a && a.kind !== 'body');
+    const hitStunned = !!(a && Number(a.hitStun) > 0);
     const attackCooldown = Math.max(0, Number(a?.attackCooldown) || 0);
     const attackReady = !!(attackVisible && attackCooldown <= 0 && game.attack?.phase !== 'windup' && game.attack?.phase !== 'recovery');
     const attackLabel = game.attack?.phase === 'windup' && game.attack.actorId === a?.id
@@ -659,20 +662,20 @@
       el.setAttribute('aria-hidden', show && visible ? 'false' : 'true');
     };
     setButton('hAttack', attackVisible, attackLabel, attackReady);
-    setButton('hSoul', !!a, a?.soulActive ? '魂化解除' : '魂化');
-    setButton('hSoulReturn', !!(a && a.soulActive), '魂を本体へ戻す');
+    setButton('hSoul', !!a, a?.soulActive ? '魂化解除' : '魂化', !hitStunned);
+    setButton('hSoulReturn', !!(a && a.soulActive), '魂を本体へ戻す', !hitStunned);
     // Keep the adjacent skill inert while the return control is active so a
     // narrow touch target cannot accidentally trigger both actions.
     setButton('idoraConvey', !!a && otherActors && !a.soulActive,
       conveyRemaining > 0 ? '伝道 ' + Math.ceil(conveyRemaining) + '秒' :
         game.state?.controlSwitchCooldown > 0 ? '伝道 ' + Math.ceil(game.state.controlSwitchCooldown) + '秒' : '伝道',
-      conveyRemaining <= 0 && (Number(game.state?.controlSwitchCooldown) || 0) <= 0 && game.attack?.phase !== 'windup');
-    setButton('idoraParasite', parasiteReady);
-    setButton('idoraWall', !!a, game.wallPlacementActive ? '壁を設置' : '壁の設置位置を確認', !game.wallPlacementActive || wallReady);
+      conveyRemaining <= 0 && (Number(game.state?.controlSwitchCooldown) || 0) <= 0 && game.attack?.phase !== 'windup' && !hitStunned);
+    setButton('idoraParasite', parasiteReady && !hitStunned);
+    setButton('idoraWall', !!a, game.wallPlacementActive ? '壁を設置' : '壁の設置位置を確認', !hitStunned && (!game.wallPlacementActive || wallReady));
     setButton('idoraWallAngle', !!a && game.wallPlacementActive,
-      game.wallAngle === 0 ? '向きを90°回転（横→縦）' : '向きを90°回転（縦→横）');
+      game.wallAngle === 0 ? '向きを90°回転（横→縦）' : '向きを90°回転（縦→横）', !hitStunned);
     setButton('idoraWallCancel', !!a && game.wallPlacementActive, '設置キャンセル');
-    setButton('idoraTransfer', transferReady);
+    setButton('idoraTransfer', transferReady && !hitStunned);
     const symbol = document.getElementById('idoraSymbolAction');
     if (symbol) {
       const markNearby = active() && document.body.classList.contains('survivor-player') &&
