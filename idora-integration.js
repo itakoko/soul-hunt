@@ -1162,9 +1162,6 @@
         x.setLineDash([]);
         x.fillStyle = 'rgba(190,150,255,.10)';
         x.beginPath(); x.ellipse(0, 2, isBody ? 25 : 18, isBody ? 42 : 30, 0, 0, Math.PI * 2); x.fill();
-      } else if (a.id === game.state.controlledId) {
-        x.strokeStyle = '#ffe58a'; x.lineWidth = 2.5;
-        x.beginPath(); x.ellipse(0, 2, isBody ? 27 : 20, isBody ? 45 : 32, 0, 0, Math.PI * 2); x.stroke();
       }
       x.restore();
     }
