@@ -54,12 +54,13 @@ async function checkRole(role) {
     name: window.SoulHuntIdora?.CONFIG?.name,
     clueCost: window.SoulHuntIdora?.CONFIG?.clueCost,
     attackRange: window.SoulHuntIdora?.CONFIG?.attackRange,
-    attackRecovery: window.SoulHuntIdora?.CONFIG?.attackRecovery,
+    attackHitStun: window.SoulHuntIdora?.CONFIG?.attackHitStun,
+    attackCooldown: window.SoulHuntIdora?.CONFIG?.attackCooldown,
     integrationLoaded: typeof window.__SH_IDORA_INTEGRATION__ === "object",
     idoraPicker: !!document.getElementById("pickIdora")
   }));
   if (!idoraModule.loaded || idoraModule.name !== "原初の母" || idoraModule.clueCost !== 4508 ||
-      idoraModule.attackRange !== 60 || idoraModule.attackRecovery !== 2.2 ||
+      idoraModule.attackRange !== 60 || idoraModule.attackHitStun !== 2.2 || idoraModule.attackCooldown !== 1 ||
       !idoraModule.integrationLoaded || !idoraModule.idoraPicker) {
     throw new Error("Idora subsystem failed to load safely: " + JSON.stringify(idoraModule));
   }
@@ -362,17 +363,29 @@ async function checkIdoraMatchIntegration() {
     }
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.locator("#idoraWall").click();
+    const preview = await page.evaluate(() => ({
+      label: document.getElementById("idoraWall").textContent,
+      wallCount: window.__SH_IDORA_INTEGRATION__.getState().walls.length
+    }));
+    if (preview.label !== "壁を設置" || preview.wallCount !== 0) {
+      throw new Error("Idora wall preview mode did not activate: " + JSON.stringify(preview));
+    }
+    await page.locator("#idoraWallAngle").click();
+    await page.locator("#idoraWall").click();
     const wall = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
       const w = s.walls[0];
       return {
         count: s.walls.length,
         gauge: s.body.gauge,
-        survivorBlocked: window.SoulHuntIdora.wallBlocksPoint(s, w.x, w.y, "survivor"),
-        hunterBlocked: window.SoulHuntIdora.wallBlocksPoint(s, w.x, w.y, "hunter")
+        x: w?.x, y: w?.y, angle: w?.angle,
+        soulX: s.body.soulX, soulY: s.body.soulY,
+        survivorBlocked: !!w && window.SoulHuntIdora.wallBlocksPoint(s, w.x, w.y, "survivor"),
+        hunterBlocked: !!w && window.SoulHuntIdora.wallBlocksPoint(s, w.x, w.y, "hunter")
       };
     });
-    if (wall.count !== 1 || wall.gauge !== 25 || !wall.survivorBlocked || !wall.hunterBlocked) {
+    if (wall.count !== 1 || wall.gauge !== 25 || wall.x !== wall.soulX || wall.y !== wall.soulY ||
+        wall.angle !== Math.PI / 2 || !wall.survivorBlocked || !wall.hunterBlocked) {
       throw new Error("Idora wall integration failed: " + JSON.stringify(wall));
     }
     // Wall creation briefly locks control switching; wait for the documented skill lock to expire.
@@ -419,12 +432,29 @@ async function checkIdoraMatchIntegration() {
     await page.waitForTimeout(300);
     const hit = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
-      return { hp:S.hp, recovery:s.companion.attackRecovery, gauge:s.body.gauge };
+      return { hp:S.hp, hitStun:s.companion.hitStun, attackCooldown:s.companion.attackCooldown, gauge:s.body.gauge };
     });
-    if (hit.hp !== 1 || !(hit.recovery > 1.8 && hit.recovery <= 2.2) || hit.gauge !== 50) {
-      throw new Error("Idora follower attack did not activate from its visible button: " + JSON.stringify({beforeAttack,hit}));
+    if (hit.hp !== 1 || !(hit.hitStun > 1.8 && hit.hitStun <= 2.2) ||
+        !(hit.attackCooldown > 0 && hit.attackCooldown <= 1) || hit.gauge !== 50) {
+      throw new Error("Idora follower attack did not separate hit stun from re-attack cooldown: " + JSON.stringify({beforeAttack,hit}));
     }
-    await page.waitForTimeout(2300);
+    // The normal hunter attack cooldown expires before the 2.2s hit-control lock.
+    await page.waitForTimeout(1050);
+    const independentTimers = await page.evaluate(() => {
+      const s = window.__SH_IDORA_INTEGRATION__.getState();
+      return {
+        hitStun: s.companion.hitStun,
+        attackCooldown: s.companion.attackCooldown,
+        attackDisabled: document.getElementById("hAttack").disabled,
+        soulDisabled: document.getElementById("hSoul").disabled,
+        wallDisabled: document.getElementById("idoraWall").disabled
+      };
+    });
+    if (!(independentTimers.hitStun > 0.8) || independentTimers.attackCooldown !== 0 ||
+        independentTimers.attackDisabled || !independentTimers.soulDisabled || !independentTimers.wallDisabled) {
+      throw new Error("Idora hit-stun and re-attack controls were not independent: " + JSON.stringify(independentTimers));
+    }
+    await page.waitForTimeout(1200);
     await page.locator("#hSoul").click();
     await page.evaluate(() => { input.x = 1; input.y = 0; });
     await page.waitForTimeout(650);
@@ -451,6 +481,15 @@ async function checkIdoraMatchIntegration() {
     }
     await page.evaluate(() => { window.__shIdoraWallsBefore = window.__SH_IDORA_INTEGRATION__.getState().walls.length; });
     await page.locator("#idoraWall").click();
+    const wallPreview = await page.evaluate(() => ({
+      label: document.getElementById("idoraWall").textContent,
+      count: window.__SH_IDORA_INTEGRATION__.getState().walls.length,
+      before: window.__shIdoraWallsBefore
+    }));
+    if (wallPreview.label !== "壁を設置" || wallPreview.count !== wallPreview.before) {
+      throw new Error("Idora wall preview mode did not activate at the soul anchor: " + JSON.stringify(wallPreview));
+    }
+    await page.locator("#idoraWall").click();
     const soulWall = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
       const f = window.SoulHuntIdora.actorById(s, s.controlledId);
@@ -458,8 +497,8 @@ async function checkIdoraMatchIntegration() {
       return { wall:{x:w?.x,y:w?.y}, soul:{x:f.soulX,y:f.soulY}, count:s.walls.length, before:window.__shIdoraWallsBefore };
     });
     const wallOffset = Math.hypot(soulWall.wall.x-soulWall.soul.x,soulWall.wall.y-soulWall.soul.y);
-    if (soulWall.count !== soulWall.before + 1 || Math.abs(wallOffset-48)>1) {
-      throw new Error("Idora wall was not created 48 units ahead of the active soul: " + JSON.stringify({...soulWall, wallOffset}));
+    if (soulWall.count !== soulWall.before + 1 || wallOffset > 0.01) {
+      throw new Error("Idora wall was not confirmed at the exact active soul anchor: " + JSON.stringify({...soulWall, wallOffset}));
     }
     const returnButtonVisible = await page.evaluate(() =>
       getComputedStyle(document.getElementById("hSoulReturn")).display !== "none" &&
