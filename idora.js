@@ -193,6 +193,19 @@
     return true;
   }
 
+  function returnSoulToBody(state, actorId) {
+    const a = actorById(state, actorId);
+    if (!state.active || !a || !a.alive || !a.soulActive) return false;
+    // Explicit return is different from merely toggling soul mode off:
+    // move the separated spirit back to its own body before merging it.
+    a.soulX = a.x;
+    a.soulY = a.y;
+    a.soulInitialized = true;
+    a.soulActive = false;
+    emit(state, 'soul-returned-to-body', { actorId: a.id, x: a.x, y: a.y });
+    return true;
+  }
+
   function switchControl(state, followerId) {
     const f = actorById(state, followerId);
     if (!state.active || !f || !f.alive || state.controlSwitchCooldown > 0) return false;
@@ -314,7 +327,7 @@
 
   const api = Object.freeze({
     CONFIG, createState, start, tick, setPresence, createParasite, removeFollower,
-    beginRemoval, advanceRemoval, onHostDamaged, switchControl, toggleSoul, attack, createWall, transferGauge, useSupportSkill,
+    beginRemoval, advanceRemoval, onHostDamaged, switchControl, toggleSoul, returnSoulToBody, attack, createWall, transferGauge, useSupportSkill,
     actorById, allFollowers, hostFollower, removalSeconds, wallBlocksPoint
   });
   root.SoulHuntIdora = api;

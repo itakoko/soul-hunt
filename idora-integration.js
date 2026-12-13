@@ -212,34 +212,37 @@
     return b;
   }
   function buildUI() {
-    if (game.ui) game.ui.remove();
-    const panel = document.createElement('div');
-    panel.id = 'idoraControls';
-    panel.style.cssText = 'position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:80;display:none;flex-direction:column;gap:7px;width:min(310px,42vw);min-width:min(218px,calc(100vw - 20px));box-sizing:border-box;padding:9px;border-radius:14px;background:rgba(9,13,24,.96);border:1px solid #bba6e8;box-shadow:0 8px 24px #0008;max-height:56vh;overflow:auto;overscroll-behavior:contain;';
-    const row = document.createElement('div');
-    row.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;width:100%;gap:7px;';
-    const attack = createButton('idoraAttack', '攻撃', attackControlled);
-    attack.style.cssText += 'width:100%;min-height:50px;background:#8f3048;border-color:#f0a4b8;font-size:15px;';
-    panel.append(attack);
-    row.append(
-      createButton('idoraSoul', '魂化', toggleControlledSoul),
-      createButton('idoraSoulReturn', '魂を戻す', returnControlledSoul),
-      createButton('idoraConvey', '伝道', showFollowers),
-      createButton('idoraParasite', '寄生', showHosts),
-      createButton('idoraWall', '創造の壁', createCurrentWall),
-      createButton('idoraWallAngle', '壁向き：横', toggleWallAngle),
-      createButton('idoraTransfer', '創造ゲージ移譲', transferGauge)
-    );
+    // Idora uses the same hunterSkills panel and built-in core buttons as every
+    // other hunter, so the normal button-layout editor can move/resize them.
+    const panel = document.getElementById('hunterSkills');
+    if (!panel) return;
+    panel.querySelectorAll('[data-idora-control]').forEach(el => el.remove());
+    const addControl = (id, label, handler) => {
+      const b = createButton(id, label, handler);
+      b.dataset.idoraControl = '1';
+      b.style.cssText += 'position:static;display:block;width:100%;height:auto;min-height:44px;border-radius:12px;font-size:11px;';
+      panel.append(b);
+      return b;
+    };
+    addControl('idoraConvey', '伝道', showFollowers);
+    addControl('idoraParasite', '寄生', showHosts);
+    addControl('idoraWall', '創造の壁', createCurrentWall);
+    addControl('idoraWallAngle', '壁向き：横', toggleWallAngle);
+    addControl('idoraTransfer', '創造ゲージ移譲', transferGauge);
     const list = document.createElement('div');
     list.id = 'idoraSelectionList';
     list.style.cssText = 'display:none;position:fixed;right:max(10px,env(safe-area-inset-right));top:50%;bottom:auto;transform:translateY(-50%);width:min(320px,calc(100vw - 20px));max-height:min(60vh,360px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:7px;border-radius:14px;z-index:95;background:rgba(12,14,25,.98);border:1px solid #bba6e8;box-shadow:0 12px 38px #000b;pointer-events:auto;';
-    panel.append(row, list);
-    document.body.append(panel);
+    document.body.append(list);
     game.ui = panel;
-    const previousSymbol = document.getElementById('idoraSymbolAction'); if (previousSymbol) previousSymbol.remove();
     const status = document.createElement('div'); status.id = 'idoraStatus';
     status.style.cssText = 'position:fixed;right:10px;top:10px;z-index:66;padding:7px 10px;border-radius:9px;background:#090d18eF;border:1px solid #bba6e8;color:#fff;font-size:12px;line-height:1.5;pointer-events:none;display:none;';
     document.body.append(status);
+    const gauge = document.createElement('div');
+    gauge.id = 'idoraGaugeHUD';
+    gauge.style.cssText = 'position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:75;width:min(420px,48vw);min-width:190px;pointer-events:none;display:none;';
+    gauge.innerHTML = '<div style="display:flex;justify-content:space-between;align-items:center;margin:0 2px 4px;color:#f1e9ff;font-size:11px;font-weight:900;text-shadow:0 2px 4px #000">創造ゲージ <span id="idoraGaugeText">0%</span></div><div style="height:13px;overflow:hidden;border:1px solid #e6d8ff99;border-radius:99px;background:#090712dd;box-shadow:0 2px 8px #0008"><div id="idoraGaugeFill" style="height:100%;width:0%;border-radius:99px;background:linear-gradient(90deg,#7050a9,#c8a5ff);transition:width .12s linear"></div></div>';
+    document.body.append(gauge);
+    const previousSymbol = document.getElementById('idoraSymbolAction'); if (previousSymbol) previousSymbol.remove();
     const symbol = createButton('idoraSymbolAction', '原初の記号', symbolAction);
     symbol.style.cssText += 'position:fixed;right:12px;bottom:215px;z-index:66;display:none;';
     document.body.append(symbol);
@@ -276,17 +279,25 @@
       HN.soul = true; HN.sx = a.soulX; HN.sy = a.soulY;
       sayIdora((a.kind === 'body' ? 'イドーラ' : '信者') + 'の魂を分離しました');
     } else {
+      // A normal toggle preserves the separated soul's last coordinates.
       HN.soul = false; HN.x = a.x; HN.y = a.y;
-      HN.sx = a.x; HN.sy = a.y;
-      sayIdora((a.kind === 'body' ? 'イドーラ' : '信者') + 'が本体へ帰還しました');
+      HN.sx = a.soulX; HN.sy = a.soulY;
+      sayIdora((a.kind === 'body' ? 'イドーラ' : '信者') + 'の魂化を解除しました');
     }
+    syncHunterFromActor();
     refreshUI();
   }
   function returnControlledSoul() {
     if (!active() || playerRole !== 'hunter') return false;
     const a = actor();
     if (!a || !a.soulActive) return false;
-    toggleControlledSoul();
+    if (!Idora.returnSoulToBody(game.state, a.id)) return false;
+    HN.soul = false;
+    HN.x = a.x; HN.y = a.y;
+    HN.sx = a.x; HN.sy = a.y;
+    syncHunterFromActor();
+    sayIdora((a.kind === 'body' ? 'イドーラ' : '信者') + 'の魂が本体へ戻りました');
+    refreshUI();
     return true;
   }
   function showFollowers() {
@@ -451,9 +462,9 @@
   function refreshUI() {
     if (!game.ui) return;
     const show = active() && playerRole === 'hunter';
-    game.ui.style.setProperty('display', show ? 'flex' : 'none', 'important');
-    // Keep legacy hunter controls out of the Idora panel.
-    ['hunterSkills','hSoul','hSoulReturn','hAttack','hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','flabSoulSelect'].forEach(id => {
+    game.ui.style.setProperty('display', show ? 'grid' : 'none', 'important');
+    // Keep only the shared core controls plus Idora's registered skills visible.
+    ['hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','flabSoulSelect'].forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
       if (show) {
@@ -499,9 +510,9 @@
       if (label) el.textContent = label;
       el.setAttribute('aria-hidden', show && visible ? 'false' : 'true');
     };
-    setButton('idoraAttack', attackVisible, null, attackReady);
-    setButton('idoraSoul', !!a, a?.soulActive ? '魂化中' : '魂化');
-    setButton('idoraSoulReturn', !!(a && a.soulActive), '魂を戻す');
+    setButton('hAttack', attackVisible, '攻撃', attackReady);
+    setButton('hSoul', !!a, a?.soulActive ? '魂化解除' : '魂化');
+    setButton('hSoulReturn', !!(a && a.soulActive), '魂を本体へ戻す');
     setButton('idoraConvey', !!a && otherActors,
       game.state?.controlSwitchCooldown > 0 ? '伝道 ' + Math.ceil(game.state.controlSwitchCooldown) + '秒' : '伝道');
     setButton('idoraParasite', parasiteReady);
@@ -523,12 +534,18 @@
         const form = current?.kind === 'body' ? 'イドーラ本体' :
           current?.kind === 'companion' ? '原生信者' : '寄生信者';
         const cooldown = Math.ceil(game.state.controlSwitchCooldown || 0);
-        status.textContent = '創造：' + Math.floor(game.state.body.gauge) + '% / 操作：' +
-          form + (current?.soulActive ? '（魂化中）' : '') +
+        status.textContent = '操作：' + form + (current?.soulActive ? '（魂化中）' : '') +
           ' / 伝道：' + (cooldown > 0 ? cooldown + '秒' : '可能') +
           ' / 信者：' + game.state.followers.length + '体';
       }
     }
+    const gaugeHUD = document.getElementById('idoraGaugeHUD');
+    const gaugeFill = document.getElementById('idoraGaugeFill');
+    const gaugeText = document.getElementById('idoraGaugeText');
+    const gaugeValue = game.state ? Math.max(0, Math.min(100, Number(game.state.body.gauge) || 0)) : 0;
+    if (gaugeHUD) gaugeHUD.style.display = show ? 'block' : 'none';
+    if (gaugeFill) gaugeFill.style.width = gaugeValue + '%';
+    if (gaugeText) gaugeText.textContent = Math.floor(gaugeValue) + '%';
   }
   function installUI() {
     const choices = document.querySelector('.hunterChoices');
@@ -567,8 +584,6 @@
     const curse = document.getElementById('curseUI'); if (curse) curse.style.display = 'none';
     const hide = ['hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];
     hide.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
-    ['hSoul','hSoulReturn'].forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
-    const attack = document.getElementById('hAttack'); if (attack) attack.style.display = playerRole === 'hunter' ? 'block' : 'none';
     syncHunterFromActor(); refreshUI(); return result;
   }
 
@@ -995,6 +1010,16 @@
   if (attackButton) attackButton.addEventListener('click', event => {
     if (!active()) return;
     event.preventDefault(); event.stopImmediatePropagation(); attackControlled();
+  }, true);
+  const soulButton = document.getElementById('hSoul');
+  if (soulButton) soulButton.addEventListener('click', event => {
+    if (!active()) return;
+    event.preventDefault(); event.stopImmediatePropagation(); toggleControlledSoul();
+  }, true);
+  const soulReturnButton = document.getElementById('hSoulReturn');
+  if (soulReturnButton) soulReturnButton.addEventListener('click', event => {
+    if (!active()) return;
+    event.preventDefault(); event.stopImmediatePropagation(); returnControlledSoul();
   }, true);
   installUI();
   root.__SH_IDORA_INTEGRATION__ = {

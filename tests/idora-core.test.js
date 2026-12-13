@@ -70,6 +70,19 @@ test('soul position is retained after returning and re-entering soul form', () =
   assert.equal(follower.soulY, 360);
 });
 
+test('explicit soul return moves the spirit back to its own body position', () => {
+  const state = freshState();
+  const follower = state.companion;
+  assert.equal(Idora.toggleSoul(state, follower.id), true);
+  follower.soulX = 480;
+  follower.soulY = 390;
+  assert.equal(Idora.returnSoulToBody(state, follower.id), true);
+  assert.equal(follower.soulActive, false);
+  assert.equal(follower.soulX, follower.x);
+  assert.equal(follower.soulY, follower.y);
+  assert.equal(Idora.returnSoulToBody(state, follower.id), false);
+});
+
 test('control transfer selects the follower without moving the mother body', () => {
   const state = freshState();
   const before = { x: state.body.x, y: state.body.y };
@@ -140,10 +153,19 @@ test('AI follower following is advanced once by the shared update wrapper', () =
 test('Idora UI is hidden and legacy controls are restored outside its match', () => {
   assert.match(integrationSource, /if \(!active\(\)\) \{[\s\S]*?refreshUI\(\);[\s\S]*?oldUpdate\.apply/);
   assert.match(integrationSource, /legacyControlDisplay\.delete\(id\)/);
-  assert.match(integrationSource, /game\.ui\.style\.setProperty\('display', show \? 'flex' : 'none', 'important'\)/);
+  assert.match(integrationSource, /game\.ui\.style\.setProperty\('display', show \? 'grid' : 'none', 'important'\)/);
 });
 
 test('hunter attack control is exposed for follower actors, not the mother body', () => {
   assert.match(integrationSource, /const attackVisible = !!\(show && a && a\.kind !== 'body'\)/);
-  assert.match(integrationSource, /setButton\('idoraAttack', attackVisible, null, attackReady\)/);
+  assert.ok(integrationSource.includes("setButton('hAttack', attackVisible, '攻撃', attackReady)"));
+});
+
+test('Idora reuses shared hunter attack and soul controls with a bottom-center gauge HUD', () => {
+  assert.match(integrationSource, /getElementById\('hunterSkills'\)/);
+  assert.match(integrationSource, /getElementById\('hAttack'\)/);
+  assert.match(integrationSource, /getElementById\('hSoul'\)/);
+  assert.match(integrationSource, /getElementById\('hSoulReturn'\)/);
+  assert.match(integrationSource, /left:50%;bottom:max\(14px,env\(safe-area-inset-bottom\)\)/);
+  assert.match(integrationSource, /returnSoulToBody\(game\.state, a\.id\)/);
 });
