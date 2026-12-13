@@ -346,7 +346,7 @@ async function checkIdoraMatchIntegration() {
     if (!startDiagnostics.integration || !startDiagnostics.state || !startDiagnostics.active || !startDiagnostics.hunterPlayer) {
       throw new Error("Idora match did not activate: " + JSON.stringify(startDiagnostics));
     }
-    await page.waitForFunction(() => getComputedStyle(document.getElementById('idoraControls')).display === 'flex');
+    await page.waitForFunction(() => getComputedStyle(document.getElementById('hunterSkills')).display === 'grid');
     await page.evaluate(() => {
       const original = x.setTransform.bind(x);
       x.setTransform = function (...args) {
@@ -355,7 +355,7 @@ async function checkIdoraMatchIntegration() {
       };
     });
     await page.setViewportSize({ width: 1024, height: 600 });
-    const panelBounds = await page.locator("#idoraControls").boundingBox();
+    const panelBounds = await page.locator("#hunterSkills").boundingBox();
     const viewportBounds = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
     if (!panelBounds || panelBounds.x < 0 || panelBounds.y < 0 || panelBounds.x + panelBounds.width > viewportBounds.width || panelBounds.y + panelBounds.height > viewportBounds.height) {
       throw new Error("Idora controls overflow tablet landscape viewport: " + JSON.stringify({ panelBounds, viewportBounds }));
@@ -399,19 +399,22 @@ async function checkIdoraMatchIntegration() {
     await page.waitForTimeout(120);
     const beforeAttack = await page.evaluate(() => {
       const api = window.__SH_IDORA_INTEGRATION__;
-      const button = document.getElementById("idoraAttack");
-      const soulButton = document.getElementById("idoraSoul");
+      const button = document.getElementById("hAttack");
+      const soulButton = document.getElementById("hSoul");
+      const returnButton = document.getElementById("hSoulReturn");
+      const gaugeHUD = document.getElementById("idoraGaugeHUD");
       return { active: api.isActive(), hunter: hunterVisual, matchState: state,
         controlledId: api.getState().controlledId, actorKind: window.SoulHuntIdora.actorById(api.getState(), api.getState().controlledId)?.kind,
         buttonDisplay: getComputedStyle(button).display, buttonDisabled: button.disabled,
-        soulButtonDisplay: getComputedStyle(soulButton).display };
+        soulButtonDisplay: getComputedStyle(soulButton).display, returnButtonExists: !!returnButton,
+        gaugeVisible: getComputedStyle(gaugeHUD).display !== "none", gaugeText: document.getElementById("idoraGaugeText")?.textContent };
     });
     if (!beforeAttack.active || beforeAttack.actorKind !== "companion" ||
         beforeAttack.buttonDisplay === "none" || beforeAttack.buttonDisabled ||
-        beforeAttack.soulButtonDisplay === "none") {
+        beforeAttack.soulButtonDisplay === "none" || !beforeAttack.returnButtonExists || !beforeAttack.gaugeVisible) {
       throw new Error("Idora follower attack/soul controls are not usable: " + JSON.stringify(beforeAttack));
     }
-    await page.locator("#idoraAttack").click();
+    await page.locator("#hAttack").click();
     const hit = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
       return { hp:S.hp, recovery:s.companion.attackRecovery, gauge:s.body.gauge };
@@ -420,7 +423,7 @@ async function checkIdoraMatchIntegration() {
       throw new Error("Idora follower attack did not activate from its visible button: " + JSON.stringify({beforeAttack,hit}));
     }
     await page.waitForTimeout(2300);
-    await page.locator("#idoraSoul").click();
+    await page.locator("#hSoul").click();
     await page.evaluate(() => { input.x = 1; input.y = 0; });
     await page.waitForTimeout(650);
     await page.evaluate(() => { input.x = 0; input.y = 0; });
@@ -455,6 +458,20 @@ async function checkIdoraMatchIntegration() {
     const wallOffset = Math.hypot(soulWall.wall.x-soulWall.soul.x,soulWall.wall.y-soulWall.soul.y);
     if (soulWall.count !== soulWall.before + 1 || Math.abs(wallOffset-48)>1) {
       throw new Error("Idora wall was not created 48 units ahead of the active soul: " + JSON.stringify({...soulWall, wallOffset}));
+    }
+    const returnButtonVisible = await page.evaluate(() =>
+      getComputedStyle(document.getElementById("hSoulReturn")).display !== "none" &&
+      !document.getElementById("hSoulReturn").disabled);
+    if (!returnButtonVisible) throw new Error("Idora shared soul-return button is not available while separated");
+    await page.locator("#hSoulReturn").click();
+    const returnedSoul = await page.evaluate(() => {
+      const state = window.__SH_IDORA_INTEGRATION__.getState();
+      const f = window.SoulHuntIdora.actorById(state, state.controlledId);
+      return { active:f.soulActive, soul:{x:f.soulX,y:f.soulY}, body:{x:f.x,y:f.y}, hunterSoul:HN.soul };
+    });
+    if (returnedSoul.active || returnedSoul.hunterSoul ||
+        Math.hypot(returnedSoul.soul.x-returnedSoul.body.x, returnedSoul.soul.y-returnedSoul.body.y)>0.01) {
+      throw new Error("Idora soul did not return to its own body: " + JSON.stringify(returnedSoul));
     }
     const aiSymbol = await page.evaluate(() => {
       S.hitStun = 0; S.hitInvuln = 0; S.idoraSymbol = false;
