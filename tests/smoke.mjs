@@ -483,9 +483,10 @@ async function checkIdoraMatchIntegration() {
     await page.locator("#idoraWall").click();
     const wallPreview = await page.evaluate(() => ({
       label: document.getElementById("idoraWall").textContent,
-      count: window.__SH_IDORA_INTEGRATION__.getState().walls.length
+      count: window.__SH_IDORA_INTEGRATION__.getState().walls.length,
+      before: window.__shIdoraWallsBefore
     }));
-    if (wallPreview.label !== "壁を設置" || wallPreview.count !== window.__shIdoraWallsBefore) {
+    if (wallPreview.label !== "壁を設置" || wallPreview.count !== wallPreview.before) {
       throw new Error("Idora wall preview mode did not activate at the soul anchor: " + JSON.stringify(wallPreview));
     }
     await page.locator("#idoraWall").click();
