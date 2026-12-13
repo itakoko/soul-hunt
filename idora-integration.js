@@ -445,8 +445,9 @@
         if (!legacyControlDisplay.has(id)) legacyControlDisplay.set(id, el.style.display);
         el.style.setProperty('display', 'none', 'important');
       } else if (legacyControlDisplay.has(id)) {
-        // The next hunter's own start routine has already selected its controls.
-        // Do not overwrite that fresh state with Idora's stale pre-match snapshot.
+        // A new hunter's start routine owns its fresh display state. At match end,
+        // remove only Idora's forced inline hiding so the normal CSS can take over.
+        if (state !== 'play') el.style.removeProperty('display');
         legacyControlDisplay.delete(id);
       }
     });
