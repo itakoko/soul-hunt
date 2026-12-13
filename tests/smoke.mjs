@@ -380,10 +380,16 @@ async function checkIdoraMatchIntegration() {
     await page.locator("#idoraConvey").click();
     await page.locator("#idoraPick-idora-follower-1").click();
     await page.evaluate(() => {
-      [ALLY2, ALLY3, ALLY4].forEach(v => { v.alive = false; v.escaped = true; });
-      S.alive = true; S.escaped = false; S.down = false; S.hp = 2; S.hitInvuln = 0;
+      // Keep the other survivors in the match: marking three as escaped triggers
+      // the normal match-end condition before the follower-control assertions run.
       const state = window.__SH_IDORA_INTEGRATION__.getState();
       const controlled = window.SoulHuntIdora.actorById(state, state.controlledId);
+      [ALLY2, ALLY3, ALLY4].forEach((v, index) => {
+        v.alive = true; v.escaped = false; v.down = false; v.hp = 2;
+        v.x = Math.max(40, M.w - 120 - index * 45);
+        v.y = Math.max(40, M.h - 120 - index * 45);
+      });
+      S.alive = true; S.escaped = false; S.down = false; S.hp = 2; S.hitInvuln = 0;
       S.x = controlled.x + 30; S.y = controlled.y;
     });
     await page.waitForTimeout(120);
