@@ -602,7 +602,11 @@
   };
   const oldUpdate = root.update;
   if (typeof oldUpdate === 'function') root.update = function (dt) {
-    if (!active()) return oldUpdate.apply(this, arguments);
+    if (!active()) {
+      // Also clean up the dedicated panel when a match ends or another hunter is selected.
+      refreshUI();
+      return oldUpdate.apply(this, arguments);
+    }
     Idora.tick(game.state, dt);
     if (playerRole === 'hunter') syncHunterFromActor();
     if (game.state.presence >= 2 && HN.palletBreaking && HN.palletBreaking.breaking) {
