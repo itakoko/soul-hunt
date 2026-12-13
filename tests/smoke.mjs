@@ -382,7 +382,9 @@ async function checkIdoraMatchIntegration() {
     await page.evaluate(() => {
       [ALLY2, ALLY3, ALLY4].forEach(v => { v.alive = false; v.escaped = true; });
       S.alive = true; S.escaped = false; S.down = false; S.hp = 2; S.hitInvuln = 0;
-      S.x = HN.x + 30; S.y = HN.y;
+      const state = window.__SH_IDORA_INTEGRATION__.getState();
+      const controlled = window.SoulHuntIdora.actorById(state, state.controlledId);
+      S.x = controlled.x + 30; S.y = controlled.y;
     });
     await page.waitForTimeout(120);
     const beforeAttack = await page.evaluate(() => {
