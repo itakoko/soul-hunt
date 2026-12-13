@@ -363,17 +363,29 @@ async function checkIdoraMatchIntegration() {
     }
     await page.setViewportSize({ width: 1280, height: 800 });
     await page.locator("#idoraWall").click();
+    const preview = await page.evaluate(() => ({
+      label: document.getElementById("idoraWall").textContent,
+      wallCount: window.__SH_IDORA_INTEGRATION__.getState().walls.length
+    }));
+    if (preview.label !== "壁を設置" || preview.wallCount !== 0) {
+      throw new Error("Idora wall preview mode did not activate: " + JSON.stringify(preview));
+    }
+    await page.locator("#idoraWallAngle").click();
+    await page.locator("#idoraWall").click();
     const wall = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
       const w = s.walls[0];
       return {
         count: s.walls.length,
         gauge: s.body.gauge,
-        survivorBlocked: window.SoulHuntIdora.wallBlocksPoint(s, w.x, w.y, "survivor"),
-        hunterBlocked: window.SoulHuntIdora.wallBlocksPoint(s, w.x, w.y, "hunter")
+        x: w?.x, y: w?.y, angle: w?.angle,
+        soulX: s.body.soulX, soulY: s.body.soulY,
+        survivorBlocked: !!w && window.SoulHuntIdora.wallBlocksPoint(s, w.x, w.y, "survivor"),
+        hunterBlocked: !!w && window.SoulHuntIdora.wallBlocksPoint(s, w.x, w.y, "hunter")
       };
     });
-    if (wall.count !== 1 || wall.gauge !== 25 || !wall.survivorBlocked || !wall.hunterBlocked) {
+    if (wall.count !== 1 || wall.gauge !== 25 || wall.x !== wall.soulX || wall.y !== wall.soulY ||
+        wall.angle !== Math.PI / 2 || !wall.survivorBlocked || !wall.hunterBlocked) {
       throw new Error("Idora wall integration failed: " + JSON.stringify(wall));
     }
     // Wall creation briefly locks control switching; wait for the documented skill lock to expire.
