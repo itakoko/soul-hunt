@@ -26,6 +26,8 @@ test('start creates a separately positioned original follower', () => {
   assert.equal(state.active, true);
   assert.equal(state.body.x, 100);
   assert.equal(state.body.y, 120);
+  assert.equal(state.body.soulX, state.body.x);
+  assert.equal(state.body.soulY, state.body.y);
   assert.ok(state.companion);
   assert.notEqual(state.companion.x, state.body.x);
   assert.notEqual(state.companion.y, state.body.y);
