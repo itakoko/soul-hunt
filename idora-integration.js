@@ -448,7 +448,7 @@
     const cost = a.kind === 'body' ? Idora.CONFIG.idoraWallCost :
       (game.state.presence >= 1 ? Idora.CONFIG.presence1FollowerWallCost : Idora.CONFIG.followerWallCost);
     return { x: pos.x + facingX * spawnOffset, y: pos.y + facingY * spawnOffset,
-      angle: game.wallAngle, width: Idora.CONFIG.wallWidth, thickness: Idora.CONFIG.wallThickness,
+      angle: game.wallAngle, width: 112, thickness: 22,
       ready: Number(gauge) >= cost };
   }
   function createCurrentWall() {
