@@ -445,10 +445,8 @@
         if (!legacyControlDisplay.has(id)) legacyControlDisplay.set(id, el.style.display);
         el.style.setProperty('display', 'none', 'important');
       } else if (legacyControlDisplay.has(id)) {
-        // Restore the exact pre-Idora inline display value when another hunter starts.
-        el.style.removeProperty('display');
-        const previous = legacyControlDisplay.get(id);
-        if (previous) el.style.display = previous;
+        // The next hunter's own start routine has already selected its controls.
+        // Do not overwrite that fresh state with Idora's stale pre-match snapshot.
         legacyControlDisplay.delete(id);
       }
     });
