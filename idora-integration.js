@@ -844,6 +844,26 @@
         x.strokeStyle = 'rgba(226,210,242,.72)'; x.lineWidth = 1.5;
         x.beginPath(); x.moveTo(-14, 8); x.quadraticCurveTo(-29, 22, -26, 39);
         x.moveTo(14, 8); x.quadraticCurveTo(29, 22, 26, 39); x.stroke();
+
+        // Fine couture details: layered embroidery, jeweled clasp and pearl accents.
+        x.save();
+        x.strokeStyle = 'rgba(239,220,250,.82)'; x.lineWidth = 1.05;
+        x.beginPath();
+        x.moveTo(-15, 24); x.quadraticCurveTo(-8, 31, -5, 38);
+        x.moveTo(15, 24); x.quadraticCurveTo(8, 31, 5, 38);
+        x.moveTo(-8, 4); x.quadraticCurveTo(-4, 19, -7, 34);
+        x.moveTo(8, 4); x.quadraticCurveTo(4, 19, 7, 34);
+        x.stroke();
+        x.strokeStyle = 'rgba(183,145,211,.95)'; x.lineWidth = 1.5;
+        x.beginPath(); x.moveTo(-17, 35); x.quadraticCurveTo(0, 43, 17, 35); x.stroke();
+        x.fillStyle = '#f0d9ff'; x.shadowColor = '#c58cff'; x.shadowBlur = 7;
+        x.beginPath(); x.arc(0, 3, 3.1, 0, Math.PI * 2); x.fill();
+        x.shadowBlur = 0; x.fillStyle = '#8e62ad';
+        x.beginPath(); x.arc(0, 3, 1.25, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#ead8f4';
+        x.beginPath(); x.arc(-19, -4, 2, 0, Math.PI * 2); x.fill();
+        x.beginPath(); x.arc(19, -4, 2, 0, Math.PI * 2); x.fill();
+        x.restore();
       } else {
         // Followers are separate, smaller humanoid dolls with their own outline,
         // hair, robe and shadow. They never touch or merge with Idora's model.
@@ -877,6 +897,22 @@
         x.beginPath(); x.arc(0, -38, 2.2, 0, Math.PI * 2); x.fill();
         x.strokeStyle = '#bda8ca'; x.lineWidth = 2.2; x.lineCap = 'round';
         x.beginPath(); x.moveTo(-7, -5); x.lineTo(-13, 15); x.moveTo(7, -5); x.lineTo(13, 15); x.stroke();
+
+        // Distinct individual clothing details keep each follower readable at a glance.
+        x.save();
+        x.strokeStyle = 'rgba(245,228,255,.78)'; x.lineWidth = 1;
+        x.beginPath();
+        x.moveTo(-9, 2); x.quadraticCurveTo(-3, 10, -6, 25);
+        x.moveTo(9, 2); x.quadraticCurveTo(3, 10, 6, 25);
+        x.moveTo(-11, 26); x.quadraticCurveTo(0, 31, 11, 26);
+        x.stroke();
+        x.fillStyle = '#e8d5f5'; x.shadowColor = '#c58cff'; x.shadowBlur = 5;
+        x.beginPath(); x.arc(0, 1, 2.1, 0, Math.PI * 2); x.fill();
+        x.shadowBlur = 0;
+        x.fillStyle = '#f3e9fa';
+        x.beginPath(); x.arc(-3.2, -20, 1, 0, Math.PI * 2); x.fill();
+        x.beginPath(); x.arc(3.2, -20, 1, 0, Math.PI * 2); x.fill();
+        x.restore();
       }
 
       const attackAge = Number.isFinite(a.lastAttackAt) && a.lastAttackAt > 0
