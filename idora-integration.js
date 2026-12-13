@@ -609,12 +609,20 @@
       HN.palletBreaking.breakElapsed = (Number(HN.palletBreaking.breakElapsed) || 0) + dt * (Idora.CONFIG.followerPalletBreakBonusPresence2 / 100);
     }
     const oldX = input.x, oldY = input.y;
-    if (playerRole === 'hunter') { input.x = 0; input.y = 0; }
+    const savedSoulFlag = HN.soul;
+    if (playerRole === 'hunter') {
+      input.x = 0; input.y = 0;
+      // The legacy update has an unconditional HN.soul auto-steering block
+      // (Ivy's scout behavior). Idora uses the same camera flag but must not
+      // inherit that AI movement: temporarily mask it during the shared tick.
+      HN.soul = false;
+    }
     const result = oldUpdate.apply(this, arguments);
     trackEliminations();
     if (playerRole === 'hunter') {
       input.x = oldX; input.y = oldY;
       const a = actor();
+      HN.soul = !!(a && a.soulActive);
       if (a && !HN.stun && Math.hypot(oldX, oldY) > .08) {
         const len = Math.hypot(oldX, oldY), speed = a.kind === 'body'
           ? Idora.CONFIG.bodySpeed
