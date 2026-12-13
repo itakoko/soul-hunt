@@ -1138,7 +1138,18 @@ function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
   const target=survivorById(targetId);
   if(!target||target.alive===false||target.escaped)return false;
   const facingLength=Math.hypot(dirX,dirY)||1;
-  if(!hunterAttackGeometry(target,originX,originY,dirX/facingLength,dirY/facingLength))return false;
+  const fx=dirX/facingLength,fy=dirY/facingLength;
+  // Recheck at impact with a small movement allowance for the survivor's
+  // displacement during the wind-up. The attack still requires a forward hit.
+  const dx=target.x-originX,dy=target.y-originY,distance=Math.hypot(dx,dy);
+  const forward=dx*fx+dy*fy,side=Math.abs(dx*fy-dy*fx);
+  const closeRadius=Number(window.SOUL_HUNT_BALANCE.hunter.closeAttackRadius)||0;
+  const forgivingAngle=hunterAttackHalfAngle()+Math.PI/18;
+  const impactHit=hunterAttackGeometry(target,originX,originY,fx,fy)||
+    (Number.isFinite(distance)&&distance<=hunterNormalAttackRange()+24&&
+      (distance<=closeRadius||forward>=-closeRadius&&
+       side<=Math.max(5,Math.max(0,forward)*Math.tan(forgivingAngle))));
+  if(!impactHit)return false;
   if((Number(target.rescueProgress)||0)>0||((target.vaulting||target.palletVaulting)&&hunterVisual!=='flab')){
     const wasVaulting=!!target.vaulting;
     target.rescueProgress=0;target.rescueChairId=null;target.rescueTarget=null;
@@ -2340,6 +2351,14 @@ drawSoulVision(S.soul,S.sx,S.sy);
 hud.innerHTML="";}
 
 function updateHunterSkillLabels(){
+ // Reassert the legacy Flaballow/Ivy attack control during the match. The panel
+ // is shared with Idora, so never override Idora's form-specific visibility.
+ const legacyHunter=playerRole==='hunter'&&state==='play'&&(hunterVisual==='flab'||hunterVisual==='ivy');
+ const skillPanel=document.getElementById('hunterSkills'),attackControl=document.getElementById('hAttack');
+ if(legacyHunter){
+   if(skillPanel)skillPanel.style.setProperty('display','grid','important');
+   if(attackControl){attackControl.style.setProperty('display','block','important');attackControl.hidden=false;}
+ }
  if(hunterVisual==='flab'){document.getElementById('hSoulMove').style.display='block';document.getElementById('hFormation').style.display='block';}else{document.getElementById('hSoulMove').style.display='none';document.getElementById('hFormation').style.display='none';}
  if(playerRole!=='hunter')return;
  const set=(id,label,cd)=>{const b=document.getElementById(id);if(!b)return; b.textContent=cd>0?label+' ['+cd.toFixed(1)+'s]':label; b.disabled=cd>0;};
@@ -4696,7 +4715,7 @@ body.ui-smartphone .sh84-status{font-size:8px}
     if(!target.ai || typeof target.ai!=='object'){
       target.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:target.x,lastY:target.y,turn:1,avoid:null,escapeSide:1,soulTarget:null,autoSkillCD:0};
     }
-    if(state!=='play'||target.alive===false||target.escaped||target.down||target.carried||target.vaulting||target.palletVaulting||target.soul||target.doctorActive||target.selfHealing||target.beingHealed||target.rescueProgress>0||Number(target.hp)<=0)return;
+    if(state!=='play'||target.alive===false||target.escaped||target.down||target.carried||target.vaulting||target.palletVaulting||target.selfHealing||target.beingHealed||target.rescueProgress>0||Number(target.hp)<=0)return;
     const bx=Number(target.x)||0,by=Number(target.y)||0;
     try{priorAllyAI(dt,target);}catch(err){window.soulHuntAllyAIError=String(err);}
     if(state!=='play'||target.alive===false||target.escaped||target.down||target.carried||target.vaulting||target.palletVaulting||target.soul||target.doctorActive||target.selfHealing||target.beingHealed||target.rescueProgress>0||Number(target.hp)<=0)return;
