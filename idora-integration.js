@@ -394,7 +394,7 @@
     return true;
   }
   function showFollowers() {
-    if (!active() || playerRole !== 'hunter') return;
+    if (!active() || playerRole !== 'hunter' || game.attack?.phase === 'windup') return;
     const body = game.state.body;
     const range = controlRangeUnits;
     const items = Idora.allFollowers(game.state).filter(f => {
@@ -618,7 +618,7 @@
     setButton('idoraConvey', !!a && otherActors && !a.soulActive,
       conveyRemaining > 0 ? '伝道 ' + Math.ceil(conveyRemaining) + '秒' :
         game.state?.controlSwitchCooldown > 0 ? '伝道 ' + Math.ceil(game.state.controlSwitchCooldown) + '秒' : '伝道',
-      conveyRemaining <= 0 && (Number(game.state?.controlSwitchCooldown) || 0) <= 0);
+      conveyRemaining <= 0 && (Number(game.state?.controlSwitchCooldown) || 0) <= 0 && game.attack?.phase !== 'windup');
     setButton('idoraParasite', parasiteReady);
     setButton('idoraWall', wallReady);
     setButton('idoraWallAngle', wallReady, game.wallAngle === 0 ? '壁向き：横' : '壁向き：縦');
@@ -678,8 +678,9 @@
       document.body.classList.add('idora-player');
     }
     if (args[0] !== 'idora') {
-      game.state = null; game.removalTask = null; refreshUI(); return result;
+      game.state = null; game.removalTask = null; game.attack = null; refreshUI(); return result;
     }
+    game.attack = null; game.conveyBlockedUntil = 0;
     game.state = Idora.createState();
     Idora.start(game.state, HN.x, HN.y);
     game.state.body.x = HN.x; game.state.body.y = HN.y;
@@ -769,7 +770,7 @@
       input.x = oldX; input.y = oldY;
       const a = actor();
       HN.soul = !!(a && a.soulActive);
-      if (a && !HN.stun && Math.hypot(oldX, oldY) > .08) {
+      if (a && !HN.stun && game.attack?.phase !== 'windup' && Math.hypot(oldX, oldY) > .08) {
         const len = Math.hypot(oldX, oldY), speed = a.kind === 'body'
           ? Idora.CONFIG.bodySpeed
           : Idora.CONFIG.followerSpeed * (game.state.presence >= 2 ? 1.07 : 1);
