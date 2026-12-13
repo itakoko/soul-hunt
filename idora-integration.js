@@ -851,7 +851,7 @@
     updateAISymbols(dt);
     if (playerRole === 'hunter') {
       const a = actor();
-      if (a && a.kind !== 'body' && a.attackRecovery <= 0) {
+      if (a && a.kind !== 'body' && a.attackCooldown <= 0 && a.hitStun <= 0) {
         const target = nearestSurvivor(a);
         if (target && target.distance <= Idora.CONFIG.attackRange) { /* manual attack only */ }
       }
