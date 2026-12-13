@@ -201,7 +201,7 @@
     }
   }
   function hitWithFollower(f, target) {
-    if (!f || !target || !alive(target) || f.attackCooldown > 0 || f.hitStun > 0) return false;
+    if (!f || !target || !alive(target) || f.attackCooldown > 0) return false;
     const savedHunter = { x: HN.x, y: HN.y };
     const savedActor = { x: f.x, y: f.y };
     const pos = actorPosition(f);
@@ -469,8 +469,6 @@
     const pos = a.soulInitialized && Number.isFinite(a.soulX) && Number.isFinite(a.soulY)
       ? { x: a.soulX, y: a.soulY }
       : { x: a.x, y: a.y };
-    const len = Math.hypot(a.dirX || 0, a.dirY || 0) || 1;
-    const facingX = (a.dirX || 1) / len, facingY = (a.dirY || 0) / len;
     const gauge = (a.kind === 'body' || a.kind === 'companion') ? game.state.body.gauge : a.gauge;
     const cost = a.kind === 'body' ? Idora.CONFIG.idoraWallCost :
       (game.state.presence >= 1 ? Idora.CONFIG.presence1FollowerWallCost : Idora.CONFIG.followerWallCost);
@@ -730,7 +728,7 @@
       document.body.classList.add('idora-player');
     }
     if (args[0] !== 'idora') {
-      game.state = null; game.removalTask = null; game.attack = null; refreshUI(); return result;
+      game.state = null; game.removalTask = null; game.attack = null; game.wallPlacementActive = false; refreshUI(); return result;
     }
     game.attack = null; game.conveyBlockedUntil = 0; game.wallPlacementActive = false;
     game.state = Idora.createState();
