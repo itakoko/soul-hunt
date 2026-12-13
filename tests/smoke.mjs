@@ -390,6 +390,10 @@ async function checkIdoraMatchIntegration() {
         v.y = Math.max(40, M.h - 120 - index * 45);
       });
       S.alive = true; S.escaped = false; S.down = false; S.hp = 2; S.hitInvuln = 0;
+      // Make the hit assertion deterministic: this test targets follower attack wiring,
+      // not the separate last-cipher one-hit shield or Tide Turner damage buffering.
+      S._shWellEarnedShieldUntil = 0; S._shWellEarnedShieldSpent = true;
+      S.tideTurnerUntil = 0; S.tideTurnerDamage = 0;
       S.x = controlled.x + 30; S.y = controlled.y;
     });
     await page.waitForTimeout(120);
