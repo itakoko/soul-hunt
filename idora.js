@@ -117,6 +117,9 @@
     state.active = true;
     state.body.x = Number(x) || 0;
     state.body.y = Number(y) || 0;
+    // Before the first soul separation, the soul anchor is the body's spawn point.
+    state.body.soulX = state.body.x;
+    state.body.soulY = state.body.y;
     state.body.createdAt = state.elapsed;
     // Spawn the original follower beside Idora, not on the same coordinates.
     // It stays independently positioned until it actually leaves its control radius.
