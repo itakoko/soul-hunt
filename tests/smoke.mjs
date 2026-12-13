@@ -444,10 +444,13 @@ async function checkIdoraMatchIntegration() {
     const soulWall = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
       const f = window.SoulHuntIdora.actorById(s, s.controlledId);
+      const before = s.walls.length;
+      const wallButton = document.getElementById('idoraWall');
+      if (wallButton) wallButton.click();
       const w = s.walls[s.walls.length-1];
-      return { wall:{x:w?.x,y:w?.y}, soul:{x:f.soulX,y:f.soulY}, count:s.walls.length };
+      return { wall:{x:w?.x,y:w?.y}, soul:{x:f.soulX,y:f.soulY}, count:s.walls.length, before };
     });
-    if (soulWall.count !== 2 || Math.hypot(soulWall.wall.x-soulWall.soul.x,soulWall.wall.y-soulWall.soul.y)>1) {
+    if (soulWall.count !== soulWall.before + 1 || Math.hypot(soulWall.wall.x-soulWall.soul.x,soulWall.wall.y-soulWall.soul.y)>1) {
       throw new Error("Idora wall was not created at the active soul position: " + JSON.stringify(soulWall));
     }
     const aiSymbol = await page.evaluate(() => {
