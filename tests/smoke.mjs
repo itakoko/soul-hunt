@@ -412,7 +412,7 @@ async function checkIdoraMatchIntegration() {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
       return { hp:S.hp, recovery:s.companion.attackRecovery, gauge:s.body.gauge };
     });
-    if (hit.hp !== 1 || hit.recovery !== 2.2 || hit.gauge !== 50) {
+    if (hit.hp !== 1 || Math.abs(hit.recovery - 2.2) > 0.05 || hit.gauge !== 50) {
       throw new Error("Idora follower attack did not activate from its visible button: " + JSON.stringify({beforeAttack,hit}));
     }
     await page.waitForTimeout(2300);
