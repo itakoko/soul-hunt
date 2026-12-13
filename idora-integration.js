@@ -23,11 +23,20 @@
     if (!a) return;
     HN.x = a.x; HN.y = a.y;
     HN.dirX = a.dirX || 1; HN.dirY = a.dirY || 0;
-    HN.attack = 0; HN.attackRecovery = 0;
+    HN.attack = 0;
+    // Keep the shared hunter HUD and recovery animation in sync with Idora's
+    // actual follower cooldown instead of clearing it on every frame.
+    HN.attackRecovery = Math.max(0, Number(a.attackRecovery) || 0);
     HN.soul = !!a.soulActive; HN.sx = Number.isFinite(a.soulX) ? a.soulX : a.x; HN.sy = Number.isFinite(a.soulY) ? a.soulY : a.y;
     HN.fourControl = false;
-    HN.attackState = { phase: 'idle', targetId: null, elapsed: 0, duration: 0, recovery: 0,
-      originX: HN.x, originY: HN.y, hitConfirmed: false };
+    // Idora runs its own wind-up/recovery controller. Keep the legacy
+    // hunter attack-state machine idle so the shared update loop cannot
+    // advance or cancel Idora's independent attack a second time. The real
+    // cooldown remains exposed through HN.attackRecovery and the Idora button.
+    HN.attackState = {
+      phase: 'idle', targetId: null, elapsed: 0, duration: 0, recovery: 0,
+      originX: HN.x, originY: HN.y, hitConfirmed: false
+    };
   }
   function syncActorFromHunter() {
     const a = actor();
@@ -440,7 +449,11 @@
   }
   function wallPlacementFor(a = actor()) {
     if (!a) return null;
-    const pos = actorPosition(a);
+    // Walls are anchored to this actor's separated soul coordinates,
+    // including while the body is the currently controlled form.
+    const pos = a.soulInitialized && Number.isFinite(a.soulX) && Number.isFinite(a.soulY)
+      ? { x: a.soulX, y: a.soulY }
+      : { x: a.x, y: a.y };
     const len = Math.hypot(a.dirX || 0, a.dirY || 0) || 1;
     const facingX = (a.dirX || 1) / len, facingY = (a.dirY || 0) / len;
     const spawnOffset = 48;
@@ -597,7 +610,13 @@
       : [];
     const transferReady = transferTargets.length > 0;
     const attackVisible = !!(show && a && a.kind !== 'body');
-    const attackReady = !!(attackVisible && a.attackRecovery <= 0 && game.attack?.phase !== 'windup');
+    const attackRecovery = Math.max(0, Number(a?.attackRecovery) || 0);
+    const attackReady = !!(attackVisible && attackRecovery <= 0 && game.attack?.phase !== 'windup');
+    const attackLabel = game.attack?.phase === 'windup' && game.attack.actorId === a?.id
+      ? '攻撃予備動作'
+      : attackRecovery > 0
+        ? '攻撃硬直 ' + attackRecovery.toFixed(1) + '秒'
+        : '攻撃';
     const conveyRemaining = Math.max(0, (Number(game.conveyBlockedUntil) || 0) - (Number(game.state?.elapsed) || 0));
     const setButton = (id, visible, label, enabled = visible) => {
       const el = document.getElementById(id);
@@ -610,7 +629,7 @@
       if (label) el.textContent = label;
       el.setAttribute('aria-hidden', show && visible ? 'false' : 'true');
     };
-    setButton('hAttack', attackVisible, game.attack?.phase === 'windup' ? '攻撃準備中' : '攻撃', attackReady);
+    setButton('hAttack', attackVisible, attackLabel, attackReady);
     setButton('hSoul', !!a, a?.soulActive ? '魂化解除' : '魂化');
     setButton('hSoulReturn', !!(a && a.soulActive), '魂を本体へ戻す');
     // Keep the adjacent skill inert while the return control is active so a

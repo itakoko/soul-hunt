@@ -167,7 +167,7 @@ test('Idora integration shares hunter attack geometry and uses obstacle-aware fo
 
 test('hunter attack control is exposed for follower actors, not the mother body', () => {
   assert.match(integrationSource, /const attackVisible = !!\(show && a && a\.kind !== 'body'\)/);
-  assert.match(integrationSource, /setButton\('hAttack', attackVisible, game\.attack\?\.phase === 'windup' \? '攻撃準備中' : '攻撃', attackReady\)/);
+  assert.match(integrationSource, /setButton\('hAttack', attackVisible, attackLabel, attackReady\)/);
 });
 
 test('Idora reuses shared hunter attack and soul controls with a bottom-center gauge HUD', () => {
@@ -205,4 +205,19 @@ test('Idora follower artwork stays fixed-facing while movement path uses cached 
   assert.doesNotMatch(integrationSource, /x\.rotate\(facing\)/);
   assert.match(integrationSource, /root\.aiFindPath\(proxy, target, proxy\)/);
   assert.match(integrationSource, /path\.repathAt = now \+ \.85/);
+});
+
+test('Idora shared hunter state preserves the active follower attack recovery timer', () => {
+  assert.match(integrationSource, /HN\.attackRecovery = Math\.max\(0, Number\(a\.attackRecovery\) \|\| 0\)/);
+  assert.doesNotMatch(integrationSource, /HN\.attack = 0; HN\.attackRecovery = 0/);
+  assert.match(integrationSource, /HN\.attackState = \{\s*phase: 'idle'/);
+  assert.match(integrationSource, /HN\.attackRecovery = Math\.max\(0, Number\(a\.attackRecovery\) \|\| 0\)/);
+  assert.match(integrationSource, /攻撃硬直 ' \+ attackRecovery\.toFixed\(1\) \+ '秒'/);
+  assert.match(integrationSource, /const attackReady = !!\(attackVisible && attackRecovery <= 0/);
+});
+
+test('Idora wall preview and creation use the actor soul anchor even when body is controlled', () => {
+  assert.match(integrationSource, /Walls are anchored to this actor's separated soul coordinates/);
+  assert.match(integrationSource, /a\.soulInitialized && Number\.isFinite\(a\.soulX\) && Number\.isFinite\(a\.soulY\)/);
+  assert.match(integrationSource, /const wall = Idora\.createWall\(game\.state, a\.id, preview\.x, preview\.y, preview\.angle\)/);
 });
