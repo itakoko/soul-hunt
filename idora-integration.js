@@ -108,6 +108,20 @@
 
       const currentPosition = actorPosition(f);
       const currentDistance = Math.hypot(target.x - currentPosition.x, target.y - currentPosition.y);
+      const stopDistance = f.kind === 'companion' ? 24 : 18;
+      // Parasite followers acquire a nearby host after a visible two-second
+      // wind-up, then path toward that host instead of remaining idle.
+      if (f.kind === 'parasite' && f.movementState === 'idle' &&
+          currentDistance > stopDistance && currentDistance <= 260) {
+        f.chaseCountdown = Number.isFinite(f.chaseCountdown) ? f.chaseCountdown : 2;
+        f.chaseCountdown = Math.max(0, f.chaseCountdown - dt);
+        if (f.chaseCountdown <= 0) {
+          f.movementState = 'returning';
+          f.chaseCountdown = null;
+        }
+      } else if (f.kind === 'parasite' && currentDistance > 260) {
+        f.chaseCountdown = null;
+      }
       if (currentDistance > maxRange) {
         f.rangeOutsideTime = (Number(f.rangeOutsideTime) || 0) + dt;
         f.returnCountdown = Math.max(0, Idora.CONFIG.controlRangeGraceSeconds - f.rangeOutsideTime);
@@ -122,7 +136,6 @@
 
       if (f.movementState === 'returning') {
         // Original follower returns to Idora; leech followers return to their host.
-        const stopDistance = f.kind === 'companion' ? 24 : 18;
         if (currentDistance > stopDistance) {
           moveActor(f, target, Idora.CONFIG.bodySpeed, dt);
         } else {
@@ -163,7 +176,10 @@
     HN.x = pos.x; HN.y = pos.y;
     let ok = false;
     try {
-      ok = Idora.attack(game.state, f.id, target, victim => applyHunterDamage(victim, 1), survivorId(target));
+      const sharedRange = typeof root.hunterNormalAttackRange === 'function'
+        ? root.hunterNormalAttackRange() : Idora.CONFIG.attackRange;
+      ok = Idora.attack(game.state, f.id, target,
+        victim => applyHunterDamage(victim, 1), survivorId(target), sharedRange);
     } finally {
       f.x = savedActor.x; f.y = savedActor.y;
       HN.x = savedHunter.x; HN.y = savedHunter.y;
@@ -562,12 +578,15 @@
         const form = current?.kind === 'body' ? 'イドーラ本体' :
           current?.kind === 'companion' ? '原生信者' : '寄生信者';
         const cooldown = Math.ceil(game.state.controlSwitchCooldown || 0);
+        const chasing = followers.filter(f => Number.isFinite(f.chaseCountdown) && f.chaseCountdown > 0)
+          .map(f => '宿主追尾 ' + (Math.ceil(f.chaseCountdown * 10) / 10) + '秒').join('・');
         const returning = followers.filter(f => Number.isFinite(f.returnCountdown) && f.returnCountdown > 0)
-          .map(f => Math.ceil(f.returnCountdown * 10) / 10 + '秒').join('・');
+          .map(f => '帰還 ' + (Math.ceil(f.returnCountdown * 10) / 10) + '秒').join('・');
+        const timers = [chasing, returning].filter(Boolean).join(' / ');
         status.textContent = '操作：' + form + (current?.soulActive ? '（魂化中）' : '') +
           ' / 伝道：' + (cooldown > 0 ? cooldown + '秒' : '可能') +
           ' / 信者：' + game.state.followers.length + '体' +
-          (returning ? ' / 追尾開始まで ' + returning : '');
+          (timers ? ' / ' + timers : '');
       }
     }
     const gaugeHUD = document.getElementById('idoraGaugeHUD');
