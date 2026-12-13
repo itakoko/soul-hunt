@@ -10,6 +10,7 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'idora.js'), 'utf8');
+const integrationSource = fs.readFileSync(path.join(__dirname, '..', 'idora-integration.js'), 'utf8');
 const sandbox = { window: {} };
 vm.runInNewContext(source, sandbox, { filename: 'idora.js' });
 const Idora = sandbox.window.SoulHuntIdora;
@@ -104,4 +105,17 @@ test('switching is rejected during cooldown and resumes after ticking', () => {
   Idora.tick(state, Idora.CONFIG.controlSwitchCooldown + 0.01);
   assert.equal(Idora.switchControl(state, state.body.id), true);
   assert.equal(state.controlledId, state.body.id);
+});
+
+test('Idora soul input is not auto-steered by the legacy Ivy update', () => {
+  assert.match(integrationSource, /HN\.soul = false;[\s\S]*oldUpdate\.apply\(this, arguments\)/);
+  assert.match(integrationSource, /root\.moveHunterSoul\(oldX, oldY, speed, dt\)/);
+});
+
+test('AI follower following is advanced once by the shared update wrapper', () => {
+  const aiBlock = integrationSource.slice(
+    integrationSource.indexOf('  function aiDecision(dt) {'),
+    integrationSource.indexOf('  function createButton', integrationSource.indexOf('  function aiDecision(dt) {'))
+  );
+  assert.doesNotMatch(aiBlock, /followActors\(dt\)/);
 });
