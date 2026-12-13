@@ -119,3 +119,14 @@ test('AI follower following is advanced once by the shared update wrapper', () =
   );
   assert.doesNotMatch(aiBlock, /followActors\(dt\)/);
 });
+
+test('Idora UI is hidden and legacy controls are restored outside its match', () => {
+  assert.match(integrationSource, /if \(!active\(\)\) \{[\s\S]*?refreshUI\(\);[\s\S]*?oldUpdate\.apply/);
+  assert.match(integrationSource, /legacyControlDisplay\.delete\(id\)/);
+  assert.match(integrationSource, /game\.ui\.style\.setProperty\('display', show \? 'flex' : 'none', 'important'\)/);
+});
+
+test('hunter attack control is exposed for follower actors, not the mother body', () => {
+  assert.match(integrationSource, /const attackVisible = !!\(show && a && a\.kind !== 'body'\)/);
+  assert.match(integrationSource, /setButton\('idoraAttack', attackVisible, null, attackReady\)/);
+});
