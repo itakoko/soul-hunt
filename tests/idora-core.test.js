@@ -94,7 +94,7 @@ test('control transfer selects the follower without moving the mother body', () 
   assert.equal(state.body.y, before.y);
 });
 
-test('follower attack applies damage once and enforces recovery', () => {
+test('2.2s hit stun locks control while the normal attack cooldown is independent', () => {
   const state = freshState();
   const follower = state.companion;
   const target = { id: 's1', x: follower.x + 20, y: follower.y, hp: 2 };
@@ -105,14 +105,22 @@ test('follower attack applies damage once and enforces recovery', () => {
     true
   );
   assert.equal(damageCalls, 1);
-  assert.equal(follower.attackRecovery, Idora.CONFIG.attackRecovery);
+  assert.equal(follower.hitStun, 2.2);
+  assert.equal(follower.attackCooldown, Idora.CONFIG.attackCooldown);
+  assert.equal(Idora.switchControl(state, state.body.id), false);
+
+  Idora.tick(state, Idora.CONFIG.attackCooldown + 0.01);
+  assert.equal(follower.attackCooldown, 0);
+  assert.ok(follower.hitStun > 1.1 && follower.hitStun < 1.3);
+  // The 2.2s movement/control lock is not a second attack cooldown.
   assert.equal(
     Idora.attack(state, follower.id, target, () => { damageCalls += 1; return true; }, target.id),
-    false
+    true
   );
-  assert.equal(damageCalls, 1);
-  Idora.tick(state, Idora.CONFIG.attackRecovery + 0.01);
-  assert.equal(follower.attackRecovery, 0);
+  assert.equal(damageCalls, 2);
+
+  Idora.tick(state, Idora.CONFIG.attackHitStun + 0.01);
+  assert.equal(follower.hitStun, 0);
 });
 
 test('wall creation uses the selected actor position, not the mother position', () => {
@@ -207,17 +215,21 @@ test('Idora follower artwork stays fixed-facing while movement path uses cached 
   assert.match(integrationSource, /path\.repathAt = now \+ \.85/);
 });
 
-test('Idora shared hunter state preserves the active follower attack recovery timer', () => {
-  assert.match(integrationSource, /HN\.attackRecovery = Math\.max\(0, Number\(a\.attackRecovery\) \|\| 0\)/);
-  assert.doesNotMatch(integrationSource, /HN\.attack = 0; HN\.attackRecovery = 0/);
-  assert.match(integrationSource, /HN\.attackState = \{\s*phase: 'idle'/);
-  assert.match(integrationSource, /HN\.attackRecovery = Math\.max\(0, Number\(a\.attackRecovery\) \|\| 0\)/);
-  assert.match(integrationSource, /攻撃硬直 ' \+ attackRecovery\.toFixed\(1\) \+ '秒'/);
-  assert.match(integrationSource, /const attackReady = !!\(attackVisible && attackRecovery <= 0/);
+test('Idora separates hit-control lock from shared hunter re-attack cooldown', () => {
+  assert.match(integrationSource, /HN\.attackRecovery = Math\.max\(0, Number\(a\.attackCooldown\) \|\| 0, attackCycleRemaining\)/);
+  assert.match(integrationSource, /a\.hitStun <= 0 && game\.attack\?\.phase !== 'windup'/);
+  assert.match(integrationSource, /再攻撃まで ' \+ attackCooldown\.toFixed\(1\) \+ '秒'/);
+  assert.match(integrationSource, /const attackReady = !!\(attackVisible && attackCooldown <= 0/);
+  assert.match(integrationSource, /attack\.duration = attackCooldownSeconds\(\)/);
+  assert.doesNotMatch(integrationSource, /a\.attackRecovery/);
 });
 
-test('Idora wall preview and creation use the actor soul anchor even when body is controlled', () => {
+test('Idora wall placement is confirmed in a dedicated mode at the exact soul anchor', () => {
   assert.match(integrationSource, /Walls are anchored to this actor's separated soul coordinates/);
   assert.match(integrationSource, /a\.soulInitialized && Number\.isFinite\(a\.soulX\) && Number\.isFinite\(a\.soulY\)/);
+  assert.match(integrationSource, /return \{ x: pos\.x, y: pos\.y, angle: game\.wallAngle/);
+  assert.match(integrationSource, /game\.wallPlacementActive = true/);
+  assert.match(integrationSource, /function cancelWallPlacement\(\)/);
+  assert.match(integrationSource, /const preview = game\.wallPlacementActive \? wallPlacementFor\(controlled\) : null/);
   assert.match(integrationSource, /const wall = Idora\.createWall\(game\.state, a\.id, preview\.x, preview\.y, preview\.angle\)/);
 });
