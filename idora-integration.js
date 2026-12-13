@@ -874,6 +874,11 @@
       x.arc(telegraph.originX, telegraph.originY, telegraph.range, angle-halfAngle, angle+halfAngle);
       x.closePath(); x.fillStyle = 'rgba(255,190,112,.22)'; x.fill();
       x.strokeStyle = '#ffbd70'; x.lineWidth = 3 / camera.zoom; x.stroke();
+      const charge = Math.max(0, Math.min(1, telegraph.elapsed / telegraph.duration));
+      x.beginPath(); x.arc(telegraph.originX, telegraph.originY,
+        (25 + charge * 24) / camera.zoom, 0, Math.PI * 2);
+      x.strokeStyle = 'rgba(255,225,170,' + (0.45 + charge * 0.5) + ')';
+      x.lineWidth = (2 + charge * 3) / camera.zoom; x.stroke();
       x.restore();
     }
     game.state.walls.forEach(w => {
