@@ -597,7 +597,7 @@
       : [];
     const transferReady = transferTargets.length > 0;
     const attackVisible = !!(show && a && a.kind !== 'body');
-    const attackReady = !!(attackVisible && a.attackRecovery <= 0);
+    const attackReady = !!(attackVisible && a.attackRecovery <= 0 && game.attack?.phase !== 'windup');
     const conveyRemaining = Math.max(0, (Number(game.conveyBlockedUntil) || 0) - (Number(game.state?.elapsed) || 0));
     const setButton = (id, visible, label, enabled = visible) => {
       const el = document.getElementById(id);
@@ -610,7 +610,7 @@
       if (label) el.textContent = label;
       el.setAttribute('aria-hidden', show && visible ? 'false' : 'true');
     };
-    setButton('hAttack', attackVisible, '攻撃', attackReady);
+    setButton('hAttack', attackVisible, game.attack?.phase === 'windup' ? '攻撃準備中' : '攻撃', attackReady);
     setButton('hSoul', !!a, a?.soulActive ? '魂化解除' : '魂化');
     setButton('hSoulReturn', !!(a && a.soulActive), '魂を本体へ戻す');
     // Keep the adjacent skill inert while the return control is active so a
@@ -844,9 +844,10 @@
     }
     if (playerRole === 'hunter' && controlled) {
       const preview = wallPlacementFor(controlled);
-      if (preview && preview.ready) {
+      if (preview) {
         x.save();
-        x.strokeStyle = '#fff4a8'; x.fillStyle = 'rgba(255,226,112,.22)';
+        x.strokeStyle = preview.ready ? '#fff4a8' : '#ff8c8c';
+        x.fillStyle = preview.ready ? 'rgba(255,226,112,.22)' : 'rgba(255,90,90,.14)';
         x.lineWidth = 4 / camera.zoom;
         x.setLineDash([10 / camera.zoom, 6 / camera.zoom]);
         x.beginPath(); x.moveTo(actorPosition(controlled).x, actorPosition(controlled).y);
@@ -856,9 +857,9 @@
         x.strokeRect(-preview.width/2, -preview.thickness/2, preview.width, preview.thickness);
         x.beginPath(); x.arc(0, 0, 13 / camera.zoom, 0, Math.PI * 2); x.stroke();
         x.restore();
-        x.save(); x.fillStyle = '#fff4a8'; x.font = 'bold 15px sans-serif';
+        x.save(); x.fillStyle = preview.ready ? '#fff4a8' : '#ffb0b0'; x.font = 'bold 15px sans-serif';
         x.textAlign = 'center'; x.shadowColor = '#000'; x.shadowBlur = 5;
-        x.fillText('壁の設置位置', preview.x, preview.y - 24);
+        x.fillText(preview.ready ? '壁の設置位置' : '壁の設置位置（ゲージ不足）', preview.x, preview.y - 24);
         x.restore();
       }
     }
