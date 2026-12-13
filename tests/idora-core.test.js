@@ -158,7 +158,7 @@ test('Idora UI is hidden and legacy controls are restored outside its match', ()
 
 test('Idora integration shares hunter attack geometry and uses obstacle-aware follower routing', () => {
   assert.match(integrationSource, /root\.hunterAttackGeometry\(v, origin\.x, origin\.y, facingX, facingY\)/);
-  assert.match(integrationSource, /root\.aiMoveSmart\(proxy, target, speed, dt, pathState\)/);
+  assert.match(integrationSource, /root\.aiFindPath\(proxy, target, proxy\)/);
   assert.match(integrationSource, /chaseCountdown/);
   assert.match(integrationSource, /追尾開始まで|宿主追尾/);
   assert.match(integrationSource, /addEventListener\('pointerdown'/);
@@ -167,7 +167,7 @@ test('Idora integration shares hunter attack geometry and uses obstacle-aware fo
 
 test('hunter attack control is exposed for follower actors, not the mother body', () => {
   assert.match(integrationSource, /const attackVisible = !!\(show && a && a\.kind !== 'body'\)/);
-  assert.ok(integrationSource.includes("setButton('hAttack', attackVisible, '攻撃', attackReady)"));
+  assert.match(integrationSource, /setButton\('hAttack', attackVisible, game\.attack\?\.phase === 'windup' \? '攻撃準備中' : '攻撃', attackReady\)/);
 });
 
 test('Idora reuses shared hunter attack and soul controls with a bottom-center gauge HUD', () => {
