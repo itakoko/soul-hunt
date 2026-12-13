@@ -608,7 +608,10 @@
   function refreshUI() {
     if (!game.ui) return;
     const show = active() && playerRole === 'hunter';
-    game.ui.style.setProperty('display', show ? 'grid' : 'none', 'important');
+    // Idora may only control the shared panel while an Idora match is active.
+    // Outside Idora, leave the panel display state to the original Flaballow/Ivy
+    // startMatch flow; forcing `none` here hides every legacy hunter skill button.
+    if (active()) game.ui.style.setProperty('display', show ? 'grid' : 'none', 'important');
     // Keep only the shared core controls plus Idora's registered skills visible.
     ['hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','flabSoulSelect'].forEach(id => {
       const el = document.getElementById(id);
