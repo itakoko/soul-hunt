@@ -9,6 +9,7 @@
   if (!Idora) throw new Error('Idora subsystem must load before its integration');
 
   const game = { state: null, removalTask: null, parasiteMode: false, wallAngle: 0, ui: null };
+  const legacyControlDisplay = new Map();
   const active = () => !!game.state && game.state.active && state === 'play' && hunterVisual === 'idora';
   const alive = v => v && v.alive !== false && !v.escaped && !v.down && Number(v.hp) > 0;
   const actor = () => game.state && Idora.actorById(game.state, game.state.controlledId);
@@ -439,7 +440,17 @@
     // Keep legacy hunter controls out of the Idora panel.
     ['hunterSkills','hSoul','hSoulReturn','hAttack','hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','flabSoulSelect'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.style.display = show ? 'none' : el.style.display;
+      if (!el) return;
+      if (show) {
+        if (!legacyControlDisplay.has(id)) legacyControlDisplay.set(id, el.style.display);
+        el.style.setProperty('display', 'none', 'important');
+      } else if (legacyControlDisplay.has(id)) {
+        // Restore the exact pre-Idora inline display value when another hunter starts.
+        el.style.removeProperty('display');
+        const previous = legacyControlDisplay.get(id);
+        if (previous) el.style.display = previous;
+        legacyControlDisplay.delete(id);
+      }
     });
     const a = actor();
     const followers = game.state ? Idora.allFollowers(game.state).filter(f => f.alive) : [];
