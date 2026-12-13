@@ -139,7 +139,8 @@ def main():
     idora_contracts = [
         "clueCost: 4508",
         "attackRange: 60",
-        "attackRecovery: 2.2",
+        "attackHitStun: 2.2",
+        "attackCooldown: 1",
         "function createParasite",
         "function createWall",
         "function wallBlocksPoint",
