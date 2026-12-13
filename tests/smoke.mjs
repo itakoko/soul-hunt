@@ -415,6 +415,8 @@ async function checkIdoraMatchIntegration() {
       throw new Error("Idora follower attack/soul controls are not usable: " + JSON.stringify(beforeAttack));
     }
     await page.locator("#hAttack").click();
+    // Idora now has a deliberate wind-up before resolving the hit.
+    await page.waitForTimeout(300);
     const hit = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
       return { hp:S.hp, recovery:s.companion.attackRecovery, gauge:s.body.gauge };

@@ -158,7 +158,7 @@ test('Idora UI is hidden and legacy controls are restored outside its match', ()
 
 test('Idora integration shares hunter attack geometry and uses obstacle-aware follower routing', () => {
   assert.match(integrationSource, /root\.hunterAttackGeometry\(v, origin\.x, origin\.y, facingX, facingY\)/);
-  assert.match(integrationSource, /root\.aiMoveSmart\(proxy, target, speed, dt, pathState\)/);
+  assert.match(integrationSource, /root\.aiFindPath\(proxy, target, proxy\)/);
   assert.match(integrationSource, /chaseCountdown/);
   assert.match(integrationSource, /追尾開始まで|宿主追尾/);
   assert.match(integrationSource, /addEventListener\('pointerdown'/);
@@ -167,7 +167,7 @@ test('Idora integration shares hunter attack geometry and uses obstacle-aware fo
 
 test('hunter attack control is exposed for follower actors, not the mother body', () => {
   assert.match(integrationSource, /const attackVisible = !!\(show && a && a\.kind !== 'body'\)/);
-  assert.ok(integrationSource.includes("setButton('hAttack', attackVisible, '攻撃', attackReady)"));
+  assert.match(integrationSource, /setButton\('hAttack', attackVisible, game\.attack\?\.phase === 'windup' \? '攻撃準備中' : '攻撃', attackReady\)/);
 });
 
 test('Idora reuses shared hunter attack and soul controls with a bottom-center gauge HUD', () => {
@@ -177,4 +177,32 @@ test('Idora reuses shared hunter attack and soul controls with a bottom-center g
   assert.match(integrationSource, /getElementById\('hSoulReturn'\)/);
   assert.match(integrationSource, /left:50%;bottom:max\(14px,env\(safe-area-inset-bottom\)\)/);
   assert.match(integrationSource, /returnSoulToBody\(game\.state, a\.id\)/);
+});
+
+
+test('Idora return cooldown blocks preaching for one full second', () => {
+  assert.match(integrationSource, /game\.conveyBlockedUntil = game\.state\.elapsed \+ 1/);
+  assert.match(integrationSource, /conveyRemaining <= 0 &&/);
+  assert.match(integrationSource, /伝道 ' \+ Math\.ceil\(conveyRemaining\)/);
+});
+
+test('Idora wall placement shows a preview at the exact wall collision dimensions', () => {
+  assert.match(integrationSource, /function wallPlacementFor/);
+  assert.match(integrationSource, /width: 112, thickness: 22/);
+  assert.match(integrationSource, /壁の設置位置/);
+  assert.match(integrationSource, /preview\.x, preview\.y/);
+});
+
+test('Idora attack uses a visible wind-up and does not show its attack sector continuously', () => {
+  assert.match(integrationSource, /phase: 'windup', actorId: a\.id/);
+  assert.match(integrationSource, /function advanceControlledAttack/);
+  assert.match(integrationSource, /game\.attack\?\.phase === 'windup'/);
+  assert.doesNotMatch(integrationSource, /const soulPosition = actorPosition\(controlled\);[\s\S]{0,700}x\.arc\(soulPosition/);
+});
+
+test('Idora follower artwork stays fixed-facing while movement path uses cached waypoints', () => {
+  assert.match(integrationSource, /Keep the portrait-facing sprite fixed/);
+  assert.doesNotMatch(integrationSource, /x\.rotate\(facing\)/);
+  assert.match(integrationSource, /root\.aiFindPath\(proxy, target, proxy\)/);
+  assert.match(integrationSource, /path\.repathAt = now \+ \.85/);
 });
