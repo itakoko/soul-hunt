@@ -54,12 +54,13 @@ async function checkRole(role) {
     name: window.SoulHuntIdora?.CONFIG?.name,
     clueCost: window.SoulHuntIdora?.CONFIG?.clueCost,
     attackRange: window.SoulHuntIdora?.CONFIG?.attackRange,
-    attackRecovery: window.SoulHuntIdora?.CONFIG?.attackRecovery,
+    attackHitStun: window.SoulHuntIdora?.CONFIG?.attackHitStun,
+    attackCooldown: window.SoulHuntIdora?.CONFIG?.attackCooldown,
     integrationLoaded: typeof window.__SH_IDORA_INTEGRATION__ === "object",
     idoraPicker: !!document.getElementById("pickIdora")
   }));
   if (!idoraModule.loaded || idoraModule.name !== "原初の母" || idoraModule.clueCost !== 4508 ||
-      idoraModule.attackRange !== 60 || idoraModule.attackRecovery !== 2.2 ||
+      idoraModule.attackRange !== 60 || idoraModule.attackHitStun !== 2.2 || idoraModule.attackCooldown !== 1 ||
       !idoraModule.integrationLoaded || !idoraModule.idoraPicker) {
     throw new Error("Idora subsystem failed to load safely: " + JSON.stringify(idoraModule));
   }
