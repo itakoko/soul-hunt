@@ -223,6 +223,7 @@
     panel.append(attack);
     row.append(
       createButton('idoraSoul', '魂化', toggleControlledSoul),
+      createButton('idoraSoulReturn', '魂を戻す', returnControlledSoul),
       createButton('idoraConvey', '伝道', showFollowers),
       createButton('idoraParasite', '寄生', showHosts),
       createButton('idoraWall', '創造の壁', createCurrentWall),
@@ -281,6 +282,13 @@
     }
     refreshUI();
   }
+  function returnControlledSoul() {
+    if (!active() || playerRole !== 'hunter') return false;
+    const a = actor();
+    if (!a || !a.soulActive) return false;
+    toggleControlledSoul();
+    return true;
+  }
   function showFollowers() {
     if (!active() || playerRole !== 'hunter') return;
     const body = game.state.body;
@@ -330,7 +338,11 @@
     if (!active() || playerRole !== 'hunter') return;
     const a = actor();
     const pos = actorPosition(a);
-    const wall = a && Idora.createWall(game.state, a.id, pos.x, pos.y, game.wallAngle);
+    const facingX = Number(a?.dirX) || 1, facingY = Number(a?.dirY) || 0;
+    // Place the barrier ahead of the actor so its collision box never spawns around the soul/body.
+    const spawnOffset = 48;
+    const wall = a && Idora.createWall(game.state, a.id,
+      pos.x + facingX * spawnOffset, pos.y + facingY * spawnOffset, game.wallAngle);
     if (!wall) return sayIdora('創造ゲージが不足しています');
     sayIdora('創造の壁を生成しました'); refreshUI();
   }
@@ -438,7 +450,7 @@
   }
   function refreshUI() {
     if (!game.ui) return;
-    const show = active() && document.body.classList.contains('hunter-player');
+    const show = active() && playerRole === 'hunter';
     game.ui.style.setProperty('display', show ? 'flex' : 'none', 'important');
     // Keep legacy hunter controls out of the Idora panel.
     ['hunterSkills','hSoul','hSoulReturn','hAttack','hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','flabSoulSelect'].forEach(id => {
@@ -475,8 +487,7 @@
       ? nearestSurvivor(actorPosition(a), a.kind === 'parasite' ? a.hostId : null)
       : null;
     const attackVisible = !!(show && a && a.kind !== 'body');
-    const attackReady = !!(attackVisible && attackTarget && attackTarget.distance <= Idora.CONFIG.attackRange &&
-      a.attackRecovery <= 0);
+    const attackReady = !!(attackVisible && a.attackRecovery <= 0);
     const setButton = (id, visible, label, enabled = visible) => {
       const el = document.getElementById(id);
       if (!el) return;
@@ -489,7 +500,8 @@
       el.setAttribute('aria-hidden', show && visible ? 'false' : 'true');
     };
     setButton('idoraAttack', attackVisible, null, attackReady);
-    setButton('idoraSoul', !!a, a?.soulActive ? '本体へ帰還' : '魂化');
+    setButton('idoraSoul', !!a, a?.soulActive ? '魂化中' : '魂化');
+    setButton('idoraSoulReturn', !!(a && a.soulActive), '魂を戻す');
     setButton('idoraConvey', !!a && otherActors,
       game.state?.controlSwitchCooldown > 0 ? '伝道 ' + Math.ceil(game.state.controlSwitchCooldown) + '秒' : '伝道');
     setButton('idoraParasite', parasiteReady);
@@ -573,6 +585,8 @@
   const oldBlock = root.block;
   if (typeof oldBlock === 'function') {
     root.block = function (px, py, who) {
+      // Idora's separated soul must pass through solid barriers, including her own walls.
+      if (active() && who === HN && HN.soul) return false;
       if (oldBlock.apply(this, arguments)) return true;
       if (!active()) return false;
       return Idora.wallBlocksPoint(game.state, px, py, who === HN ? 'hunter' : 'survivor', 16);
@@ -693,6 +707,11 @@
         x.setLineDash([14 / camera.zoom, 12 / camera.zoom]); x.stroke(); x.setLineDash([]);
       }
     } else if (playerRole === 'hunter' && controlled && controlled.kind !== 'body') {
+      const soulPosition = actorPosition(controlled);
+      // Visible 60-unit attack radius, independent of the larger control tether.
+      x.beginPath(); x.arc(soulPosition.x, soulPosition.y, Idora.CONFIG.attackRange, 0, Math.PI * 2);
+      x.strokeStyle = 'rgba(255, 190, 112, .78)'; x.lineWidth = 2.5 / camera.zoom;
+      x.setLineDash([7 / camera.zoom, 5 / camera.zoom]); x.stroke(); x.setLineDash([]);
       const radius = controlRangeUnits(controlled);
       const origin = followTarget(controlled);
       if (origin) {
