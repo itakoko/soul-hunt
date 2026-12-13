@@ -13,7 +13,8 @@
     realName: 'イドーラ',
     clueCost: 4508,
     attackRange: 60,
-    attackRecovery: 2.2,
+    attackHitStun: 2.2,
+    attackCooldown: 1,
     parasiteCooldown: 45,
     idoraWallCost: 25,
     followerWallCost: 40,
@@ -48,7 +49,7 @@
     soulActive: false, soulX: x, soulY: y, soulInitialized: false,
     movementState: kind === 'body' ? 'controlled' : 'idle',
     moveIntentX: 0, moveIntentY: 0, rangeOutsideTime: 0,
-    attackRecovery: 0, supportCooldown: 0,
+    attackCooldown: 0, hitStun: 0, supportCooldown: 0,
     createdAt: 0, lastAttackAt: 0, removalProgress: 0
   });
 
@@ -210,7 +211,7 @@
     const f = actorById(state, followerId);
     if (!state.active || !f || !f.alive || state.controlSwitchCooldown > 0) return false;
     const current = actorById(state, state.controlledId);
-    if (current && (current.attackRecovery > 0 || current._usingSkill)) return false;
+    if (current && (current.hitStun > 0 || current._usingSkill)) return false;
     if (f.kind !== 'body' && f.movementState === 'returning') return false;
     state.controlledId = followerId;
     state.controlSwitchCooldown = CONFIG.controlSwitchCooldown;
@@ -226,17 +227,19 @@
 
   function attack(state, followerId, target, applyDamage, targetId = target && target.id, rangeOverride = CONFIG.attackRange) {
     const f = actorById(state, followerId);
-    if (!state.active || !f || !f.alive || f.kind === 'body' || !target || f.attackRecovery > 0) return false;
+    if (!state.active || !f || !f.alive || f.kind === 'body' || !target || f.attackCooldown > 0) return false;
     const allowedRange = Number.isFinite(Number(rangeOverride)) ? Math.max(0, Number(rangeOverride)) : CONFIG.attackRange;
     if (distance(f, target) > allowedRange) return false;
-    f.attackRecovery = CONFIG.attackRecovery;
+    f.attackCooldown = CONFIG.attackCooldown;
+    f.hitStun = CONFIG.attackHitStun;
     f.lastAttackAt = state.elapsed;
     f.gauge = clamp(f.gauge + CONFIG.hitGaugeGain, 0, 100);
     if (f.kind === 'companion') { state.body.gauge = f.gauge; }
     if (typeof applyDamage === 'function' && applyDamage(target, f) === false) {
       f.gauge = clamp(f.gauge - CONFIG.hitGaugeGain, 0, 100);
       if (f.kind === 'companion') state.body.gauge = f.gauge;
-      f.attackRecovery = 0;
+      f.attackCooldown = 0;
+      f.hitStun = 0;
       return false;
     }
     state.walls.forEach(w => { w.expiresAt = Math.min(w.expiresAt, state.elapsed + 1); });
@@ -312,7 +315,8 @@
     state.controlSwitchCooldown = Math.max(0, (Number(state.controlSwitchCooldown) || 0) - dt);
     Object.keys(state.controlCooldowns).forEach(k => state.controlCooldowns[k] = Math.max(0, state.controlCooldowns[k] - dt));
     [state.body].concat(allFollowers(state)).forEach(a => {
-      a.attackRecovery = Math.max(0, a.attackRecovery - dt);
+      a.attackCooldown = Math.max(0, (Number(a.attackCooldown) || 0) - dt);
+      a.hitStun = Math.max(0, (Number(a.hitStun) || 0) - dt);
       a.supportCooldown = Math.max(0, a.supportCooldown - dt);
       a._skillLock = Math.max(0, (Number(a._skillLock) || 0) - dt);
       a._usingSkill = a._skillLock > 0;
