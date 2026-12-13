@@ -40,14 +40,10 @@ test('soul separation is independent for body and follower', () => {
   state.companion.soulX += 90;
   state.companion.soulY += 35;
 
-  assert.deepEqual(
-    { x: state.body.x, y: state.body.y },
-    bodyBefore
-  );
-  assert.deepEqual(
-    { x: state.companion.x, y: state.companion.y },
-    followerBefore
-  );
+  assert.equal(state.body.x, bodyBefore.x);
+  assert.equal(state.body.y, bodyBefore.y);
+  assert.equal(state.companion.x, followerBefore.x);
+  assert.equal(state.companion.y, followerBefore.y);
   assert.equal(state.companion.soulActive, true);
   assert.equal(state.body.soulActive, false);
 
@@ -63,7 +59,8 @@ test('control transfer selects the follower without moving the mother body', () 
   assert.equal(state.controlledId, state.companion.id);
   assert.equal(state.body.controlled, false);
   assert.equal(state.companion.controlled, true);
-  assert.deepEqual({ x: state.body.x, y: state.body.y }, before);
+  assert.equal(state.body.x, before.x);
+  assert.equal(state.body.y, before.y);
 });
 
 test('follower attack applies damage once and enforces recovery', () => {
