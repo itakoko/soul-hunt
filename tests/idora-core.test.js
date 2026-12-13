@@ -1,0 +1,132 @@
+/* Focused regression tests for the isolated Idora gameplay subsystem.
+ * Run with: node --test tests/idora-core.test.js
+ */
+'use strict';
+
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const vm = require('node:vm');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'idora.js'), 'utf8');
+const integrationSource = fs.readFileSync(path.join(__dirname, '..', 'idora-integration.js'), 'utf8');
+const sandbox = { window: {} };
+vm.runInNewContext(source, sandbox, { filename: 'idora.js' });
+const Idora = sandbox.window.SoulHuntIdora;
+
+function freshState() {
+  const state = Idora.createState();
+  Idora.start(state, 100, 120);
+  return state;
+}
+
+test('start creates a separately positioned original follower', () => {
+  const state = freshState();
+  assert.equal(state.active, true);
+  assert.equal(state.body.x, 100);
+  assert.equal(state.body.y, 120);
+  assert.ok(state.companion);
+  assert.notEqual(state.companion.x, state.body.x);
+  assert.notEqual(state.companion.y, state.body.y);
+  assert.notEqual(state.companion.id, state.body.id);
+});
+
+test('soul separation is independent for body and follower', () => {
+  const state = freshState();
+  const bodyBefore = { x: state.body.x, y: state.body.y };
+  const followerBefore = { x: state.companion.x, y: state.companion.y };
+
+  assert.equal(Idora.toggleSoul(state, state.companion.id), true);
+  state.companion.soulX += 90;
+  state.companion.soulY += 35;
+
+  assert.equal(state.body.x, bodyBefore.x);
+  assert.equal(state.body.y, bodyBefore.y);
+  assert.equal(state.companion.x, followerBefore.x);
+  assert.equal(state.companion.y, followerBefore.y);
+  assert.equal(state.companion.soulActive, true);
+  assert.equal(state.body.soulActive, false);
+
+  assert.equal(Idora.toggleSoul(state, state.body.id), true);
+  assert.equal(state.body.soulActive, true);
+  assert.equal(state.companion.soulActive, true);
+});
+
+test('control transfer selects the follower without moving the mother body', () => {
+  const state = freshState();
+  const before = { x: state.body.x, y: state.body.y };
+  assert.equal(Idora.switchControl(state, state.companion.id), true);
+  assert.equal(state.controlledId, state.companion.id);
+  assert.equal(state.body.controlled, false);
+  assert.equal(state.companion.controlled, true);
+  assert.equal(state.body.x, before.x);
+  assert.equal(state.body.y, before.y);
+});
+
+test('follower attack applies damage once and enforces recovery', () => {
+  const state = freshState();
+  const follower = state.companion;
+  const target = { id: 's1', x: follower.x + 20, y: follower.y, hp: 2 };
+  let damageCalls = 0;
+
+  assert.equal(
+    Idora.attack(state, follower.id, target, () => { damageCalls += 1; return true; }, target.id),
+    true
+  );
+  assert.equal(damageCalls, 1);
+  assert.equal(follower.attackRecovery, Idora.CONFIG.attackRecovery);
+  assert.equal(
+    Idora.attack(state, follower.id, target, () => { damageCalls += 1; return true; }, target.id),
+    false
+  );
+  assert.equal(damageCalls, 1);
+  Idora.tick(state, Idora.CONFIG.attackRecovery + 0.01);
+  assert.equal(follower.attackRecovery, 0);
+});
+
+test('wall creation uses the selected actor position, not the mother position', () => {
+  const state = freshState();
+  const follower = state.companion;
+  const wallX = follower.x + 11;
+  const wallY = follower.y + 7;
+  const wall = Idora.createWall(state, follower.id, wallX, wallY, Math.PI / 2);
+  assert.ok(wall);
+  assert.equal(wall.ownerId, follower.id);
+  assert.equal(wall.x, wallX);
+  assert.equal(wall.y, wallY);
+  assert.equal(wall.angle, Math.PI / 2);
+});
+
+test('switching is rejected during cooldown and resumes after ticking', () => {
+  const state = freshState();
+  assert.equal(Idora.switchControl(state, state.companion.id), true);
+  assert.equal(Idora.switchControl(state, state.body.id), false);
+  Idora.tick(state, Idora.CONFIG.controlSwitchCooldown + 0.01);
+  assert.equal(Idora.switchControl(state, state.body.id), true);
+  assert.equal(state.controlledId, state.body.id);
+});
+
+test('Idora soul input is not auto-steered by the legacy Ivy update', () => {
+  assert.match(integrationSource, /HN\.soul = false;[\s\S]*oldUpdate\.apply\(this, arguments\)/);
+  assert.match(integrationSource, /root\.moveHunterSoul\(oldX, oldY, speed, dt\)/);
+});
+
+test('AI follower following is advanced once by the shared update wrapper', () => {
+  const aiBlock = integrationSource.slice(
+    integrationSource.indexOf('  function aiDecision(dt) {'),
+    integrationSource.indexOf('  function createButton', integrationSource.indexOf('  function aiDecision(dt) {'))
+  );
+  assert.doesNotMatch(aiBlock, /followActors\(dt\)/);
+});
+
+test('Idora UI is hidden and legacy controls are restored outside its match', () => {
+  assert.match(integrationSource, /if \(!active\(\)\) \{[\s\S]*?refreshUI\(\);[\s\S]*?oldUpdate\.apply/);
+  assert.match(integrationSource, /legacyControlDisplay\.delete\(id\)/);
+  assert.match(integrationSource, /game\.ui\.style\.setProperty\('display', show \? 'flex' : 'none', 'important'\)/);
+});
+
+test('hunter attack control is exposed for follower actors, not the mother body', () => {
+  assert.match(integrationSource, /const attackVisible = !!\(show && a && a\.kind !== 'body'\)/);
+  assert.match(integrationSource, /setButton\('idoraAttack', attackVisible, null, attackReady\)/);
+});

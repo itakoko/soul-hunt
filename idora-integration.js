@@ -9,6 +9,7 @@
   if (!Idora) throw new Error('Idora subsystem must load before its integration');
 
   const game = { state: null, removalTask: null, parasiteMode: false, wallAngle: 0, ui: null };
+  const legacyControlDisplay = new Map();
   const active = () => !!game.state && game.state.active && state === 'play' && hunterVisual === 'idora';
   const alive = v => v && v.alive !== false && !v.escaped && !v.down && Number(v.hp) > 0;
   const actor = () => game.state && Idora.actorById(game.state, game.state.controlledId);
@@ -186,7 +187,9 @@
     }
     const dist = Math.hypot(target.v.x - body.x, target.v.y - body.y);
     if (dist > 190) moveActor(body, target.v, Idora.CONFIG.bodySpeed, dt);
-    followActors(dt);
+    // The wrapped shared update advances follower following exactly once per frame.
+    // Do not advance it here as well: the previous double tick made AI followers
+    // move twice as fast and exhausted their range grace period twice as quickly.
     const all = Idora.allFollowers(s).filter(f => f.alive && f.kind !== 'body');
     const best = all.slice().sort((a, b) => {
       const da = nearestSurvivor(a, a.kind === 'parasite' ? a.hostId : null)?.distance ?? Infinity;
@@ -212,7 +215,7 @@
     if (game.ui) game.ui.remove();
     const panel = document.createElement('div');
     panel.id = 'idoraControls';
-    panel.style.cssText = 'position:fixed;right:max(12px,env(safe-area-inset-right));bottom:max(12px,env(safe-area-inset-bottom));z-index:80;display:none;flex-direction:column;gap:8px;width:min(340px,40vw);min-width:220px;box-sizing:border-box;padding:10px;border-radius:14px;background:rgba(9,13,24,.94);border:1px solid #bba6e8;box-shadow:0 8px 24px #0008;max-height:62vh;overflow:auto;';
+    panel.style.cssText = 'position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(10px,env(safe-area-inset-bottom));z-index:80;display:none;flex-direction:column;gap:7px;width:min(310px,42vw);min-width:min(218px,calc(100vw - 20px));box-sizing:border-box;padding:9px;border-radius:14px;background:rgba(9,13,24,.96);border:1px solid #bba6e8;box-shadow:0 8px 24px #0008;max-height:56vh;overflow:auto;overscroll-behavior:contain;';
     const row = document.createElement('div');
     row.style.cssText = 'display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;width:100%;gap:7px;';
     const attack = createButton('idoraAttack', '攻撃', attackControlled);
@@ -228,7 +231,7 @@
     );
     const list = document.createElement('div');
     list.id = 'idoraSelectionList';
-    list.style.cssText = 'display:none;position:fixed;right:clamp(12px,calc(50vw - 120px),390px);bottom:clamp(100px,18vh,190px);width:240px;height:240px;border-radius:50%;z-index:95;background:radial-gradient(circle,#241b36f5 0%,#101321f5 66%,#080b13f2 100%);border:2px solid #bba6e8;box-shadow:0 12px 38px #000b;pointer-events:auto;';
+    list.style.cssText = 'display:none;position:fixed;right:max(10px,env(safe-area-inset-right));top:50%;bottom:auto;transform:translateY(-50%);width:min(320px,calc(100vw - 20px));max-height:min(60vh,360px);overflow:auto;overscroll-behavior:contain;box-sizing:border-box;padding:10px;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:7px;border-radius:14px;z-index:95;background:rgba(12,14,25,.98);border:1px solid #bba6e8;box-shadow:0 12px 38px #000b;pointer-events:auto;';
     panel.append(row, list);
     document.body.append(panel);
     game.ui = panel;
@@ -245,24 +248,21 @@
     if (!list) return;
     list.replaceChildren();
     if (!items.length) { list.style.display = 'none'; sayIdora('操作可能な信者がいません'); return; }
-    list.style.display = 'block';
+    list.style.display = 'grid';
     const title = document.createElement('div');
     title.textContent = label;
-    title.style.cssText = 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:90px;text-align:center;font-size:12px;font-weight:900;line-height:1.4;color:#f3eaff;pointer-events:none;';
+    title.style.cssText = 'grid-column:1/-1;position:static;width:auto;padding:2px 4px 6px;text-align:center;font-size:13px;font-weight:900;line-height:1.45;color:#f3eaff;white-space:pre-line;';
     list.append(title);
     const close = createButton('idoraWheelClose', '閉じる', () => { list.style.display = 'none'; });
-    close.style.cssText += 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:64px;height:42px;min-height:42px;border-radius:22px;background:#45365f;font-size:11px;';
+    close.style.cssText += 'grid-column:1/-1;position:relative;width:100%;height:auto;min-height:38px;transform:none;border-radius:9px;background:#45365f;font-size:11px;';
     list.append(close);
-    const radius = items.length <= 3 ? 77 : 91;
-    items.forEach((item, index) => {
-      const angle = -Math.PI / 2 + (Math.PI * 2 * index / items.length);
-      const dx = Math.round(Math.cos(angle) * radius);
-      const dy = Math.round(Math.sin(angle) * radius);
+    items.forEach(item => {
       const b = createButton('idoraPick-' + item.id, item.label, () => {
         onPick(item); list.style.display = 'none';
       });
-      b.style.cssText += 'position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) translate(' + dx + 'px,' + dy + 'px);width:82px;height:68px;min-height:68px;padding:5px;border-radius:50%;font-size:10px;background:' +
-        (item.actor?.kind === 'body' ? '#59467c' : item.actor?.kind === 'companion' ? '#315e75' : '#563b55') + ';';
+      const kind = item.actor?.kind;
+      const bg = kind === 'body' ? '#59467c' : kind === 'companion' ? '#315e75' : '#563b55';
+      b.style.cssText += 'position:relative;left:auto;top:auto;transform:none;width:100%;height:auto;min-height:58px;padding:8px 6px;border-radius:10px;font-size:11px;white-space:pre-line;overflow-wrap:anywhere;background:' + bg + ';';
       list.append(b);
     });
   }
@@ -398,6 +398,9 @@
   function updateAISymbols(dt) {
     if (!game.state) return;
     const threat = actor();
+    // A separated soul is the active threat position; checking only the body's
+    // coordinates lets survivor AI begin removal while the hunter is beside it.
+    const threatPosition = threat ? actorPosition(threat) : null;
     survivors().filter(v => playerRole !== 'survivor' || v !== S).forEach(v => {
       if (!alive(v)) { v._idoraRemoving = false; v._idoraRemovalTask = null; return; }
       if (!v.idoraSymbol) {
@@ -408,7 +411,7 @@
       if (task) {
         const target = byId(task.targetSurvivorId);
         const follower = target && Idora.hostFollower(game.state, survivorId(target));
-        if (!follower || (threat && Math.hypot(threat.x-v.x,threat.y-v.y) < 220) || v.hitStun > 0) {
+        if (!follower || (threatPosition && Math.hypot(threatPosition.x-v.x,threatPosition.y-v.y) < 220) || v.hitStun > 0) {
           v._idoraRemovalTask = null; v._idoraRemoving = false;
           return;
         }
@@ -417,7 +420,7 @@
         }
         return;
       }
-      if (!v.idoraSymbol || (threat && Math.hypot(threat.x-v.x,threat.y-v.y) < 320)) return;
+      if (!v.idoraSymbol || (threatPosition && Math.hypot(threatPosition.x-v.x,threatPosition.y-v.y) < 320)) return;
       const own = Idora.hostFollower(game.state, survivorId(v));
       const ally = survivors().filter(q => q !== v && Idora.hostFollower(game.state, survivorId(q)))
         .sort((a,b) => Math.hypot(a.x-v.x,a.y-v.y)-Math.hypot(b.x-v.x,b.y-v.y))[0];
@@ -440,7 +443,16 @@
     // Keep legacy hunter controls out of the Idora panel.
     ['hunterSkills','hSoul','hSoulReturn','hAttack','hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','flabSoulSelect'].forEach(id => {
       const el = document.getElementById(id);
-      if (el) el.style.display = show ? 'none' : el.style.display;
+      if (!el) return;
+      if (show) {
+        if (!legacyControlDisplay.has(id)) legacyControlDisplay.set(id, el.style.display);
+        el.style.setProperty('display', 'none', 'important');
+      } else if (legacyControlDisplay.has(id)) {
+        // A new hunter's start routine owns its fresh display state. At match end,
+        // remove only Idora's forced inline hiding so the normal CSS can take over.
+        if (state !== 'play') el.style.removeProperty('display');
+        legacyControlDisplay.delete(id);
+      }
     });
     const a = actor();
     const followers = game.state ? Idora.allFollowers(game.state).filter(f => f.alive) : [];
@@ -592,28 +604,48 @@
   };
   const oldUpdate = root.update;
   if (typeof oldUpdate === 'function') root.update = function (dt) {
-    if (!active()) return oldUpdate.apply(this, arguments);
+    if (!active()) {
+      // Also clean up the dedicated panel when a match ends or another hunter is selected.
+      refreshUI();
+      return oldUpdate.apply(this, arguments);
+    }
     Idora.tick(game.state, dt);
     if (playerRole === 'hunter') syncHunterFromActor();
     if (game.state.presence >= 2 && HN.palletBreaking && HN.palletBreaking.breaking) {
       HN.palletBreaking.breakElapsed = (Number(HN.palletBreaking.breakElapsed) || 0) + dt * (Idora.CONFIG.followerPalletBreakBonusPresence2 / 100);
     }
     const oldX = input.x, oldY = input.y;
-    if (playerRole === 'hunter') { input.x = 0; input.y = 0; }
+    if (playerRole === 'hunter') {
+      input.x = 0; input.y = 0;
+      // The legacy update has an unconditional HN.soul auto-steering block
+      // (Ivy's scout behavior). Idora uses the same camera flag but must not
+      // inherit that AI movement: temporarily mask it during the shared tick.
+      HN.soul = false;
+    }
     const result = oldUpdate.apply(this, arguments);
     trackEliminations();
     if (playerRole === 'hunter') {
       input.x = oldX; input.y = oldY;
       const a = actor();
+      HN.soul = !!(a && a.soulActive);
       if (a && !HN.stun && Math.hypot(oldX, oldY) > .08) {
         const len = Math.hypot(oldX, oldY), speed = a.kind === 'body'
           ? Idora.CONFIG.bodySpeed
           : Idora.CONFIG.followerSpeed * (game.state.presence >= 2 ? 1.07 : 1);
         if (a.soulActive) {
-          const spirit = { x: a.soulX, y: a.soulY };
-          moveSolid(spirit, oldX/len, oldY/len, speed, dt);
-          a.soulX = spirit.x; a.soulY = spirit.y;
-          HN.soul = true; HN.sx = spirit.x; HN.sy = spirit.y;
+          // Use the shared hunter-soul mover (the same movement path used by Ivy).
+          // A soul is a separated spirit, so solid wall/pallet collision must not
+          // pull it back onto the actor's body or make it appear stuck at obstacles.
+          HN.soul = true;
+          HN.sx = Number.isFinite(a.soulX) ? a.soulX : a.x;
+          HN.sy = Number.isFinite(a.soulY) ? a.soulY : a.y;
+          if (typeof root.moveHunterSoul === 'function') {
+            root.moveHunterSoul(oldX, oldY, speed, dt);
+          } else {
+            HN.sx = Math.max(18, Math.min(M.w - 18, HN.sx + oldX / len * speed * dt));
+            HN.sy = Math.max(18, Math.min(M.h - 18, HN.sy + oldY / len * speed * dt));
+          }
+          a.soulX = HN.sx; a.soulY = HN.sy;
         } else {
           moveSolid(HN, oldX/len, oldY/len, speed, dt);
         }
@@ -681,60 +713,180 @@
     });
     function drawActorModel(a, isBody, spirit = false) {
       const p = spirit ? { x: a.soulX, y: a.soulY } : { x: a.x, y: a.y };
-      const scale = isBody ? 1.12 : 0.92;
+      const scale = isBody ? 1.24 : 0.96;
+      const facing = Math.atan2(a.dirY || 0, a.dirX || 1) + Math.PI / 2;
       x.save();
       x.translate(p.x, p.y);
-      x.rotate(Math.atan2(a.dirY || 0, a.dirX || 1) + Math.PI / 2);
+      x.rotate(facing);
       x.scale(scale, scale);
-      x.globalAlpha = spirit ? 0.78 : (a.soulActive ? 0.42 : 1);
-      // Ground shadow and a single, readable humanoid silhouette.
-      x.fillStyle = 'rgba(0,0,0,.42)';
-      x.beginPath(); x.ellipse(0, 13, isBody ? 16 : 12, 5, 0, 0, Math.PI * 2); x.fill();
+      x.globalAlpha = spirit ? 0.78 : (a.soulActive ? 0.38 : 1);
+
+      // Grounding and aura are kept separate from the silhouette so each actor
+      // remains readable at phone scale and never merges with another actor.
+      x.save();
+      const aura = x.createRadialGradient(0, 4, 3, 0, 4, isBody ? 54 : 37);
+      aura.addColorStop(0, spirit ? 'rgba(205,174,255,.26)' : 'rgba(151,108,204,.18)');
+      aura.addColorStop(1, 'rgba(44,25,69,0)');
+      x.fillStyle = aura;
+      x.beginPath(); x.ellipse(0, 2, isBody ? 43 : 30, isBody ? 51 : 38, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = 'rgba(0,0,0,.48)';
+      x.beginPath(); x.ellipse(0, 15, isBody ? 21 : 14, 6, 0, 0, Math.PI * 2); x.fill();
+      x.restore();
+
       if (isBody) {
-        const robe = x.createLinearGradient(-15, -10, 15, 34);
-        robe.addColorStop(0, '#e7d9ed'); robe.addColorStop(0.35, '#8c718f');
-        robe.addColorStop(1, '#302337');
-        x.fillStyle = robe;
+        // Long, layered mother-robes: broad cloth shapes, not attached tentacles.
+        const rear = x.createLinearGradient(-28, -18, 28, 44);
+        rear.addColorStop(0, '#d8c7e6'); rear.addColorStop(.28, '#766082');
+        rear.addColorStop(.68, '#34253f'); rear.addColorStop(1, '#171321');
+        x.fillStyle = rear;
         x.beginPath();
-        x.moveTo(-8, -10); x.quadraticCurveTo(-15, 5, -18, 30);
-        x.quadraticCurveTo(0, 36, 18, 30); x.quadraticCurveTo(15, 5, 8, -10);
-        x.closePath(); x.fill();
-        x.fillStyle = '#c9b4cf';
-        x.beginPath(); x.ellipse(0, -19, 7.5, 9, 0, 0, Math.PI * 2); x.fill();
-        x.fillStyle = '#302237';
-        x.beginPath(); x.arc(0, -23, 8, Math.PI, Math.PI * 2); x.fill();
-        // Smooth crown band: no spikes, tendrils, or tentacle-like appendages.
-        x.strokeStyle = '#e6d8ec'; x.lineWidth = 2.5;
-        x.beginPath(); x.arc(0, -24, 10, Math.PI * 1.08, Math.PI * 1.92); x.stroke();
-        x.fillStyle = '#f2e8f5'; x.fillRect(-3, -20, 2, 2); x.fillRect(1, -20, 2, 2);
-        x.strokeStyle = '#bda8c5'; x.lineWidth = 2;
-        x.beginPath(); x.moveTo(-10, -4); x.lineTo(-14, 19);
-        x.moveTo(10, -4); x.lineTo(14, 19); x.stroke();
+        x.moveTo(-11, -12); x.quadraticCurveTo(-28, 4, -30, 39);
+        x.quadraticCurveTo(-17, 47, -4, 37); x.lineTo(0, 18);
+        x.lineTo(5, 39); x.quadraticCurveTo(21, 49, 31, 37);
+        x.quadraticCurveTo(26, 5, 11, -12); x.closePath(); x.fill();
+
+        // Main dress and separated front panels.
+        const dress = x.createLinearGradient(-18, -8, 18, 43);
+        dress.addColorStop(0, '#d9cbe2'); dress.addColorStop(.22, '#92789e');
+        dress.addColorStop(.58, '#4c365b'); dress.addColorStop(1, '#21182e');
+        x.fillStyle = dress;
+        x.beginPath();
+        x.moveTo(-10, -12); x.quadraticCurveTo(-17, 2, -22, 34);
+        x.quadraticCurveTo(-12, 43, 0, 40);
+        x.quadraticCurveTo(12, 43, 22, 34);
+        x.quadraticCurveTo(17, 2, 10, -12); x.closePath(); x.fill();
+        x.fillStyle = '#c7b1d4';
+        x.beginPath(); x.moveTo(-3, -7); x.lineTo(0, 38); x.lineTo(7, 39); x.lineTo(4, -8); x.closePath(); x.fill();
+        x.fillStyle = '#382541';
+        x.beginPath(); x.moveTo(-13, 2); x.quadraticCurveTo(-7, 19, -12, 39);
+        x.lineTo(-19, 34); x.closePath(); x.fill();
+        x.beginPath(); x.moveTo(13, 2); x.quadraticCurveTo(7, 19, 12, 39);
+        x.lineTo(19, 34); x.closePath(); x.fill();
+
+        // High collar, shoulders and long sleeves.
+        x.fillStyle = '#24192f';
+        x.beginPath(); x.moveTo(-9, -13); x.lineTo(-13, -4); x.lineTo(0, 4);
+        x.lineTo(13, -4); x.lineTo(9, -13); x.closePath(); x.fill();
+        x.strokeStyle = '#cbb7d9'; x.lineWidth = 3.2; x.lineCap = 'round';
+        x.beginPath();
+        x.moveTo(-10, -7); x.quadraticCurveTo(-24, -2, -25, 20);
+        x.moveTo(10, -7); x.quadraticCurveTo(24, -2, 25, 20);
+        x.stroke();
+        x.fillStyle = '#d7c8df';
+        x.beginPath(); x.ellipse(-25, 21, 4, 5, -.2, 0, Math.PI * 2); x.fill();
+        x.beginPath(); x.ellipse(25, 21, 4, 5, .2, 0, Math.PI * 2); x.fill();
+
+        // Neck and face.
+        x.fillStyle = '#c9b7d0';
+        x.beginPath(); x.roundRect(-4, -20, 8, 10, 3); x.fill();
+        x.fillStyle = '#eadfeb';
+        x.beginPath(); x.ellipse(0, -29, 10, 12, 0, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#30233a';
+        x.beginPath(); x.ellipse(0, -33, 11, 10, 0, Math.PI, Math.PI * 2); x.fill();
+
+        // Flowing silver hair frames the face and fully covers the eyes.
+        const hair = x.createLinearGradient(-13, -43, 13, 2);
+        hair.addColorStop(0, '#fff5ff'); hair.addColorStop(.42, '#c7b7d5'); hair.addColorStop(1, '#756783');
+        x.fillStyle = hair;
+        x.beginPath();
+        x.moveTo(-9, -39); x.quadraticCurveTo(-20, -31, -16, -10);
+        x.lineTo(-12, 8); x.quadraticCurveTo(-7, -2, -7, -20);
+        x.lineTo(0, -29); x.quadraticCurveTo(8, -19, 9, -7);
+        x.lineTo(15, 8); x.quadraticCurveTo(20, -18, 9, -40);
+        x.quadraticCurveTo(0, -48, -9, -39); x.fill();
+        x.fillStyle = '#eee4f2';
+        x.beginPath(); x.moveTo(-8, -40); x.quadraticCurveTo(0, -47, 9, -39);
+        x.quadraticCurveTo(5, -29, 1, -25); x.quadraticCurveTo(-4, -30, -8, -40); x.fill();
+        x.strokeStyle = '#f7efff'; x.lineWidth = 1.6;
+        x.beginPath(); x.moveTo(-13, -28); x.quadraticCurveTo(-18, -6, -11, 3);
+        x.moveTo(12, -28); x.quadraticCurveTo(18, -5, 13, 5); x.stroke();
+
+        // Thorn halo and small crown ornaments.
+        x.strokeStyle = '#c9a8e7'; x.lineWidth = 2.5;
+        x.beginPath(); x.ellipse(0, -35, 17, 19, 0, Math.PI * 1.04, Math.PI * 1.96); x.stroke();
+        for (let i = 0; i < 9; i++) {
+          const a0 = Math.PI * 1.08 + i * (Math.PI * .84 / 8);
+          const sx = Math.cos(a0) * 17, sy = -35 + Math.sin(a0) * 19;
+          x.beginPath(); x.moveTo(sx, sy);
+          x.lineTo(sx + Math.cos(a0) * 7, sy + Math.sin(a0) * 7);
+          x.stroke();
+        }
+        x.fillStyle = '#ead8ff';
+        x.beginPath(); x.arc(0, -53, 3.2, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#a77bd0';
+        x.beginPath(); x.arc(0, -53, 1.4, 0, Math.PI * 2); x.fill();
+
+        // Detached ribbon-like cloth panels trail behind her as costume fabric.
+        x.strokeStyle = 'rgba(171,132,210,.9)'; x.lineWidth = 4; x.lineCap = 'round';
+        x.beginPath();
+        x.moveTo(-14, 5); x.bezierCurveTo(-34, 10, -38, 27, -28, 42);
+        x.moveTo(14, 5); x.bezierCurveTo(34, 10, 38, 27, 28, 42);
+        x.stroke();
+        x.strokeStyle = 'rgba(226,210,242,.72)'; x.lineWidth = 1.5;
+        x.beginPath(); x.moveTo(-14, 8); x.quadraticCurveTo(-29, 22, -26, 39);
+        x.moveTo(14, 8); x.quadraticCurveTo(29, 22, 26, 39); x.stroke();
       } else {
-        const coat = x.createLinearGradient(-11, -8, 11, 27);
-        coat.addColorStop(0, '#d8c9df'); coat.addColorStop(0.45, '#78627f');
-        coat.addColorStop(1, '#29202f');
+        // Followers are separate, smaller humanoid dolls with their own outline,
+        // hair, robe and shadow. They never touch or merge with Idora's model.
+        const coat = x.createLinearGradient(-13, -8, 13, 31);
+        coat.addColorStop(0, '#d8c9e2'); coat.addColorStop(.35, '#78617f');
+        coat.addColorStop(1, '#211927');
         x.fillStyle = coat;
-        x.beginPath(); x.moveTo(-7, -8); x.lineTo(-11, 7);
-        x.lineTo(-10, 24); x.quadraticCurveTo(0, 29, 10, 24);
-        x.lineTo(11, 7); x.lineTo(7, -8); x.closePath(); x.fill();
-        x.fillStyle = '#cdbbd5';
-        x.beginPath(); x.ellipse(0, -15, 6.5, 7.5, 0, 0, Math.PI * 2); x.fill();
-        x.fillStyle = '#302337';
-        x.beginPath(); x.arc(0, -18, 7, Math.PI, Math.PI * 2); x.fill();
-        x.fillStyle = '#f1e5f4'; x.fillRect(-2.5, -16, 1.7, 1.7); x.fillRect(1, -16, 1.7, 1.7);
-        x.strokeStyle = '#bda8c5'; x.lineWidth = 2;
-        x.beginPath(); x.moveTo(-7, 0); x.lineTo(-13, 15);
-        x.moveTo(7, 0); x.lineTo(13, 15); x.stroke();
+        x.beginPath(); x.moveTo(-7, -11); x.lineTo(-12, 2); x.lineTo(-14, 27);
+        x.quadraticCurveTo(0, 34, 14, 27); x.lineTo(12, 2); x.lineTo(7, -11); x.closePath(); x.fill();
+        x.fillStyle = '#cdb9d9';
+        x.beginPath(); x.moveTo(-8, -5); x.lineTo(-14, 13); x.lineTo(-9, 26);
+        x.lineTo(-3, 19); x.closePath(); x.fill();
+        x.fillStyle = '#392840';
+        x.beginPath(); x.moveTo(8, -5); x.lineTo(14, 13); x.lineTo(9, 26);
+        x.lineTo(3, 19); x.closePath(); x.fill();
+        x.fillStyle = '#d9c9e0';
+        x.beginPath(); x.ellipse(0, -20, 8.5, 10, 0, 0, Math.PI * 2); x.fill();
+        x.fillStyle = '#28202f';
+        x.beginPath(); x.arc(0, -24, 9, Math.PI, Math.PI * 2); x.fill();
+        const followerHair = x.createLinearGradient(-10, -32, 10, -4);
+        followerHair.addColorStop(0, '#fff7ff'); followerHair.addColorStop(1, '#8c7b9d');
+        x.fillStyle = followerHair;
+        x.beginPath(); x.moveTo(-8, -29); x.quadraticCurveTo(-16, -18, -11, -5);
+        x.lineTo(-5, -12); x.lineTo(0, -22); x.lineTo(6, -10);
+        x.lineTo(12, -4); x.quadraticCurveTo(16, -24, 7, -31); x.closePath(); x.fill();
+        x.fillStyle = '#241a2d';
+        x.fillRect(-5, -21, 10, 4);
+        x.strokeStyle = '#d9c4ec'; x.lineWidth = 2;
+        x.beginPath(); x.ellipse(0, -25, 12, 13, 0, Math.PI * 1.08, Math.PI * 1.92); x.stroke();
+        x.fillStyle = '#e9dcf2';
+        x.beginPath(); x.arc(0, -38, 2.2, 0, Math.PI * 2); x.fill();
+        x.strokeStyle = '#bda8ca'; x.lineWidth = 2.2; x.lineCap = 'round';
+        x.beginPath(); x.moveTo(-7, -5); x.lineTo(-13, 15); x.moveTo(7, -5); x.lineTo(13, 15); x.stroke();
       }
+
+      const attackAge = Number.isFinite(a.lastAttackAt) && a.lastAttackAt > 0
+        ? game.state.elapsed - a.lastAttackAt : 99;
+      const attackOnThisForm = a.soulActive ? spirit : !spirit;
+      if (attackOnThisForm && attackAge >= 0 && attackAge < 0.34) {
+        const fade = 1 - attackAge / 0.34;
+        x.save();
+        x.globalAlpha *= fade;
+        x.strokeStyle = '#f3d7ff'; x.lineWidth = 4.2;
+        x.shadowColor = '#c58cff'; x.shadowBlur = 12;
+        x.beginPath(); x.arc(0, -13, isBody ? 35 : 27, -Math.PI * .92, -Math.PI * .08);
+        x.stroke();
+        x.strokeStyle = '#ffffff'; x.lineWidth = 1.5; x.shadowBlur = 0;
+        x.beginPath(); x.arc(0, -13, isBody ? 27 : 21, -Math.PI * .82, -Math.PI * .18);
+        x.stroke();
+        x.restore();
+      }
+
       if (spirit) {
-        x.strokeStyle = '#8feaff'; x.lineWidth = 2;
+        x.strokeStyle = '#d6b8ff'; x.lineWidth = 2.4;
         x.setLineDash([5, 4]);
-        x.beginPath(); x.ellipse(0, 2, isBody ? 24 : 19, isBody ? 37 : 29, 0, 0, Math.PI * 2); x.stroke();
+        x.beginPath(); x.ellipse(0, 2, isBody ? 30 : 22, isBody ? 48 : 35, 0, 0, Math.PI * 2); x.stroke();
         x.setLineDash([]);
+        x.fillStyle = 'rgba(190,150,255,.10)';
+        x.beginPath(); x.ellipse(0, 2, isBody ? 25 : 18, isBody ? 42 : 30, 0, 0, Math.PI * 2); x.fill();
       } else if (a.id === game.state.controlledId) {
         x.strokeStyle = '#ffe58a'; x.lineWidth = 2.5;
-        x.beginPath(); x.ellipse(0, 2, isBody ? 22 : 18, isBody ? 34 : 27, 0, 0, Math.PI * 2); x.stroke();
+        x.beginPath(); x.ellipse(0, 2, isBody ? 27 : 20, isBody ? 45 : 32, 0, 0, Math.PI * 2); x.stroke();
       }
       x.restore();
     }

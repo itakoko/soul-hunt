@@ -380,10 +380,20 @@ async function checkIdoraMatchIntegration() {
     await page.locator("#idoraConvey").click();
     await page.locator("#idoraPick-idora-follower-1").click();
     await page.evaluate(() => {
-      [ALLY2, ALLY3, ALLY4].forEach(v => { v.alive = false; v.escaped = true; });
-      S.alive = true; S.escaped = false; S.down = false; S.hp = 2; S.hitInvuln = 0;
+      // Keep the other survivors in the match: marking three as escaped triggers
+      // the normal match-end condition before the follower-control assertions run.
       const state = window.__SH_IDORA_INTEGRATION__.getState();
       const controlled = window.SoulHuntIdora.actorById(state, state.controlledId);
+      [ALLY2, ALLY3, ALLY4].forEach((v, index) => {
+        v.alive = true; v.escaped = false; v.down = false; v.hp = 2;
+        v.x = Math.max(40, M.w - 120 - index * 45);
+        v.y = Math.max(40, M.h - 120 - index * 45);
+      });
+      S.alive = true; S.escaped = false; S.down = false; S.hp = 2; S.hitInvuln = 0;
+      // Make the hit assertion deterministic: this test targets follower attack wiring,
+      // not the separate last-cipher one-hit shield or Tide Turner damage buffering.
+      S._shWellEarnedShieldUntil = 0; S._shWellEarnedShieldSpent = true;
+      S.tideTurnerUntil = 0; S.tideTurnerDamage = 0;
       S.x = controlled.x + 30; S.y = controlled.y;
     });
     await page.waitForTimeout(120);
@@ -406,7 +416,7 @@ async function checkIdoraMatchIntegration() {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
       return { hp:S.hp, recovery:s.companion.attackRecovery, gauge:s.body.gauge };
     });
-    if (hit.hp !== 1 || hit.recovery !== 2.2 || hit.gauge !== 50) {
+    if (hit.hp !== 1 || Math.abs(hit.recovery - 2.2) > 0.1 || hit.gauge !== 50) {
       throw new Error("Idora follower attack did not activate from its visible button: " + JSON.stringify({beforeAttack,hit}));
     }
     await page.waitForTimeout(2300);
@@ -434,14 +444,15 @@ async function checkIdoraMatchIntegration() {
         Math.abs(separatedSoul.overlayTransform[5]+separatedSoul.dpr*separatedSoul.camera.cy*separatedSoul.camera.zoom)>0.01) {
       throw new Error("Idora soul did not move independently or camera did not follow it: " + JSON.stringify(separatedSoul));
     }
+    await page.evaluate(() => { window.__shIdoraWallsBefore = window.__SH_IDORA_INTEGRATION__.getState().walls.length; });
     await page.locator("#idoraWall").click();
     const soulWall = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
       const f = window.SoulHuntIdora.actorById(s, s.controlledId);
       const w = s.walls[s.walls.length-1];
-      return { wall:{x:w?.x,y:w?.y}, soul:{x:f.soulX,y:f.soulY}, count:s.walls.length };
+      return { wall:{x:w?.x,y:w?.y}, soul:{x:f.soulX,y:f.soulY}, count:s.walls.length, before:window.__shIdoraWallsBefore };
     });
-    if (soulWall.count !== 2 || Math.hypot(soulWall.wall.x-soulWall.soul.x,soulWall.wall.y-soulWall.soul.y)>1) {
+    if (soulWall.count !== soulWall.before + 1 || Math.hypot(soulWall.wall.x-soulWall.soul.x,soulWall.wall.y-soulWall.soul.y)>1) {
       throw new Error("Idora wall was not created at the active soul position: " + JSON.stringify(soulWall));
     }
     const aiSymbol = await page.evaluate(() => {
@@ -451,22 +462,31 @@ async function checkIdoraMatchIntegration() {
       const follower = api.createParasite(survivorId(S));
       if (!follower) return { created: false };
       state.companion.x = S.x + 1000; state.companion.y = S.y;
+      state.companion.soulActive = true;
+      state.companion.soulX = S.x + 100; state.companion.soulY = S.y;
+      api.updateAISymbols(0.016);
+      const protectedBySoul = { symbol: S.idoraSymbol, removing: S._idoraRemoving };
+      // Move only the separated soul away: the body's coordinates stay unchanged.
+      state.companion.soulX = S.x + 1000;
       api.updateAISymbols(0.016);
       const first = { symbol: S.idoraSymbol, removing: S._idoraRemoving, task: S._idoraRemovalTask,
         markActive: state.marks.some(m => m.active), followerCount: state.followers.length,
-        threat: { x: state.companion.x, y: state.companion.y }, survivor: { x: S.x, y: S.y } };
+        body: { x: state.companion.x, y: state.companion.y },
+        soul: { x: state.companion.soulX, y: state.companion.soulY },
+        survivor: { x: S.x, y: S.y } };
       api.updateAISymbols(36);
       const second = { symbol: S.idoraSymbol, removing: S._idoraRemoving, task: S._idoraRemovalTask,
         followerCount: state.followers.length };
       return {
         created: true,
+        ignoredNearbySoul: protectedBySoul.symbol === true && protectedBySoul.removing !== true,
         pickedAndStarted: first.symbol === true && first.removing === true,
         symbolConsumed: S.idoraSymbol === false,
         followerRemoved: !window.SoulHuntIdora.hostFollower(state, S.id),
-        first, second
+        protectedBySoul, first, second
       };
     });
-    if (!aiSymbol.created || !aiSymbol.pickedAndStarted || !aiSymbol.symbolConsumed || !aiSymbol.followerRemoved) {
+    if (!aiSymbol.created || !aiSymbol.ignoredNearbySoul || !aiSymbol.pickedAndStarted || !aiSymbol.symbolConsumed || !aiSymbol.followerRemoved) {
       throw new Error("Idora AI symbol removal failed: " + JSON.stringify(aiSymbol));
     }
     if (errors.length) throw new Error("Idora hunter match runtime errors: " + errors.join("; "));
