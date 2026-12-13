@@ -24,8 +24,8 @@
     HN.x = a.x; HN.y = a.y;
     HN.dirX = a.dirX || 1; HN.dirY = a.dirY || 0;
     HN.attack = 0;
-    // Keep the shared hunter HUD and recovery animation in sync with Idora's
-    // actual follower cooldown instead of clearing it on every frame.
+    // Keep the shared hunter HUD's re-attack timer in sync with the actor's
+    // normal cooldown; the separate 2.2s hit stun never feeds this timer.
     const attackCycleRemaining = game.attack?.actorId === a.id && game.attack.phase === 'recovery'
       ? Math.max(0, (Number(game.attack.duration) || 0) - (Number(game.attack.elapsed) || 0)) : 0;
     HN.attackRecovery = Math.max(0, Number(a.attackCooldown) || 0, attackCycleRemaining);
@@ -313,7 +313,7 @@
     })[0];
     if (best && best.id !== s.controlledId) Idora.switchControl(s, best.id);
     const controlled = actor();
-    if (controlled && controlled.kind !== 'body' && controlled.attackCooldown <= 0 && controlled.hitStun <= 0) {
+    if (controlled && controlled.kind !== 'body' && controlled.attackCooldown <= 0) {
       const prey = nearestSurvivor(controlled, controlled.kind === 'parasite' ? controlled.hostId : null);
       if (prey && prey.distance <= Idora.CONFIG.attackRange) hitWithFollower(controlled, prey.v);
     }
@@ -691,6 +691,7 @@
         const form = current?.kind === 'body' ? 'イドーラ本体' :
           current?.kind === 'companion' ? '原生信者' : '寄生信者';
         const cooldown = Math.ceil(Math.max(Number(game.state.controlSwitchCooldown) || 0, conveyRemaining));
+        const hitStunRemaining = Math.max(0, Number(current?.hitStun) || 0);
         const chasing = followers.filter(f => Number.isFinite(f.chaseCountdown) && f.chaseCountdown > 0)
           .map(f => '宿主追尾 ' + (Math.ceil(f.chaseCountdown * 10) / 10) + '秒').join('・');
         const returning = followers.filter(f => Number.isFinite(f.returnCountdown) && f.returnCountdown > 0)
@@ -699,6 +700,7 @@
         status.textContent = '操作：' + form + (current?.soulActive ? '（魂化中）' : '') +
           ' / 伝道：' + (cooldown > 0 ? cooldown + '秒' : '可能') +
           ' / 信者：' + game.state.followers.length + '体' +
+          (hitStunRemaining > 0 ? ' / 操作硬直 ' + hitStunRemaining.toFixed(1) + '秒' : '') +
           (timers ? ' / ' + timers : '');
       }
     }
