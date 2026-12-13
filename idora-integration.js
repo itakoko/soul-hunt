@@ -58,7 +58,15 @@
     const nx = dx / len, ny = dy / len;
     a.dirX = nx; a.dirY = ny;
     const proxy = { x: pos.x, y: pos.y };
-    moveSolid(proxy, nx, ny, speed, dt);
+    if (typeof root.aiMoveSmart === 'function') {
+      const pathState = a._idoraPathState || (a._idoraPathState = {
+        waypoint: null, side: 0, sideUntil: 0, decision: 0, stuck: 0,
+        lastX: pos.x, lastY: pos.y, turn: 1, avoid: null
+      });
+      root.aiMoveSmart(proxy, target, speed, dt, pathState);
+    } else {
+      moveSolid(proxy, nx, ny, speed, dt);
+    }
     if (a.soulActive) { a.soulX = proxy.x; a.soulY = proxy.y; }
     else { a.x = proxy.x; a.y = proxy.y; }
   }
@@ -100,18 +108,34 @@
 
       const currentPosition = actorPosition(f);
       const currentDistance = Math.hypot(target.x - currentPosition.x, target.y - currentPosition.y);
+      const stopDistance = f.kind === 'companion' ? 24 : 18;
+      // Parasite followers acquire a nearby host after a visible two-second
+      // wind-up, then path toward that host instead of remaining idle.
+      if (f.kind === 'parasite' && f.movementState === 'idle' &&
+          currentDistance > stopDistance && currentDistance <= 260) {
+        f.chaseCountdown = Number.isFinite(f.chaseCountdown) ? f.chaseCountdown : 2;
+        f.chaseCountdown = Math.max(0, f.chaseCountdown - dt);
+        if (f.chaseCountdown <= 0) {
+          f.movementState = 'returning';
+          f.chaseCountdown = null;
+        }
+      } else if (f.kind === 'parasite' && currentDistance > 260) {
+        f.chaseCountdown = null;
+      }
       if (currentDistance > maxRange) {
         f.rangeOutsideTime = (Number(f.rangeOutsideTime) || 0) + dt;
+        f.returnCountdown = Math.max(0, Idora.CONFIG.controlRangeGraceSeconds - f.rangeOutsideTime);
         if (f.rangeOutsideTime >= Idora.CONFIG.controlRangeGraceSeconds) {
           f.movementState = 'returning';
+          f.returnCountdown = 0;
         }
       } else {
         f.rangeOutsideTime = 0;
+        f.returnCountdown = null;
       }
 
       if (f.movementState === 'returning') {
         // Original follower returns to Idora; leech followers return to their host.
-        const stopDistance = f.kind === 'companion' ? 24 : 18;
         if (currentDistance > stopDistance) {
           moveActor(f, target, Idora.CONFIG.bodySpeed, dt);
         } else {
@@ -152,7 +176,10 @@
     HN.x = pos.x; HN.y = pos.y;
     let ok = false;
     try {
-      ok = Idora.attack(game.state, f.id, target, victim => applyHunterDamage(victim, 1), survivorId(target));
+      const sharedRange = typeof root.hunterNormalAttackRange === 'function'
+        ? root.hunterNormalAttackRange() : Idora.CONFIG.attackRange;
+      ok = Idora.attack(game.state, f.id, target,
+        victim => applyHunterDamage(victim, 1), survivorId(target), sharedRange);
     } finally {
       f.x = savedActor.x; f.y = savedActor.y;
       HN.x = savedHunter.x; HN.y = savedHunter.y;
@@ -170,11 +197,29 @@
     const a = actor();
     if (!a || a.kind === 'body') { sayIdora('イドーラ本体は攻撃できません。信者へ操作を切り替えてください'); return false; }
     if (a.attackRecovery > 0) return false;
-    const target = nearestSurvivor(actorPosition(a), a.kind === 'parasite' ? a.hostId : null);
-    if (!target || target.distance > Idora.CONFIG.attackRange) {
-      sayIdora('攻撃範囲は60 unitsです。サバイバーに近づいてください'); return false;
-    }
-    return hitWithFollower(a, target.v);
+    const origin = actorPosition(a);
+    const target = nearestSurvivor(origin, a.kind === 'parasite' ? a.hostId : null);
+    const facingLength = Math.hypot(a.dirX || 0, a.dirY || 0) || 1;
+    const facingX = (a.dirX || 1) / facingLength;
+    const facingY = (a.dirY || 0) / facingLength;
+    const range = typeof root.hunterNormalAttackRange === 'function'
+      ? root.hunterNormalAttackRange() : Idora.CONFIG.attackRange;
+    const candidates = survivors().filter(v => alive(v) &&
+      !(a.kind === 'parasite' && survivorId(v) === a.hostId) &&
+      (typeof root.hunterAttackGeometry === 'function'
+        ? root.hunterAttackGeometry(v, origin.x, origin.y, facingX, facingY)
+        : Math.hypot(v.x-origin.x, v.y-origin.y) <= range));
+    const victim = candidates.sort((u, v) =>
+      Math.hypot(u.x-origin.x,u.y-origin.y)-Math.hypot(v.x-origin.x,v.y-origin.y))[0];
+    if (victim) return hitWithFollower(a, victim);
+    // Like the other hunters, an attack input always starts a miss/swing even
+    // when no survivor is inside the shared attack sector.
+    a.attackRecovery = Idora.CONFIG.attackRecovery;
+    HN.attack = 0.35;
+    HN.attackRecovery = Idora.CONFIG.attackRecovery;
+    sayIdora('攻撃：空振り');
+    refreshUI();
+    return true;
   }
   function aiDecision(dt) {
     if (!active() || playerRole !== 'survivor') return;
@@ -494,9 +539,6 @@
           f.gauge <= 100 - Idora.CONFIG.transferGauge)
       : [];
     const transferReady = transferTargets.length > 0;
-    const attackTarget = show && a && a.kind !== 'body'
-      ? nearestSurvivor(actorPosition(a), a.kind === 'parasite' ? a.hostId : null)
-      : null;
     const attackVisible = !!(show && a && a.kind !== 'body');
     const attackReady = !!(attackVisible && a.attackRecovery <= 0);
     const setButton = (id, visible, label, enabled = visible) => {
@@ -513,7 +555,9 @@
     setButton('hAttack', attackVisible, '攻撃', attackReady);
     setButton('hSoul', !!a, a?.soulActive ? '魂化解除' : '魂化');
     setButton('hSoulReturn', !!(a && a.soulActive), '魂を本体へ戻す');
-    setButton('idoraConvey', !!a && otherActors,
+    // Keep the adjacent skill inert while the return control is active so a
+    // narrow touch target cannot accidentally trigger both actions.
+    setButton('idoraConvey', !!a && otherActors && !a.soulActive,
       game.state?.controlSwitchCooldown > 0 ? '伝道 ' + Math.ceil(game.state.controlSwitchCooldown) + '秒' : '伝道');
     setButton('idoraParasite', parasiteReady);
     setButton('idoraWall', wallReady);
@@ -534,9 +578,15 @@
         const form = current?.kind === 'body' ? 'イドーラ本体' :
           current?.kind === 'companion' ? '原生信者' : '寄生信者';
         const cooldown = Math.ceil(game.state.controlSwitchCooldown || 0);
+        const chasing = followers.filter(f => Number.isFinite(f.chaseCountdown) && f.chaseCountdown > 0)
+          .map(f => '宿主追尾 ' + (Math.ceil(f.chaseCountdown * 10) / 10) + '秒').join('・');
+        const returning = followers.filter(f => Number.isFinite(f.returnCountdown) && f.returnCountdown > 0)
+          .map(f => '帰還 ' + (Math.ceil(f.returnCountdown * 10) / 10) + '秒').join('・');
+        const timers = [chasing, returning].filter(Boolean).join(' / ');
         status.textContent = '操作：' + form + (current?.soulActive ? '（魂化中）' : '') +
           ' / 伝道：' + (cooldown > 0 ? cooldown + '秒' : '可能') +
-          ' / 信者：' + game.state.followers.length + '体';
+          ' / 信者：' + game.state.followers.length + '体' +
+          (timers ? ' / ' + timers : '');
       }
     }
     const gaugeHUD = document.getElementById('idoraGaugeHUD');
@@ -723,10 +773,24 @@
       }
     } else if (playerRole === 'hunter' && controlled && controlled.kind !== 'body') {
       const soulPosition = actorPosition(controlled);
-      // Visible 60-unit attack radius, independent of the larger control tether.
-      x.beginPath(); x.arc(soulPosition.x, soulPosition.y, Idora.CONFIG.attackRange, 0, Math.PI * 2);
-      x.strokeStyle = 'rgba(255, 190, 112, .78)'; x.lineWidth = 2.5 / camera.zoom;
-      x.setLineDash([7 / camera.zoom, 5 / camera.zoom]); x.stroke(); x.setLineDash([]);
+      // Use the same forward attack sector and range as the shared hunter
+      // hit-test, rather than a special circular radius for Idora.
+      const facingLength = Math.hypot(controlled.dirX || 0, controlled.dirY || 0) || 1;
+      const facingX = (controlled.dirX || 1) / facingLength;
+      const facingY = (controlled.dirY || 0) / facingLength;
+      const attackRange = typeof root.hunterNormalAttackRange === 'function'
+        ? root.hunterNormalAttackRange() : Idora.CONFIG.attackRange;
+      const halfAngle = typeof root.hunterAttackHalfAngle === 'function'
+        ? root.hunterAttackHalfAngle() : Math.PI / 4;
+      x.beginPath();
+      x.moveTo(soulPosition.x, soulPosition.y);
+      x.arc(soulPosition.x, soulPosition.y, attackRange,
+        Math.atan2(facingY, facingX) - halfAngle,
+        Math.atan2(facingY, facingX) + halfAngle);
+      x.closePath();
+      x.fillStyle = 'rgba(255, 190, 112, .12)'; x.fill();
+      x.strokeStyle = 'rgba(255, 190, 112, .68)'; x.lineWidth = 2 / camera.zoom;
+      x.stroke();
       const radius = controlRangeUnits(controlled);
       const origin = followTarget(controlled);
       if (origin) {
@@ -741,10 +805,9 @@
       x.fillRect(-w.width/2,-w.thickness/2,w.width,w.thickness); x.strokeRect(-w.width/2,-w.thickness/2,w.width,w.thickness);
       x.restore();
     });
-    game.state.marks.filter(m => m.active).forEach(m => {
-      x.beginPath(); x.arc(m.x,m.y,13,0,Math.PI*2); x.fillStyle = '#e5d28a'; x.fill();
-      x.strokeStyle = '#fff3c4'; x.lineWidth = 3; x.stroke();
-    });
+    // Ground marks are gameplay markers only; do not render the confusing
+    // floating circles around Idora/followers. Their underlying state remains.
+
     function drawActorModel(a, isBody, spirit = false) {
       const p = spirit ? { x: a.soulX, y: a.soulY } : { x: a.x, y: a.y };
       const scale = isBody ? 1.24 : 0.96;
@@ -1017,10 +1080,21 @@
     event.preventDefault(); event.stopImmediatePropagation(); toggleControlledSoul();
   }, true);
   const soulReturnButton = document.getElementById('hSoulReturn');
-  if (soulReturnButton) soulReturnButton.addEventListener('click', event => {
-    if (!active()) return;
-    event.preventDefault(); event.stopImmediatePropagation(); returnControlledSoul();
-  }, true);
+  if (soulReturnButton) {
+    soulReturnButton.style.position = 'relative';
+    soulReturnButton.style.zIndex = '12';
+    soulReturnButton.style.touchAction = 'none';
+    soulReturnButton.addEventListener('pointerdown', event => {
+      if (!active()) return;
+      event.preventDefault();
+      event.stopImmediatePropagation();
+      returnControlledSoul();
+    }, true);
+    soulReturnButton.addEventListener('click', event => {
+      if (!active()) return;
+      event.preventDefault(); event.stopImmediatePropagation(); returnControlledSoul();
+    }, true);
+  }
   installUI();
   root.__SH_IDORA_INTEGRATION__ = {
     getState: () => game.state,
