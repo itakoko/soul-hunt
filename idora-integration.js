@@ -607,10 +607,19 @@
           ? Idora.CONFIG.bodySpeed
           : Idora.CONFIG.followerSpeed * (game.state.presence >= 2 ? 1.07 : 1);
         if (a.soulActive) {
-          const spirit = { x: a.soulX, y: a.soulY };
-          moveSolid(spirit, oldX/len, oldY/len, speed, dt);
-          a.soulX = spirit.x; a.soulY = spirit.y;
-          HN.soul = true; HN.sx = spirit.x; HN.sy = spirit.y;
+          // Use the shared hunter-soul mover (the same movement path used by Ivy).
+          // A soul is a separated spirit, so solid wall/pallet collision must not
+          // pull it back onto the actor's body or make it appear stuck at obstacles.
+          HN.soul = true;
+          HN.sx = Number.isFinite(a.soulX) ? a.soulX : a.x;
+          HN.sy = Number.isFinite(a.soulY) ? a.soulY : a.y;
+          if (typeof root.moveHunterSoul === 'function') {
+            root.moveHunterSoul(oldX, oldY, speed, dt);
+          } else {
+            HN.sx = Math.max(18, Math.min(M.w - 18, HN.sx + oldX / len * speed * dt));
+            HN.sy = Math.max(18, Math.min(M.h - 18, HN.sy + oldY / len * speed * dt));
+          }
+          a.soulX = HN.sx; a.soulY = HN.sy;
         } else {
           moveSolid(HN, oldX/len, oldY/len, speed, dt);
         }
