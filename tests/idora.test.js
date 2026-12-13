@@ -10,7 +10,8 @@ const Idora = window.SoulHuntIdora;
 test('module exposes stable character configuration', () => {
   assert.equal(Idora.CONFIG.clueCost, 4508);
   assert.equal(Idora.CONFIG.attackRange, 60);
-  assert.equal(Idora.CONFIG.attackRecovery, 2.2);
+  assert.equal(Idora.CONFIG.attackHitStun, 2.2);
+  assert.equal(Idora.CONFIG.attackCooldown, 1);
   assert.equal(Idora.CONFIG.allyRemovalSeconds, 7);
 });
 
@@ -149,14 +150,15 @@ test('follower hit makes all created walls disappear after one second', () => {
   assert.equal(state.walls.length, 0);
 });
 
-test('rejected damage does not consume follower gauge or start attack recovery', () => {
+test('rejected damage does not consume follower gauge or start hit stun or attack cooldown', () => {
   const state = Idora.createState();
   Idora.start(state, 0, 0);
   const follower = Idora.companion || state.companion;
   const before = follower.gauge;
   assert.equal(Idora.attack(state, follower.id, { id: 's1', x: 10, y: 0 }, () => false), false);
   assert.equal(follower.gauge, before);
-  assert.equal(follower.attackRecovery, 0);
+  assert.equal(follower.attackCooldown, 0);
+  assert.equal(follower.hitStun, 0);
   assert.equal(state.body.gauge, before);
 });
 
