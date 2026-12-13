@@ -161,6 +161,15 @@ test('rejected damage does not consume follower gauge or start attack recovery',
 });
 
 
+test('follower attacks can use the shared hunter range when it exceeds the legacy 60-unit limit', () => {
+  const state = Idora.createState();
+  Idora.start(state, 100, 120);
+  const follower = state.companion;
+  const target = { id: 'shared-range-target', x: follower.x + 75, y: follower.y, hp: 2 };
+  assert.equal(Idora.attack(state, follower.id, target, () => true, target.id), false);
+  assert.equal(Idora.attack(state, follower.id, target, () => true, target.id, 110), true);
+});
+
 test('each Idora actor separates and returns its soul without changing another actor', () => {
   const state = Idora.createState();
   Idora.start(state, 100, 120);
