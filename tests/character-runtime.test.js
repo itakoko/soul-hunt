@@ -277,10 +277,12 @@ test('all nine survivor scopes bind their character-specific legacy fields at ma
  assert.match(source,/SURVIVORS\(\)\.forEach\(bindSurvivorRuntimeState\);bindSurvivorRuntimeState\(S\)/);
 });
 
-test('updated survivor module cache key is wired into the game page',()=>{
+test('isolated runtime and character module cache keys are wired into the game page',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
- assert.match(index,/survivor-characters-v1\.js\?v=20261215-1/);
+ assert.match(index,/character-runtime\.js\?v=20261215-3/);
+ assert.match(index,/survivor-characters-v1\.js\?v=20261215-2/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
+ assert.match(index,/hunter-characters-v1\.js\?v=20261215-1/);
 });
 
 
