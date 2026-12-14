@@ -105,3 +105,23 @@ test('active control routing refuses stale controls from another role or charact
  assert.equal(R.invokeActiveControl('hunter','attack'),false);
  assert.equal(calls,1);
 });
+
+
+test('survivor skill router gives every character its own guarded handler',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','survivor-skill-handlers.js'),'utf8');
+ const isolatedWindow={};
+ vm.runInNewContext(source,{window:isolatedWindow});
+ const api=isolatedWindow.SoulHuntSurvivorSkillHandlers;
+ const calls=[];
+ const handlers=api.create({
+  ability:(...args)=>calls.push(['base',...args]),
+  gamblerBet:(...args)=>calls.push(['gambler',...args]),
+  doctorSedative:(...args)=>calls.push(['doctor',...args]),
+  mercenaryElbow:(...args)=>calls.push(['mercenary',...args])
+ });
+ assert.deepEqual(Array.from(api.ids),['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense']);
+ assert.equal(new Set(api.ids.map(id=>handlers[id])).size,api.ids.length);
+ handlers.gambler('g'); handlers.doctor('d'); handlers.mercenary('m'); handlers.traveler('t');
+ assert.deepEqual(calls,[['gambler','g'],['doctor','d'],['mercenary','m'],['base','t']]);
+ assert.equal(Object.isFrozen(handlers),true);
+});
