@@ -6,12 +6,25 @@
  const PRICE=4508,ID='idora';
  const HUNTER_RUNTIME_DEFAULTS=JSON.parse(JSON.stringify(HN));
  const HUNTER_RUNTIME_POSITION_FIELDS=Object.freeze(['x','y','sx','sy','dirX','dirY','attackStartX','attackStartY']);
- const HUNTER_RUNTIME_FIELDS=Object.freeze(Object.keys(HUNTER_RUNTIME_DEFAULTS));
- const HUNTER_RUNTIME_INITIAL_STATE=Object.fromEntries(Object.entries(HUNTER_RUNTIME_DEFAULTS).filter(([key])=>!HUNTER_RUNTIME_POSITION_FIELDS.includes(key)));
+ const HUNTER_RUNTIME_DYNAMIC_DEFAULTS=Object.freeze({
+  _flabNoTargetTimer:0,_shAftereffectActive:false,_shAftereffectMultiplier:1,_shAftereffectStartedAt:0,
+  _shDetentionStarted:false,_shDetentionUntil:0,_shHerdBehaviorImmuneUntil:0,_shHuntUntil:0,
+  _shNostalgicMultiplier:1,_shNostalgicUntil:0,_shRevealedToSurvivorsUntil:0,
+  _shTippingPointGateAt:0,_shTippingPointNextAt:0,
+  carryTarget:null,carrying:false,curse:0,decodeTarget:null,dir:null,
+  fourAreaRadius:97.5,fourMoveTargets:null,fourOffsets:[],
+  hunterVaulting:null,ivySoulStoneFx:null,ivyTransferFx:null,palletBreaking:null,
+  possessTarget:null,possessed:null,possessedTarget:null,range:180,shOffenseKnockback:null,
+  supplementaryImmunity:0,vaultLand:0
+ });
+ const HUNTER_RUNTIME_FIELDS=Object.freeze([...new Set([...Object.keys(HUNTER_RUNTIME_DEFAULTS),...Object.keys(HUNTER_RUNTIME_DYNAMIC_DEFAULTS),'aiAccountName','supplementaryTrait','type'])]);
+ const HUNTER_RUNTIME_INITIAL_STATE=Object.fromEntries(Object.entries({...HUNTER_RUNTIME_DEFAULTS,...HUNTER_RUNTIME_DYNAMIC_DEFAULTS}).filter(([key])=>!HUNTER_RUNTIME_POSITION_FIELDS.includes(key)));
  function bindHunterRuntimeState(id){
   const runtime=root.SoulHuntCharacterRuntime;
   if(!runtime||!['flab','ivy','idora'].includes(id))return;
   runtime.bindActorState('hunter',id,HN,HUNTER_RUNTIME_FIELDS,'hunter-main',HUNTER_RUNTIME_INITIAL_STATE);
+  HN.type=id;
+  if(id==='flab'&&typeof root.flabInitSoulOffsets==='function')root.flabInitSoulOffsets();
  }
  const runtime=root.SoulHuntCharacterRuntime;
  if(runtime){
