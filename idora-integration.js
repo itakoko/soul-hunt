@@ -880,9 +880,19 @@
     if (active() && Math.abs(px-HN.x)<.01 && Math.abs(py-HN.y)<.01) return;
     return oldDrawStanding.apply(this, arguments);
   };
+  const runtime = root.SoulHuntCharacterRuntime;
+  if (runtime) runtime.register('hunter','idora','aiDecision',({dt,context})=>{
+    aiDecision(dt);
+    if(context)context.handled=true;
+  });
   const oldAI = root.aiHunterDecision;
   if (typeof oldAI === 'function') root.aiHunterDecision = function (dt) {
-    if (active()) return aiDecision(dt);
+    if (active()) {
+      const context={handled:false};
+      if(runtime)runtime.dispatchFor('hunter','idora','aiDecision',dt,context);
+      else aiDecision(dt);
+      return context.handled;
+    }
     return oldAI.apply(this, arguments);
   };
   const oldUpdate = root.update;
