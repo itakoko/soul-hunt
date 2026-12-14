@@ -2176,9 +2176,7 @@ reconcileIvyBotStone();
 
 // Player hunter cooldowns and passive curse processing.
 if(playerRole==='hunter' && hunterVisual==='ivy'){
- ivyUpdateCooldowns(dt); ivyUpdateCarry(dt);
- // Stone lifetime is updated in the main Ivy update block; avoid double-expiring stones.
-
+ // Ivy cooldowns and carry state are advanced by the Ivy-owned runtime hook.
  if(!S.soul && S.ivyPossessionCD>0) S.ivyPossessionCD=Math.max(0,S.ivyPossessionCD-dt);
 }
 // アイヴィ専用の追跡霊：通常は本体を追従し、後半は魂を追従対象として利用できる。
@@ -2992,7 +2990,7 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
       // When the survivor has two colors, pressure the third color instead of wasting attacks.
       if(marks.length>=2 && nearBody<180){a.mode='pressure';}
     }else if(hunterVisual==='ivy'){
-      ivyUpdateCooldowns(dt);
+      // Cooldowns are advanced once by the Ivy-owned runtime hook.
       // Use Soul Stone while the survivor is inside the curse zone and presence allows it.
       if(presence>=1 && HN.ivyStoneCD<=0 && nearBody<200 && ivySoulStone()){a.skillCD=1.2;return;}
       // If distant, use an available emotion stone as a real intercept point.
@@ -3851,7 +3849,7 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
 })();
 </script>
 <script src="./survivor-characters-v1.js?v=20261215-3"></script>
-<script src="./hunter-characters-v1.js?v=20261215-2"></script>
+<script src="./hunter-characters-v1.js?v=20261215-3"></script>
 <script src="./idora.js?v=20261213-1"></script>
 </body>
 <script id="soul-hunt-ai-hunter-pallet-break-v1">
