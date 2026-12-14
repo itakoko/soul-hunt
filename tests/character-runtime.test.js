@@ -75,6 +75,15 @@ test('nested actor state is deeply isolated between character scopes',()=>{
  assert.equal(shared.profile.traits.length,1);
 });
 
+test('actor state cloning preserves cycles without sharing the original object',()=>{
+ const initial={value:1};initial.self=initial;
+ const copy=R.actorState('hunter','idora','cyclic',initial);
+ assert.equal(copy.self,copy);
+ assert.notEqual(copy,initial);
+ copy.value=2;
+ assert.equal(initial.value,1);
+});
+
 test('AI brain identity changes with character while preserving each character history',()=>{
  const itako=R.actorState('survivor','itako','s2',{mode:'decode',profile:{name:'itako'}});
  const doctor=R.actorState('survivor','doctor','s2',{mode:'rescue',profile:{name:'doctor'}});
