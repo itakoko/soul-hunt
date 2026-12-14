@@ -181,6 +181,8 @@ test('player and opposing AI can keep separate active scopes at the same time',(
  assert.equal(hunterCalls,1);
  assert.equal(survivorCalls,1);
  R.deactivate();
+ R.activate('hunter','idora');
+ R.activate('survivor','doctor');
  const updates=[];
  R.register('hunter','idora','update',()=>updates.push('hunter:idora'));
  R.register('survivor','doctor','update',()=>updates.push('survivor:doctor'));
@@ -209,8 +211,9 @@ test('active control routing refuses stale controls from another role or charact
  assert.equal(R.invokeActiveCharacterControl('hunter','ivy','attack'),true);
  assert.equal(calls,1);
  R.activate('survivor','doctor');
- assert.equal(R.invokeActiveControl('hunter','attack'),false);
- assert.equal(calls,1);
+ // Activating the opposing AI must not deactivate the player's hunter scope.
+ assert.equal(R.invokeActiveControl('hunter','attack'),true);
+ assert.equal(calls,2);
 });
 
 
