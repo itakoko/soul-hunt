@@ -24,6 +24,31 @@
    ivyUpdateCooldowns(step);ivyUpdateCarry(step);
    ['soulStoneFx','ivySoulStoneFx','ivyTransferFx'].forEach(key=>{const fx=HN[key];if(fx){fx.ttl-=step;if(fx.ttl<=0)HN[key]=null;}});
   });
+  runtime.register('hunter','flab','aiDecision',({context})=>{
+   const {a,target,near,skillUse}=context;
+   const marked=Array.isArray(target.flabColors)?target.flabColors.length:0;
+   if(!HN.fourActive&&a.skillCD<=0&&(near>110+skillUse*140||marked<3)){
+    playerFlabAIMove(target);a.skillCD=10;context.handled=true;return;
+   }
+   if(HN.fourActive&&presence>=1&&near<260&&a.skillCD<=0){flabRotateSouls();a.skillCD=3;}
+   if(HN.fourActive&&near<180&&marked<3)AI.hunter.mode='pressure';
+   context.handled=true;
+  });
+  runtime.register('hunter','ivy','aiDecision',({context})=>{
+   const {a,target,near,skillUse}=context;
+   if(presence>=1&&HN.ivyStoneCD<=0&&skillUse>.12)ivySoulStone();
+   if(presence>=2&&HN.trackingTarget!==(target.soul?'soul':'body'))HN.trackingTarget=target.soul?'soul':'body';
+   if(HN.soul){
+    if(presence>=2&&HN.ivyCarryCD<=0&&!HN.ivyCarry.stone)ivyCarryStone();
+    if(target.soul&&HN.ivySoulDependCD<=0&&d({x:HN.sx,y:HN.sy},{x:target.sx,y:target.sy})<=window.SOUL_HUNT_BALANCE.hunter.ivySoulDependRange){if(ivySoulDepend(target)){context.handled=true;return;}}
+    const targetPoint=target.soul?{x:target.sx,y:target.sy}:{x:target.x,y:target.y};
+    if(!target.possessedByIvy&&(target.ivyPossessionCD||0)<=0&&d({x:HN.sx,y:HN.sy},targetPoint)<=window.SOUL_HUNT_BALANCE.hunter.ivyPossessRange){if(ivyPossess(target)){a.skillCD=3;context.handled=true;return;}}
+   }else{
+    if(near>300&&HN.stones.length&&a.skillCD<=0&&a.ivyTransferCD<=0&&ivyTransfer()){a.ivyTransferCD=window.SOUL_HUNT_BALANCE.hunter.ivyTransferCooldown;a.skillCD=window.SOUL_HUNT_BALANCE.hunter.ivyTransferCooldown;context.handled=true;return;}
+    if(near>280&&HN.soulTimer<=0){HN.soul=true;HN.sx=HN.x;HN.sy=HN.y;HN.soulTimer=12;context.handled=true;return;}
+   }
+   context.handled=true;
+  });
  }
 
  let client=null,account=null,ready=false,loading=false,shopHost=null;
