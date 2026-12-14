@@ -329,6 +329,16 @@ test('Flaballow and Ivy hunter controls have separate guarded implementations',(
 });
 
 
+test('survivor AI decode modifiers are defined per character and invoked by the AI core',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ assert.match(source,/const AI_DECODE_HANDLERS=Object\.freeze\(/);
+ assert.match(source,/registerControl\('survivor',id,'aiDecode'/);
+ assert.match(index,/invokeFor\('survivor',characterId,'aiDecode',A,q,decodeContext\)/);
+ assert.doesNotMatch(index,/if\(A\.role==='traveler'\)characterDecode/);
+ assert.doesNotMatch(index,/if\(A\.role==='collector'\)characterDecode/);
+});
+
 test('all survivor AI skill choices route through character-owned handlers',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
