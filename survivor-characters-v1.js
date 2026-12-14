@@ -356,11 +356,37 @@ if(v.shBallDash>0){stepOffenseDash(v,dt);return;}
 if(v.shBallCD<=0&&v.shBall>=9&&nearHunter(v)<250){const hp=hunterPoint(),dx=hp.x-v.x,dy=hp.y-v.y,l=Math.hypot(dx,dy)||1;v.shBallDir={x:dx/l,y:dy/l};v.shBallDash=1;v.shBallDistance=0;}
 }
 }
-function tick(dt){const now=performance.now();updateHunterOffenseKnockback(dt);if(playerRole==='survivor'){S.shSupportCD=Math.max(0,(S.shSupportCD||0)-dt);S.shMagicCD=Math.max(0,(S.shMagicCD||0)-dt);S.shBallCD=Math.max(0,(S.shBallCD||0)-dt);
-if(survivorVisual==='traveler'){if(nearHunter(S)<300){S.shTravelChase=(S.shTravelChase||0)+dt;if(S.shTravelChase>=15){const n=Math.floor(S.shTravelChase/15);S.shTravelStacks=Math.min(5,(S.shTravelStacks||0)+n);S.shTravelChase-=n*15;}}else S.shTravelChase=0;}
-if(survivorVisual==='offense'&&S.shBallDash>0)stepOffenseDash(S,dt);
-if(survivorVisual==='collector'&&S.soul)collectSoul();if(survivorVisual==='helper'&&S.soul&&(S.shSupportCD||0)<=0){const target=SURVIVORS().filter(v=>v!==S&&!v.down&&!v.escaped).sort((a,b)=>dist({x:S.sx,y:S.sy},a)-dist({x:S.sx,y:S.sy},b))[0];if(target&&dist({x:S.sx,y:S.sy},target)<=36){target.shSupportSpeedUntil=now+15000;target.shSupportDecodeUntil=now+30000;S.shSupportCD=40;say('魂が味方に触れ、補助を自動発動！');}}}
-SURVIVORS().forEach(v=>{if(v.shSupportSpeedUntil&&now>=v.shSupportSpeedUntil)v.shSupportSpeedUntil=0;if(v.shSupportDecodeUntil&&now>=v.shSupportDecodeUntil)v.shSupportDecodeUntil=0;});}
+function tickTraveler(v,dt){
+ if(nearHunter(v)<300){v.shTravelChase=(v.shTravelChase||0)+dt;if(v.shTravelChase>=15){const n=Math.floor(v.shTravelChase/15);v.shTravelStacks=Math.min(5,(v.shTravelStacks||0)+n);v.shTravelChase-=n*15;}}
+ else v.shTravelChase=0;
+}
+function tickHelper(v,dt,now){
+ v.shSupportCD=Math.max(0,(v.shSupportCD||0)-dt);
+ if(!v.soul||(v.shSupportCD||0)>0)return;
+ const target=SURVIVORS().filter(a=>a!==v&&a.alive!==false&&!a.down&&!a.escaped).sort((a,b)=>dist({x:v.sx,y:v.sy},a)-dist({x:v.sx,y:v.sy},b))[0];
+ if(target&&dist({x:v.sx,y:v.sy},target)<=36){target.shSupportSpeedUntil=now+15000;target.shSupportDecodeUntil=now+30000;v.shSupportCD=40;say('魂が味方に触れ、補助を自動発動！');}
+}
+function tickMagician(v,dt){v.shMagicCD=Math.max(0,(v.shMagicCD||0)-dt);}
+function tickCollector(v){if(v.soul)collectSoul(v);}
+function tickOffense(v,dt){
+ v.shBallCD=Math.max(0,(v.shBallCD||0)-dt);
+ if(v.shBallDash>0)stepOffenseDash(v,dt);
+}
+const NEW_CHARACTER_TICK_HANDLERS=Object.freeze({
+ traveler:tickTraveler,
+ helper:tickHelper,
+ magician:tickMagician,
+ collector:tickCollector,
+ offense:tickOffense
+});
+function tick(dt){
+ const now=performance.now();updateHunterOffenseKnockback(dt);
+ if(playerRole==='survivor'){
+  const handler=NEW_CHARACTER_TICK_HANDLERS[survivorVisual];
+  if(typeof handler==='function')handler(S,dt,now);
+ }
+ SURVIVORS().forEach(v=>{if(v.shSupportSpeedUntil&&now>=v.shSupportSpeedUntil)v.shSupportSpeedUntil=0;if(v.shSupportDecodeUntil&&now>=v.shSupportDecodeUntil)v.shSupportDecodeUntil=0;});
+}
 function hooks(){
 const oldPick=window.pickSurvivor;if(oldPick)window.pickSurvivor=function(id){if(IDS.includes(id)&&!owns(id)){msg('このキャラクターは未購入です。3,508手掛かりで購入してください。');return;}return oldPick(id);};
 const syncSpiritButton=()=>{const spiritButton=document.getElementById('spirit');const show=playerRole==='survivor'&&state==='play'&&survivorVisual==='itako';document.body.classList.toggle('sh-hide-spirit',!show);if(spiritButton){spiritButton.style.setProperty('display',show?'block':'none','important');spiritButton.disabled=!show;}};const oldUI=window.updateGamblerUI;if(oldUI)window.updateGamblerUI=function(){oldUI();syncSpiritButton();const b=document.getElementById('skill');if(!b)return;if(playerRole==='survivor'&&state==='play'&&IDS.includes(survivorVisual)){b.style.display=survivorVisual==='collector'?'none':'block';b.disabled=false;if(survivorVisual==='traveler'){b.textContent=S.shSoulSwapUsed?'魂共鳴（使用済み）':(S.soul?'魂共鳴（位置交換）':'魂共鳴（魂化後に使用）');b.disabled=!!S.shSoulSwapUsed;}if(survivorVisual==='helper'){b.textContent=(S.shSupportCD>0?'補助 CD '+Math.ceil(S.shSupportCD)+'秒':'補助');b.disabled=!S.soul||S.shSupportCD>0;}if(survivorVisual==='magician'){b.textContent=S.shMagicMark?'印へ瞬間移動（残り'+S.shMagicCharges+'）':'マジックステッキ（残り'+S.shMagicCharges+'）';b.disabled=!S.shMagicMark&&(S.shMagicCD>0||S.shMagicCharges<=0);}if(survivorVisual==='offense'){b.textContent=S.shBallDash>0?'タックル中止':'タックル開始（ボール '+Math.floor(S.shBall||0)+'%）';b.disabled=S.shBallDash<=0&&(S.shBallCD>0||S.shBall<9);}}};
