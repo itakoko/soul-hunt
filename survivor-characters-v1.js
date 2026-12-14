@@ -143,12 +143,58 @@ function aiRole(id,fallback){const store=typeof AI_PROFILE_STORE!=='undefined'?A
 function initV(v){v.shSupportSpeedUntil=0;v.shSupportDecodeUntil=0;v.shHitSpeedUntil=0;v.shTravelChase=0;v.shTravelStacks=0;v.shSoulSwapUsed=false;v.shMagicCharges=3;v.shMagicCD=0;v.shMagicMark=null;v.shInvisibleUntil=0;v.shBall=100;v.shBallCD=0;v.shBallDash=0;v.shBallDistance=0;v.shBallDir={x:1,y:0};v.shBallSteer=null;v.shRescueDecode=0;v.shFragments=0;}
 const dist=(a,b)=>Math.hypot((a.x||0)-(b.x||0),(a.y||0)-(b.y||0));
 function say(t){if(typeof window.say==='function')window.say(t);}
-function abilityNew(){if(playerRole!=='survivor'||state!=='play')return false;const id=survivorVisual,now=performance.now();
-if(id==='traveler'){if(S.shSoulSwapUsed)return say('魂との位置交換は1試合に1回です。');if(!S.soul)return say('先に「魂化」ボタンで魂を出し、魂を移動させてください。');const bx=Number(S.x),by=Number(S.y),tx=Number(S.sx),ty=Number(S.sy);if(![bx,by,tx,ty].every(Number.isFinite))return say('魂の位置を確認できません。魂化し直してください。');if(dist({x:tx,y:ty},S)<8)return say('魂を移動させてから位置交換してください。');if(typeof circleBlocked==='function'&&circleBlocked(tx,ty,16))return say('魂の位置に障害物があるため交換できません。');S.x=tx;S.y=ty;S.sx=bx;S.sy=by;S.soul=false;S.soulTarget=null;S.soulInitialized=true;S.shSoulSwapUsed=true;const sb=document.getElementById('soul');if(sb){sb.textContent='魂化';}return say('共鳴交換：本体と魂の位置を入れ替えました。');}
-if(id==='helper'){if(!S.soul)return say('魂化して味方に触れてください。');if((S.shSupportCD||0)>0)return say('補助：あと'+Math.ceil(S.shSupportCD)+'秒');const target=SURVIVORS().filter(v=>v!==S&&v.alive!==false&&!v.down&&!v.escaped).sort((a,b)=>dist({x:S.sx,y:S.sy},a)-dist({x:S.sx,y:S.sy},b))[0];if(!target||dist({x:S.sx,y:S.sy},target)>62)return say('味方の近くまで魂を移動してください。');target.shSupportSpeedUntil=now+15000;target.shSupportDecodeUntil=now+30000;S.shSupportCD=40;return say('補助を発動：味方を支援！');}
-if(id==='magician'){if(!S.shMagicMark&&(S.shMagicCD||0)>0)return say('ステッキ：あと'+Math.ceil(S.shMagicCD)+'秒');if(!S.shMagicMark&&(S.shMagicCharges||0)<=0)return say('ステッキを使い切りました。');if(!S.shMagicMark){const fx=+S.faceX||1,fy=+S.faceY||0,l=Math.hypot(fx,fy)||1,m={x:Math.max(24,Math.min(M.w-24,S.x+fx/l*160)),y:Math.max(24,Math.min(M.h-24,S.y+fy/l*160))};if(typeof circleBlocked==='function'&&circleBlocked(m.x,m.y,18))return say('印の位置に障害物があります。向きを変えてください。');S.shMagicMark=m;return say('印を設置しました。もう一度能力を押すと移動します。');}const m=S.shMagicMark;if(typeof circleBlocked==='function'&&circleBlocked(m.x,m.y,18))return say('印の位置に障害物があります。');S.x=m.x;S.y=m.y;S.sx=S.x;S.sy=S.y;S.shMagicMark=null;S.shMagicCharges=Math.max(0,S.shMagicCharges-1);S.shInvisibleUntil=now+2000;S.shMagicSpeedUntil=now+2000;S.shMagicCD=10;return say('瞬間移動！2秒間、姿を隠します。');}
-if(id==='offense'){if(S.shBallDash>0){S.shBallDash=0;S.shBallSteer=null;S.shBallCD=Math.max(Number(S.shBallCD)||0,5);return say('タックルを中断しました。');}if((S.shBallCD||0)>0||S.shBall<9)return say('ボールの回復を待ってください。');const fx=+S.faceX||1,fy=+S.faceY||0,l=Math.hypot(fx,fy)||1;S.shBallDir={x:fx/l,y:fy/l};S.shBallSteer=null;S.shBallDash=1;S.shBallDistance=0;return say('ラグビーボールでタックル！');}
-return false;}
+function useTravelerSkill(){
+ if(S.shSoulSwapUsed)return say('魂との位置交換は1試合に1回です。');
+ if(!S.soul)return say('先に「魂化」ボタンで魂を出し、魂を移動させてください。');
+ const bx=Number(S.x),by=Number(S.y),tx=Number(S.sx),ty=Number(S.sy);
+ if(![bx,by,tx,ty].every(Number.isFinite))return say('魂の位置を確認できません。魂化し直してください。');
+ if(dist({x:tx,y:ty},S)<8)return say('魂を移動させてから位置交換してください。');
+ if(typeof circleBlocked==='function'&&circleBlocked(tx,ty,16))return say('魂の位置に障害物があるため交換できません。');
+ S.x=tx;S.y=ty;S.sx=bx;S.sy=by;S.soul=false;S.soulTarget=null;S.soulInitialized=true;S.shSoulSwapUsed=true;
+ const sb=document.getElementById('soul');if(sb)sb.textContent='魂化';
+ return say('共鳴交換：本体と魂の位置を入れ替えました。');
+}
+function useHelperSkill(now){
+ if(!S.soul)return say('魂化して味方に触れてください。');
+ if((S.shSupportCD||0)>0)return say('補助：あと'+Math.ceil(S.shSupportCD)+'秒');
+ const target=SURVIVORS().filter(v=>v!==S&&v.alive!==false&&!v.down&&!v.escaped).sort((a,b)=>dist({x:S.sx,y:S.sy},a)-dist({x:S.sx,y:S.sy},b))[0];
+ if(!target||dist({x:S.sx,y:S.sy},target)>62)return say('味方の近くまで魂を移動してください。');
+ target.shSupportSpeedUntil=now+15000;target.shSupportDecodeUntil=now+30000;S.shSupportCD=40;
+ return say('補助を発動：味方を支援！');
+}
+function useMagicianSkill(now){
+ if(!S.shMagicMark&&(S.shMagicCD||0)>0)return say('ステッキ：あと'+Math.ceil(S.shMagicCD)+'秒');
+ if(!S.shMagicMark&&(S.shMagicCharges||0)<=0)return say('ステッキを使い切りました。');
+ if(!S.shMagicMark){
+  const fx=+S.faceX||1,fy=+S.faceY||0,l=Math.hypot(fx,fy)||1,m={x:Math.max(24,Math.min(M.w-24,S.x+fx/l*160)),y:Math.max(24,Math.min(M.h-24,S.y+fy/l*160))};
+  if(typeof circleBlocked==='function'&&circleBlocked(m.x,m.y,18))return say('印の位置に障害物があります。向きを変えてください。');
+  S.shMagicMark=m;return say('印を設置しました。もう一度能力を押すと移動します。');
+ }
+ const m=S.shMagicMark;
+ if(typeof circleBlocked==='function'&&circleBlocked(m.x,m.y,18))return say('印の位置に障害物があります。');
+ S.x=m.x;S.y=m.y;S.sx=S.x;S.sy=S.y;S.shMagicMark=null;S.shMagicCharges=Math.max(0,S.shMagicCharges-1);
+ S.shInvisibleUntil=now+2000;S.shMagicSpeedUntil=now+2000;S.shMagicCD=10;
+ return say('瞬間移動！2秒間、姿を隠します。');
+}
+function useOffenseSkill(){
+ if(S.shBallDash>0){S.shBallDash=0;S.shBallSteer=null;S.shBallCD=Math.max(Number(S.shBallCD)||0,5);return say('タックルを中断しました。');}
+ if((S.shBallCD||0)>0||S.shBall<9)return say('ボールの回復を待ってください。');
+ const fx=+S.faceX||1,fy=+S.faceY||0,l=Math.hypot(fx,fy)||1;
+ S.shBallDir={x:fx/l,y:fy/l};S.shBallSteer=null;S.shBallDash=1;S.shBallDistance=0;
+ return say('ラグビーボールでタックル！');
+}
+const NEW_SKILL_HANDLERS=Object.freeze({
+ traveler:useTravelerSkill,
+ helper:useHelperSkill,
+ magician:useMagicianSkill,
+ collector:()=>false,
+ offense:useOffenseSkill
+});
+function abilityNew(){
+ if(playerRole!=='survivor'||state!=='play')return false;
+ const handler=NEW_SKILL_HANDLERS[survivorVisual];
+ return typeof handler==='function'?handler(performance.now()):false;
+}
 function spawnCollectibles(){if(!window.__shCollectibleSouls){const sources=Array.isArray(cps)&&cps.length?cps:[{x:M.w*.2,y:M.h*.2},{x:M.w*.8,y:M.h*.2},{x:M.w*.5,y:M.h*.5},{x:M.w*.2,y:M.h*.8},{x:M.w*.8,y:M.h*.8}];window.__shCollectibleSouls=Array.from({length:10},(_,i)=>{const p=sources[i%sources.length],ring=Math.floor(i/sources.length),angle=i*2.399963;return{x:Math.max(24,Math.min(M.w-24,p.x+Math.cos(angle)*(34+ring*24))),y:Math.max(24,Math.min(M.h-24,p.y+Math.sin(angle)*(34+ring*24))),got:false};});}}
 function collectSoul(v=S){if(roleOf(v)!=='collector'||!v.soul||(v.shFragments||0)>=10)return false;spawnCollectibles();const q=window.__shCollectibleSouls.find(q=>!q.got&&Math.hypot(q.x-v.sx,q.y-v.sy)<44);if(!q)return false;q.got=true;v.shFragments++;if(v===S)say('小さな魂を回収！解読速度+'+(v.shFragments*2)+'%');return true;}
 function status(){renderSoulMarkers();const el=document.getElementById('sh-new-status');if(!el)return;if(state!=='play'||playerRole!=='survivor'||!IDS.includes(survivorVisual)){el.style.display='none';return;}el.style.display='block';if(survivorVisual==='magician')el.innerHTML='ステッキ：'+S.shMagicCharges+'/3<br>クールタイム：'+Math.ceil(S.shMagicCD||0)+'秒';else if(survivorVisual==='offense'){el.innerHTML='ボール耐久：'+Math.floor(S.shBall||0)+'%<br>'+(S.shBallDash>0?'タックル中（能力ボタンで中止）':'クールタイム '+Math.ceil(S.shBallCD||0)+'秒');const b=document.getElementById('skill');if(b){b.textContent=S.shBallDash>0?'タックル中止':'タックル開始';b.disabled=S.shBallDash<=0&&((S.shBallCD||0)>0||S.shBall<9);}}else if(survivorVisual==='collector')el.innerHTML='小さな魂：'+(S.shFragments||0)+'/10<br>解読ボーナス：+'+((S.shFragments||0)*2)+'%';else if(survivorVisual==='helper')el.innerHTML='補助クールタイム：'+Math.ceil(S.shSupportCD||0)+'秒<br>魂状態で味方に接触';else el.innerHTML='チェイス解読強化：+'+((S.shTravelStacks||0)*3)+'%<br>位置交換：'+(S.shSoulSwapUsed?'使用済み':'1回使用可能');}
