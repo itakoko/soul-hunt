@@ -891,8 +891,6 @@
       return oldUpdate.apply(this, arguments);
     }
     Idora.tick(game.state, dt);
-    if (playerRole === 'hunter') advanceControlledAttack(dt);
-    if (game.attack?.phase === 'recovery' && (!actor() || actor().attackRecovery <= 0)) game.attack = null;
     if (playerRole === 'hunter') syncHunterFromActor();
     if (game.state.presence >= 2 && HN.palletBreaking && HN.palletBreaking.breaking) {
       HN.palletBreaking.breakElapsed = (Number(HN.palletBreaking.breakElapsed) || 0) + dt * (Idora.CONFIG.followerPalletBreakBonusPresence2 / 100);
@@ -934,6 +932,12 @@
         }
       }
       syncActorFromHunter();
+      // Resolve the character-owned attack only after the shared legacy update
+      // has completed. The legacy tick can still reconcile HN/actor positions;
+      // resolving before it allowed the shared hunter pass to overwrite the
+      // controlled follower state before hit/cooldown were committed.
+      advanceControlledAttack(dt);
+      if (game.attack?.phase === 'recovery' && (!actor() || actor().attackRecovery <= 0)) game.attack = null;
     }
     followActors(dt);
     if (playerRole === 'hunter') enforceControlledRange(dt);
