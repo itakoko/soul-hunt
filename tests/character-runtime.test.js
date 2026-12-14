@@ -163,3 +163,12 @@ test('Flaballow and Ivy hunter controls have separate guarded implementations',(
  assert.match(index,/registerControl\('hunter','flab','hSoulReturn',returnFlabSoulToBody\)/);
  assert.match(index,/registerControl\('hunter','ivy','hSoulReturn',returnIvySoulToBody\)/);
 });
+
+
+test('new survivor passive updates are split into per-character tick handlers',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
+ for(const name of ['Traveler','Helper','Magician','Collector','Offense'])assert.match(source,new RegExp('function tick'+name+'\\('));
+ assert.match(source,/const NEW_CHARACTER_TICK_HANDLERS=Object\.freeze\(/);
+ for(const id of ['traveler','helper','magician','collector','offense'])assert.match(source,new RegExp(id+':tick[A-Za-z]+'));
+ assert.match(source,/function tick\(dt\)[\s\S]*NEW_CHARACTER_TICK_HANDLERS\[survivorVisual\]/);
+});
