@@ -329,6 +329,19 @@ test('Flaballow and Ivy hunter controls have separate guarded implementations',(
 });
 
 
+test('all nine survivor AI movement modifiers are isolated in character-owned handlers',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ assert.match(source,/const AI_MOVEMENT_HANDLERS=Object\.freeze\(/);
+ for(const id of ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense']){
+  assert.match(source,new RegExp(id+':'));
+  assert.match(source,/registerControl\('survivor',id,'aiMovement'/);
+ }
+ assert.match(index,/invokeFor\('survivor',characterId,'aiMovement',A,aiMovement\)/);
+ assert.doesNotMatch(index,/if\(A\.role==='doctor'\)speed\*=0\.95/);
+ assert.doesNotMatch(index,/if\(A\.role==='mercenary'\)speed\*=/);
+});
+
 test('new survivor AI preparation and passive updates are owned by per-character handler maps',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
  assert.match(source,/const AI_PREPARE_HANDLERS=Object\.freeze\(\{traveler:prepareTravelerAI,helper:prepareHelperAI,collector:prepareCollectorAI\}\)/);
@@ -367,7 +380,7 @@ test('all nine survivor scopes bind their character-specific legacy fields at ma
 test('isolated runtime and character module cache keys are wired into the game page',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  assert.match(index,/character-runtime\.js\?v=20261215-5/);
- assert.match(index,/survivor-characters-v1\.js\?v=20261215-7/);
+ assert.match(index,/survivor-characters-v1\.js\?v=20261215-8/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
  assert.match(index,/hunter-characters-v1\.js\?v=20261215-5/);
  assert.match(index,/idora-integration\.js\?v=20261215-3/);
