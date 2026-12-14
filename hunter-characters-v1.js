@@ -17,7 +17,7 @@
    if(state==='play'&&playerRole==='survivor'&&hunterVisual==='flab')HN.flabAI=Math.max(0,(Number(HN.flabAI)||0)-Math.max(0,Number(dt)||0));
   });
   runtime.register('hunter','ivy','update',({dt})=>{
-   if(state!=='play'||playerRole!=='survivor'||hunterVisual!=='ivy')return;
+   if(state!=='play'||hunterVisual!=='ivy')return;
    const step=Math.max(0,Number(dt)||0);
    ivyUpdateCooldowns(step);ivyUpdateCarry(step);
    ['soulStoneFx','ivySoulStoneFx','ivyTransferFx'].forEach(key=>{const fx=HN[key];if(fx){fx.ttl-=step;if(fx.ttl<=0)HN[key]=null;}});
