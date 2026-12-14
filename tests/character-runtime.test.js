@@ -165,6 +165,17 @@ test('hunter positions, facing, attack state, and character resources never leak
  assert.equal(ivy.x,88);assert.equal(ivy.dirX,1);assert.equal(ivy.fourSouls.length,0);
 });
 
+test('Flaballow and Ivy AI skill decisions are registered in their own runtime scopes',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ assert.match(source,/runtime\.register\('hunter','flab','aiDecision'/);
+ assert.match(source,/runtime\.register\('hunter','ivy','aiDecision'/);
+ assert.match(index,/dispatchFor\('hunter',hunterVisual,'aiDecision'/);
+ const decision=index.slice(index.indexOf('function aiHunterDecision'),index.indexOf('function update(dt)'));
+ assert.doesNotMatch(decision,/if\(hunterVisual==='flab'\)/);
+ assert.doesNotMatch(decision,/if\(hunterVisual==='ivy'\)/);
+});
+
 test('Flaballow, Ivy, and Idora bind every mutable hunter engine field to separate scopes',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
  assert.match(source,/HUNTER_RUNTIME_FIELDS=Object\.freeze\(Object\.keys\(HUNTER_RUNTIME_DEFAULTS\)\)/);
@@ -339,7 +350,7 @@ test('isolated runtime and character module cache keys are wired into the game p
  assert.match(index,/character-runtime\.js\?v=20261215-5/);
  assert.match(index,/survivor-characters-v1\.js\?v=20261215-5/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
- assert.match(index,/hunter-characters-v1\.js\?v=20261215-4/);
+ assert.match(index,/hunter-characters-v1\.js\?v=20261215-5/);
 });
 
 
