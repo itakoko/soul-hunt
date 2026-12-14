@@ -206,6 +206,13 @@ test('AI brain state for every hunter and survivor character is independent',()=
  assert.equal(idora.mode,'approach');assert.equal(idora.predicted,null);
 });
 
+test('survivor AI dynamic soul re-entry and path state has per-character defaults',()=>{
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ assert.match(index,/AI_SURVIVOR_DYNAMIC_DEFAULTS=\{[^}]*soulReentryCD:0,soulRearm:true/);
+ assert.match(index,/const ai=survivorAIState\(\);/);
+ assert.doesNotMatch(index,/survivorAIState\(\)=\{\}/);
+});
+
 test('survivor and hunter AI decision brains are isolated by character runtime scope',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  const hunter=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
