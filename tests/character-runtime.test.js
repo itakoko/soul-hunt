@@ -181,6 +181,11 @@ test('player and opposing AI can keep separate active scopes at the same time',(
  assert.equal(hunterCalls,1);
  assert.equal(survivorCalls,1);
  R.deactivate();
+ const updates=[];
+ R.register('hunter','idora','update',()=>updates.push('hunter:idora'));
+ R.register('survivor','doctor','update',()=>updates.push('survivor:doctor'));
+ assert.equal(R.dispatchActive('update',.016),2);
+ assert.deepEqual(updates,['hunter:idora','survivor:doctor']);
 });
 
 test('deactivate runs leave hooks and clears active scope',()=>{
