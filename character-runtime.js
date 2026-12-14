@@ -14,7 +14,7 @@
     if(!scopes.has(key)){
       scopes.set(key,{
         side,id,state:Object.create(null),actors:new Map(),controls:new Map(),
-        hooks:{update:new Set(),render:new Set(),enter:new Set(),leave:new Set()}
+        hooks:{update:new Set(),render:new Set(),aiPrepare:new Set(),aiPostUpdate:new Set(),enter:new Set(),leave:new Set()}
       });
     }
     return scopes.get(key);
