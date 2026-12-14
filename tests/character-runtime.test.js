@@ -286,8 +286,8 @@ test('Flaballow and Ivy hunter controls have separate guarded implementations',(
  assert.match(hunter,/runtime\.register\('hunter','flab','update'/);
  assert.match(hunter,/runtime\.register\('hunter','ivy','update'/);
  assert.match(hunter,/if\(state!=='play'\|\|hunterVisual!=='ivy'\)return/);
- assert.doesNotMatch(index,/ivyUpdateCooldowns\(dt\)/);
- assert.doesNotMatch(index,/ivyUpdateCarry\(dt\)/);
+ assert.equal((index.match(/ivyUpdateCooldowns\(dt\)/g)||[]).length,1); // declaration only; calls use the scoped step value
+ assert.equal((index.match(/ivyUpdateCarry\(dt\)/g)||[]).length,1); // declaration only
  assert.doesNotMatch(index,/HN\.flabAI=Math\.max\(0,\(HN\.flabAI\|\|0\)-dt\)/);
 });
 
