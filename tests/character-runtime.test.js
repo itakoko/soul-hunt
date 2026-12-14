@@ -1,8 +1,83 @@
 'use strict';
-const test=require('node:test');const assert=require('node:assert/strict');const fs=require('node:fs');const path=require('node:path');const vm=require('node:vm');
-const source=fs.readFileSync(path.join(__dirname,'..','character-runtime.js'),'utf8');const window={};vm.runInNewContext(source,{window});const R=window.SoulHuntCharacterRuntime;
-test('each character has independent state and controls',()=>{const ivy=R.getScope('hunter','ivy'),flab=R.getScope('hunter','flab');ivy.state.soul=true;assert.equal(flab.state.soul,undefined);let calls=0;R.registerControl('hunter','ivy','soul',()=>calls++);R.activate('hunter','flab');assert.equal(R.invokeControl('soul'),false);R.activate('hunter','ivy');assert.equal(R.invokeControl('soul'),true);assert.equal(calls,1);});
-test('only active character update hooks execute',()=>{const seen=[];R.register('survivor','doctor','update',()=>seen.push('doctor'));R.register('survivor','mercenary','update',()=>seen.push('mercenary'));R.activate('survivor','doctor');R.dispatch('update',.016);R.activate('survivor','mercenary');R.dispatch('update',.016);assert.deepEqual(seen,['doctor','mercenary']);});
-test('switching character calls leave and enter lifecycle hooks',()=>{const seen=[];R.register('hunter','ivy','leave',()=>seen.push('leave'));R.register('hunter','flab','enter',()=>seen.push('enter'));R.activate('hunter','ivy');R.activate('hunter','flab');R.activate('hunter','flab');assert.deepEqual(seen,['leave','enter']);});
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+const source=fs.readFileSync(path.join(__dirname,'..','character-runtime.js'),'utf8');
+const window={};
+vm.runInNewContext(source,{window});
+const R=window.SoulHuntCharacterRuntime;
 
-test('survivor soul marker requires that survivor to be actively soulified',()=>{assert.equal(R.getSoulPosition({soul:false,sx:100,sy:200}),null);const pos=R.getSoulPosition({soul:true,sx:100,sy:200});assert.equal(pos.x,100);assert.equal(pos.y,200);assert.equal(R.getSoulPosition({soul:true,x:100,y:200}),null);});
+test('each character has independent state and controls',()=>{
+ const ivy=R.getScope('hunter','ivy'),flab=R.getScope('hunter','flab');
+ ivy.state.soul=true;
+ assert.equal(flab.state.soul,undefined);
+ let calls=0;
+ R.registerControl('hunter','ivy','soul',()=>calls++);
+ R.activate('hunter','flab');
+ assert.equal(R.invokeControl('soul'),false);
+ R.activate('hunter','ivy');
+ assert.equal(R.invokeControl('soul'),true);
+ assert.equal(calls,1);
+});
+
+test('only active character update hooks execute',()=>{
+ const seen=[];
+ R.register('survivor','doctor','update',()=>seen.push('doctor'));
+ R.register('survivor','mercenary','update',()=>seen.push('mercenary'));
+ R.activate('survivor','doctor');
+ R.dispatch('update',.016);
+ R.activate('survivor','mercenary');
+ R.dispatch('update',.016);
+ assert.deepEqual(seen,['doctor','mercenary']);
+});
+
+test('switching character calls leave and enter lifecycle hooks',()=>{
+ const seen=[];
+ R.register('hunter','ivy','leave',()=>seen.push('leave'));
+ R.register('hunter','flab','enter',()=>seen.push('enter'));
+ R.activate('hunter','ivy');
+ R.activate('hunter','flab');
+ R.activate('hunter','flab');
+ assert.deepEqual(seen,['leave','enter']);
+});
+
+test('survivor soul marker requires that survivor to be actively soulified',()=>{
+ assert.equal(R.getSoulPosition({soul:false,sx:100,sy:200}),null);
+ const pos=R.getSoulPosition({soul:true,sx:100,sy:200});
+ assert.equal(pos.x,100);
+ assert.equal(pos.y,200);
+ assert.equal(R.getSoulPosition({soul:true,x:100,y:200}),null);
+});
+
+test('actor state is isolated by character and actor identity',()=>{
+ const survivorIds=['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense'];
+ const states=survivorIds.map((id,index)=>R.actorState('survivor',id,'ai-'+index,{hp:2}));
+ states[0].hp=1;
+ assert.equal(states[1].hp,2);
+ assert.equal(R.actorState('survivor','itako','ai-0').hp,1);
+ const idoraBody=R.actorState('hunter','idora','body',{soul:false});
+ const idoraFollower=R.actorState('hunter','idora','follower-1',{soul:true});
+ assert.equal(idoraBody.soul,false);
+ assert.equal(idoraFollower.soul,true);
+ assert.notEqual(idoraBody,idoraFollower);
+});
+
+test('explicit dispatch and control invocation never depend on the active character',()=>{
+ let calls=0;
+ R.registerControl('hunter','flab','attack',()=>calls++);
+ R.activate('survivor','doctor');
+ assert.equal(R.invokeFor('hunter','flab','attack'),true);
+ assert.equal(R.invokeControl('attack'),false);
+ assert.equal(calls,1);
+});
+
+test('deactivate runs leave hooks and clears active scope',()=>{
+ let left=0;
+ R.register('survivor','doctor','leave',()=>left++);
+ R.activate('survivor','doctor');
+ R.deactivate();
+ assert.equal(R.getActive(),null);
+ assert.equal(left,1);
+});
