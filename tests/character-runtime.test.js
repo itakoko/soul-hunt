@@ -408,6 +408,18 @@ test('all survivor AI skill choices route through character-owned handlers',()=>
  assert.doesNotMatch(core,/if\(A\.role==='gambler'\)\s*\{[\s\S]*allyGamblerBetFor/);
 });
 
+test('Itako and Gambler AI timers plus Mercenary dash gating are character-owned',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ assert.match(source,/const AI_TIMERS_HANDLERS=Object\.freeze\(/);
+ assert.match(source,/registerControl\('survivor',id,'aiTimers'/);
+ assert.match(source,/mercenary:\(v,ctx\)=>\{[^}]*ctx\.skipMovement=/);
+ assert.match(index,/invokeFor\('survivor',characterId,'aiTimers',A,\{dt\}\)/);
+ assert.match(index,/if\(aiMovement\.skipMovement\)/);
+ assert.doesNotMatch(index,/A\.gamblerCD=Math\.max/);
+ assert.doesNotMatch(index,/if\(A\.elbowDash>0\)/);
+});
+
 test('all nine survivor AI movement modifiers are isolated in character-owned handlers',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
