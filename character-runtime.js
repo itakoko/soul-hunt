@@ -74,7 +74,7 @@
     }
     const proto=Object.getPrototypeOf(value);
     if(proto!==Object.prototype&&proto!==null)return value;
-    const copy=Object.create(null);seen.set(value,copy);
+    const copy=Object.create(proto);seen.set(value,copy);
     Object.keys(value).forEach(key=>{copy[key]=cloneState(value[key],seen);});
     return copy;
   }
