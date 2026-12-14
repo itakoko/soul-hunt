@@ -4367,6 +4367,16 @@ function restoreActiveHunterProfile(){
 }
 function closeEditor(){editing=false;drag=null;document.body.classList.remove('sh-layout-editing');screen.style.display='none';document.querySelectorAll('.sh-layout-selected').forEach(e=>e.classList.remove('sh-layout-selected'));restoreVisibility();restoreActiveHunterProfile();save();toggle.style.display='block';}
 toggle.addEventListener('click',openEditor);$('sh-layout-close').addEventListener('click',closeEditor);
+const previousStartForLayout=window.startMatch;
+if(typeof previousStartForLayout==='function'&&!previousStartForLayout.__shLayoutRestoreWrapped){
+ window.startMatch=function(){
+  const result=previousStartForLayout.apply(this,arguments);
+  if(playerRole==='hunter')restoreActiveHunterProfile();
+  return result;
+ };
+ window.startMatch.__shLayoutRestoreWrapped=true;
+}
+window.addEventListener('resize',()=>{if(!editing&&playerRole==='hunter'&&state==='play')restoreActiveHunterProfile();});
 side.addEventListener('change',()=>{charOptions();setProfile(side.value+':'+character.value);});$('sh-layout-copy-to-character').addEventListener('click',copyLayoutToCharacter);
 character.addEventListener('change',()=>setProfile(side.value+':'+character.value));
 target.addEventListener('change',()=>{selected=target.value;syncPanel();});
