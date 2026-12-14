@@ -234,7 +234,9 @@ test('hunter runtime scopes include dynamic traits, vault, carry, possession, an
 
 test('Flaballow and Ivy CPU combat tactics are registered in their own runtime scopes',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
+ const runtime=fs.readFileSync(path.join(__dirname,'..','character-runtime.js'),'utf8');
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ assert.match(runtime,/aiCombat:new Set\(\)/);
  assert.match(source,/runtime\.register\('hunter','flab','aiCombat'/);
  assert.match(source,/runtime\.register\('hunter','ivy','aiCombat'/);
  assert.match(index,/dispatchFor\('hunter',hunterVisual,'aiCombat'/);
