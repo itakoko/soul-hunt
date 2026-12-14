@@ -165,6 +165,13 @@ test('hunter positions, facing, attack state, and character resources never leak
  assert.equal(ivy.x,88);assert.equal(ivy.dirX,1);assert.equal(ivy.fourSouls.length,0);
 });
 
+test('Idora AI decisions are registered in the Idora hunter runtime scope',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','idora-integration.js'),'utf8');
+ assert.match(source,/runtime\.register\('hunter','idora','aiDecision'/);
+ assert.match(source,/dispatchFor\('hunter','idora','aiDecision'/);
+ assert.match(source,/if\(active\(\)\)[\s\S]*dispatchFor\('hunter','idora','aiDecision'/);
+});
+
 test('Flaballow and Ivy AI skill decisions are registered in their own runtime scopes',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
