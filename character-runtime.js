@@ -64,10 +64,24 @@
   function dispatch(kind,dt,context){
     return !!active&&dispatchFor(active.side,active.id,kind,dt,context);
   }
+  function cloneState(value,seen=new WeakMap()){
+    if(value===null||typeof value!=='object')return value;
+    if(seen.has(value))return seen.get(value);
+    if(Array.isArray(value)){
+      const copy=[];seen.set(value,copy);
+      value.forEach(item=>copy.push(cloneState(item,seen)));
+      return copy;
+    }
+    const proto=Object.getPrototypeOf(value);
+    if(proto!==Object.prototype&&proto!==null)return value;
+    const copy=Object.create(null);seen.set(value,copy);
+    Object.keys(value).forEach(key=>{copy[key]=cloneState(value[key],seen);});
+    return copy;
+  }
   function actorState(side,id,actorId,initial){
     const s=scope(side,id);
     const key=String(actorId);
-    if(!s.actors.has(key))s.actors.set(key,Object.assign(Object.create(null),initial||{}));
+    if(!s.actors.has(key))s.actors.set(key,cloneState(initial||{}));
     return s.actors.get(key);
   }
   function getSoulPosition(character){
