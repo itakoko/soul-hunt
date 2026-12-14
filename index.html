@@ -1798,7 +1798,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
   const actorId=typeof survivorId==='function'?survivorId(A):(A.id||'ai-actor');
   if(runtime&&characterId&&actorId){
     const scopedAI=runtime.actorState('survivor',characterId,actorId,A.ai||defaultAI);
-    if(scopedAI!==A.ai){Object.assign(scopedAI,A.ai||defaultAI);A.ai=scopedAI;}
+    if(scopedAI!==A.ai){Object.keys(scopedAI).forEach(key=>delete scopedAI[key]);Object.assign(scopedAI,A.ai||defaultAI);A.ai=scopedAI;}
   }
   const a=A.ai;
   if(!a.profile)attachAIProfile(A,A===ALLY2?'survivor-2':A===ALLY3?'survivor-3':A===ALLY4?'survivor-4':'survivor-1');
