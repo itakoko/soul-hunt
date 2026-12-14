@@ -85,7 +85,7 @@
     return s.actors.get(key);
   }
   const actorBindings=new WeakMap();
-  function bindActorState(side,id,actor,fields,actorId){
+  function bindActorState(side,id,actor,fields,actorId,initialState){
     if(!actor||typeof actor!=='object'||!Array.isArray(fields))return null;
     const key=actorId==null?(actor.id==null?'actor':String(actor.id)):String(actorId);
     const state=actorState(side,id,key,{});
@@ -98,7 +98,7 @@
       const previous=bindings.get(field);
       if(previous&&previous.state===state)return;
       const current=actor[field];
-      if(!Object.prototype.hasOwnProperty.call(state,field))state[field]=cloneState(current);
+      if(!Object.prototype.hasOwnProperty.call(state,field)){const seed=initialState&&Object.prototype.hasOwnProperty.call(initialState,field)?initialState[field]:current;state[field]=cloneState(seed);}
       try{
         Object.defineProperty(actor,field,{
           configurable:true,
