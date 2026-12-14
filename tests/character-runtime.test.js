@@ -388,7 +388,7 @@ test('shared survivor AI core contains no role-specific character branches',()=>
  const end=index.indexOf('window.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI',start);
  assert.ok(start>=0&&end>start,'shared survivor AI core must be present');
  const core=index.slice(start,end);
- assert.doesNotMatch(core,/if\s*\([^)]*\.role\s*===\s*['"](?:itako|gambler|doctor|mercenary|traveler|helper|magician|collector|offense)['"]);
+ assert.doesNotMatch(core,/if\s*\([^)]*\.role\s*===\s*['"](?:itako|gambler|doctor|mercenary|traveler|helper|magician|collector|offense)['"])/);
  assert.doesNotMatch(core,/\.gambler[A-Z]/);
  assert.doesNotMatch(core,/\.doctor[A-Z]/);
  assert.doesNotMatch(core,/\.elbow[A-Z]/);
