@@ -100,12 +100,15 @@
     return s.actors.get(key);
   }
   const actorBindings=new WeakMap();
+  const actorBaseValues=new WeakMap();
   function bindActorState(side,id,actor,fields,actorId,initialState){
     if(!actor||typeof actor!=='object'||!Array.isArray(fields))return null;
     const key=actorId==null?(actor.id==null?'actor':String(actor.id)):String(actorId);
     const state=actorState(side,id,key+':bound-fields',{});
     let bindings=actorBindings.get(actor);
     if(!bindings){bindings=new Map();actorBindings.set(actor,bindings);}
+    let baseValues=actorBaseValues.get(actor);
+    if(!baseValues){baseValues=new Map();actorBaseValues.set(actor,baseValues);}
     fields.forEach(field=>{
       if(typeof field!=='string'||!field)return;
       const descriptor=Object.getOwnPropertyDescriptor(actor,field);
@@ -113,7 +116,15 @@
       const previous=bindings.get(field);
       if(previous&&previous.state===state)return;
       const current=actor[field];
-      if(!Object.prototype.hasOwnProperty.call(state,field)){const seed=initialState&&Object.prototype.hasOwnProperty.call(initialState,field)?initialState[field]:current;state[field]=cloneState(seed);}
+      // Capture the actor's pre-binding value once. Re-scoping a reused legacy
+      // object must not seed a new character from the previous character's getter.
+      if(!baseValues.has(field))baseValues.set(field,cloneState(current));
+      if(!Object.prototype.hasOwnProperty.call(state,field)){
+        const seed=initialState&&Object.prototype.hasOwnProperty.call(initialState,field)
+          ?initialState[field]
+          :baseValues.get(field);
+        state[field]=cloneState(seed);
+      }
       try{
         Object.defineProperty(actor,field,{
           configurable:true,
