@@ -196,7 +196,7 @@ test('Flaballow and Ivy AI skill decisions are registered in their own runtime s
 
 test('Flaballow, Ivy, and Idora bind every mutable hunter engine field to separate scopes',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
- assert.match(source,/HUNTER_RUNTIME_FIELDS=Object\.freeze\(Object\.keys\(HUNTER_RUNTIME_DEFAULTS\)\)/);
+ assert.match(source,/HUNTER_RUNTIME_FIELDS=Object\.freeze\(\[\.\.\.new Set\(\[\.\.\.Object\.keys\(HUNTER_RUNTIME_DEFAULTS\),\.\.\.Object\.keys\(HUNTER_RUNTIME_DYNAMIC_DEFAULTS\)/);
  assert.match(source,/HUNTER_RUNTIME_POSITION_FIELDS=Object\.freeze/);
  assert.match(source,/HUNTER_RUNTIME_INITIAL_STATE=Object\.fromEntries/);
  assert.match(source,/bindActorState\('hunter',id,HN,HUNTER_RUNTIME_FIELDS,'hunter-main',HUNTER_RUNTIME_INITIAL_STATE\)/);
