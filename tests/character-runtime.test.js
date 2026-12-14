@@ -144,3 +144,12 @@ test('new survivor skills register and invoke through their own character scope'
  assert.match(index,/function invokeSurvivorSkill\(\)/);
  assert.match(index,/if\(e\.key==='r'\)invokeSurvivorSkill\(\)/);
 });
+
+
+test('new survivor skill implementations are separated by character',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
+ for(const name of ['Traveler','Helper','Magician','Offense'])assert.match(source,new RegExp('function use'+name+'Skill\\('));
+ assert.match(source,/const NEW_SKILL_HANDLERS=Object\.freeze\(/);
+ for(const id of ['traveler','helper','magician','collector','offense'])assert.match(source,new RegExp(id+':(?:use[A-Za-z]+Skill|\\(\\)=>false)'));
+ assert.match(source,/function abilityNew\(\)[\s\S]*NEW_SKILL_HANDLERS\[survivorVisual\]/);
+});
