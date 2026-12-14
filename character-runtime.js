@@ -135,9 +135,11 @@
   }
   root.SoulHuntCharacterRuntime=Object.freeze({
     scope,activate,deactivate,register,registerControl,invokeFor,invokeControl,
-    invokeActiveControl:(side,name,...args)=>!!active&&active.side===side&&invokeControl(name,...args),
-    invokeActiveCharacterControl:(side,id,name,...args)=>!!active&&active.side===side&&active.id===id&&invokeControl(name,...args),
-    dispatchFor,dispatch,actorState,bindActorState,getSoulPosition,
-    getActive:()=>active,getScope:scope,list
+    invokeActiveControl:(side,name,...args)=>{const s=activeScopes.get(side);return !!s&&invokeFor(side,s.id,name,...args);},
+    invokeActiveCharacterControl:(side,id,name,...args)=>{const s=activeScopes.get(side);return !!s&&s.id===id&&invokeFor(side,id,name,...args);},
+    dispatchFor,dispatch,dispatchActive,actorState,bindActorState,getSoulPosition,
+    getActive:(side)=>side?activeScopes.get(side)||null:lastActive,
+    getActiveScopes:()=>Array.from(activeScopes.values()),
+    getScope:scope,list
   });
 })(window);
