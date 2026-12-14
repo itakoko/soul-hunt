@@ -84,6 +84,30 @@ test('actor state cloning preserves cycles without sharing the original object',
  assert.equal(initial.value,1);
 });
 
+test('legacy actor fields bind to isolated state for all nine survivors',()=>{
+ const ids=['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense'];
+ const actors=ids.map(id=>({id:'shared-ai',soul:false,ai:{mode:'decode'},special:{charges:2}}));
+ const states=ids.map((id,i)=>R.bindActorState('survivor',id,actors[i],['soul','ai','special'],'shared-ai'));
+ actors[0].soul=true;actors[0].ai.mode='rescue';actors[0].special.charges=0;
+ assert.equal(actors[1].soul,false);
+ assert.equal(actors[1].ai.mode,'decode');
+ assert.equal(actors[1].special.charges,2);
+ assert.notEqual(states[0],states[1]);
+ assert.equal(states[0].ai,actors[0].ai);
+});
+
+test('actor field binding can re-scope a reused legacy player object',()=>{
+ const player={soul:false,skillState:{charges:3}};
+ const first=R.bindActorState('survivor','itako',player,['soul','skillState'],'player');
+ player.soul=true;
+ const second=R.bindActorState('survivor','doctor',player,['soul','skillState'],'player');
+ player.skillState.charges=1;
+ assert.equal(first.soul,true);
+ assert.equal(second.soul,true);
+ assert.equal(first.skillState.charges,3);
+ assert.equal(second.skillState.charges,1);
+});
+
 test('AI brain identity changes with character while preserving each character history',()=>{
  const itako=R.actorState('survivor','itako','s2',{mode:'decode',profile:{name:'itako'}});
  const doctor=R.actorState('survivor','doctor','s2',{mode:'rescue',profile:{name:'doctor'}});
