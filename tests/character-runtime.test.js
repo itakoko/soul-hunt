@@ -365,6 +365,22 @@ test('survivor AI decode modifiers are defined per character and invoked by the 
  assert.doesNotMatch(index,/if\(A\.role==='collector'\)characterDecode/);
 });
 
+test('Itako soul entry and Gambler soul energy are dispatched through individual runtime handlers',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ assert.match(source,/const AI_SOUL_START_HANDLERS=Object\.freeze\(\{[\s\S]*itako:/);
+ assert.match(source,/const AI_SOUL_MOVE_HANDLERS=Object\.freeze\(/);
+ assert.match(source,/const AI_MOVEMENT_POST_HANDLERS=Object\.freeze\(/);
+ assert.match(source,/registerControl\('survivor',id,'aiSoulStart'/);
+ assert.match(source,/registerControl\('survivor',id,'aiSoulMove'/);
+ assert.match(source,/registerControl\('survivor',id,'aiMovementPost'/);
+ assert.match(index,/invokeFor\('survivor',characterId,'aiSoulStart',A/);
+ assert.match(index,/invokeFor\('survivor',characterId,'aiSoulMove',A/);
+ assert.match(index,/invokeFor\('survivor',characterId,'aiMovementPost',A/);
+ assert.doesNotMatch(index,/if\(A\.role==='itako'&&unclaimedSpirit/);
+ assert.doesNotMatch(index,/if\(A\.role==='gambler'&&A\._moving/);
+});
+
 test('all survivor AI skill choices route through character-owned handlers',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
@@ -428,7 +444,7 @@ test('all nine survivor scopes bind their character-specific legacy fields at ma
 test('isolated runtime and character module cache keys are wired into the game page',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  assert.match(index,/character-runtime\.js\?v=20261215-5/);
- assert.match(index,/survivor-characters-v1\.js\?v=20261215-12/);
+ assert.match(index,/survivor-characters-v1\.js\?v=20261215-13/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
  assert.match(index,/hunter-characters-v1\.js\?v=20261215-7/);
  assert.match(index,/idora-integration\.js\?v=20261215-3/);
