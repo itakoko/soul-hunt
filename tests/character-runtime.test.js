@@ -264,7 +264,9 @@ test('new survivor passive updates are split into per-character tick handlers',(
  for(const name of ['Traveler','Helper','Magician','Collector','Offense'])assert.match(source,new RegExp('function tick'+name+'\\('));
  assert.match(source,/const NEW_CHARACTER_TICK_HANDLERS=Object\.freeze\(/);
  for(const id of ['traveler','helper','magician','collector','offense'])assert.match(source,new RegExp(id+':tick[A-Za-z]+'));
- assert.match(source,/function tick\(dt\)[\s\S]*NEW_CHARACTER_TICK_HANDLERS\[survivorVisual\]/);
+ assert.match(source,/runtime\.register\('survivor',id,'update'/);
+ assert.match(source,/runtime\.register\('survivor',id,'update',\(\{dt\}\)=>/);
+ assert.doesNotMatch(source,/function tick\(dt\)[\s\S]*NEW_CHARACTER_TICK_HANDLERS\[survivorVisual\]/);
 });
 
 
@@ -280,7 +282,7 @@ test('all nine survivor scopes bind their character-specific legacy fields at ma
 test('isolated runtime and character module cache keys are wired into the game page',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  assert.match(index,/character-runtime\.js\?v=20261215-4/);
- assert.match(index,/survivor-characters-v1\.js\?v=20261215-2/);
+ assert.match(index,/survivor-characters-v1\.js\?v=20261215-3/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
  assert.match(index,/hunter-characters-v1\.js\?v=20261215-1/);
 });
