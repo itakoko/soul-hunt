@@ -48,6 +48,60 @@
    if(HN.fourActive&&near<180&&marked<3)window.hunterAIState().mode='pressure';
    context.handled=true;
   });
+  runtime.register('hunter','flab','aiCombat',({dt,context})=>{
+   const {a,victim,predicted,nearBody,nearSoul,presence,phase}=context;
+   if(phase==='beforeAttack'){
+    if(!victim.soul&&nearBody<52&&(a.flabBackstepCD||0)<=0){
+     const awayX=HN.x-victim.x,awayY=HN.y-victim.y,len=Math.hypot(awayX,awayY)||1;
+     const back={x:HN.x+awayX/len*54,y:HN.y+awayY/len*54};
+     const sideA={x:HN.x-awayY/len*48,y:HN.y+awayX/len*48},sideB={x:HN.x+awayY/len*48,y:HN.y-awayX/len*48};
+     const options=[back,sideA,sideB].filter(p=>p.x>24&&p.x<M.w-24&&p.y>24&&p.y<M.h-24&&!circleBlocked(p.x,p.y));
+     if(options.length){options.sort((p,q)=>Math.hypot(q.x-victim.x,q.y-victim.y)-Math.hypot(p.x-victim.x,p.y-victim.y));moveSolid(HN,options[0].x-HN.x,options[0].y-HN.y,105,dt);a.flabBackstepCD=1.0;a.mode='reposition';context.returnNow=true;return;}
+    }
+    if(!victim.soul){
+     const inAnyRegion=!!flabColorAt(victim),anyoneInRegion=SURVIVORS().some(v=>!v.soul&&!!flabColorAt(v));
+     if(!anyoneInRegion&&HN.fourActive){
+      HN._flabNoTargetTimer=(HN._flabNoTargetTimer||0)+Math.max(0,dt);
+      if(HN._flabNoTargetTimer>=1.15){HN.fourActive=false;HN.fourTimer=0;HN.fourMoveTargets=null;flabInitSoulOffsets();HN._flabNoTargetTimer=0;a.mode='reposition';}
+     }else HN._flabNoTargetTimer=0;
+     if(!inAnyRegion){context.skipAttack=true;return;}
+    }
+    return;
+   }
+   if(phase!=='afterAttack')return;
+   const col=flabColorAt(victim),marks=Array.isArray(victim.flabColors)?victim.flabColors:[];
+   if(!HN.fourActive&&HN.fourMoveCD<=0){
+    if(nearBody>110||!marks.length||(col&&marks.indexOf(col)<0)){
+     window.playerFlabAIMove(victim);a.skillCD=2.2;context.returnNow=true;return;
+    }
+   }
+   if(HN.fourActive&&nearBody<250&&marks.length<3&&a.skillCD<=0){
+    const base=HN.fourSouls.map(p=>({...p}));let best=null;
+    for(let turn=1;turn<=4;turn++){
+     const ang=turn*Math.PI/2,cx=base.reduce((v,p)=>v+p.x,0)/4,cy=base.reduce((v,p)=>v+p.y,0)/4;
+     const candidate=base.map(p=>{const dx=p.x-cx,dy=p.y-cy;return{x:clamp(cx+dx*Math.cos(ang)-dy*Math.sin(ang),24,M.w-24),y:clamp(cy+dx*Math.sin(ang)+dy*Math.cos(ang),24,M.h-24)}});
+     const previous=HN.fourSouls;HN.fourSouls=candidate;const color=flabColorAt(predicted);HN.fourSouls=previous;
+     if(color&&!marks.includes(color)){best=candidate;break;}
+    }
+    if(best){HN.fourMoveTargets=best;HN.fourRotation=(HN.fourRotation+90)%360;a.skillCD=2.0;context.returnNow=true;return;}
+   }
+   if(marks.length>=2&&nearBody<180)a.mode='pressure';
+  });
+  runtime.register('hunter','ivy','aiCombat',({dt,context})=>{
+   const {a,victim,predicted,nearBody,nearSoul,presence,phase}=context;
+   if(phase!=='afterAttack')return;
+   if(presence>=1&&HN.ivyStoneCD<=0&&nearBody<200&&ivySoulStone()){a.skillCD=1.2;context.returnNow=true;return;}
+   if(!HN.soul&&HN.stones.length&&nearBody>230){
+    const best=HN.stones.filter(st=>!st.carried&&(st.cd||0)<=0).sort((a,b)=>Math.hypot(a.x-predicted.x,a.y-predicted.y)-Math.hypot(b.x-predicted.x,b.y-predicted.y))[0];
+    if(best&&Math.hypot(HN.x-best.x,HN.y-best.y)>180){
+     const safe=findSafeHunterBodyPoint(best.x,best.y);
+     if(safe){HN.x=safe.x;HN.y=safe.y;best.cd=window.SOUL_HUNT_BALANCE.hunter.ivyTransferCooldown;HN.ivyTransferFx={x:HN.x,y:HN.y,ttl:1};const brain=window.hunterAIState();brain.waypoint=null;brain.nav=null;brain.sideUntil=0;brain.stuck=0;brain.lastX=HN.x;brain.lastY=HN.y;brain.mode='chase-after-transfer';a.skillCD=2;context.returnNow=true;return;}
+    }
+   }
+   if(!HN.soul&&nearBody>250&&HN.soulTimer<=0){HN.soul=true;HN.sx=HN.x;HN.sy=HN.y;HN.soulTimer=12;a.skillCD=1;context.returnNow=true;return;}
+   if(HN.soul&&nearSoul<125&&!victim.possessedByIvy&&(victim.ivyPossessionCD||0)<=0){if(ivyPossess(victim)){a.skillCD=2;context.returnNow=true;return;}}
+   if(presence>=2&&HN.soul&&HN.ivyCarryCD<=0&&!HN.ivyCarry.stone){if(ivyCarryStone()){a.skillCD=1.5;context.returnNow=true;return;}}
+  });
   runtime.register('hunter','ivy','aiDecision',({context})=>{
    const {a,target,near,skillUse}=context;
    if(presence>=1&&HN.ivyStoneCD<=0&&skillUse>.12)ivySoulStone();
