@@ -4,6 +4,14 @@
  if(root.__SH_HUNTER_CHARACTERS_V1__)return;
  root.__SH_HUNTER_CHARACTERS_V1__=true;
  const PRICE=4508,ID='idora';
+ const HUNTER_RUNTIME_DEFAULTS=JSON.parse(JSON.stringify(HN));
+ const HUNTER_RUNTIME_FIELDS=Object.freeze(Object.keys(HUNTER_RUNTIME_DEFAULTS).filter(key=>!['x','y','sx','sy','dirX','dirY','attackStartX','attackStartY','attackState','trackingSpirit'].includes(key)));
+ function bindHunterRuntimeState(id){
+  const runtime=root.SoulHuntCharacterRuntime;
+  if(!runtime||!['flab','ivy'].includes(id))return;
+  runtime.bindActorState('hunter',id,HN,HUNTER_RUNTIME_FIELDS,'hunter-main',HUNTER_RUNTIME_DEFAULTS);
+ }
+
  let client=null,account=null,ready=false,loading=false,shopHost=null;
  const $=id=>document.getElementById(id);
  const message=t=>{const el=$('sh-hunter-shop-message');if(el)el.textContent=t;};
@@ -84,7 +92,9 @@
     if(ready && !owns(ID)){message('イドーラは未購入です。ショップで手掛かり4,508個を使って解放してください。');return false;}
     if(!ready && !client && typeof root.say==='function')root.say('オフライン試遊：購入状態は保存されません。');
    }
-   return oldStart.apply(this,arguments);
+   const result=oldStart.apply(this,arguments);
+   bindHunterRuntimeState(h);
+   return result;
   };
   guarded.__shHunterOwnershipGuard=true;root.startMatch=guarded;
  }
