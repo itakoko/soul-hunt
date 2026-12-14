@@ -2919,29 +2919,14 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
 
     const nearBody=Math.hypot(HN.x-victim.x,HN.y-victim.y);
     const targetSoul=victim.soul?{x:victim.sx,y:victim.sy}:victim;
-    if(hunterVisual==='flab'&&!victim.soul&&nearBody<52&&(hunterAIState().flabBackstepCD||0)<=0){
-      const awayX=HN.x-victim.x,awayY=HN.y-victim.y,len=Math.hypot(awayX,awayY)||1;
-      const back={x:HN.x+awayX/len*54,y:HN.y+awayY/len*54};
-      const sideA={x:HN.x-awayY/len*48,y:HN.y+awayX/len*48},sideB={x:HN.x+awayY/len*48,y:HN.y-awayX/len*48};
-      const options=[back,sideA,sideB].filter(p=>p.x>24&&p.x<M.w-24&&p.y>24&&p.y<M.h-24&&!circleBlocked(p.x,p.y));
-      if(options.length){options.sort((p,q)=>Math.hypot(q.x-victim.x,q.y-victim.y)-Math.hypot(p.x-victim.x,p.y-victim.y));moveSolid(HN,options[0].x-HN.x,options[0].y-HN.y,105,dt);hunterAIState().flabBackstepCD=1.0;a.mode='reposition';return;}
-    }
-    const nearSoul=Math.hypot((HN.sx??HN.x)-targetSoul.x,(HN.sy??HN.y)-targetSoul.y);
 
-    // Flabaloo can only apply a color while the target is inside one of the four regions.
-    // Avoid repeated empty swings when the target has escaped the formation.
-    if(hunterVisual==='flab'&&!victim.soul){
-      const inAnyRegion=!!flabColorAt(victim);
-      const anyoneInRegion=SURVIVORS().some(v=>!v.soul&&!!flabColorAt(v));
-      if(!anyoneInRegion&&HN.fourActive){
-        HN._flabNoTargetTimer=(HN._flabNoTargetTimer||0)+Math.max(0,dt);
-        if(HN._flabNoTargetTimer>=1.15){
-          HN.fourActive=false;HN.fourTimer=0;HN.fourMoveTargets=null;flabInitSoulOffsets();
-          HN._flabNoTargetTimer=0;a.mode='reposition';
-        }
-      }else HN._flabNoTargetTimer=0;
-      if(!inAnyRegion)return;
-    }
+    const nearSoul=Math.hypot((HN.sx??HN.x)-targetSoul.x,(HN.sy??HN.y)-targetSoul.y);
+    const preCombatContext={a,victim,predicted,nearBody,nearSoul,presence,dt,phase:'beforeAttack',returnNow:false,skipAttack:false};
+    const runtime=window.SoulHuntCharacterRuntime;
+    if(runtime)runtime.dispatchFor('hunter',hunterVisual,'aiCombat',dt,preCombatContext);
+    if(preCombatContext.returnNow||preCombatContext.skipAttack)return;
+
+
     // 石と重なった対象・ハンターと密着した対象は、正面扇形の向きに頼らず先に攻撃する。
     const closeAttackRadius=Number(window.SOUL_HUNT_BALANCE.hunter.closeAttackRadius)||34;
     if(!victim.soul && nearBody<=closeAttackRadius+6 && a.attackCD<=0){
@@ -2951,52 +2936,10 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
     // Never swing early: attack only when it will actually connect.
     if(!victim.soul && nearBody<=hunterNormalAttackRange()-6 && a.attackCD<=0){hunterAttack();a.attackCD=.95;return;}
 
-    if(hunterVisual==='flab'){
-      const col=flabColorAt(victim); const marks=Array.isArray(victim.flabColors)?victim.flabColors:[];
-      // Place four souls to cut off the survivor instead of randomly moving them.
-      if(!HN.fourActive && HN.fourMoveCD<=0){
-        const dx=predicted.x-HN.x,dy=predicted.y-HN.y,l=Math.hypot(dx,dy)||1;
-        if(nearBody>110 || !marks.length || (col&&marks.indexOf(col)<0)){
-          playerFlabAIMove(victim);
-          a.skillCD=2.2;
-          return;
-        }
-      }
-      // Rotate when the survivor is already in a region, trying to present a new color.
-      if(HN.fourActive && nearBody<250 && marks.length<3 && a.skillCD<=0){
-        const base=HN.fourSouls.map(p=>({...p}));let best=null,bestColor=null;
-        for(let turn=1;turn<=4;turn++){const ang=turn*Math.PI/2,cx=base.reduce((v,p)=>v+p.x,0)/4,cy=base.reduce((v,p)=>v+p.y,0)/4,candidate=base.map(p=>{const dx=p.x-cx,dy=p.y-cy;return{x:clamp(cx+dx*Math.cos(ang)-dy*Math.sin(ang),24,M.w-24),y:clamp(cy+dx*Math.sin(ang)+dy*Math.cos(ang),24,M.h-24)}});const previous=HN.fourSouls;HN.fourSouls=candidate;const color=flabColorAt(predicted);HN.fourSouls=previous;if(color&&!marks.includes(color)){best=candidate;bestColor=color;break;}}
-        if(best){HN.fourMoveTargets=best;HN.fourRotation=(HN.fourRotation+90)%360;a.skillCD=2.0;return;}
-      }
-      // When the survivor has two colors, pressure the third color instead of wasting attacks.
-      if(marks.length>=2 && nearBody<180){a.mode='pressure';}
-    }else if(hunterVisual==='ivy'){
-      // Cooldowns are advanced once by the Ivy-owned runtime hook.
-      // Use Soul Stone while the survivor is inside the curse zone and presence allows it.
-      if(presence>=1 && HN.ivyStoneCD<=0 && nearBody<200 && ivySoulStone()){a.skillCD=1.2;return;}
-      // If distant, use an available emotion stone as a real intercept point.
-      if(!HN.soul && HN.stones.length && nearBody>230){
-        let best=HN.stones.filter(st=>!st.carried&&(st.cd||0)<=0).sort((a,b)=>Math.hypot(a.x-predicted.x,a.y-predicted.y)-Math.hypot(b.x-predicted.x,b.y-predicted.y))[0];
-        if(best && Math.hypot(HN.x-best.x,HN.y-best.y)>180){
-          // 感情の石はサバイバー位置に生成されるため、石の座標へ直接移動すると
-          // 壁・障害物の内部に本体が出現してAI移動が止まることがある。
-          // 必ず安全な本体位置へ補正し、直前の経路探索状態も破棄して追跡を再開する。
-          const safe=findSafeHunterBodyPoint(best.x,best.y);
-          if(safe){
-            HN.x=safe.x;HN.y=safe.y;
-            best.cd=window.SOUL_HUNT_BALANCE.hunter.ivyTransferCooldown;
-            HN.ivyTransferFx={x:HN.x,y:HN.y,ttl:1};
-            if(hunterAIState()){hunterAIState().waypoint=null;hunterAIState().nav=null;hunterAIState().sideUntil=0;hunterAIState().stuck=0;hunterAIState().lastX=HN.x;hunterAIState().lastY=HN.y;hunterAIState().mode='chase-after-transfer';}
-            a.skillCD=2;return;
-          }
-          // 安全地点が見つからない場合は転移を諦め、通常の追跡経路へ進む。
-        }
-      }
-      // Send soul scouting when chase distance is large, then try possession on approach.
-      if(!HN.soul && nearBody>250 && HN.soulTimer<=0){HN.soul=true;HN.sx=HN.x;HN.sy=HN.y;HN.soulTimer=12;a.skillCD=1;return;}
-      if(HN.soul && nearSoul<125 && !S.possessedByIvy && S.ivyPossessionCD<=0){if(ivyPossess(S)){a.skillCD=2;return;}}
-      if(presence>=2 && HN.soul && HN.ivyCarryCD<=0 && !HN.ivyCarry.stone){if(ivyCarryStone()){a.skillCD=1.5;return;}}
-    }
+    const combatContext={a,victim,predicted,nearBody,nearSoul,presence,dt,phase:'afterAttack',returnNow:false,skipAttack:false};
+    const runtime=window.SoulHuntCharacterRuntime;
+    if(runtime)runtime.dispatchFor('hunter',hunterVisual,'aiCombat',dt,combatContext);
+    if(combatContext.returnNow)return;
   };
 
   // Better intercept point for Flabaloo AI.
@@ -3830,7 +3773,7 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
 })();
 </script>
 <script src="./survivor-characters-v1.js?v=20261215-15"></script>
-<script src="./hunter-characters-v1.js?v=20261215-9"></script>
+<script src="./hunter-characters-v1.js?v=20261215-10"></script>
 <script src="./idora.js?v=20261213-1"></script>
 </body>
 <script id="soul-hunt-ai-hunter-pallet-break-v1">
