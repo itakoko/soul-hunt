@@ -462,6 +462,22 @@ test('all survivor AI skill choices route through character-owned handlers',()=>
  assert.doesNotMatch(core,/if\(A\.role==='gambler'\)\s*\{[\s\S]*allyGamblerBetFor/);
 });
 
+test('primary CPU survivor routes movement, soul movement, and skills through character handlers',()=>{
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
+ const start=index.indexOf('function survivorKeepMovingDuringAttack');
+ const end=index.indexOf('function applyHunterDamage',start);
+ const core=index.slice(start,end);
+ assert.match(core,/invokeFor\('survivor',id,'aiMovement'/);
+ assert.match(core,/invokeFor\('survivor',id,'aiSoulMove'/);
+ assert.match(core,/invokeFor\('survivor',id,'aiMovementPost'/);
+ assert.match(core,/invokeFor\('survivor',id,'aiSoulStart'/);
+ assert.match(core,/allyUseSpiritSkillFor\(S,skillOptions\)/);
+ assert.doesNotMatch(core,/survivorVisual==='doctor'/);
+ assert.doesNotMatch(core,/S\.elbowDash/);
+ assert.match(source,/if\(!ctx\.soul\)v\.en=Math\.min\(100/);
+});
+
 test('Itako and Gambler AI timers plus Mercenary dash gating are character-owned',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
@@ -526,7 +542,7 @@ test('all nine survivor scopes bind their character-specific legacy fields at ma
 test('isolated runtime and character module cache keys are wired into the game page',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  assert.match(index,/character-runtime\.js\?v=20261215-5/);
- assert.match(index,/survivor-characters-v1\.js\?v=20261215-15/);
+ assert.match(index,/survivor-characters-v1\.js\?v=20261215-16/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
  assert.match(index,/hunter-characters-v1\.js\?v=20261215-10/);
  assert.match(index,/idora-integration\.js\?v=20261215-3/);
