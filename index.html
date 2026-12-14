@@ -1671,36 +1671,10 @@ function aiHunterDecision(dt){
   memory.lastTargetId=survivorId(target);memory.lastTargetUntil=1.8;
   if(HN.stun>0||HN.attack>0||HN.attackRecovery>0)return;
   if(near<=hunterNormalAttackRange()+12&&a.attackCD<=0){const dx=target.x-controlled.x,dy=target.y-controlled.y,l=Math.hypot(dx,dy)||1;HN.dirX=dx/l;HN.dirY=dy/l;if(hunterAttack()){a.attackCD=1.15;return;}}
-  if(hunterVisual==='flab'){
-    const marked=Array.isArray(target.flabColors)?target.flabColors.length:0;
-    if(!HN.fourActive&&a.skillCD<=0&&(near>110+skillUse*140||marked<3)){
-      playerFlabAIMove(target);a.skillCD=10;return;
-    }
-    if(HN.fourActive&&presence>=1&&near<260&&a.skillCD<=0){
-      flabRotateSouls();a.skillCD=3;
-    }
-    if(HN.fourActive&&near<180&&marked<3)AI.hunter.mode='pressure';
-    return;
-  }
-  if(hunterVisual==='ivy'){
-    if(presence>=1&&HN.ivyStoneCD<=0&&skillUse>.12)ivySoulStone();
-    if(presence>=2&&HN.trackingTarget!==(target.soul?'soul':'body')){
-      HN.trackingTarget=target.soul?'soul':'body';
-    }
-    if(HN.soul){
-      if(presence>=2&&HN.ivyCarryCD<=0&&!HN.ivyCarry.stone)ivyCarryStone();
-      if(target.soul&&HN.ivySoulDependCD<=0&&d({x:HN.sx,y:HN.sy},{x:target.sx,y:target.sy})<=window.SOUL_HUNT_BALANCE.hunter.ivySoulDependRange){
-        if(ivySoulDepend(target))return;
-      }
-      const targetPoint=target.soul?{x:target.sx,y:target.sy}:{x:target.x,y:target.y};
-      if(!target.possessedByIvy&&(target.ivyPossessionCD||0)<=0&&d({x:HN.sx,y:HN.sy},targetPoint)<=window.SOUL_HUNT_BALANCE.hunter.ivyPossessRange){
-        if(ivyPossess(target)){a.skillCD=3;return;}
-      }
-    }else{
-      if(near>300&&HN.stones.length&&a.skillCD<=0&&a.ivyTransferCD<=0&&ivyTransfer()){a.ivyTransferCD=window.SOUL_HUNT_BALANCE.hunter.ivyTransferCooldown;a.skillCD=window.SOUL_HUNT_BALANCE.hunter.ivyTransferCooldown;return;}
-      if(near>280&&HN.soulTimer<=0){HN.soul=true;HN.sx=HN.x;HN.sy=HN.y;HN.soulTimer=12;return;}
-    }
-  }
+  const runtime=window.SoulHuntCharacterRuntime;
+  const characterDecision={a,target,near,skillUse,handled:false};
+  if(runtime)runtime.dispatchFor('hunter',hunterVisual,'aiDecision',dt,characterDecision);
+  if(characterDecision.handled)return;
 }
 
 function update(dt){
@@ -3852,7 +3826,7 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
 })();
 </script>
 <script src="./survivor-characters-v1.js?v=20261215-5"></script>
-<script src="./hunter-characters-v1.js?v=20261215-4"></script>
+<script src="./hunter-characters-v1.js?v=20261215-5"></script>
 <script src="./idora.js?v=20261213-1"></script>
 </body>
 <script id="soul-hunt-ai-hunter-pallet-break-v1">
