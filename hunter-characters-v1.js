@@ -22,7 +22,8 @@
  function bindHunterRuntimeState(id){
   const runtime=root.SoulHuntCharacterRuntime;
   if(!runtime||!['flab','ivy','idora'].includes(id))return;
-  runtime.bindActorState('hunter',id,HN,HUNTER_RUNTIME_FIELDS,'hunter-main',HUNTER_RUNTIME_INITIAL_STATE);
+  const initialState={...HUNTER_RUNTIME_INITIAL_STATE,x:HN.x,y:HN.y,sx:HN.sx,sy:HN.sy,dirX:HN.dirX,dirY:HN.dirY,attackStartX:HN.attackStartX,attackStartY:HN.attackStartY};
+  runtime.bindActorState('hunter',id,HN,HUNTER_RUNTIME_FIELDS,'hunter-main',initialState);
   HN.type=id;
   if(id==='flab'&&typeof root.flabInitSoulOffsets==='function')root.flabInitSoulOffsets();
  }
