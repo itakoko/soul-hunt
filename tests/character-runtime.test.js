@@ -232,6 +232,17 @@ test('hunter runtime scopes include dynamic traits, vault, carry, possession, an
  assert.match(source,/HN\.type=id/);
 });
 
+test('Flaballow and Ivy CPU combat tactics are registered in their own runtime scopes',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ assert.match(source,/runtime\.register\('hunter','flab','aiCombat'/);
+ assert.match(source,/runtime\.register\('hunter','ivy','aiCombat'/);
+ assert.match(index,/dispatchFor\('hunter',hunterVisual,'aiCombat'/);
+ const combat=index.slice(index.indexOf('window.aiHunterDecision=function'),index.indexOf('window.playerFlabAIMove=function'));
+ assert.doesNotMatch(combat,/if\(hunterVisual==='flab'\)/);
+ assert.doesNotMatch(combat,/if\(hunterVisual==='ivy'\)/);
+});
+
 test('Flaballow and Ivy AI skill decisions are registered in their own runtime scopes',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
@@ -508,7 +519,7 @@ test('isolated runtime and character module cache keys are wired into the game p
  assert.match(index,/character-runtime\.js\?v=20261215-5/);
  assert.match(index,/survivor-characters-v1\.js\?v=20261215-15/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
- assert.match(index,/hunter-characters-v1\.js\?v=20261215-9/);
+ assert.match(index,/hunter-characters-v1\.js\?v=20261215-10/);
  assert.match(index,/idora-integration\.js\?v=20261215-3/);
 });
 
