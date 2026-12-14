@@ -1024,33 +1024,33 @@ function playerIvyTrack(){if(hunterVisual!=='ivy'||playerRole!=='hunter')return;
 function playerIvyCarry(){if(hunterVisual!=='ivy'||playerRole!=='hunter')return;if(!ivyCarryStone())say(presence<2?'存在感2が必要です':'魂状態で感情の石の近くに移動してください');}
 
 function survivorKeepMovingDuringAttack(dt){
-  if(S.bindTimer>0)return;
-  if(survivorVisual==='doctor'&&S.doctorActive)return;
-  if(S.elbowDash>0)return;
-  if(playerRole==='survivor')return; // Player movement is handled only by the player-survivor branch.
-  // プレイヤーサバイバー：攻撃中も本人の入力をそのまま受け付ける。
-  if(playerRole==='survivor'){
-    if(S.soul){
-      let l=Math.hypot(input.x,input.y);
-      if(l>.08){
-        S.sx=clamp(S.sx+input.x/l*185*dt,20,M.w-20);
-        S.sy=clamp(S.sy+input.y/l*185*dt,20,M.h-20);
-      }
-    }else{
-      let l=Math.hypot(input.x,input.y);
-      if(l>.08) moveSmart(S,input.x,input.y,112.5*(window.__shPersonaEffects?.speed||1),dt);
-    }
-    return;
-  }
-  // CPUサバイバーも通常時と同じ状況判断型AIを使う。
+  if(S.bindTimer>0||playerRole==='survivor')return;
+  const runtime=window.SoulHuntCharacterRuntime,id=survivorCharacterId(S);
+  if(S.ai)S.ai.autoSkillCD=Math.max(0,(Number(S.ai.autoSkillCD)||0)-dt);
+  if(runtime&&id)runtime.invokeFor('survivor',id,'aiTimers',S,{dt});
+  const now=performance.now(),threatDistance=d(S,{x:HN.x,y:HN.y});
+  const movementContext={speed:112.5,dt,now,threat:threatDistance<300,threatDistance,strictStop:true,skip:false,skipMovement:false};
+  if(runtime&&id)runtime.invokeFor('survivor',id,'aiMovement',S,movementContext);
+  if(movementContext.skip||movementContext.skipMovement)return;
+  // CPU survivor 1 uses the same per-character AI decision and skill handlers as AI survivors 2-4.
   aiSurvivorDecision(dt);
+  if(!S.soul&&runtime&&id)runtime.invokeFor('survivor',id,'aiSoulStart',S,{dt});
   if(S.soul){
     const st=survivorAIState().soulTarget||{x:S.sx,y:S.sy};
     const dx=st.x-S.sx,dy=st.y-S.sy,l=Math.hypot(dx,dy)||1;
-    if(l>18){S.sx=clamp(S.sx+dx/l*155*dt,20,M.w-20);S.sy=clamp(S.sy+dy/l*155*dt,20,M.h-20);}
+    const soulContext={canMove:true,energyDrain:1.5,dt};
+    if(runtime&&id)runtime.invokeFor('survivor',id,'aiSoulMove',S,soulContext);
+    if(soulContext.canMove&&l>18){
+      S.sx=clamp(S.sx+dx/l*155*dt,20,M.w-20);S.sy=clamp(S.sy+dy/l*155*dt,20,M.h-20);
+      if(soulContext.energyDrain>0)S.en=Math.max(0,S.en-soulContext.energyDrain*dt);
+    }
+    if(S.en<=0)S.soul=false;
   }else{
-    const t=aiSurvivorTarget();
-    aiMoveSmart(S,t,112.5,dt,survivorAIState());
+    const target=aiSurvivorTarget(),beforeX=S.x,beforeY=S.y;
+    if(Number(S.shSupportSpeedUntil)>now)movementContext.speed*=1.10;
+    aiMoveSmart(S,target,movementContext.speed,dt,survivorAIState());
+    const movementResult={moving:Math.hypot(S.x-beforeX,S.y-beforeY)>.15,dt};
+    if(runtime&&id)runtime.invokeFor('survivor',id,'aiMovementPost',S,movementResult);
   }
 }
 function applyHunterDamage(victim,amount=1){
@@ -1661,9 +1661,8 @@ function aiSurvivorDecision(dt){
     const tx=HN.x-S.sx,ty=HN.y-S.sy,l=Math.hypot(tx,ty)||1;
     if(l<260)a.soulTarget={x:S.sx-tx/l*300,y:S.sy-ty/l*300};else a.soulTarget={x:S.sx,y:S.sy};return;
   }
-  if(S.eq==='走者'&&a.skillCD<=0&&near<150+skillUse*210&&near>130){S.cd=5;a.skillCD=6;}
-  if(S.eq==='癒し'&&S.hp<2&&S.en>=20&&near>220+skillUse*100){S.hp=2;S.en-=20;a.skillCD=6;}
-  if(S.eq==='欺き'&&a.skillCD<=0&&near<160+skillUse*170){const vx=S.x-HN.x,vy=S.y-HN.y,l=Math.hypot(vx,vy)||1;S.decoy={x:S.x,y:S.y,ttl:6,dx:vx/l,dy:vy/l};a.skillCD=8;}
+  const skillOptions={threat:near<165+caution*100-boldness*25,dt,autoSkillCD:a.skillCD,near,bodyDist:near,skillUse,useRangeChecks:true,hasTarget:true,cooldownBySkill:{runner:6,heal:6,decoy:8,explore:5},onResult:context=>{if(context.cooldown>0)a.skillCD=context.cooldown;}};
+  if(allyUseSpiritSkillFor(S,skillOptions)&&a.skillCD<=0)a.skillCD=5;
 }
 function aiHunterDecision(dt){
   const a=hunterAIState();
