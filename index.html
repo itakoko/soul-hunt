@@ -1763,21 +1763,14 @@ function ally2GamblerGiveUp(){
   if(!ALLY2.gamblerPending)return;
   ALLY2.gamblerPending=false; ALLY2.gamblerNextCost=55;
 }
-function allyUseSpiritSkillFor(target=ALLY2){
-  const A=target,a=A.ai,near=d(A,{x:HN.x,y:HN.y});
-  if(A.role==='doctor')return useDoctorSedative(A,false);
-  if(A.role==='mercenary')return useMercenaryElbow(A,false);
-  if(A.role==='gambler')return allyGamblerBetFor(A);
-  if(A.soul||!A.eq)return false;
-  if(hunterVisual==='flab'&&HN.survivorSkillLocked)return false;
-  if(A.eq==='探索'){a.soulTarget={x:HN.x,y:HN.y};return true;}
-  if(A.eq==='走者'){A.cd=5;return true;}
-  if(A.eq==='癒し'&&A.hp<2&&A.en>=20){A.hp=2;A.en-=20;return true;}
-  if(A.eq==='欺き'){
-    const dx=A.x-HN.x,dy=A.y-HN.y,l=Math.hypot(dx,dy)||1;
-    A.decoy={x:A.x,y:A.y,ttl:6,dx:dx/l,dy:dy/l};return true;
-  }
-  return false;
+function allyUseSpiritSkillFor(target=ALLY2,options={}){
+  const runtime=window.SoulHuntCharacterRuntime;
+  const id=typeof survivorCharacterId==='function'?survivorCharacterId(target):target&&target.role;
+  if(!runtime||!id)return false;
+  const context={threat:options.threat!==false,dt:Math.max(0,Number(options.dt)||0),autoSkillCD:Math.max(0,Number(options.autoSkillCD)||0),used:false,cooldown:0};
+  if(!runtime.invokeFor('survivor',id,'aiSkill',target,context))return false;
+  if(options.onResult){options.onResult(context);}
+  return !!context.used;
 }
 function ally2PickSpirit(){
   const A=ALLY2;
@@ -1968,13 +1961,8 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
     }
 
     // Sと同じスキル系統を独立して使用。
-    if(A.role==='gambler'){
-      if(A.gamblerCD<=0&&A.en>=A.gamblerNextCost&&(threat||a.autoSkillCD<=0&&Math.random()<dt*.18)){
-        allyGamblerBetFor(A);a.autoSkillCD=1.2;
-      }
-    }else if(a.autoSkillCD<=0&&threat){
-      if(allyUseSpiritSkillFor(A))a.autoSkillCD=5;
-    }
+    const skillOptions={threat,dt,autoSkillCD:a.autoSkillCD};
+    if(allyUseSpiritSkillFor(A,skillOptions,context=>{if(context.cooldown>0)a.autoSkillCD=context.cooldown;}))a.autoSkillCD=Math.max(a.autoSkillCD,5);
 
     // 霊回収・解読・ゲート操作もSと同じルールで独立処理。
     if(!threat){
@@ -3819,7 +3807,7 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
  setInterval(()=>{try{update();}catch(e){window.__shMissingIdentityVTalentsError=String(e);}},100);
 })();
 </script>
-<script src="./survivor-characters-v1.js?v=20261215-9"></script>
+<script src="./survivor-characters-v1.js?v=20261215-10"></script>
 <script src="./hunter-characters-v1.js?v=20261215-5"></script>
 <script src="./idora.js?v=20261213-1"></script>
 </body>
