@@ -1808,7 +1808,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
   // A survivor changing character must not carry the previous character's AI brain/profile.
   // Returning to a previously used character restores that character+actor's own scoped brain.
   const runtime=window.SoulHuntCharacterRuntime;
-  const characterId=typeof survivorCharacterId==='function'?survivorCharacterId(A):A.role;
+  const characterId=typeof survivorCharacterId==='function'?survivorCharacterId(A):null;
   const actorId=typeof survivorId==='function'?survivorId(A):(A.id||'ai-actor');
   const runtimeIdentity=characterId&&actorId?characterId+':'+actorId:null;
   const identityChanged=!!(runtimeIdentity&&A._shRuntimeAIIdentity&&A._shRuntimeAIIdentity!==runtimeIdentity);
