@@ -1829,7 +1829,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
   if(state!=='play'||!A.alive||A.hp<=0||A.down||A.escaped||A.vaulting)return;
   updateSurvivorSpecial(A,dt,false);
   a.decision-=dt; a.skillCD=Math.max(0,a.skillCD-dt); a.autoSkillCD=Math.max(0,a.autoSkillCD-dt);
-  A.cd=Math.max(0,A.cd-dt); A.gamblerCD=Math.max(0,A.gamblerCD-dt); A.gamblerFailure=Math.max(0,A.gamblerFailure-dt); A.gamblerReveal=Math.max(0,A.gamblerReveal-dt);
+  if(runtime&&characterId)runtime.invokeFor('survivor',characterId,'aiTimers',A,{dt});
 
   // S2の魂・本体はSと完全に別オブジェクト。ここではAIだけが操作する。
   const hunterBodyPoint={x:HN.x,y:HN.y};
@@ -1941,7 +1941,7 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
       const stationaryForHeal=a.mode==='heal'&&d(A,target)<88;
       if(stationaryForHeal&&healTarget?.target)window.soulHuntTeamState?.tryHeal?.(A,healTarget.target);
       const stationaryForGate=a.mode==='gate'&&d(A,target)<120;
-      if(A.elbowDash>0){/* updateSurvivorSpecialがダッシュを処理 */}else if(!stationaryForDecode&&!stationaryForRescue&&!stationaryForHeal&&!stationaryForGate){const moveAI=window.aiMoveSmart;if(typeof moveAI==='function')moveAI(A,target,speed,dt,a);else aiMoveSmart(A,target,speed,dt,a);}
+      if(aiMovement.skipMovement){/* Mercenary dash is advanced by its character-owned special update. */}else if(!stationaryForDecode&&!stationaryForRescue&&!stationaryForHeal&&!stationaryForGate){const moveAI=window.aiMoveSmart;if(typeof moveAI==='function')moveAI(A,target,speed,dt,a);else aiMoveSmart(A,target,speed,dt,a);}
       // chairs/rescue are private to the team-systems IIFE. Use its public API
       // instead of referencing those out-of-scope bindings from the AI script.
       if(a.mode==='rescue'&&d(A,target)<125&&!A.rescueProgress){
