@@ -201,7 +201,7 @@
     }
   }
   function hitWithFollower(f, target) {
-    if (!f || !target || !alive(target) || f.attackCooldown > 0) return false;
+    if (!f || !target || !alive(target) || f.attackCooldown > 0 || Number(f.hitStun) > 0) return false;
     const savedHunter = { x: HN.x, y: HN.y };
     const savedActor = { x: f.x, y: f.y };
     const pos = actorPosition(f);
@@ -234,7 +234,8 @@
     if (!active() || playerRole !== 'hunter') return false;
     const a = actor();
     if (!a || a.kind === 'body') { sayIdora('イドーラ本体は攻撃できません。信者へ操作を切り替えてください'); return false; }
-    if (a.attackCooldown > 0 || game.attack?.phase === 'windup' || game.attack?.phase === 'recovery') return false;
+    if (a.attackCooldown > 0 || Number(a.hitStun) > 0 ||
+        game.attack?.phase === 'windup' || game.attack?.phase === 'recovery') return false;
     const origin = actorPosition(a);
     const facingLength = Math.hypot(a.dirX || 0, a.dirY || 0) || 1;
     const facingX = (a.dirX || 1) / facingLength;
@@ -646,12 +647,16 @@
     const attackVisible = !!(show && a && a.kind !== 'body');
     const hitStunned = !!(a && Number(a.hitStun) > 0);
     const attackCooldown = Math.max(0, Number(a?.attackCooldown) || 0);
-    const attackReady = !!(attackVisible && attackCooldown <= 0 && game.attack?.phase !== 'windup' && game.attack?.phase !== 'recovery');
-    const attackLabel = game.attack?.phase === 'windup' && game.attack.actorId === a?.id
-      ? '攻撃予備動作'
-      : attackCooldown > 0
-        ? '再攻撃まで ' + attackCooldown.toFixed(1) + '秒'
-        : '攻撃';
+    const hitStunRemaining = Math.max(0, Number(a?.hitStun) || 0);
+    const attackReady = !!(attackVisible && !hitStunned && attackCooldown <= 0 &&
+      game.attack?.phase !== 'windup' && game.attack?.phase !== 'recovery');
+    const attackLabel = hitStunned
+      ? '操作硬直 ' + hitStunRemaining.toFixed(1) + '秒'
+      : game.attack?.phase === 'windup' && game.attack.actorId === a?.id
+        ? '攻撃予備動作'
+        : attackCooldown > 0
+          ? '再攻撃まで ' + attackCooldown.toFixed(1) + '秒'
+          : '攻撃';
     const conveyRemaining = Math.max(0, (Number(game.conveyBlockedUntil) || 0) - (Number(game.state?.elapsed) || 0));
     const setButton = (id, visible, label, enabled = visible) => {
       const el = document.getElementById(id);
