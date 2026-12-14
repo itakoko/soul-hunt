@@ -410,11 +410,13 @@ const AI_DECODE_HANDLERS=Object.freeze({
 });
 const AI_SKILL_HANDLERS=Object.freeze({
  itako:(v,ctx)=>{
-  if(ctx.autoSkillCD>0||!ctx.threat||v.soul||!v.eq||(hunterVisual==='flab'&&HN.survivorSkillLocked))return false;
-  if(v.eq==='探索'){v.ai.soulTarget={x:HN.x,y:HN.y};return true;}
-  if(v.eq==='走者'){v.cd=5;return true;}
-  if(v.eq==='癒し'&&v.hp<2&&v.en>=20){v.hp=2;v.en-=20;return true;}
-  if(v.eq==='欺き'){const dx=v.x-HN.x,dy=v.y-HN.y,l=Math.hypot(dx,dy)||1;v.decoy={x:v.x,y:v.y,ttl:6,dx:dx/l,dy:dy/l};return true;}
+  if(v.soul||!v.eq||(hunterVisual==='flab'&&HN.survivorSkillLocked))return false;
+  const near=Number(ctx.near??ctx.bodyDist)||Infinity,skillUse=Number(ctx.skillUse)||.5;
+  const setCooldown=key=>{ctx.cooldown=Number(ctx.cooldownBySkill&&ctx.cooldownBySkill[key])||5;};
+  if(v.eq==='探索'&&!ctx.useRangeChecks&&ctx.autoSkillCD<=0&&ctx.threat){v.ai.soulTarget={x:HN.x,y:HN.y};setCooldown('explore');return true;}
+  if(v.eq==='走者'&&ctx.autoSkillCD<=0&&(!ctx.useRangeChecks||near<150+skillUse*210&&near>130)){v.cd=5;setCooldown('runner');return true;}
+  if(v.eq==='癒し'&&v.hp<2&&v.en>=20&&(!ctx.useRangeChecks||near>220+skillUse*100)){v.hp=2;v.en-=20;setCooldown('heal');return true;}
+  if(v.eq==='欺き'&&ctx.autoSkillCD<=0&&(!ctx.useRangeChecks||near<160+skillUse*170)){const dx=v.x-HN.x,dy=v.y-HN.y,l=Math.hypot(dx,dy)||1;v.decoy={x:v.x,y:v.y,ttl:6,dx:dx/l,dy:dy/l};setCooldown('decoy');return true;}
   return false;
  },
  gambler:(v,ctx)=>{
