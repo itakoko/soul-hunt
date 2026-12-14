@@ -5,11 +5,13 @@
  root.__SH_HUNTER_CHARACTERS_V1__=true;
  const PRICE=4508,ID='idora';
  const HUNTER_RUNTIME_DEFAULTS=JSON.parse(JSON.stringify(HN));
- const HUNTER_RUNTIME_FIELDS=Object.freeze(Object.keys(HUNTER_RUNTIME_DEFAULTS).filter(key=>!['x','y','sx','sy','dirX','dirY','attackStartX','attackStartY','attackState','trackingSpirit'].includes(key)));
+ const HUNTER_RUNTIME_POSITION_FIELDS=Object.freeze(['x','y','sx','sy','dirX','dirY','attackStartX','attackStartY']);
+ const HUNTER_RUNTIME_FIELDS=Object.freeze(Object.keys(HUNTER_RUNTIME_DEFAULTS));
+ const HUNTER_RUNTIME_INITIAL_STATE=Object.fromEntries(Object.entries(HUNTER_RUNTIME_DEFAULTS).filter(([key])=>!HUNTER_RUNTIME_POSITION_FIELDS.includes(key)));
  function bindHunterRuntimeState(id){
   const runtime=root.SoulHuntCharacterRuntime;
-  if(!runtime||!['flab','ivy'].includes(id))return;
-  runtime.bindActorState('hunter',id,HN,HUNTER_RUNTIME_FIELDS,'hunter-main',HUNTER_RUNTIME_DEFAULTS);
+  if(!runtime||!['flab','ivy','idora'].includes(id))return;
+  runtime.bindActorState('hunter',id,HN,HUNTER_RUNTIME_FIELDS,'hunter-main',HUNTER_RUNTIME_INITIAL_STATE);
  }
  const runtime=root.SoulHuntCharacterRuntime;
  if(runtime){
