@@ -130,7 +130,7 @@ test('survivor skill router gives every character its own guarded handler',()=>{
 test('keyboard controls use the same active-character router as touch buttons',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  assert.match(index,/if\(e\.key===' '\)invokeCharacterControl\('survivor','soul',soul\)/);
- assert.match(index,/if\(e\.key==='r'\)invokeCharacterControl\('survivor','skill',ability\)/);
+ assert.match(index,/if\(e\.key==='r'\)invokeSurvivorSkill\(\)/);
  assert.match(index,/if\(e\.key==='z'\)invokeCharacterControl\('hunter','hAttack',hunterAttack\)/);
  assert.match(index,/if\(e\.key==='1'\)invokeCharacterControl\('hunter','hPossess',playerIvyPossess\)/);
 });
