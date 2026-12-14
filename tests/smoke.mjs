@@ -74,7 +74,7 @@ async function checkRole(role) {
   await page.waitForFunction(expected => document.body.classList.contains(expected), `${role}-player`);
   const activeScope = await page.evaluate(() => ({
     side: window.SoulHuntCharacterRuntime?.getActive()?.side,
-    id: window.SoulHuntCharacterRuntime?.getActive()?.id,
+    id: window.SoulHuntCharacterRuntime?.getActive('hunter')?.id,
     hasAttack: window.SoulHuntCharacterRuntime?.getScope('hunter','flab')?.controls.has('hAttack') || false,
     hasSoul: window.SoulHuntCharacterRuntime?.getScope('survivor','itako')?.controls.has('soul') || false
   }));
