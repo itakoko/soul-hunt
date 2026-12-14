@@ -75,6 +75,13 @@ test('nested actor state is deeply isolated between character scopes',()=>{
  assert.equal(shared.profile.traits.length,1);
 });
 
+test('actor state cloning preserves ordinary object prototypes',()=>{
+ const initial={nested:{value:1}};
+ const copy=R.actorState('survivor','helper','prototype',initial);
+ assert.equal(Object.getPrototypeOf(copy.nested),Object.prototype);
+ assert.equal(typeof copy.nested.hasOwnProperty,'function');
+});
+
 test('actor state cloning preserves cycles without sharing the original object',()=>{
  const initial={value:1};initial.self=initial;
  const copy=R.actorState('hunter','idora','cyclic',initial);
