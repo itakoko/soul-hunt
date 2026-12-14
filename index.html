@@ -2937,7 +2937,6 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
     if(!victim.soul && nearBody<=hunterNormalAttackRange()-6 && a.attackCD<=0){hunterAttack();a.attackCD=.95;return;}
 
     const combatContext={a,victim,predicted,nearBody,nearSoul,presence,dt,phase:'afterAttack',returnNow:false,skipAttack:false};
-    const runtime=window.SoulHuntCharacterRuntime;
     if(runtime)runtime.dispatchFor('hunter',hunterVisual,'aiCombat',dt,combatContext);
     if(combatContext.returnNow)return;
   };
