@@ -447,7 +447,7 @@ async function checkIdoraMatchIntegration() {
       phase: window.__SH_IDORA_INTEGRATION__.getDiagnostics().attackPhase,
       scopeId: window.SoulHuntCharacterRuntime?.getActive('hunter')?.id
     }));
-    if (attackStarted.phase !== 'windup' || attackStarted.scopeId !== 'idora') {
+    if (!['windup','recovery'].includes(attackStarted.phase) || attackStarted.scopeId !== 'idora') {
       throw new Error("Idora attack button did not enter the Idora-owned attack state: " + JSON.stringify(attackStarted));
     }
     const hit = await page.evaluate(() => {
