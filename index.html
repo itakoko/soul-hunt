@@ -2326,9 +2326,12 @@ if(playerRole==='hunter'&&(HN.soul||HN.fourControl)){
  // ハンター視点の魂表示は、サバイバー自身が魂化した際と同じシンプルな紫色の魂に統一。
  // 操作中かどうかに関係なく、保存された魂座標を使い、本体の移動には追従させない。
  SURVIVORS().forEach((v)=>{
-  const soulX=Number.isFinite(v.sx)?v.sx:v.x;
-  const soulY=Number.isFinite(v.sy)?v.sy:v.y;
-  if(!Number.isFinite(soulX)||!Number.isFinite(soulY))return;
+  // A survivor marker exists only while that exact survivor is soulified.
+  // Never infer a soul from stale sx/sy coordinates left by initialization.
+  const soulPosition=window.SoulHuntCharacterRuntime?.getSoulPosition(v);
+  if(!soulPosition)return;
+  const soulX=soulPosition.x;
+  const soulY=soulPosition.y;
   x.save();x.globalAlpha=1;
   x.beginPath();x.arc(soulX,soulY,15,0,Math.PI*2);
   x.fillStyle='#987bff';x.fill();
