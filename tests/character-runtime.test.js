@@ -239,7 +239,8 @@ test('survivor skill router gives every character its own guarded handler',()=>{
 
 test('in-match controls refuse legacy fallback when no character scope is active',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
- const router=index.split('\n').find(line=>line.includes('function invokeCharacterControl('));
+ const router=index.split('
+').find(line=>line.includes('function invokeCharacterControl('));
  assert.ok(router);
  const guard="if(typeof state==='string'&&state==='play')return false;";
  const fallback="if(typeof fallback==='function')";
@@ -284,7 +285,10 @@ test('Flaballow and Ivy hunter controls have separate guarded implementations',(
  assert.match(index,/registerControl\('hunter','ivy','hSoulReturn',returnIvySoulToBody\)/);
  const hunter=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
  assert.match(hunter,/runtime\.register\('hunter','flab','update'/);
- assert.match(hunter,/runtime\.register\('hunter','ivy','update'/);\n assert.match(hunter,/if\(state!=='play'\|\|hunterVisual!=='ivy'\)return/);\n assert.doesNotMatch(index,/ivyUpdateCooldowns\(dt\)/);\n assert.doesNotMatch(index,/ivyUpdateCarry\(dt\)/);
+ assert.match(hunter,/runtime\.register\('hunter','ivy','update'/);
+ assert.match(hunter,/if\(state!=='play'\|\|hunterVisual!=='ivy'\)return/);
+ assert.doesNotMatch(index,/ivyUpdateCooldowns\(dt\)/);
+ assert.doesNotMatch(index,/ivyUpdateCarry\(dt\)/);
  assert.doesNotMatch(index,/HN\.flabAI=Math\.max\(0,\(HN\.flabAI\|\|0\)-dt\)/);
 });
 
