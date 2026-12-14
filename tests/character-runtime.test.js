@@ -480,7 +480,9 @@ test('primary CPU survivor routes movement, soul movement, and skills through ch
  assert.match(core,/invokeFor\('survivor',id,'aiSoulMove'/);
  assert.match(core,/invokeFor\('survivor',id,'aiMovementPost'/);
  assert.match(core,/invokeFor\('survivor',id,'aiSoulStart'/);
- assert.match(core,/allyUseSpiritSkillFor\(S,skillOptions\)/);
+ const decisionStart=index.indexOf('function aiSurvivorDecision');
+ const decisionEnd=index.indexOf('function aiHunterDecision',decisionStart);
+ assert.match(index.slice(decisionStart,decisionEnd),/allyUseSpiritSkillFor\(S,skillOptions\)/);
  assert.doesNotMatch(core,/survivorVisual==='doctor'/);
  assert.doesNotMatch(core,/S\.elbowDash/);
  assert.match(source,/if\(!ctx\.soul\)v\.en=Math\.min\(100/);
