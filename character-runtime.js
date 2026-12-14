@@ -79,6 +79,8 @@
   }
   root.SoulHuntCharacterRuntime=Object.freeze({
     scope,activate,deactivate,register,registerControl,invokeFor,invokeControl,
+    invokeActiveControl:(side,name,...args)=>!!active&&active.side===side&&invokeControl(name,...args),
+    invokeActiveCharacterControl:(side,id,name,...args)=>!!active&&active.side===side&&active.id===id&&invokeControl(name,...args),
     dispatchFor,dispatch,actorState,getSoulPosition,
     getActive:()=>active,getScope:scope,list
   });
