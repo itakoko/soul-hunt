@@ -452,6 +452,7 @@ test('shared survivor AI core contains no role-specific character branches',()=>
 });
 
 test('AI skill dispatcher forwards range, skill-use, and per-skill cooldown context',()=>{
+assert.match(fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8'),/const near=Number\.isFinite\(Number\(ctx\.near\?\?ctx\.bodyDist\)\)/);
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  assert.match(index,/near:Number\.isFinite\(Number\(options\.near\?\?options\.bodyDist\)\)/);
  assert.match(index,/skillUse:Number\.isFinite\(Number\(options\.skillUse\)\)/);
@@ -552,7 +553,7 @@ test('all nine survivor scopes bind their character-specific legacy fields at ma
 test('isolated runtime and character module cache keys are wired into the game page',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  assert.match(index,/character-runtime\.js\?v=20261215-5/);
- assert.match(index,/survivor-characters-v1\.js\?v=20261215-17/);
+ assert.match(index,/survivor-characters-v1\.js\?v=20261215-18/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
  assert.match(index,/hunter-characters-v1\.js\?v=20261215-10/);
  assert.match(index,/idora-integration\.js\?v=20261215-3/);
