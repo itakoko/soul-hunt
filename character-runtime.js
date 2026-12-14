@@ -1,2 +1,85 @@
-/* Per-character runtime isolation registry. */
-(function(root){'use strict';const scopes=new Map();let active=null;const key=(side,id)=>side+':'+id;function scope(side,id){const k=key(side,id);if(!scopes.has(k))scopes.set(k,{side,id,state:Object.create(null),controls:new Map(),hooks:{update:new Set(),render:new Set(),enter:new Set(),leave:new Set()}});return scopes.get(k);}function activate(side,id){const next=scope(side,id);if(active===next)return next;if(active)active.hooks.leave.forEach(h=>h({scope:active,next}));const previous=active;active=next;active.hooks.enter.forEach(h=>h({scope:next,previous}));return next;}function register(side,id,kind,fn){const s=scope(side,id);if(!s.hooks[kind]||typeof fn!=='function')throw new TypeError('Invalid character hook');s.hooks[kind].add(fn);return()=>s.hooks[kind].delete(fn);}function registerControl(side,id,idName,fn){const s=scope(side,id);s.controls.set(idName,fn);return()=>s.controls.delete(idName);}function dispatch(kind,dt,context){if(active&&active.hooks[kind])active.hooks[kind].forEach(fn=>fn({scope:active,dt,context}));}function invokeControl(id,...args){const fn=active&&active.controls.get(id);if(!fn)return false;fn(...args);return true;}function getSoulPosition(character){if(!character||character.soul!==true||!Number.isFinite(character.sx)||!Number.isFinite(character.sy))return null;return {x:character.sx,y:character.sy};}root.SoulHuntCharacterRuntime=Object.freeze({activate,register,registerControl,dispatch,invokeControl,getSoulPosition,getActive:()=>active,getScope:scope});})(window);
+/* Soul Hunt per-character runtime registry.
+ * Every character owns isolated state, actor state, controls and lifecycle hooks.
+ * Legacy gameplay can migrate one character at a time without sharing mutable data.
+ */
+(function(root){
+  'use strict';
+  const scopes=new Map();
+  let active=null;
+  const makeKey=(side,id)=>side+':'+id;
+  function scope(side,id){
+    if(!['hunter','survivor'].includes(side)||typeof id!=='string'||!id.trim())throw new TypeError('Invalid character scope');
+    const key=makeKey(side,id);
+    if(!scopes.has(key)){
+      scopes.set(key,{
+        side,id,state:Object.create(null),actors:new Map(),controls:new Map(),
+        hooks:{update:new Set(),render:new Set(),enter:new Set(),leave:new Set()}
+      });
+    }
+    return scopes.get(key);
+  }
+  function activate(side,id){
+    const next=scope(side,id);
+    if(active===next)return next;
+    const previous=active;
+    if(previous)previous.hooks.leave.forEach(fn=>fn({scope:previous,next}));
+    active=next;
+    next.hooks.enter.forEach(fn=>fn({scope:next,previous}));
+    return next;
+  }
+  function deactivate(){
+    if(!active)return null;
+    const previous=active;
+    previous.hooks.leave.forEach(fn=>fn({scope:previous,next:null}));
+    active=null;
+    return previous;
+  }
+  function register(side,id,kind,fn){
+    const s=scope(side,id);
+    if(!s.hooks[kind]||typeof fn!=='function')throw new TypeError('Invalid character hook');
+    s.hooks[kind].add(fn);
+    return()=>s.hooks[kind].delete(fn);
+  }
+  function registerControl(side,id,name,fn){
+    if(typeof name!=='string'||!name||typeof fn!=='function')throw new TypeError('Invalid character control');
+    const s=scope(side,id);
+    s.controls.set(name,fn);
+    return()=>{if(s.controls.get(name)===fn)s.controls.delete(name);};
+  }
+  function invokeFor(side,id,name,...args){
+    const fn=scope(side,id).controls.get(name);
+    if(!fn)return false;
+    fn(...args);
+    return true;
+  }
+  function invokeControl(name,...args){
+    return !!active&&invokeFor(active.side,active.id,name,...args);
+  }
+  function dispatchFor(side,id,kind,dt,context){
+    const s=scope(side,id),hooks=s.hooks[kind];
+    if(!hooks)return false;
+    Array.from(hooks).forEach(fn=>fn({scope:s,dt,context}));
+    return true;
+  }
+  function dispatch(kind,dt,context){
+    return !!active&&dispatchFor(active.side,active.id,kind,dt,context);
+  }
+  function actorState(side,id,actorId,initial){
+    const s=scope(side,id);
+    const key=String(actorId);
+    if(!s.actors.has(key))s.actors.set(key,Object.assign(Object.create(null),initial||{}));
+    return s.actors.get(key);
+  }
+  function getSoulPosition(character){
+    if(!character||character.soul!==true||!Number.isFinite(character.sx)||!Number.isFinite(character.sy))return null;
+    return{x:character.sx,y:character.sy};
+  }
+  function list(){
+    return Array.from(scopes.values(),s=>({side:s.side,id:s.id,actorCount:s.actors.size,controlNames:Array.from(s.controls.keys())}));
+  }
+  root.SoulHuntCharacterRuntime=Object.freeze({
+    scope,activate,deactivate,register,registerControl,invokeFor,invokeControl,
+    dispatchFor,dispatch,actorState,getSoulPosition,
+    getActive:()=>active,getScope:scope,list
+  });
+})(window);
