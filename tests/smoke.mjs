@@ -452,7 +452,8 @@ async function checkIdoraMatchIntegration() {
     }
     const hit = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
-      return { hp:S.hp, hitStun:s.companion.hitStun, attackCooldown:s.companion.attackCooldown, gauge:s.body.gauge };
+      return { hp:S.hp, hitStun:s.companion.hitStun, attackCooldown:s.companion.attackCooldown, gauge:s.body.gauge,
+        target:{x:S.x,y:S.y,hitInvuln:S.hitInvuln,alive:S.alive,down:S.down}, diagnostics:window.__SH_IDORA_INTEGRATION__.getDiagnostics() };
     });
     if (hit.hp !== 1 || !(hit.hitStun > 1.8 && hit.hitStun <= 2.2) ||
         !(hit.attackCooldown > 0 && hit.attackCooldown <= 1) || hit.gauge !== 50) {
