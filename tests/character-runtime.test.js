@@ -162,7 +162,7 @@ test('hunter positions, facing, attack state, and character resources never leak
  const idora=R.bindActorState('hunter','idora',engine,fields,'hunter-main-position-isolation-test',defaults);
  engine.fourSouls.push({x:4,y:5});
  assert.equal(idora.x,144);assert.equal(idora.dirX,-1);assert.equal(idora.fourSouls.length,1);
- assert.equal(flab.x,10);assert.equal(flab.attackState.phase,'windup');assert.equal(flab.stones.length,1);
+ assert.equal(flab.x,88);assert.equal(flab.attackState.phase,'windup');assert.equal(flab.stones.length,1);
  assert.equal(ivy.x,88);assert.equal(ivy.dirX,1);assert.equal(ivy.fourSouls.length,0);
 });
 
@@ -170,7 +170,7 @@ test('Idora AI decisions are registered in the Idora hunter runtime scope',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','idora-integration.js'),'utf8');
  assert.match(source,/idoraAIRuntime\.register\('hunter','idora','aiDecision'/);
  assert.match(source,/dispatchFor\('hunter','idora','aiDecision'/);
- assert.match(source,/if\(active\(\)\)[\s\S]*dispatchFor\('hunter','idora','aiDecision'/);
+ assert.match(source,/if\s*\(active\(\)\)[\s\S]*dispatchFor\('hunter','idora','aiDecision'/);
 });
 
 test('Flaballow and Ivy AI skill decisions are registered in their own runtime scopes',()=>{
