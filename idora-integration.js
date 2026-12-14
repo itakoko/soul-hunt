@@ -831,7 +831,11 @@
     const curse = document.getElementById('curseUI'); if (curse) curse.style.display = 'none';
     const hide = ['hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];
     hide.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
-    syncHunterFromActor(); refreshUI(); return result;
+    syncHunterFromActor(); refreshUI();
+    // The legacy UI refresh can run shared-character setup hooks. Reassert the
+    // selected Idora scope only after all legacy setup has completed.
+    root.SoulHuntCharacterRuntime?.activate('hunter', 'idora');
+    return result;
   }
 
   const oldStart = root.startMatch;
