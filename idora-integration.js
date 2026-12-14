@@ -8,7 +8,7 @@
   const Idora = root.SoulHuntIdora;
   if (!Idora) throw new Error('Idora subsystem must load before its integration');
 
-  const game = { state: null, removalTask: null, parasiteMode: false, wallAngle: 0, wallPlacementActive: false, ui: null, conveyBlockedUntil: 0, attack: null };
+  const game = { state: null, removalTask: null, parasiteMode: false, wallAngle: 0, wallPlacementActive: false, ui: null, conveyBlockedUntil: 0, attack: null, updateTicks: 0, lastUpdateDt: 0, attackAdvanceTicks: 0, lastAttackAdvance: null };
   const legacyControlDisplay = new Map();
   const legacyButtonLayout = new Map();
   const legacyPanelLayout = new Map();
@@ -263,6 +263,8 @@
     return true;
   }
   function advanceControlledAttack(dt) {
+    game.attackAdvanceTicks++;
+    game.lastAttackAdvance={dt:Number(dt)||0,phase:game.attack?.phase||null,actorId:actor()?.id||null,actorCooldown:Number(actor()?.attackCooldown)||0};
     const attack = game.attack;
     if (!attack) return;
     if (attack.phase === 'recovery') {
@@ -890,6 +892,8 @@
       refreshUI();
       return oldUpdate.apply(this, arguments);
     }
+    game.updateTicks++;
+    game.lastUpdateDt=Number(dt)||0;
     Idora.tick(game.state, dt);
     if (playerRole === 'hunter') syncHunterFromActor();
     if (game.state.presence >= 2 && HN.palletBreaking && HN.palletBreaking.breaking) {
@@ -1366,6 +1370,6 @@
     updateAISymbols,
     isActive: active,
     isTerrorRadiusActive: () => active() && playerRole === 'survivor' && !!actor() && actor().kind !== 'body',
-    getDiagnostics: () => ({ active: active(), gameActive: !!game.state?.active, matchState: state, hunter: hunterVisual, playerRole, controlledId: game.state?.controlledId || null, attackPhase: game.attack?.phase || null, activeScopeId: runtime?.getActive('hunter')?.id || null, bodyClasses: document.body.className, controlsDisplay: game.ui?.style.display || null })
+    getDiagnostics: () => ({ active: active(), gameActive: !!game.state?.active, matchState: state, hunter: hunterVisual, playerRole, controlledId: game.state?.controlledId || null, attackPhase: game.attack?.phase || null, activeScopeId: runtime?.getActive('hunter')?.id || null, updateTicks:game.updateTicks,lastUpdateDt:game.lastUpdateDt,attackAdvanceTicks:game.attackAdvanceTicks,lastAttackAdvance:game.lastAttackAdvance,actor:actor()?{id:actor().id,kind:actor().kind,x:actor().x,y:actor().y,soulActive:actor().soulActive,soulX:actor().soulX,soulY:actor().soulY,hitStun:actor().hitStun,attackCooldown:actor().attackCooldown}:null,bodyClasses: document.body.className, controlsDisplay: game.ui?.style.display || null })
   };
 })(window);
