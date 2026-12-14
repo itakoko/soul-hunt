@@ -1,4 +1,5 @@
 /* Focused regression tests for the isolated Idora gameplay subsystem.
+ * Includes current hit-stun and hunter-control regression contracts.
  * Run with: node --test tests/idora-core.test.js
  */
 'use strict';
