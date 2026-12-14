@@ -453,8 +453,8 @@ test('shared survivor AI core contains no role-specific character branches',()=>
 
 test('AI skill dispatcher forwards range, skill-use, and per-skill cooldown context',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
- assert.match(index,/near:Number\(options\.near\?\?options\.bodyDist\)/);
- assert.match(index,/skillUse:Number\(options\.skillUse\)/);
+ assert.match(index,/near:Number\.isFinite\(Number\(options\.near\?\?options\.bodyDist\)\)/);
+ assert.match(index,/skillUse:Number\.isFinite\(Number\(options\.skillUse\)\)/);
  assert.match(index,/useRangeChecks:!!options\.useRangeChecks/);
  assert.match(index,/cooldownBySkill:options\.cooldownBySkill\|\|\{\}/);
 });
