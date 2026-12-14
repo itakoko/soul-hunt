@@ -5,7 +5,8 @@
 (function(root){
   'use strict';
   const scopes=new Map();
-  let active=null;
+  const activeScopes=new Map();
+  let lastActive=null;
   const makeKey=(side,id)=>side+':'+id;
   function scope(side,id){
     if(!['hunter','survivor'].includes(side)||typeof id!=='string'||!id.trim())throw new TypeError('Invalid character scope');
@@ -20,19 +21,27 @@
   }
   function activate(side,id){
     const next=scope(side,id);
-    if(active===next)return next;
-    const previous=active;
+    const previous=activeScopes.get(side)||null;
+    if(previous===next){lastActive=next;return next;}
     if(previous)previous.hooks.leave.forEach(fn=>fn({scope:previous,next}));
-    active=next;
+    activeScopes.set(side,next);
+    lastActive=next;
     next.hooks.enter.forEach(fn=>fn({scope:next,previous}));
     return next;
   }
-  function deactivate(){
-    if(!active)return null;
-    const previous=active;
-    previous.hooks.leave.forEach(fn=>fn({scope:previous,next:null}));
-    active=null;
-    return previous;
+  function deactivate(side){
+    if(side){
+      const previous=activeScopes.get(side)||null;
+      if(!previous)return null;
+      previous.hooks.leave.forEach(fn=>fn({scope:previous,next:null}));
+      activeScopes.delete(side);
+      if(lastActive===previous)lastActive=Array.from(activeScopes.values()).slice(-1)[0]||null;
+      return previous;
+    }
+    const previous=Array.from(activeScopes.values());
+    previous.forEach(s=>s.hooks.leave.forEach(fn=>fn({scope:s,next:null})));
+    activeScopes.clear();lastActive=null;
+    return previous.length?previous[previous.length-1]:null;
   }
   function register(side,id,kind,fn){
     const s=scope(side,id);
@@ -53,7 +62,7 @@
     return true;
   }
   function invokeControl(name,...args){
-    return !!active&&invokeFor(active.side,active.id,name,...args);
+    return !!lastActive&&invokeFor(lastActive.side,lastActive.id,name,...args);
   }
   function dispatchFor(side,id,kind,dt,context){
     const s=scope(side,id),hooks=s.hooks[kind];
@@ -62,7 +71,12 @@
     return true;
   }
   function dispatch(kind,dt,context){
-    return !!active&&dispatchFor(active.side,active.id,kind,dt,context);
+    return !!lastActive&&dispatchFor(lastActive.side,lastActive.id,kind,dt,context);
+  }
+  function dispatchActive(kind,dt,context){
+    const current=Array.from(activeScopes.values());
+    current.forEach(s=>dispatchFor(s.side,s.id,kind,dt,context));
+    return current.length;
   }
   function cloneState(value,seen=new WeakMap()){
     if(value===null||typeof value!=='object')return value;
