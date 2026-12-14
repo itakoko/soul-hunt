@@ -410,7 +410,7 @@ const AI_DECODE_HANDLERS=Object.freeze({
 });
 const AI_SKILL_HANDLERS=Object.freeze({
  itako:(v,ctx)=>{
-  if(v.soul||!v.eq||(hunterVisual==='flab'&&HN.survivorSkillLocked))return false;
+  if(v.soul||!v.eq||(hunterVisual==='flab'&&HN.survivorSkillLocked)||(!ctx.useRangeChecks&&(ctx.autoSkillCD>0||!ctx.threat)))return false;
   const near=Number(ctx.near??ctx.bodyDist)||Infinity,skillUse=Number(ctx.skillUse)||.5;
   const setCooldown=key=>{ctx.cooldown=Number(ctx.cooldownBySkill&&ctx.cooldownBySkill[key])||5;};
   if(v.eq==='探索'&&!ctx.useRangeChecks&&ctx.autoSkillCD<=0&&ctx.threat){v.ai.soulTarget={x:HN.x,y:HN.y};setCooldown('explore');return true;}
