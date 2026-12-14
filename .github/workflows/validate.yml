@@ -34,8 +34,8 @@ jobs:
           node-version: "22"
       - name: Validate inline JavaScript and personality contracts
         run: python3 scripts/validate-inline-scripts.py
-      - name: Run Idora core regression tests
-        run: node --test tests/idora-core.test.js
+      - name: Run character isolation and Idora regression tests
+        run: node --test tests/character-runtime.test.js tests/idora-core.test.js
       - name: Install Playwright
         run: npm install --no-save --no-package-lock playwright@1.56.1
       - name: Install Chromium
