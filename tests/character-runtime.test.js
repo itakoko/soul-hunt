@@ -158,12 +158,29 @@ test('hunter module binds legacy Flaballow and Ivy state but leaves Idora separa
 });
 
 test('explicit dispatch and control invocation never depend on the active character',()=>{
+ R.deactivate();
  let calls=0;
  R.registerControl('hunter','flab','attack',()=>calls++);
  R.activate('survivor','doctor');
  assert.equal(R.invokeFor('hunter','flab','attack'),true);
  assert.equal(R.invokeControl('attack'),false);
  assert.equal(calls,1);
+});
+
+test('player and opposing AI can keep separate active scopes at the same time',()=>{
+ R.deactivate();
+ const player=R.activate('hunter','idora');
+ const ai=R.activate('survivor','doctor');
+ assert.equal(R.getActive('hunter'),player);
+ assert.equal(R.getActive('survivor'),ai);
+ let hunterCalls=0,survivorCalls=0;
+ R.registerControl('hunter','idora','attack',()=>hunterCalls++);
+ R.registerControl('survivor','doctor','skill',()=>survivorCalls++);
+ assert.equal(R.invokeActiveCharacterControl('hunter','idora','attack'),true);
+ assert.equal(R.invokeActiveCharacterControl('survivor','doctor','skill'),true);
+ assert.equal(hunterCalls,1);
+ assert.equal(survivorCalls,1);
+ R.deactivate();
 });
 
 test('deactivate runs leave hooks and clears active scope',()=>{
@@ -177,6 +194,7 @@ test('deactivate runs leave hooks and clears active scope',()=>{
 
 
 test('active control routing refuses stale controls from another role or character',()=>{
+ R.deactivate();
  let calls=0;
  R.registerControl('hunter','ivy','attack',()=>calls++);
  R.registerControl('hunter','flab','attack',()=>calls++);
@@ -281,7 +299,7 @@ test('all nine survivor scopes bind their character-specific legacy fields at ma
 
 test('isolated runtime and character module cache keys are wired into the game page',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
- assert.match(index,/character-runtime\.js\?v=20261215-4/);
+ assert.match(index,/character-runtime\.js\?v=20261215-5/);
  assert.match(index,/survivor-characters-v1\.js\?v=20261215-3/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
  assert.match(index,/hunter-characters-v1\.js\?v=20261215-1/);
