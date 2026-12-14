@@ -150,6 +150,21 @@ test('hunter engine fields are isolated between Flaballow and Ivy scopes',()=>{
  assert.equal(flab.fourSouls[0].x,99);
 });
 
+test('hunter positions, facing, attack state, and character resources never leak across scopes',()=>{
+ const engine={x:10,y:20,sx:30,sy:40,dirX:1,dirY:0,attackState:{phase:'idle'},stones:[],fourSouls:[]};
+ const defaults={attackState:{phase:'idle'},stones:[],fourSouls:[]};
+ const fields=['x','y','sx','sy','dirX','dirY','attackState','stones','fourSouls'];
+ const flab=R.bindActorState('hunter','flab',engine,fields,'hunter-main',defaults);
+ engine.x=88;engine.attackState.phase='windup';engine.stones.push({id:'flab'});
+ const ivy=R.bindActorState('hunter','ivy',engine,fields,'hunter-main',defaults);
+ assert.equal(ivy.x,88);assert.equal(ivy.attackState.phase,'idle');assert.equal(ivy.stones.length,0);
+ engine.x=144;engine.dirX=-1;engine.fourSouls.push({x:4,y:5});
+ const idora=R.bindActorState('hunter','idora',engine,fields,'hunter-main',defaults);
+ assert.equal(idora.x,144);assert.equal(idora.dirX,-1);assert.equal(idora.fourSouls.length,1);
+ assert.equal(flab.x,10);assert.equal(flab.attackState.phase,'windup');assert.equal(flab.stones.length,1);
+ assert.equal(ivy.x,88);assert.equal(ivy.dirX,1);assert.equal(ivy.fourSouls.length,0);
+});
+
 test('Flaballow, Ivy, and Idora bind every mutable hunter engine field to separate scopes',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
  assert.match(source,/HUNTER_RUNTIME_FIELDS=Object\.freeze\(Object\.keys\(HUNTER_RUNTIME_DEFAULTS\)\)/);
