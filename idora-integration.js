@@ -804,6 +804,10 @@
       // Re-assert Idora after the legacy chain returns so the isolated mode stays active.
       hunterVisual = 'idora';
       state = 'play';
+      // Legacy startMatch wrappers may normalize the unknown Idora ID to Flaballow.
+      // Re-activate the correct scope after those wrappers return so Idora's shared
+      // buttons can never dispatch into Flaballow's handlers.
+      root.SoulHuntCharacterRuntime?.activate('hunter', 'idora');
       document.body.classList.remove('flab-player', 'ivy-player');
       document.body.classList.add('idora-player');
     }
