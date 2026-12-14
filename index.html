@@ -1425,7 +1425,7 @@ const AI={
 };
 const AI_SURVIVOR_DEFAULTS=JSON.parse(JSON.stringify(AI.survivor));
 const AI_HUNTER_DEFAULTS=JSON.parse(JSON.stringify(AI.hunter));
-const AI_SURVIVOR_DYNAMIC_DEFAULTS={soulTarget:null,_shPath:null,_shPathIndex:0,_shPathTarget:null,_shPathUntil:0,_shPathStuck:0};
+const AI_SURVIVOR_DYNAMIC_DEFAULTS={soulTarget:null,soulReentryCD:0,soulRearm:true,_shPath:null,_shPathIndex:0,_shPathTarget:null,_shPathUntil:0,_shPathStuck:0};
 const AI_HUNTER_DYNAMIC_DEFAULTS={carryingRoute:false,flabBackstepCD:0,nav:null,orbitSide:1,orbitUntil:0,predicted:null,ivyTransferCD:0,_shNoProgress:0,_shLastEscape:null,aiPersonalityBuild:null};
 /* AI account foundation: persistent profiles are separate from match state. */
 const AI_PROFILE_STORAGE_KEY='soulHunt.aiProfiles.v1';
@@ -2874,7 +2874,7 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
   window.survivorKeepMovingDuringAttack=function(dt){
     if(S.bindTimer>0)return;
     if(playerRole!=='hunter')return;
-    const ai=survivorAIState()||(survivorAIState()={});
+    const ai=survivorAIState();
     ai.soulReentryCD=Math.max(0,(Number(ai.soulReentryCD)||0)-Math.max(0,Number(dt)||0));
     if(typeof ai.soulRearm!=='boolean')ai.soulRearm=true;
     const bodyDistance=d(S,{x:HN.x,y:HN.y});
