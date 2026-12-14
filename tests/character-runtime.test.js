@@ -124,6 +124,26 @@ test('AI brain identity changes with character while preserving each character h
  assert.equal(R.actorState('survivor','doctor','s2').mode,'rescue');
 });
 
+test('hunter engine fields are isolated between Flaballow and Ivy scopes',()=>{
+ const engine={stones:[{id:'stone'}],fourSouls:[{x:1,y:2}],soul:false};
+ const defaults={stones:[],fourSouls:[{x:10,y:20}],soul:false};
+ const flab=R.bindActorState('hunter','flab',engine,['stones','fourSouls','soul'],'hunter-main',defaults);
+ engine.stones.push({id:'ivy-stone'});engine.fourSouls[0].x=99;engine.soul=true;
+ const ivy=R.bindActorState('hunter','ivy',engine,['stones','fourSouls','soul'],'hunter-main',defaults);
+ assert.equal(ivy.stones.length,0);
+ assert.equal(ivy.fourSouls[0].x,10);
+ assert.equal(ivy.soul,false);
+ assert.equal(flab.stones.length,1);
+ assert.equal(flab.fourSouls[0].x,99);
+});
+
+test('hunter module binds legacy Flaballow and Ivy state but leaves Idora separate',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
+ assert.match(source,/HUNTER_RUNTIME_FIELDS=Object\.freeze/);
+ assert.match(source,/bindActorState\('hunter',id,HN,HUNTER_RUNTIME_FIELDS,'hunter-main',HUNTER_RUNTIME_DEFAULTS\)/);
+ assert.match(source,/\['flab','ivy'\]\.includes\(id\)/);
+});
+
 test('explicit dispatch and control invocation never depend on the active character',()=>{
  let calls=0;
  R.registerControl('hunter','flab','attack',()=>calls++);
