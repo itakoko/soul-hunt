@@ -90,3 +90,18 @@ test('deactivate runs leave hooks and clears active scope',()=>{
  assert.equal(R.getActive(),null);
  assert.equal(left,1);
 });
+
+
+test('active control routing refuses stale controls from another role or character',()=>{
+ let calls=0;
+ R.registerControl('hunter','ivy','attack',()=>calls++);
+ R.registerControl('hunter','flab','attack',()=>calls++);
+ R.activate('hunter','ivy');
+ assert.equal(R.invokeActiveControl('survivor','attack'),false);
+ assert.equal(R.invokeActiveCharacterControl('hunter','flab','attack'),false);
+ assert.equal(R.invokeActiveCharacterControl('hunter','ivy','attack'),true);
+ assert.equal(calls,1);
+ R.activate('survivor','doctor');
+ assert.equal(R.invokeActiveControl('hunter','attack'),false);
+ assert.equal(calls,1);
+});
