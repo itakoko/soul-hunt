@@ -230,7 +230,8 @@
 
   function attack(state, followerId, target, applyDamage, targetId = target && target.id, rangeOverride = CONFIG.attackRange) {
     const f = actorById(state, followerId);
-    if (!state.active || !f || !f.alive || f.kind === 'body' || !target || f.attackCooldown > 0) return false;
+    if (!state.active || !f || !f.alive || f.kind === 'body' || !target ||
+        f.attackCooldown > 0 || Number(f.hitStun) > 0) return false;
     const allowedRange = Number.isFinite(Number(rangeOverride)) ? Math.max(0, Number(rangeOverride)) : CONFIG.attackRange;
     if (distance(f, target) > allowedRange) return false;
     f.attackCooldown = CONFIG.attackCooldown;
