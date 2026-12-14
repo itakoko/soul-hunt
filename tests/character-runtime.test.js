@@ -160,10 +160,10 @@ test('hunter positions, facing, attack state, and character resources never leak
  assert.equal(ivy.x,88);assert.equal(ivy.attackState.phase,'idle');assert.equal(ivy.stones.length,0);
  engine.x=144;engine.dirX=-1;
  const idora=R.bindActorState('hunter','idora',engine,fields,'hunter-main-position-isolation-test',defaults);
- engine.fourSouls.push({x:4,y:5});
- assert.equal(idora.x,144);assert.equal(idora.dirX,-1);assert.equal(idora.fourSouls.length,1);
- assert.equal(flab.x,88);assert.equal(flab.attackState.phase,'windup');assert.equal(flab.stones.length,1);
- assert.equal(ivy.x,88);assert.equal(ivy.dirX,1);assert.equal(ivy.fourSouls.length,0);
+ engine.x=200;engine.dirX=.5;engine.fourSouls.push({x:4,y:5});
+ assert.equal(idora.x,200);assert.equal(idora.dirX,.5);assert.equal(idora.fourSouls.length,1);
+ assert.equal(flab.x,88);assert.equal(flab.dirX,1);assert.equal(flab.attackState.phase,'windup');assert.equal(flab.stones.length,1);
+ assert.equal(ivy.x,144);assert.equal(ivy.dirX,-1);assert.equal(ivy.fourSouls.length,0);
 });
 
 test('Idora AI decisions are registered in the Idora hunter runtime scope',()=>{
