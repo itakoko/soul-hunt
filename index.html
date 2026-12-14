@@ -1862,11 +1862,12 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     if(movingTarget){
       const dx=movingTarget.x-A.sx,dy=movingTarget.y-A.sy,l=Math.hypot(dx,dy)||1;
       const moving=l>5;
-      const spend=A.role==='gambler'?(A.gamblerFailure>0?5:1.5):0;
-      if(A.role!=='gambler' || A.en>0){
-        // S2の魂はハンターHNの魂座標を絶対に共有しない。
+      const soulMove={canMove:true,energyDrain:0,dt};
+      if(runtime&&characterId)runtime.invokeFor('survivor',characterId,'aiSoulMove',A,soulMove);
+      if(soulMove.canMove){
+        // S2の魂はHNの魂座標を共有せず、各キャラクターの専用処理で移動と魂力を管理する。
         A.sx=clamp(A.sx+dx/l*185*dt,20,M.w-20); A.sy=clamp(A.sy+dy/l*185*dt,20,M.h-20);
-        if(A.role==='gambler'&&moving)A.en=Math.max(0,A.en-spend*dt);
+        if(moving&&soulMove.energyDrain>0)A.en=Math.max(0,A.en-soulMove.energyDrain*dt);
       }
     }
     if(d({x:A.sx,y:A.sy},A)>A.range || A.en<=0){A.soul=false;}
@@ -1877,9 +1878,8 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
       a.decision=.2;
     }
   }else{
-    // 霊を未回収ならAIも魂化して回収ルートへ向かう。
-    const unclaimedSpirit=spirits.filter(q=>!q.got).sort((p,q)=>d(A,p)-d(A,q))[0];
-    if(A.role==='itako'&&unclaimedSpirit&&d(A,unclaimedSpirit)<520&&A.en>18&&a.autoSkillCD<=0){A.sx=A.x;A.sy=A.y;A.soulInitialized=true;A.soul=true;A.soulTarget={x:unclaimedSpirit.x,y:unclaimedSpirit.y};a.autoSkillCD=8;}
+    // Character-owned soul-entry decision; no Itako-only branch remains in the shared AI loop.
+    if(runtime&&characterId)runtime.invokeFor('survivor',characterId,'aiSoulStart',A,{threat,dt});
     // 通常本体：Sと同じ移動速度基準を独立適用。
     let speed=112.5;
     if((A.hitBoost||0)>0)speed*=1.22;
@@ -1935,7 +1935,6 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
     if(target){
       // 窓の近くでは加速を抑え、通常速度で接近してから乗り越える。
       if((wins||[]).some(w=>d(A,{x:w.x+w.w/2,y:w.y+w.h/2})<180))speed=Math.min(speed,112.5);
-      if(A.role==='doctor'&&A.hp<2&&A.doctorCharges<4&&!A.doctorActive&&bodyDist>430&&Math.random()<dt*(.18+(Number(traits.skillUse)||.5)*.34))useDoctorSedative(A,false);
       // 暗号機の作業範囲に入ったら移動を止め、解読だけを継続する。
       const stationaryForDecode=a.mode==='decode'&&cps.includes(target)&&d(A,target)<82;
       const stationaryForRescue=a.mode==='rescue'&&d(A,target)<125;
@@ -1956,12 +1955,13 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
         a._rescueTargetId=survivorId(rescueTarget.occupant);
       }else{a._rescueNoProgress=0;a._rescueTargetId=null;}
       A._moving=moved>.15;
-      if(A.role==='gambler'&&A._moving)A.en=Math.max(0,A.en-(A.gamblerFailure>0?5:1.5)*dt);
-      if(A.role==='gambler'&&A.en<=0)A._moving=false;
+      const movementResult={moving:A._moving,dt};
+      if(runtime&&characterId)runtime.invokeFor('survivor',characterId,'aiMovementPost',A,movementResult);
+      A._moving=movementResult.moving;
     }
 
     // Sと同じスキル系統を独立して使用。
-    const skillOptions={threat,dt,autoSkillCD:a.autoSkillCD,onResult:context=>{if(context.cooldown>0)a.autoSkillCD=context.cooldown;}};
+    const skillOptions={threat,dt,autoSkillCD:a.autoSkillCD,bodyDist,skillUse:Number(traits.skillUse)||.5,hasTarget:!!target,onResult:context=>{if(context.cooldown>0)a.autoSkillCD=context.cooldown;}};
     if(allyUseSpiritSkillFor(A,skillOptions)&&a.autoSkillCD<=0)a.autoSkillCD=5;
 
     // 霊回収・解読・ゲート操作もSと同じルールで独立処理。
@@ -3807,7 +3807,7 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
  setInterval(()=>{try{update();}catch(e){window.__shMissingIdentityVTalentsError=String(e);}},100);
 })();
 </script>
-<script src="./survivor-characters-v1.js?v=20261215-12"></script>
+<script src="./survivor-characters-v1.js?v=20261215-13"></script>
 <script src="./hunter-characters-v1.js?v=20261215-7"></script>
 <script src="./idora.js?v=20261213-1"></script>
 </body>
