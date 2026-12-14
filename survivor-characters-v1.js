@@ -387,11 +387,11 @@ function updateOffenseAIPassive(v,dt){
 }
 const AI_MOVEMENT_HANDLERS=Object.freeze({
  itako:(v,ctx)=>{if(v.eq==='走者'&&v.cd>0)ctx.speed=165;},
- gambler:(v,ctx)=>{ctx.speed*=1+.04*(Number(v.gamblerStacks)||0);if(v.gamblerFailure>0)ctx.speed*=.8;v.en=Math.min(100,v.en+5*(1+.015*(Number(v.gamblerStacks)||0))*ctx.dt);},
+ gambler:(v,ctx)=>{ctx.speed*=1+.04*(Number(v.gamblerStacks)||0);if(v.gamblerFailure>0)ctx.speed*=.8;v.en=Math.min(100,(Number(v.en)||0)+5*(1+.015*(Number(v.gamblerStacks)||0))*ctx.dt);},
  doctor:(v,ctx)=>{if(v.doctorActive&&!ctx.threat){ctx.skip=true;return;}if(ctx.threat&&v.doctorActive){v.doctorActive=false;v.doctorProgress=0;}ctx.speed*=.95;},
  mercenary:(v,ctx)=>{ctx.speed*=1+(v.adrenaline>0?.18:0);},
  traveler:(v,ctx)=>{if(ctx.threatDistance<300)ctx.speed*=1.05;if(Number(v.shHitSpeedUntil)>ctx.now)ctx.speed*=1.17;},
- helper:(v,ctx)=>{if(Number(v.shSupportSpeedUntil)>ctx.now)ctx.speed*=1.10;},
+ helper:()=>{},
  magician:(v,ctx)=>{if(Number(v.shMagicSpeedUntil)>ctx.now)ctx.speed*=1.15;},
  collector:()=>{},
  offense:()=>{}
