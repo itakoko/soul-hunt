@@ -1304,7 +1304,7 @@
   runtime?.registerControl('hunter', 'idora', 'hSoulReturn', returnControlledSoul);
   const invokeIdoraControl = (id, fallback) => {
     if (runtime) {
-      const activeScope = runtime.getActive();
+      const activeScope = runtime.getActive('hunter');
       if (activeScope?.side !== 'hunter') return false;
       if (activeScope.id === 'idora') return runtime.invokeActiveCharacterControl('hunter', 'idora', id);
       if (activeScope.id === 'flab' || activeScope.id === 'ivy') return runtime.invokeActiveControl('hunter', id);
@@ -1366,6 +1366,6 @@
     updateAISymbols,
     isActive: active,
     isTerrorRadiusActive: () => active() && playerRole === 'survivor' && !!actor() && actor().kind !== 'body',
-    getDiagnostics: () => ({ active: active(), gameActive: !!game.state?.active, matchState: state, hunter: hunterVisual, playerRole, controlledId: game.state?.controlledId || null, attackPhase: game.attack?.phase || null, activeScopeId: runtime?.getActive()?.id || null, bodyClasses: document.body.className, controlsDisplay: game.ui?.style.display || null })
+    getDiagnostics: () => ({ active: active(), gameActive: !!game.state?.active, matchState: state, hunter: hunterVisual, playerRole, controlledId: game.state?.controlledId || null, attackPhase: game.attack?.phase || null, activeScopeId: runtime?.getActive('hunter')?.id || null, bodyClasses: document.body.className, controlsDisplay: game.ui?.style.display || null })
   };
 })(window);
