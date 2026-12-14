@@ -1790,15 +1790,25 @@ function allyActFor(target=ALLY2){
 function updateSecondSurvivorAI(dt,target=ALLY2){
   const A=target;
   const defaultAI={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:A.x,lastY:A.y,turn:1,avoid:null};
-  if(!A.ai)A.ai=defaultAI;
-  // Keep each AI brain in the runtime scope of its own survivor character and actor.
-  // The legacy movement/decision algorithm remains unchanged during this safe migration slice.
+  if(!A.ai)A.ai={...defaultAI};
+  // A survivor changing character must not carry the previous character's AI brain/profile.
+  // Returning to a previously used character restores that character+actor's own scoped brain.
   const runtime=window.SoulHuntCharacterRuntime;
   const characterId=typeof survivorCharacterId==='function'?survivorCharacterId(A):A.role;
   const actorId=typeof survivorId==='function'?survivorId(A):(A.id||'ai-actor');
+  const runtimeIdentity=characterId&&actorId?characterId+':'+actorId:null;
+  const identityChanged=!!(runtimeIdentity&&A._shRuntimeAIIdentity&&A._shRuntimeAIIdentity!==runtimeIdentity);
+  if(identityChanged)A.ai=null;
+  if(runtimeIdentity)A._shRuntimeAIIdentity=runtimeIdentity;
+  if(!A.ai)A.ai={...defaultAI};
   if(runtime&&characterId&&actorId){
-    const scopedAI=runtime.actorState('survivor',characterId,actorId,A.ai||defaultAI);
-    if(scopedAI!==A.ai){Object.keys(scopedAI).forEach(key=>delete scopedAI[key]);Object.assign(scopedAI,A.ai||defaultAI);A.ai=scopedAI;}
+    const scopedAI=runtime.actorState('survivor',characterId,actorId,A.ai);
+    if(identityChanged){A.ai=scopedAI;}
+    else if(scopedAI!==A.ai){
+      Object.keys(scopedAI).forEach(key=>delete scopedAI[key]);
+      Object.assign(scopedAI,A.ai);
+      A.ai=scopedAI;
+    }
   }
   const a=A.ai;
   if(!a.profile)attachAIProfile(A,A===ALLY2?'survivor-2':A===ALLY3?'survivor-3':A===ALLY4?'survivor-4':'survivor-1');
