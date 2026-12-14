@@ -834,37 +834,51 @@ function returnSurvivorSoulToBody(){
  const b=document.getElementById('soul');if(b)b.textContent='魂化';
  say('魂を自身の位置へ帰還させました（15秒クールタイム）');
 }
-function returnHunterSoulToBody(){
- if(playerRole!=='hunter'||state!=='play')return;
+function returnFlabSoulToBody(){
+ if(playerRole!=='hunter'||state!=='play'||hunterVisual!=='flab')return;
  if(hunterSoulReturnCD>0)return say('魂の帰還：あと '+Math.ceil(hunterSoulReturnCD)+'秒');
- if(hunterVisual==='flab'){
-   if(!HN.fourControl&&!HN.fourActive&&!HN.fourMoveArmed)return;
-   HN.fourControl=false;HN.fourActive=false;HN.fourMoveArmed=false;HN.fourMoveTargets=null;HN.fourTimer=0;
-   const pick=document.getElementById('flabSoulSelect');if(pick)pick.style.display='none';
-   flabInitSoulOffsets();
- }else{
-   if(!HN.soul)return;
-   HN.sx=HN.x;HN.sy=HN.y;HN.soul=false;HN.soulTimer=12;
- }
- hunterSoulReturnCD=5;
+ if(!HN.fourControl&&!HN.fourActive&&!HN.fourMoveArmed)return;
+ HN.fourControl=false;HN.fourActive=false;HN.fourMoveArmed=false;HN.fourMoveTargets=null;HN.fourTimer=0;
+ const pick=document.getElementById('flabSoulSelect');if(pick)pick.style.display='none';
+ flabInitSoulOffsets();hunterSoulReturnCD=5;
  say('魂を自身の位置へ帰還させました（5秒クールタイム）');
 }
-function hunterSoulToggle(){
- if(playerRole!=='hunter'||state!=='play')return;
- if(hunterVisual==='flab'){
-   HN.fourControl=!HN.fourControl;
-   if(HN.fourControl){
-     if(!HN.fourOffsets)flabInitSoulOffsets();
-     // 操作開始時にも現在の大きいフォーメーションを維持する。
-     HN.fourSouls=HN.fourOffsets.map(o=>({x:HN.x+o.x,y:HN.y+o.y}));
-     HN.selectedSoul=HN.selectedSoul??0;document.getElementById('flabSoulSelect').style.display='grid';say('四魂師：4魂操作開始。A〜Dから魂を選択してください');
-   }
-   else{document.getElementById('flabSoulSelect').style.display='none';say('四魂師：4魂操作終了');}
-   return;
+function returnIvySoulToBody(){
+ if(playerRole!=='hunter'||state!=='play'||hunterVisual!=='ivy')return;
+ if(hunterSoulReturnCD>0)return say('魂の帰還：あと '+Math.ceil(hunterSoulReturnCD)+'秒');
+ if(!HN.soul)return;
+ HN.sx=HN.x;HN.sy=HN.y;HN.soul=false;HN.soulTimer=12;hunterSoulReturnCD=5;
+ say('魂を自身の位置へ帰還させました（5秒クールタイム）');
+}
+function returnHunterSoulToBody(){
+ if(hunterVisual==='flab')return returnFlabSoulToBody();
+ if(hunterVisual==='ivy')return returnIvySoulToBody();
+}
+function toggleFlabSoulControl(){
+ if(playerRole!=='hunter'||state!=='play'||hunterVisual!=='flab')return;
+ HN.fourControl=!HN.fourControl;
+ if(HN.fourControl){
+  if(!HN.fourOffsets)flabInitSoulOffsets();
+  HN.fourSouls=HN.fourOffsets.map(o=>({x:HN.x+o.x,y:HN.y+o.y}));
+  HN.selectedSoul=HN.selectedSoul??0;
+  document.getElementById('flabSoulSelect').style.display='grid';
+  say('四魂師：4魂操作開始。A〜Dから魂を選択してください');
+ }else{
+  document.getElementById('flabSoulSelect').style.display='none';
+  say('四魂師：4魂操作終了');
  }
+}
+function toggleIvySoulControl(){
+ if(playerRole!=='hunter'||state!=='play'||hunterVisual!=='ivy')return;
  if(HN.soul){HN.soul=false;say('アイヴィ：魂を本体へ戻した');}
  else{const sp=findSoulSpawn(HN.sx??HN.x,HN.sy??HN.y);HN.sx=sp.x;HN.sy=sp.y;HN.soul=true;HN.soulTimer=999;say('アイヴィ：魂を分離');}
 }
+function hunterSoulToggle(){
+ if(hunterVisual==='flab')return toggleFlabSoulControl();
+ if(hunterVisual==='ivy')return toggleIvySoulControl();
+}
+function flabHunterAttack(){if(playerRole==='hunter'&&state==='play'&&hunterVisual==='flab')return hunterAttack();}
+function ivyHunterAttack(){if(playerRole==='hunter'&&state==='play'&&hunterVisual==='ivy')return hunterAttack();}
 function flabInitSoulOffsets(){const r=97.5;HN.fourOffsets=[{x:-r,y:-r},{x:r,y:-r},{x:r,y:r},{x:-r,y:r}].map(o=>({...o,baseX:o.x,baseY:o.y}));HN.fourSouls=HN.fourOffsets.map(o=>({x:HN.x+o.x,y:HN.y+o.y}));HN.fourAreaRadius=r;}
 function flabSyncSoulFollow(){if(hunterVisual!=='flab'||HN.fourActive||HN.fourMoveTargets||!HN.fourOffsets)return;HN.fourSouls=HN.fourOffsets.map(o=>({x:HN.x+o.x,y:HN.y+o.y}));}
 function flabResetSouls(){flabInitSoulOffsets();HN.fourMoveTargets=null;HN.fourActive=false;HN.fourTimer=0;}
@@ -2439,11 +2453,12 @@ function invokeSurvivorSkill(){const runtime=window.SoulHuntCharacterRuntime,id=
   runtime.registerControl('survivor',id,'skill',(...args)=>playerRole==='survivor'&&survivorVisual===id?(survivorSkillHandlers?.[id]||ability)(...args):false);
   runtime.registerControl('survivor',id,'spirit',(...args)=>playerRole==='survivor'&&survivorVisual===id?choose(...args):false);
  });
- ['flab','ivy'].forEach(id=>{
-  runtime.registerControl('hunter',id,'hSoul',hunterSoulToggle);
-  runtime.registerControl('hunter',id,'hSoulReturn',returnHunterSoulToBody);
-  runtime.registerControl('hunter',id,'hAttack',hunterAttack);
- });
+ runtime.registerControl('hunter','flab','hSoul',toggleFlabSoulControl);
+ runtime.registerControl('hunter','flab','hSoulReturn',returnFlabSoulToBody);
+ runtime.registerControl('hunter','flab','hAttack',flabHunterAttack);
+ runtime.registerControl('hunter','ivy','hSoul',toggleIvySoulControl);
+ runtime.registerControl('hunter','ivy','hSoulReturn',returnIvySoulToBody);
+ runtime.registerControl('hunter','ivy','hAttack',ivyHunterAttack);
  runtime.registerControl('hunter','flab','hSoulMove',playerFlabMoveSouls);
  runtime.registerControl('hunter','flab','hFormation',playerFlabFormation);
  ['hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'].forEach((id,i)=>{
