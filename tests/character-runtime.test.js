@@ -129,7 +129,7 @@ test('survivor skill router gives every character its own guarded handler',()=>{
 
 test('in-match controls refuse legacy fallback when no character scope is active',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
- const router=index.split('\\n').find(line=>line.includes('function invokeCharacterControl('));
+ const router=index.split('\n').find(line=>line.includes('function invokeCharacterControl('));
  assert.ok(router);
  const guard="if(typeof state==='string'&&state==='play')return false;";
  const fallback="if(typeof fallback==='function')";
