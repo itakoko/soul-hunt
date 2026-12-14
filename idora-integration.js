@@ -1299,8 +1299,15 @@
   runtime?.registerControl('hunter', 'idora', 'hSoul', toggleControlledSoul);
   runtime?.registerControl('hunter', 'idora', 'hSoulReturn', returnControlledSoul);
   const invokeIdoraControl = (id, fallback) => {
-    if (runtime?.invokeControl(id)) return true;
-    fallback(); return true;
+    if (runtime) {
+      const activeScope = runtime.getActive();
+      if (activeScope?.side !== 'hunter') return false;
+      if (activeScope.id === 'idora') return runtime.invokeActiveCharacterControl('hunter', 'idora', id);
+      if (activeScope.id === 'flab' || activeScope.id === 'ivy') return runtime.invokeActiveControl('hunter', id);
+      return false;
+    }
+    if (typeof fallback === 'function') { fallback(); return true; }
+    return false;
   };
   const attackButton = document.getElementById('hAttack');
   if (attackButton) attackButton.addEventListener('click', event => {
