@@ -275,8 +275,8 @@ test('Idora integration rejects attack input and disables attack UI during hit s
 
 test('Idora integration restores legacy hunter controls and captures their soul actions', () => {
   assert.match(integrationSource, /Restore the exact previous inline display even when switching directly/);
-  assert.match(integrationSource, /hunterSoulToggle\(\);/);
-  assert.match(integrationSource, /returnHunterSoulToBody\(\);/);
+  assert.match(integrationSource, /invokeIdoraControl\('hSoul', hunterSoulToggle\)/);
+  assert.match(integrationSource, /invokeIdoraControl\('hSoulReturn', returnHunterSoulToBody\)/);
   assert.match(integrationSource, /grid-template-columns','repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(integrationSource, /Attack overlap Convey/);
 });
