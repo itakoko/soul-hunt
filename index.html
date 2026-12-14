@@ -2399,7 +2399,11 @@ function pickSurvivor(role){survivorVisual=role;window.SoulHuntCharacterRuntime?
 function invokeCharacterControl(side,id,fallback,...args){const runtime=window.SoulHuntCharacterRuntime;const active=runtime?.getActive();if(active?.side===side&&runtime.invokeControl(id,...args))return true;if(typeof fallback==='function'){fallback(...args);return true;}return false;}
 (function registerCharacterControls(){
  const runtime=window.SoulHuntCharacterRuntime;if(!runtime)return;
+ // Materialize a distinct runtime scope for every playable character, including Idora.
  const survivorIds=['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense'];
+ const hunterIds=['flab','ivy','idora'];
+ survivorIds.forEach(id=>runtime.scope('survivor',id));
+ hunterIds.forEach(id=>runtime.scope('hunter',id));
  survivorIds.forEach(id=>{
   runtime.registerControl('survivor',id,'soul',soul);
   runtime.registerControl('survivor',id,'soulReturn',returnSurvivorSoulToBody);
@@ -2419,6 +2423,29 @@ function invokeCharacterControl(side,id,fallback,...args){const runtime=window.S
   runtime.registerControl('hunter','ivy',id,handlers[i]);
  });
  [0,1,2,3].forEach(i=>runtime.registerControl('hunter','flab','flabPick'+i,()=>selectFlabSoul(i)));
+})();
+(function installCharacterRuntimeDispatch(){
+ const runtime=window.SoulHuntCharacterRuntime;if(!runtime)return;
+ const oldUpdate=window.update;
+ if(typeof oldUpdate==='function'&&!oldUpdate.__shCharacterRuntimeDispatch){
+  const wrapped=function(dt){
+   const result=oldUpdate.apply(this,arguments);
+   runtime.dispatch('update',dt,{state:typeof state==='undefined'?null:state,role:typeof playerRole==='undefined'?null:playerRole});
+   return result;
+  };
+  wrapped.__shCharacterRuntimeDispatch=true;
+  window.update=wrapped;
+ }
+ const oldDraw=window.draw;
+ if(typeof oldDraw==='function'&&!oldDraw.__shCharacterRuntimeDispatch){
+  const wrapped=function(){
+   const result=oldDraw.apply(this,arguments);
+   runtime.dispatch('render',0,{state:typeof state==='undefined'?null:state});
+   return result;
+  };
+  wrapped.__shCharacterRuntimeDispatch=true;
+  window.draw=wrapped;
+ }
 })();
 document.getElementById('pickItako').addEventListener('click',()=>pickSurvivor('itako'));document.getElementById('pickGambler').addEventListener('click',()=>pickSurvivor('gambler'));document.getElementById('pickDoctor').addEventListener('click',()=>pickSurvivor('doctor'));document.getElementById('pickMercenary').addEventListener('click',()=>pickSurvivor('mercenary'));updateSurvivorSelection();document.getElementById('gamblerGiveUp').addEventListener('click',gamblerGiveUp);document.getElementById('pickFlab').addEventListener('click',()=>startMatch('flab'));document.getElementById('pickIvy').addEventListener('click',()=>startMatch('ivy'));document.getElementById('hSoulMove').addEventListener('click',()=>invokeCharacterControl('hunter','hSoulMove',playerFlabMoveSouls));document.querySelectorAll('.flabPick').forEach(b=>b.addEventListener('click',()=>invokeCharacterControl('hunter','flabPick'+b.dataset.soul,()=>selectFlabSoul(+b.dataset.soul))));document.getElementById('hFormation').addEventListener('click',()=>invokeCharacterControl('hunter','hFormation',playerFlabFormation));document.getElementById('hSoul').addEventListener('click',()=>invokeCharacterControl('hunter','hSoul',hunterSoulToggle));document.getElementById('hSoulReturn').addEventListener('click',()=>invokeCharacterControl('hunter','hSoulReturn',returnHunterSoulToBody));document.getElementById('soulReturn').addEventListener('click',()=>invokeCharacterControl('survivor','soulReturn',returnSurvivorSoulToBody));document.getElementById('hAttack').addEventListener('click',()=>invokeCharacterControl('hunter','hAttack',hunterAttack));document.getElementById('hPossess').addEventListener('click',()=>invokeCharacterControl('hunter','hPossess',playerIvyPossess));document.getElementById('hSoulDepend').addEventListener('click',()=>invokeCharacterControl('hunter','hSoulDepend',playerIvySoulDepend));document.getElementById('hSoulStone').addEventListener('click',()=>invokeCharacterControl('hunter','hSoulStone',playerIvySoulStone));document.getElementById('hTransfer').addEventListener('click',()=>invokeCharacterControl('hunter','hTransfer',playerIvyTransfer));document.getElementById('hTrack').addEventListener('click',()=>invokeCharacterControl('hunter','hTrack',playerIvyTrack));document.getElementById('hCarry').addEventListener('click',()=>invokeCharacterControl('hunter','hCarry',playerIvyCarry));
 (function keepExactlyOneSoulDependButton(){
