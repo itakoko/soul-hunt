@@ -129,10 +129,12 @@ test('survivor skill router gives every character its own guarded handler',()=>{
 
 test('in-match controls refuse legacy fallback when no character scope is active',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
- const router=index.match(/function invokeCharacterControl\\([\\s\\S]*?\\n/);
+ const router=index.split('\\n').find(line=>line.includes('function invokeCharacterControl('));
  assert.ok(router);
- assert.match(router[0],/if\\(typeof state==='string'&&state==='play'\\)return false;/);
- assert.ok(router[0].indexOf("if(typeof state==='string'&&state==='play')return false;")<router[0].indexOf("if(typeof fallback==='function')"));
+ const guard="if(typeof state==='string'&&state==='play')return false;";
+ const fallback="if(typeof fallback==='function')";
+ assert.ok(router.includes(guard));
+ assert.ok(router.indexOf(guard)<router.indexOf(fallback));
 });
 
 test('keyboard controls use the same active-character router as touch buttons',()=>{
