@@ -127,6 +127,14 @@ test('survivor skill router gives every character its own guarded handler',()=>{
 });
 
 
+test('in-match controls refuse legacy fallback when no character scope is active',()=>{
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ const router=index.match(/function invokeCharacterControl\\([\\s\\S]*?\\n/);
+ assert.ok(router);
+ assert.match(router[0],/if\\(typeof state==='string'&&state==='play'\\)return false;/);
+ assert.ok(router[0].indexOf("if(typeof state==='string'&&state==='play')return false;")<router[0].indexOf("if(typeof fallback==='function')"));
+});
+
 test('keyboard controls use the same active-character router as touch buttons',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  assert.match(index,/if\(e\.key===' '\)invokeCharacterControl\('survivor','soul',soul\)/);
