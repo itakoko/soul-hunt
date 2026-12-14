@@ -10,6 +10,8 @@
 
   const game = { state: null, removalTask: null, parasiteMode: false, wallAngle: 0, wallPlacementActive: false, ui: null, conveyBlockedUntil: 0, attack: null };
   const legacyControlDisplay = new Map();
+  const legacyButtonLayout = new Map();
+  const legacyPanelLayout = new Map();
   const active = () => !!game.state && game.state.active && state === 'play' && hunterVisual === 'idora';
   const alive = v => v && v.alive !== false && !v.escaped && !v.down && Number(v.hp) > 0;
   const actor = () => game.state && Idora.actorById(game.state, game.state.controlledId);
@@ -613,17 +615,78 @@
     // Outside Idora, leave the panel display state to the original Flaballow/Ivy
     // startMatch flow; forcing `none` here hides every legacy hunter skill button.
     if (active()) game.ui.style.setProperty('display', show ? 'grid' : 'none', 'important');
-    // Keep only the shared core controls plus Idora's registered skills visible.
+    // Idora's controls use a predictable two-column flow. Saved absolute button
+    // positions from the layout editor must not make Attack overlap Convey.
+    const panelProps = ['grid-template-columns','grid-auto-flow','position','right','bottom','left','top','width','max-height','overflow-y','gap','padding'];
+    if (show) {
+      panelProps.forEach(prop => {
+        if (!legacyPanelLayout.has(prop)) legacyPanelLayout.set(prop, {
+          value: game.ui.style.getPropertyValue(prop),
+          priority: game.ui.style.getPropertyPriority(prop)
+        });
+      });
+      game.ui.style.setProperty('position','fixed','important');
+      game.ui.style.setProperty('right','max(12px, env(safe-area-inset-right))','important');
+      game.ui.style.setProperty('left','auto','important');
+      game.ui.style.setProperty('top','auto','important');
+      game.ui.style.setProperty('bottom','max(12px, env(safe-area-inset-bottom))','important');
+      game.ui.style.setProperty('width','min(340px, 46vw)','important');
+      game.ui.style.setProperty('max-height','min(58vh, 470px)','important');
+      game.ui.style.setProperty('overflow-y','auto','important');
+      game.ui.style.setProperty('grid-template-columns','repeat(2, minmax(0, 1fr))','important');
+      game.ui.style.setProperty('grid-auto-flow','row','important');
+      game.ui.style.setProperty('gap','7px','important');
+      game.ui.style.setProperty('padding','9px','important');
+      game.ui.querySelectorAll('button').forEach(el => {
+        const props = ['position','left','right','top','bottom','inset','transform','grid-area','width','height','min-width','max-width','z-index'];
+        if (!legacyButtonLayout.has(el)) {
+          const saved = {};
+          props.forEach(prop => saved[prop] = {
+            value: el.style.getPropertyValue(prop),
+            priority: el.style.getPropertyPriority(prop)
+          });
+          legacyButtonLayout.set(el, saved);
+        }
+        ['position','left','right','top','bottom','inset','transform','grid-area'].forEach(prop => {
+          el.style.setProperty(prop, prop === 'position' ? 'static' : 'auto','important');
+        });
+        el.style.setProperty('width','100%','important');
+        el.style.setProperty('height','auto','important');
+        el.style.setProperty('min-width','0','important');
+        el.style.setProperty('max-width','100%','important');
+        el.style.setProperty('z-index','1','important');
+      });
+    } else if (!active()) {
+      for (const [prop, saved] of legacyPanelLayout) {
+        if (saved.value) game.ui.style.setProperty(prop, saved.value, saved.priority);
+        else game.ui.style.removeProperty(prop);
+      }
+      legacyPanelLayout.clear();
+      for (const [el, saved] of legacyButtonLayout) {
+        if (!el?.isConnected) continue;
+        for (const [prop, value] of Object.entries(saved)) {
+          if (value.value) el.style.setProperty(prop, value.value, value.priority);
+          else el.style.removeProperty(prop);
+        }
+      }
+      legacyButtonLayout.clear();
+    }
+    // Keep only the shared core controls plus Idora's registered skills.
     ['hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','flabSoulSelect'].forEach(id => {
       const el = document.getElementById(id);
       if (!el) return;
       if (show) {
-        if (!legacyControlDisplay.has(id)) legacyControlDisplay.set(id, el.style.display);
+        if (!legacyControlDisplay.has(id)) legacyControlDisplay.set(id, {
+          value: el.style.getPropertyValue('display'),
+          priority: el.style.getPropertyPriority('display')
+        });
         el.style.setProperty('display', 'none', 'important');
       } else if (legacyControlDisplay.has(id)) {
-        // A new hunter's start routine owns its fresh display state. At match end,
-        // remove only Idora's forced inline hiding so the normal CSS can take over.
-        if (state !== 'play') el.style.removeProperty('display');
+        // Restore the exact previous inline display even when switching directly
+        // from Idora to another hunter while the match state remains "play".
+        const saved = legacyControlDisplay.get(id);
+        if (saved.value) el.style.setProperty('display', saved.value, saved.priority);
+        else el.style.removeProperty('display');
         legacyControlDisplay.delete(id);
       }
     });
@@ -1223,8 +1286,17 @@
   }, true);
   const soulButton = document.getElementById('hSoul');
   if (soulButton) soulButton.addEventListener('click', event => {
-    if (!active()) return;
-    event.preventDefault(); event.stopImmediatePropagation(); toggleControlledSoul();
+    if (active()) {
+      event.preventDefault(); event.stopImmediatePropagation(); toggleControlledSoul();
+      return;
+    }
+    // Capture the click before other shared-panel handlers. This keeps the
+    // legacy Flaballow/Ivy soul action alive after the Idora wrapper is loaded.
+    if (playerRole === 'hunter' && state === 'play' &&
+        (hunterVisual === 'flab' || hunterVisual === 'ivy')) {
+      event.preventDefault(); event.stopImmediatePropagation();
+      hunterSoulToggle();
+    }
   }, true);
   const soulReturnButton = document.getElementById('hSoulReturn');
   if (soulReturnButton) {
@@ -1238,8 +1310,15 @@
       returnControlledSoul();
     }, true);
     soulReturnButton.addEventListener('click', event => {
-      if (!active()) return;
-      event.preventDefault(); event.stopImmediatePropagation(); returnControlledSoul();
+      if (active()) {
+        event.preventDefault(); event.stopImmediatePropagation(); returnControlledSoul();
+        return;
+      }
+      if (playerRole === 'hunter' && state === 'play' &&
+          (hunterVisual === 'flab' || hunterVisual === 'ivy')) {
+        event.preventDefault(); event.stopImmediatePropagation();
+        returnHunterSoulToBody();
+      }
     }, true);
   }
   installUI();
