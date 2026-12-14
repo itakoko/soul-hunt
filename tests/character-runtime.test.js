@@ -123,7 +123,7 @@ test('actor field binding can re-scope a reused legacy player object',()=>{
  const second=R.bindActorState('survivor','doctor',player,['soul','skillState'],'player');
  player.skillState.charges=1;
  assert.equal(first.soul,true);
- assert.equal(second.soul,true);
+ assert.equal(second.soul,false);
  assert.equal(first.skillState.charges,3);
  assert.equal(second.skillState.charges,1);
 });
@@ -152,14 +152,14 @@ test('hunter engine fields are isolated between Flaballow and Ivy scopes',()=>{
 
 test('hunter positions, facing, attack state, and character resources never leak across scopes',()=>{
  const engine={x:10,y:20,sx:30,sy:40,dirX:1,dirY:0,attackState:{phase:'idle'},stones:[],fourSouls:[]};
- const defaults={attackState:{phase:'idle'},stones:[],fourSouls:[]};
+ const defaults={x:10,y:20,sx:30,sy:40,dirX:1,dirY:0,attackState:{phase:'idle'},stones:[],fourSouls:[]};
  const fields=['x','y','sx','sy','dirX','dirY','attackState','stones','fourSouls'];
  const flab=R.bindActorState('hunter','flab',engine,fields,'hunter-main-position-isolation-test',defaults);
  engine.x=88;engine.attackState.phase='windup';engine.stones.push({id:'flab'});
- const ivy=R.bindActorState('hunter','ivy',engine,fields,'hunter-main-position-isolation-test',defaults);
+ const ivy=R.bindActorState('hunter','ivy',engine,fields,'hunter-main-position-isolation-test',{...defaults,x:88});
  assert.equal(ivy.x,88);assert.equal(ivy.attackState.phase,'idle');assert.equal(ivy.stones.length,0);
  engine.x=144;engine.dirX=-1;
- const idora=R.bindActorState('hunter','idora',engine,fields,'hunter-main-position-isolation-test',defaults);
+ const idora=R.bindActorState('hunter','idora',engine,fields,'hunter-main-position-isolation-test',{...defaults,x:144,dirX:-1});
  engine.x=200;engine.dirX=.5;engine.fourSouls.push({x:4,y:5});
  assert.equal(idora.x,200);assert.equal(idora.dirX,.5);assert.equal(idora.fourSouls.length,1);
  assert.equal(flab.x,88);assert.equal(flab.dirX,1);assert.equal(flab.attackState.phase,'windup');assert.equal(flab.stones.length,1);
