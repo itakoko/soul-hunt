@@ -836,10 +836,14 @@ function returnHunterSoulToBody(){
  if(playerRole!=='hunter'||state!=='play')return;
  if(hunterSoulReturnCD>0)return say('魂の帰還：あと '+Math.ceil(hunterSoulReturnCD)+'秒');
  if(hunterVisual==='flab'){
-   HN.fourControl=false;HN.fourActive=false;HN.fourTimer=0;
+   if(!HN.fourControl&&!HN.fourActive&&!HN.fourMoveArmed)return;
+   HN.fourControl=false;HN.fourActive=false;HN.fourMoveArmed=false;HN.fourMoveTargets=null;HN.fourTimer=0;
    const pick=document.getElementById('flabSoulSelect');if(pick)pick.style.display='none';
    flabInitSoulOffsets();
- }else{HN.sx=HN.x;HN.sy=HN.y;HN.soul=false;HN.soulTimer=12;}
+ }else{
+   if(!HN.soul)return;
+   HN.sx=HN.x;HN.sy=HN.y;HN.soul=false;HN.soulTimer=12;
+ }
  hunterSoulReturnCD=5;
  say('魂を自身の位置へ帰還させました（5秒クールタイム）');
 }
@@ -2354,10 +2358,18 @@ function updateHunterSkillLabels(){
  // Reassert the legacy Flaballow/Ivy attack control during the match. The panel
  // is shared with Idora, so never override Idora's form-specific visibility.
  const legacyHunter=playerRole==='hunter'&&state==='play'&&(hunterVisual==='flab'||hunterVisual==='ivy');
- const skillPanel=document.getElementById('hunterSkills'),attackControl=document.getElementById('hAttack');
+ const skillPanel=document.getElementById('hunterSkills');
  if(legacyHunter){
    if(skillPanel)skillPanel.style.setProperty('display','grid','important');
-   if(attackControl){attackControl.style.setProperty('display','block','important');attackControl.hidden=false;}
+   // The shared panel is also touched by the layout editor and Idora integration.
+   // Reassert all three core controls every frame, not only the attack button.
+   ['hSoul','hSoulReturn','hAttack'].forEach(id=>{
+     const b=document.getElementById(id);if(!b)return;
+     b.style.setProperty('display','block','important');
+     b.style.setProperty('visibility','visible','important');
+     b.style.setProperty('pointer-events','auto','important');
+     b.hidden=false;
+   });
  }
  if(hunterVisual==='flab'){document.getElementById('hSoulMove').style.display='block';document.getElementById('hFormation').style.display='block';}else{document.getElementById('hSoulMove').style.display='none';document.getElementById('hFormation').style.display='none';}
  if(playerRole!=='hunter')return;
@@ -2370,7 +2382,17 @@ function updateHunterSkillLabels(){
  const tb=document.getElementById('hTransfer'); if(tb){tb.textContent=transferCD>0?'感情転移 ['+transferCD.toFixed(1)+'s]':'感情転移';tb.disabled=transferCD>0;}
  const pb=document.getElementById('hPossess'); if(pb){pb.textContent='魂憑依';pb.disabled=false;}
  const track=document.getElementById('hTrack');if(track)track.textContent='追跡変更'+(presence<2?' [存在感2]':'');
- const soul=document.getElementById('hSoul');if(soul){soul.style.display=playerRole==='hunter'?'block':'none';soul.hidden=false;soul.textContent=hunterVisual==='flab'?(HN.fourControl?'4魂操作終了':'4魂を操作'):(HN.soul?'本体へ戻る':'魂化');}
+ const soul=document.getElementById('hSoul');if(soul){soul.style.setProperty('display',playerRole==='hunter'?'block':'none','important');soul.hidden=false;soul.textContent=hunterVisual==='flab'?(HN.fourControl?'4魂操作終了':'4魂を操作'):(HN.soul?'魂化解除':'魂化');}
+ const soulReturn=document.getElementById('hSoulReturn');
+ if(soulReturn){
+   soulReturn.style.setProperty('display',playerRole==='hunter'?'block':'none','important');
+   soulReturn.hidden=false;
+   soulReturn.textContent=hunterSoulReturnCD>0?'魂帰還 '+Math.ceil(hunterSoulReturnCD)+'秒':'魂を本体へ戻す';
+   const returnAvailable=hunterVisual==='flab'
+     ? !!(HN.fourControl||HN.fourActive||HN.fourMoveArmed)
+     : !!HN.soul;
+   soulReturn.disabled=playerRole!=='hunter'||hunterSoulReturnCD>0||!returnAvailable;
+ }
  if(hunterVisual==='flab'){document.getElementById('flabSoulSelect').style.display=HN.fourControl?'grid':'none';document.querySelectorAll('.flabPick').forEach(b=>b.style.outline=(+b.dataset.soul===HN.selectedSoul?'2px solid #fff':'none'));}
  const sm=document.getElementById('hSoulMove');if(sm){sm.textContent=HN.fourMoveArmed?'四魂の移動をキャンセル':(HN.fourActive?'配置をキャンセル':(HN.fourMoveCD>0?'四魂の移動 ['+HN.fourMoveCD.toFixed(1)+'s]':'四魂の移動'));sm.disabled=(!HN.fourMoveArmed&&!HN.fourActive&&HN.fourMoveCD>0);}
  const fo=document.getElementById('hFormation');if(fo){fo.textContent='フォーメーション（CDなし）';fo.disabled=false;}
@@ -2512,7 +2534,13 @@ function updateSoulHuntUI31(){
     const sr=document.getElementById('soulReturn');
     if(sr){sr.style.display=(typeof playerRole!=='undefined'&&playerRole==='survivor')?'block':'none';sr.textContent=survivorSoulReturnCD>0?'魂帰還 '+Math.ceil(survivorSoulReturnCD)+'秒':'魂を本体へ戻す';}
     const hr=document.getElementById('hSoulReturn');
-    if(hr){hr.textContent=hunterSoulReturnCD>0?'魂帰還 '+Math.ceil(hunterSoulReturnCD)+'秒':'魂を本体へ戻す';hr.disabled=hunterSoulReturnCD>0;hr.style.opacity=hunterSoulReturnCD>0?'.55':'1';}
+    if(hr){
+      const flab=typeof hunterVisual!=='undefined'&&hunterVisual==='flab';
+      const returnAvailable=flab?!!(HN.fourControl||HN.fourActive||HN.fourMoveArmed):!!HN.soul;
+      hr.textContent=hunterSoulReturnCD>0?'魂帰還 '+Math.ceil(hunterSoulReturnCD)+'秒':'魂を本体へ戻す';
+      hr.disabled=hunterSoulReturnCD>0||!returnAvailable;
+      hr.style.opacity=hr.disabled?'.55':'1';
+    }
     if(typeof S!=='undefined' && S && playerRole==='survivor'){
       const ownMarks=Array.isArray(S.flabColors)?S.flabColors:[];
       ['red','blue','green','purple'].forEach(k=>{
@@ -2722,8 +2750,9 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
 
   window.aiSurvivorDecision=function(dt){
     const a=AI.survivor; a.decision=(a.decision||0)-dt; a.skillCD=Math.max(0,(a.skillCD||0)-dt);
-    // CPU survivor is always a body. Never enter or move soul state.
-    if(S.soul){S.soul=false;S.aiSoulTimer=999;}
+    // Soul movement is owned by survivorKeepMovingDuringAttack. This decision
+    // routine must never forcibly clear S.soul, or the two AI loops alternate
+    // true/false every frame and make the survivor/screen flicker.
     if(a.decision>0)return; a.decision=.12;
     const near=Math.hypot(S.x-HN.x,S.y-HN.y);
     const threat=near<275 || HN.attack>0 || HN.attackRecovery>0 || S.bindTimer>0;
@@ -2753,11 +2782,17 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
 
   window.survivorKeepMovingDuringAttack=function(dt){
     if(S.bindTimer>0)return;
-    // CPU survivor can separate its soul when the hunter closes in, making Soul Depend a real target.
     if(playerRole!=='hunter')return;
+    const ai=AI.survivor||(AI.survivor={});
+    ai.soulReentryCD=Math.max(0,(Number(ai.soulReentryCD)||0)-Math.max(0,Number(dt)||0));
+    if(typeof ai.soulRearm!=='boolean')ai.soulRearm=true;
     const bodyDistance=d(S,{x:HN.x,y:HN.y});
-    if(!S.soul&&bodyDistance<255&&S.en>30&&HN.attack<=0&&HN.attackRecovery<=0){
-      S.sx=S.x;S.sy=S.y;S.soul=true;S.soulInitialized=true;AI.survivor.mode='soulFlee';
+    // Re-arm only after the hunter has genuinely moved away from the body.
+    // This prevents immediate soul re-entry after a forced return.
+    if(!S.soul&&bodyDistance>320)ai.soulRearm=true;
+    if(!S.soul&&ai.soulRearm&&ai.soulReentryCD<=0&&bodyDistance<255&&S.en>30&&HN.attack<=0&&HN.attackRecovery<=0){
+      S.sx=S.x;S.sy=S.y;S.soul=true;S.soulInitialized=true;
+      ai.mode='soulFlee';ai.soulRearm=false;
     }
     if(S.soul){
       const dx=S.sx-HN.x,dy=S.sy-HN.y,l=Math.hypot(dx,dy)||1;
@@ -2765,12 +2800,12 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
       S.sy=clamp(S.sy+dy/l*185*dt,20,M.h-20);
       S.en=Math.max(0,S.en-1.5*dt);
       if(d({x:S.sx,y:S.sy},{x:HN.x,y:HN.y})>420||S.en<=0){
-        S.soul=false;AI.survivor.mode='flee';
+        S.soul=false;ai.mode='flee';ai.soulReentryCD=3.0;ai.soulRearm=false;
       }
       return;
     }
     const target=aiSurvivorTarget();
-    aiMoveSmart(S,target,S.eq==='走者'&&S.cd>0?165:112.5,dt,AI.survivor);
+    aiMoveSmart(S,target,S.eq==='走者'&&S.cd>0?165:112.5,dt,ai);
     aiSurvivorDecision(dt);
   };
 
@@ -4312,17 +4347,36 @@ function restoreActiveHunterProfile(){
  const base=builtInCharacterProfile().items||{};
  activeIds.forEach(id=>{const el=element(id);if(!el)return;const it=saved[id]||base[id];if(it)apply(el,it);});
  // Old tablet/phone layouts can retain coordinates from a different viewport.
- // Keep the essential Idora soul toggle reachable after an orientation/viewport change.
- if(activeKey==='hunter:idora'){
-  const soul=element('idoraSoul'),fallback=base.idoraSoul;
-  if(soul&&fallback){
-   const r=soul.getBoundingClientRect();
-   if(!r.width||!r.height||r.right<8||r.bottom<8||r.left>innerWidth-8||r.top>innerHeight-8)apply(soul,fallback);
-  }
+ // Keep every essential hunter control reachable, and recover overlapping saved
+ // positions that would otherwise hide attack/soul/return behind another button.
+ const critical=activeKey==='hunter:idora'?['idoraSoul']:['hSoul','hSoulReturn','hAttack'];
+ const criticalElements=critical.map(id=>({el:element(id),fallback:base[id]})).filter(q=>q.el&&q.fallback);
+ criticalElements.forEach(({el,fallback})=>{
+   const r=el.getBoundingClientRect();
+   if(!r.width||!r.height||r.right<8||r.bottom<8||r.left>innerWidth-8||r.top>innerHeight-8)apply(el,fallback);
+ });
+ for(let i=0;i<criticalElements.length;i++)for(let j=i+1;j<criticalElements.length;j++){
+   const a=criticalElements[i].el.getBoundingClientRect(),b=criticalElements[j].el.getBoundingClientRect();
+   const overlap=Math.max(0,Math.min(a.right,b.right)-Math.max(a.left,b.left))*
+     Math.max(0,Math.min(a.bottom,b.bottom)-Math.max(a.top,b.top));
+   if(overlap>Math.min(a.width*a.height,b.width*b.height)*.35){
+     apply(criticalElements[i].el,criticalElements[i].fallback);
+     apply(criticalElements[j].el,criticalElements[j].fallback);
+   }
  }
 }
 function closeEditor(){editing=false;drag=null;document.body.classList.remove('sh-layout-editing');screen.style.display='none';document.querySelectorAll('.sh-layout-selected').forEach(e=>e.classList.remove('sh-layout-selected'));restoreVisibility();restoreActiveHunterProfile();save();toggle.style.display='block';}
 toggle.addEventListener('click',openEditor);$('sh-layout-close').addEventListener('click',closeEditor);
+const previousStartForLayout=window.startMatch;
+if(typeof previousStartForLayout==='function'&&!previousStartForLayout.__shLayoutRestoreWrapped){
+ window.startMatch=function(){
+  const result=previousStartForLayout.apply(this,arguments);
+  if(playerRole==='hunter')restoreActiveHunterProfile();
+  return result;
+ };
+ window.startMatch.__shLayoutRestoreWrapped=true;
+}
+window.addEventListener('resize',()=>{if(!editing&&playerRole==='hunter'&&state==='play')restoreActiveHunterProfile();});
 side.addEventListener('change',()=>{charOptions();setProfile(side.value+':'+character.value);});$('sh-layout-copy-to-character').addEventListener('click',copyLayoutToCharacter);
 character.addEventListener('change',()=>setProfile(side.value+':'+character.value));
 target.addEventListener('change',()=>{selected=target.value;syncPanel();});

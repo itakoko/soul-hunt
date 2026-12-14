@@ -1,4 +1,5 @@
 /* Focused regression tests for the isolated Idora gameplay subsystem.
+ * Includes current hit-stun and hunter-control regression contracts.
  * Run with: node --test tests/idora-core.test.js
  */
 'use strict';
@@ -96,7 +97,7 @@ test('control transfer selects the follower without moving the mother body', () 
   assert.equal(state.body.y, before.y);
 });
 
-test('2.2s hit stun locks control while the normal attack cooldown is independent', () => {
+test('2.2s hit stun blocks a second attack even after the 1s attack cooldown expires', () => {
   const state = freshState();
   const follower = state.companion;
   const target = { id: 's1', x: follower.x + 20, y: follower.y, hp: 2 };
@@ -116,15 +117,21 @@ test('2.2s hit stun locks control while the normal attack cooldown is independen
   Idora.tick(state, Idora.CONFIG.attackCooldown + 0.01);
   assert.equal(follower.attackCooldown, 0);
   assert.ok(follower.hitStun > 1.1 && follower.hitStun < 1.3);
-  // The 2.2s movement/control lock is not a second attack cooldown.
+  // The ordinary cooldown has elapsed, but the separate 2.2s hit stun
+  // must still reject attack input and must not apply damage a second time.
+  assert.equal(
+    Idora.attack(state, follower.id, target, () => { damageCalls += 1; return true; }, target.id),
+    false
+  );
+  assert.equal(damageCalls, 1);
+
+  Idora.tick(state, follower.hitStun + 0.01);
+  assert.equal(follower.hitStun, 0);
   assert.equal(
     Idora.attack(state, follower.id, target, () => { damageCalls += 1; return true; }, target.id),
     true
   );
   assert.equal(damageCalls, 2);
-
-  Idora.tick(state, Idora.CONFIG.attackHitStun + 0.01);
-  assert.equal(follower.hitStun, 0);
 });
 
 test('wall creation uses the selected actor position, not the mother position', () => {
@@ -223,7 +230,8 @@ test('Idora separates hit-control lock from shared hunter re-attack cooldown', (
   assert.match(integrationSource, /HN\.attackRecovery = Math\.max\(0, Number\(a\.attackCooldown\) \|\| 0, attackCycleRemaining\)/);
   assert.match(integrationSource, /a\.hitStun <= 0 && game\.attack\?\.phase !== 'windup'/);
   assert.match(integrationSource, /再攻撃まで ' \+ attackCooldown\.toFixed\(1\) \+ '秒'/);
-  assert.match(integrationSource, /const attackReady = !!\(attackVisible && attackCooldown <= 0/);
+  assert.match(integrationSource, /const attackReady = !!\(attackVisible && !hitStunned && attackCooldown <= 0/);
+  assert.match(integrationSource, /操作硬直 /);
   assert.match(integrationSource, /attack\.duration = attackCooldownSeconds\(\)/);
   assert.doesNotMatch(integrationSource, /a\.attackRecovery/);
 });
@@ -236,4 +244,31 @@ test('Idora wall placement is confirmed in a dedicated mode at the exact soul an
   assert.match(integrationSource, /function cancelWallPlacement\(\)/);
   assert.match(integrationSource, /const preview = game\.wallPlacementActive \? wallPlacementFor\(controlled\) : null/);
   assert.match(integrationSource, /const wall = Idora\.createWall\(game\.state, a\.id, preview\.x, preview\.y, preview\.angle\)/);
+});
+
+const indexSource = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+
+test('Flaballow and Ivy keep attack, soul, and soul-return controls visible', () => {
+  const block = indexSource.slice(indexSource.indexOf('function updateHunterSkillLabels()'),
+    indexSource.indexOf('function startMatch(h)'));
+  assert.match(block, /\['hSoul','hSoulReturn','hAttack'\]/);
+  assert.match(block, /soulReturn\.style\.setProperty\('display'/);
+  assert.match(block, /returnAvailable/);
+});
+
+test('AI survivor soul state has one owner and cannot flicker each frame', () => {
+  const decision = indexSource.slice(indexSource.indexOf('window.aiSurvivorDecision=function(dt)'),
+    indexSource.indexOf('window.survivorKeepMovingDuringAttack=function(dt)'));
+  assert.doesNotMatch(decision, /if\(S\.soul\)\{S\.soul=false/);
+  const movement = indexSource.slice(indexSource.indexOf('window.survivorKeepMovingDuringAttack=function(dt)'),
+    indexSource.indexOf('// ===== CPU hunter'));
+  assert.match(movement, /soulRearm/);
+  assert.match(movement, /soulReentryCD=3\.0/);
+});
+
+test('Idora integration rejects attack input and disables attack UI during hit stun', () => {
+  assert.match(integrationSource, /a\.attackCooldown > 0 \|\| Number\(a\.hitStun\) > 0/);
+  assert.match(integrationSource, /f\.attackCooldown > 0 \|\| Number\(f\.hitStun\) > 0/);
+  assert.match(integrationSource, /attackVisible && !hitStunned && attackCooldown <= 0/);
+  assert.match(integrationSource, /操作硬直 /);
 });
