@@ -2051,11 +2051,7 @@ if(state==='play'&&playerRole==='survivor'&&HN&&!HN.soul&&HN.stun<=0&&HN.attack<
    if(typeof window.hunterAttack==='function')window.hunterAttack();
  }
 }
- if(hunterVisual==='flab'){
-   HN.flabAI=Math.max(0,(HN.flabAI||0)-dt);
- } else if(hunterVisual==='ivy'){
-   ivyUpdateCooldowns(dt);
-   ivyUpdateCarry(dt);
+ if(hunterVisual==='ivy'){
    // Soul-dependent abilities are prioritized while the soul is scouting.
    if(HN.soul){
      if(!S.possessedByIvy && S.ivyPossessionCD<=0){
@@ -2070,9 +2066,6 @@ if(state==='play'&&playerRole==='survivor'&&HN&&!HN.soul&&HN.stun<=0&&HN.attack<
    // Carry a stone in soul state, then let the 10s timer place it.
    HN.skillTimer=Math.max(0,HN.skillTimer-dt);
    // 石の寿命と破壊待ち時間は共通メインループで更新する。
-   if(HN.soulStoneFx){HN.soulStoneFx.ttl-=dt;if(HN.soulStoneFx.ttl<=0)HN.soulStoneFx=null;}
-   if(HN.ivySoulStoneFx){HN.ivySoulStoneFx.ttl-=dt;if(HN.ivySoulStoneFx.ttl<=0)HN.ivySoulStoneFx=null;}
-   if(HN.ivyTransferFx){HN.ivyTransferFx.ttl-=dt;if(HN.ivyTransferFx.ttl<=0)HN.ivyTransferFx=null;}
  }else{
 if(HN.skillTimer<=0 && !HN.soul){
      if(d(HN,S)<520){HN.mark=3;HN.boost=3;HN.skillTimer=10;say('フラバルー「探索」：魂の位置を捉えた！');}
@@ -3858,7 +3851,7 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
 })();
 </script>
 <script src="./survivor-characters-v1.js?v=20261215-3"></script>
-<script src="./hunter-characters-v1.js?v=20261215-1"></script>
+<script src="./hunter-characters-v1.js?v=20261215-2"></script>
 <script src="./idora.js?v=20261213-1"></script>
 </body>
 <script id="soul-hunt-ai-hunter-pallet-break-v1">
