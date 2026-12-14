@@ -451,8 +451,8 @@ async function checkIdoraMatchIntegration() {
       throw new Error("Idora follower attack did not separate hit stun from re-attack cooldown: " + JSON.stringify({beforeAttack,hit}));
     }
     const idoraCooldownLabel = await page.locator("#hAttack").textContent();
-    if (!idoraCooldownLabel.startsWith("再攻撃まで ")) {
-      throw new Error("Legacy hunter HUD overwrote Idora's per-actor attack cooldown label: " + idoraCooldownLabel);
+    if (!idoraCooldownLabel.startsWith("操作硬直 ")) {
+      throw new Error("Idora's own per-actor hit-stun label was overwritten by the legacy hunter HUD: " + idoraCooldownLabel);
     }
     // The normal hunter attack cooldown expires before the 2.2s hit-control lock.
     await page.waitForTimeout(1050);
