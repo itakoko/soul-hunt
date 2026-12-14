@@ -467,10 +467,14 @@ async function checkIdoraMatchIntegration() {
       };
     });
     if (!(independentTimers.hitStun > 0.8) || independentTimers.attackCooldown !== 0 ||
-        independentTimers.attackDisabled || !independentTimers.soulDisabled || !independentTimers.wallDisabled) {
-      throw new Error("Idora hit-stun and re-attack controls were not independent: " + JSON.stringify(independentTimers));
+        !independentTimers.attackDisabled || !independentTimers.soulDisabled || !independentTimers.wallDisabled) {
+      throw new Error("Idora hit-stun must keep attack input locked after its cooldown expires: " + JSON.stringify(independentTimers));
     }
     await page.waitForTimeout(1200);
+    const recoveredAttack = await page.locator("#hAttack").isDisabled();
+    if (recoveredAttack) {
+      throw new Error("Idora attack remained disabled after hit-stun expired");
+    }
     await page.locator("#hSoul").click();
     await page.evaluate(() => { input.x = 1; input.y = 0; });
     await page.waitForTimeout(650);
