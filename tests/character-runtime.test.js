@@ -158,8 +158,9 @@ test('hunter positions, facing, attack state, and character resources never leak
  engine.x=88;engine.attackState.phase='windup';engine.stones.push({id:'flab'});
  const ivy=R.bindActorState('hunter','ivy',engine,fields,'hunter-main-position-isolation-test',defaults);
  assert.equal(ivy.x,88);assert.equal(ivy.attackState.phase,'idle');assert.equal(ivy.stones.length,0);
- engine.x=144;engine.dirX=-1;engine.fourSouls.push({x:4,y:5});
+ engine.x=144;engine.dirX=-1;
  const idora=R.bindActorState('hunter','idora',engine,fields,'hunter-main-position-isolation-test',defaults);
+ engine.fourSouls.push({x:4,y:5});
  assert.equal(idora.x,144);assert.equal(idora.dirX,-1);assert.equal(idora.fourSouls.length,1);
  assert.equal(flab.x,10);assert.equal(flab.attackState.phase,'windup');assert.equal(flab.stones.length,1);
  assert.equal(ivy.x,88);assert.equal(ivy.dirX,1);assert.equal(ivy.fourSouls.length,0);
@@ -167,7 +168,7 @@ test('hunter positions, facing, attack state, and character resources never leak
 
 test('Idora AI decisions are registered in the Idora hunter runtime scope',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','idora-integration.js'),'utf8');
- assert.match(source,/runtime\.register\('hunter','idora','aiDecision'/);
+ assert.match(source,/idoraAIRuntime\.register\('hunter','idora','aiDecision'/);
  assert.match(source,/dispatchFor\('hunter','idora','aiDecision'/);
  assert.match(source,/if\(active\(\)\)[\s\S]*dispatchFor\('hunter','idora','aiDecision'/);
 });
@@ -358,7 +359,7 @@ test('isolated runtime and character module cache keys are wired into the game p
  assert.match(index,/survivor-characters-v1\.js\?v=20261215-5/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
  assert.match(index,/hunter-characters-v1\.js\?v=20261215-5/);
- assert.match(index,/idora-integration\\.js\\?v=20261215-3/);
+ assert.match(index,/idora-integration\.js\?v=20261215-3/);
 });
 
 
