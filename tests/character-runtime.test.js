@@ -189,6 +189,23 @@ test('every hunter property referenced by the game is included in isolated runti
  for(const match of combined.matchAll(/\bHN\.([A-Za-z_$][\w$]*)/g))assert.ok(keys.has(match[1]),'Unbound hunter state field: '+match[1]);
 });
 
+test('AI brain state for every hunter and survivor character is independent',()=>{
+ const survivorDefaults={mode:'decode',soulTarget:null,decision:0};
+ const itako=R.actorState('survivor','itako','survivor-1-ai',survivorDefaults);
+ itako.mode='flee';itako.soulTarget={x:12,y:34};
+ const doctor=R.actorState('survivor','doctor','survivor-1-ai',survivorDefaults);
+ const traveler=R.actorState('survivor','traveler','survivor-1-ai',survivorDefaults);
+ assert.equal(doctor.mode,'decode');assert.equal(doctor.soulTarget,null);
+ assert.equal(traveler.mode,'decode');assert.equal(traveler.soulTarget,null);
+ const hunterDefaults={mode:'approach',predicted:null,attackCD:0};
+ const flab=R.actorState('hunter','flab','hunter-ai-main',hunterDefaults);
+ flab.mode='pressure';flab.predicted={x:90,y:100};
+ const ivy=R.actorState('hunter','ivy','hunter-ai-main',hunterDefaults);
+ const idora=R.actorState('hunter','idora','hunter-ai-main',hunterDefaults);
+ assert.equal(ivy.mode,'approach');assert.equal(ivy.predicted,null);
+ assert.equal(idora.mode,'approach');assert.equal(idora.predicted,null);
+});
+
 test('survivor and hunter AI decision brains are isolated by character runtime scope',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  const hunter=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
