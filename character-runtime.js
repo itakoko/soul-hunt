@@ -73,7 +73,8 @@
       return copy;
     }
     const proto=Object.getPrototypeOf(value);
-    if(proto!==Object.prototype&&proto!==null)return value;
+    const isPlainObject=proto===null||(Object.prototype.toString.call(value)==='[object Object]'&&Object.getPrototypeOf(proto)===null);
+    if(!isPlainObject)return value;
     const copy=Object.create(proto);seen.set(value,copy);
     Object.keys(value).forEach(key=>{copy[key]=cloneState(value[key],seen);});
     return copy;
