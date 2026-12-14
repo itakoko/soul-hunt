@@ -329,6 +329,17 @@ test('Flaballow and Ivy hunter controls have separate guarded implementations',(
 });
 
 
+test('new survivor AI preparation and passive updates are owned by per-character handler maps',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
+ assert.match(source,/const AI_PREPARE_HANDLERS=Object\.freeze\(\{traveler:prepareTravelerAI,helper:prepareHelperAI,collector:prepareCollectorAI\}\)/);
+ assert.match(source,/const AI_POST_UPDATE_HANDLERS=Object\.freeze\(/);
+ for(const id of ['traveler','helper','magician','collector','offense']){
+  assert.match(source,new RegExp(id+':'));
+ }
+ assert.match(source,/const handler=AI_PREPARE_HANDLERS\[roleOf\(v\)\]/);
+ assert.match(source,/const handler=AI_POST_UPDATE_HANDLERS\[roleOf\(v\)\]/);
+});
+
 test('new survivor passive updates are split into per-character tick handlers',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
  for(const name of ['Traveler','Helper','Magician','Collector','Offense'])assert.match(source,new RegExp('function tick'+name+'\\('));
