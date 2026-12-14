@@ -173,6 +173,16 @@ test('Idora AI decisions are registered in the Idora hunter runtime scope',()=>{
  assert.match(source,/if\s*\(active\(\)\)[\s\S]*dispatchFor\('hunter','idora','aiDecision'/);
 });
 
+test('hunter runtime scopes include dynamic traits, vault, carry, possession, and character state fields',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
+ assert.match(source,/HUNTER_RUNTIME_DYNAMIC_DEFAULTS=Object\.freeze\(/);
+ for(const field of ['_shHuntUntil','_shAftereffectMultiplier','_shDetentionUntil','_shNostalgicUntil','fourMoveTargets','fourOffsets','hunterVaulting','ivySoulStoneFx','ivyTransferFx','palletBreaking','carryTarget','possessTarget','shOffenseKnockback','supplementaryImmunity','vaultLand']){
+  assert.match(source,new RegExp(field+':'));
+ }
+ assert.match(source,/\[\.\.\.new Set\(\[\.\.\.Object\.keys\(HUNTER_RUNTIME_DEFAULTS\),\.\.\.Object\.keys\(HUNTER_RUNTIME_DYNAMIC_DEFAULTS\)/);
+ assert.match(source,/HN\.type=id/);
+});
+
 test('Flaballow and Ivy AI skill decisions are registered in their own runtime scopes',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
@@ -403,7 +413,7 @@ test('isolated runtime and character module cache keys are wired into the game p
  assert.match(index,/character-runtime\.js\?v=20261215-5/);
  assert.match(index,/survivor-characters-v1\.js\?v=20261215-11/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
- assert.match(index,/hunter-characters-v1\.js\?v=20261215-5/);
+ assert.match(index,/hunter-characters-v1\.js\?v=20261215-6/);
  assert.match(index,/idora-integration\.js\?v=20261215-3/);
 });
 
