@@ -319,17 +319,20 @@ test('all nine survivor scopes bind their character-specific legacy fields at ma
 test('isolated runtime and character module cache keys are wired into the game page',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  assert.match(index,/character-runtime\.js\?v=20261215-5/);
- assert.match(index,/survivor-characters-v1\.js\?v=20261215-4/);
+ assert.match(index,/survivor-characters-v1\.js\?v=20261215-5/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
  assert.match(index,/hunter-characters-v1\.js\?v=20261215-3/);
 });
 
 
-test('Doctor and Mercenary special updates have separate handlers',()=>{
+test('Doctor and Mercenary special updates dispatch through their own character scopes',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
  assert.match(index,/function updateMercenarySpecial\(/);
  assert.match(index,/function updateDoctorSpecial\(/);
- assert.match(index,/function updateSurvivorSpecial\([\s\S]*updateMercenarySpecial\(v,dt,player\)[\s\S]*updateDoctorSpecial\(v,dt,player\)/);
+ assert.match(index,/runtime\.dispatchFor\('survivor',id,'specialUpdate'/);
+ assert.match(source,/runtime\.register\('survivor','doctor','specialUpdate'/);
+ assert.match(source,/runtime\.register\('survivor','mercenary','specialUpdate'/);
 });
 
 
