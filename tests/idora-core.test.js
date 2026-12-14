@@ -263,3 +263,10 @@ test('AI survivor soul state has one owner and cannot flicker each frame', () =>
   assert.match(movement, /soulRearm/);
   assert.match(movement, /soulReentryCD=3\.0/);
 });
+
+test('Idora integration rejects attack input and disables attack UI during hit stun', () => {
+  assert.match(integrationSource, /a\.attackCooldown > 0 \|\| Number\(a\.hitStun\) > 0/);
+  assert.match(integrationSource, /f\.attackCooldown > 0 \|\| Number\(f\.hitStun\) > 0/);
+  assert.match(integrationSource, /attackVisible && !hitStunned && attackCooldown <= 0/);
+  assert.match(integrationSource, /操作硬直 /);
+});
