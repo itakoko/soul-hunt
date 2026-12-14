@@ -179,3 +179,11 @@ test('updated survivor module cache key is wired into the game page',()=>{
  assert.match(index,/survivor-characters-v1\.js\?v=20261215-1/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
 });
+
+
+test('Doctor and Mercenary special updates have separate handlers',()=>{
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ assert.match(index,/function updateMercenarySpecial\(/);
+ assert.match(index,/function updateDoctorSpecial\(/);
+ assert.match(index,/function updateSurvivorSpecial\([\s\S]*updateMercenarySpecial\(v,dt,player\)[\s\S]*updateDoctorSpecial\(v,dt,player\)/);
+});
