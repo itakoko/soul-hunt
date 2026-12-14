@@ -381,6 +381,22 @@ test('Itako soul entry and Gambler soul energy are dispatched through individual
  assert.doesNotMatch(index,/if\(A\.role==='gambler'&&A\._moving/);
 });
 
+test('shared survivor AI core contains no role-specific character branches',()=>{
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ const start=index.indexOf('function updateSecondSurvivorAI');
+ const end=index.indexOf('window.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI',start);
+ assert.ok(start>=0&&end>start,'shared survivor AI core must be present');
+ const core=index.slice(start,end);
+ assert.doesNotMatch(core,/\.role\b/);
+ assert.doesNotMatch(core,/\.gambler[A-Z]/);
+ assert.doesNotMatch(core,/\.doctor[A-Z]/);
+ assert.doesNotMatch(core,/\.elbow[A-Z]/);
+ assert.doesNotMatch(core,/\.sh[A-Z]/);
+ assert.match(core,/invokeFor\('survivor',characterId,'aiMovement'/);
+ assert.match(core,/invokeFor\('survivor',characterId,'aiSkill'/);
+ assert.match(core,/invokeFor\('survivor',characterId,'aiDecode'/);
+});
+
 test('all survivor AI skill choices route through character-owned handlers',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
