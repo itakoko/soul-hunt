@@ -411,7 +411,7 @@ const AI_DECODE_HANDLERS=Object.freeze({
 const AI_SKILL_HANDLERS=Object.freeze({
  itako:(v,ctx)=>{
   if(v.soul||!v.eq||(hunterVisual==='flab'&&HN.survivorSkillLocked)||(!ctx.useRangeChecks&&(ctx.autoSkillCD>0||!ctx.threat)))return false;
-  const near=Number(ctx.near??ctx.bodyDist)||Infinity,skillUse=Number(ctx.skillUse)||.5;
+  const near=Number.isFinite(Number(ctx.near??ctx.bodyDist))?Number(ctx.near??ctx.bodyDist):Infinity,skillUse=Number.isFinite(Number(ctx.skillUse))?Number(ctx.skillUse):.5;
   const setCooldown=key=>{ctx.cooldown=Number(ctx.cooldownBySkill&&ctx.cooldownBySkill[key])||5;};
   if(v.eq==='探索'&&!ctx.useRangeChecks&&ctx.autoSkillCD<=0&&ctx.threat){v.ai.soulTarget={x:HN.x,y:HN.y};setCooldown('explore');return true;}
   if(v.eq==='走者'&&ctx.autoSkillCD<=0&&(!ctx.useRangeChecks||near<150+skillUse*210&&near>130)){v.cd=5;setCooldown('runner');return true;}
@@ -423,7 +423,7 @@ const AI_SKILL_HANDLERS=Object.freeze({
   if(v.gamblerCD>0||v.en<v.gamblerNextCost||!(ctx.threat||ctx.autoSkillCD<=0&&Math.random()<ctx.dt*.18))return false;
   const used=allyGamblerBetFor(v);if(used)ctx.cooldown=1.2;return used;
  },
- doctor:(v,ctx)=>{if(ctx.hasTarget&&v.hp<2&&v.doctorCharges<4&&!v.doctorActive&&ctx.bodyDist>430&&Math.random()<ctx.dt*(.18+(Number(ctx.skillUse)||.5)*.34))return useDoctorSedative(v,false);if(ctx.autoSkillCD<=0&&ctx.threat)return useDoctorSedative(v,false);return false;},
+ doctor:(v,ctx)=>{if(ctx.hasTarget&&v.hp<2&&v.doctorCharges<4&&!v.doctorActive&&ctx.bodyDist>430&&Math.random()<ctx.dt*(.18+((Number.isFinite(Number(ctx.skillUse))?Number(ctx.skillUse):.5)*.34))return useDoctorSedative(v,false);if(ctx.autoSkillCD<=0&&ctx.threat)return useDoctorSedative(v,false);return false;},
  mercenary:(v,ctx)=>ctx.autoSkillCD<=0&&ctx.threat?useMercenaryElbow(v,false):false,
  traveler:()=>false,
  helper:()=>false,
