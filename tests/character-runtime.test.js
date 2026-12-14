@@ -382,6 +382,7 @@ test('Doctor and Mercenary special updates dispatch through their own character 
  assert.match(index,/runtime\.dispatchFor\('survivor',id,'specialUpdate'/);
  assert.match(source,/runtime\.register\('survivor','doctor','specialUpdate'/);
  assert.match(source,/runtime\.register\('survivor','mercenary','specialUpdate'/);
+ assert.match(source,/dispatchFor\('survivor',id,'specialUpdate',dt,\{actor:v,player:false\}\)/);
 });
 
 
