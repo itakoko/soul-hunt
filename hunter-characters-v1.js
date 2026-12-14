@@ -45,7 +45,7 @@
     playerFlabAIMove(target);a.skillCD=10;context.handled=true;return;
    }
    if(HN.fourActive&&presence>=1&&near<260&&a.skillCD<=0){flabRotateSouls();a.skillCD=3;}
-   if(HN.fourActive&&near<180&&marked<3)AI.hunter.mode='pressure';
+   if(HN.fourActive&&near<180&&marked<3)window.hunterAIState().mode='pressure';
    context.handled=true;
   });
   runtime.register('hunter','ivy','aiDecision',({context})=>{
