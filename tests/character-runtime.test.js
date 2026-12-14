@@ -64,6 +64,15 @@ test('actor state is isolated by character and actor identity',()=>{
  assert.notEqual(idoraBody,idoraFollower);
 });
 
+test('AI brain identity changes with character while preserving each character history',()=>{
+ const itako=R.actorState('survivor','itako','s2',{mode:'decode',profile:{name:'itako'}});
+ const doctor=R.actorState('survivor','doctor','s2',{mode:'rescue',profile:{name:'doctor'}});
+ assert.notEqual(itako,doctor);
+ itako.mode='flee';
+ assert.equal(R.actorState('survivor','itako','s2').mode,'flee');
+ assert.equal(R.actorState('survivor','doctor','s2').mode,'rescue');
+});
+
 test('explicit dispatch and control invocation never depend on the active character',()=>{
  let calls=0;
  R.registerControl('hunter','flab','attack',()=>calls++);
