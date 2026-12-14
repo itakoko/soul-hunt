@@ -1029,8 +1029,8 @@ function survivorKeepMovingDuringAttack(dt){
   if(S.ai)S.ai.autoSkillCD=Math.max(0,(Number(S.ai.autoSkillCD)||0)-dt);
   if(runtime&&id)runtime.invokeFor('survivor',id,'aiTimers',S,{dt});
   const now=performance.now(),threatDistance=d(S,{x:HN.x,y:HN.y});
-  const movementContext={speed:112.5,dt,now,threat:threatDistance<300,threatDistance,strictStop:true,skip:false,skipMovement:false};
-  if(runtime&&id)runtime.invokeFor('survivor',id,'aiMovement',S,movementContext);
+  const movementContext={speed:112.5,dt,now,threat:threatDistance<300,threatDistance,soul:!!S.soul,strictStop:true,skip:false,skipMovement:false};
+  if(!S.soul&&runtime&&id)runtime.invokeFor('survivor',id,'aiMovement',S,movementContext);
   if(movementContext.skip||movementContext.skipMovement)return;
   // CPU survivor 1 uses the same per-character AI decision and skill handlers as AI survivors 2-4.
   aiSurvivorDecision(dt);
@@ -1907,7 +1907,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
 if(Number(A.borrowedTimeUntil)>performance.now())speed*=1.5;
 if(Number(A.kneeJerkBoostUntil)>performance.now())speed*=Number(A.kneeJerkMultiplier)||1.5;
 else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
-    const aiMovement={speed,dt,now:performance.now(),threat,threatDistance,skip:false};
+    const aiMovement={speed,dt,now:performance.now(),threat,threatDistance,soul:!!A.soul,skip:false};
     if(runtime&&characterId)runtime.invokeFor('survivor',characterId,'aiMovement',A,aiMovement);
     speed=aiMovement.speed;
     if(Number(A.shSupportSpeedUntil)>aiMovement.now)speed*=1.10;
@@ -3770,7 +3770,7 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
  setInterval(()=>{try{update();}catch(e){window.__shMissingIdentityVTalentsError=String(e);}},100);
 })();
 </script>
-<script src="./survivor-characters-v1.js?v=20261215-15"></script>
+<script src="./survivor-characters-v1.js?v=20261215-16"></script>
 <script src="./hunter-characters-v1.js?v=20261215-10"></script>
 <script src="./idora.js?v=20261213-1"></script>
 </body>
