@@ -6,6 +6,7 @@ on:
     paths:
       - "index.html"
       - "character-runtime.js"
+      - "survivor-skill-handlers.js"
       - "idora.js"
       - "idora-integration.js"
       - "hunter-characters-v1.js"
