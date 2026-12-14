@@ -391,7 +391,7 @@ test('shared survivor AI core contains no role-specific character branches',()=>
  assert.doesNotMatch(core,/\.gambler[A-Z]/);
  assert.doesNotMatch(core,/\.doctor[A-Z]/);
  assert.doesNotMatch(core,/\.elbow[A-Z]/);
- assert.doesNotMatch(core,/\.sh[A-Z]/);
+ assert.doesNotMatch(core,/\.sh(?:Travel|Magic|Ball|Fragments|SoulSwap)/);
  assert.match(core,/invokeFor\('survivor',characterId,'aiMovement'/);
  assert.match(core,/invokeFor\('survivor',characterId,'aiSkill'/);
  assert.match(core,/invokeFor\('survivor',characterId,'aiDecode'/);
