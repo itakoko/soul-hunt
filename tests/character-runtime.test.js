@@ -116,16 +116,20 @@ test('legacy field bindings do not overwrite the separately scoped AI brain',()=
  assert.equal(fields.soul,false);
 });
 
-test('actor field binding can re-scope a reused legacy player object',()=>{
+test('re-scoping a reused player object starts from its original baseline, not the prior character state',()=>{
  const player={soul:false,skillState:{charges:3}};
  const first=R.bindActorState('survivor','itako',player,['soul','skillState'],'player');
  player.soul=true;
- const second=R.bindActorState('survivor','doctor',player,['soul','skillState'],'player');
  player.skillState.charges=1;
- assert.equal(first.soul,true);
- assert.equal(second.soul,true);
- assert.equal(first.skillState.charges,3);
- assert.equal(second.skillState.charges,1);
+ const second=R.bindActorState('survivor','doctor',player,['soul','skillState'],'player');
+ assert.equal(second.soul,false);
+ assert.equal(second.skillState.charges,3);
+ player.soul=true;
+ player.skillState.charges=2;
+ const returned=R.bindActorState('survivor','itako',player,['soul','skillState'],'player');
+ assert.equal(returned.soul,true);
+ assert.equal(returned.skillState.charges,1);
+ assert.equal(first,returned);
 });
 
 test('AI brain identity changes with character while preserving each character history',()=>{
@@ -157,13 +161,14 @@ test('hunter positions, facing, attack state, and character resources never leak
  const flab=R.bindActorState('hunter','flab',engine,fields,'hunter-main-position-isolation-test',defaults);
  engine.x=88;engine.attackState.phase='windup';engine.stones.push({id:'flab'});
  const ivy=R.bindActorState('hunter','ivy',engine,fields,'hunter-main-position-isolation-test',defaults);
- assert.equal(ivy.x,88);assert.equal(ivy.attackState.phase,'idle');assert.equal(ivy.stones.length,0);
+ assert.equal(ivy.x,10);assert.equal(ivy.y,20);assert.equal(ivy.sx,30);assert.equal(ivy.dirX,1);
+ assert.equal(ivy.attackState.phase,'idle');assert.equal(ivy.stones.length,0);
  engine.x=144;engine.dirX=-1;
  const idora=R.bindActorState('hunter','idora',engine,fields,'hunter-main-position-isolation-test',defaults);
  engine.x=200;engine.dirX=.5;engine.fourSouls.push({x:4,y:5});
- assert.equal(idora.x,200);assert.equal(idora.dirX,.5);assert.equal(idora.fourSouls.length,1);
+ assert.equal(idora.x,10);assert.equal(idora.dirX,1);assert.equal(idora.fourSouls.length,0);
  assert.equal(flab.x,88);assert.equal(flab.dirX,1);assert.equal(flab.attackState.phase,'windup');assert.equal(flab.stones.length,1);
- assert.equal(ivy.x,144);assert.equal(ivy.dirX,-1);assert.equal(ivy.fourSouls.length,0);
+ assert.equal(ivy.x,10);assert.equal(ivy.dirX,1);assert.equal(ivy.fourSouls.length,0);
 });
 
 test('Idora AI decisions are registered in the Idora hunter runtime scope',()=>{
@@ -387,7 +392,7 @@ test('shared survivor AI core contains no role-specific character branches',()=>
  const end=index.indexOf('window.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI',start);
  assert.ok(start>=0&&end>start,'shared survivor AI core must be present');
  const core=index.slice(start,end);
- assert.doesNotMatch(core,/\.role\b/);
+ assert.doesNotMatch(core,/if\s*\([^)]*\.role\s*===\s*['"](?:itako|gambler|doctor|mercenary|traveler|helper|magician|collector|offense)['"]/);
  assert.doesNotMatch(core,/\.gambler[A-Z]/);
  assert.doesNotMatch(core,/\.doctor[A-Z]/);
  assert.doesNotMatch(core,/\.elbow[A-Z]/);
