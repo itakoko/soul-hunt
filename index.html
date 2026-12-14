@@ -1045,12 +1045,12 @@ function survivorKeepMovingDuringAttack(dt){
   // CPUサバイバーも通常時と同じ状況判断型AIを使う。
   aiSurvivorDecision(dt);
   if(S.soul){
-    const st=AI.survivor.soulTarget||{x:S.sx,y:S.sy};
+    const st=survivorAIState().soulTarget||{x:S.sx,y:S.sy};
     const dx=st.x-S.sx,dy=st.y-S.sy,l=Math.hypot(dx,dy)||1;
     if(l>18){S.sx=clamp(S.sx+dx/l*155*dt,20,M.w-20);S.sy=clamp(S.sy+dy/l*155*dt,20,M.h-20);}
   }else{
     const t=aiSurvivorTarget();
-    aiMoveSmart(S,t,112.5,dt,AI.survivor);
+    aiMoveSmart(S,t,112.5,dt,survivorAIState());
   }
 }
 function applyHunterDamage(victim,amount=1){
@@ -1423,6 +1423,10 @@ const AI={
   survivor:{mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:0,lastY:0,turn:0,avoid:0},
   hunter:{mode:'approach',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,lastX:0,lastY:0,stuck:0,turn:0,avoid:0}
 };
+const AI_SURVIVOR_DEFAULTS=JSON.parse(JSON.stringify(AI.survivor));
+const AI_HUNTER_DEFAULTS=JSON.parse(JSON.stringify(AI.hunter));
+const AI_SURVIVOR_DYNAMIC_DEFAULTS={soulTarget:null,_shPath:null,_shPathIndex:0,_shPathTarget:null,_shPathUntil:0,_shPathStuck:0};
+const AI_HUNTER_DYNAMIC_DEFAULTS={carryingRoute:false,flabBackstepCD:0,nav:null,orbitSide:1,orbitUntil:0,predicted:null,ivyTransferCD:0,_shNoProgress:0,_shLastEscape:null,aiPersonalityBuild:null};
 /* AI account foundation: persistent profiles are separate from match state. */
 const AI_PROFILE_STORAGE_KEY='soulHunt.aiProfiles.v1';
 const AI_PROFILE_SEEDS={
@@ -1453,6 +1457,24 @@ function attachAIProfile(agent,id){
 }
 attachAIProfile(AI.survivor,'survivor-1');
 attachAIProfile(AI.hunter,'hunter-1');
+function survivorAIState(){
+ const runtime=window.SoulHuntCharacterRuntime,id=survivorCharacterId(S);
+ if(!runtime||!id)return survivorAIState();
+ const scoped=runtime.actorState('survivor',id,'survivor-1-ai',{...AI_SURVIVOR_DEFAULTS,...AI_SURVIVOR_DYNAMIC_DEFAULTS});
+ if(survivorAIState().profile)scoped.profile=survivorAIState().profile;
+ if(survivorAIState().memory)scoped.memory=survivorAIState().memory;
+ if(survivorAIState().aiPersonalityBuild)scoped.aiPersonalityBuild=survivorAIState().aiPersonalityBuild;
+ return scoped;
+}
+function hunterAIState(){
+ const runtime=window.SoulHuntCharacterRuntime,id=['flab','ivy','idora'].includes(hunterVisual)?hunterVisual:'flab';
+ if(!runtime)return hunterAIState();
+ const scoped=runtime.actorState('hunter',id,'hunter-ai-main',{...AI_HUNTER_DEFAULTS,...AI_HUNTER_DYNAMIC_DEFAULTS});
+ if(hunterAIState().profile)scoped.profile=hunterAIState().profile;
+ if(hunterAIState().memory)scoped.memory=hunterAIState().memory;
+ if(hunterAIState().aiPersonalityBuild)scoped.aiPersonalityBuild=hunterAIState().aiPersonalityBuild;
+ return scoped;
+}
 attachAIProfile(ALLY2,'survivor-2');
 attachAIProfile(ALLY3,'survivor-3');
 attachAIProfile(ALLY4,'survivor-4');
@@ -1507,7 +1529,7 @@ function aiFindPath(from,target,actor){
  return smooth;
 }
 function aiMoveWithPath(o,target,speed,dt,a){
- if(!a||!(a===AI.survivor||['s2','s3','s4'].includes(String(o?.id))))return false;
+ if(!a||!(a===survivorAIState()||['s2','s3','s4'].includes(String(o?.id))))return false;
  const now=performance.now()/1000,oldTarget=a._shPathTarget;
  const changed=!oldTarget||Math.hypot(oldTarget.x-target.x,oldTarget.y-target.y)>55;
  if(!a._shPath||changed||now>(a._shPathUntil||0)||a._shPathStuck>.55||a._shPathIndex>=a._shPath.length){
@@ -1600,15 +1622,15 @@ function aiMoveSmart(o,target,speed,dt,a){
 }
 function aiSurvivorTarget(){
   const hunter={x:HN.x,y:HN.y};
-  const traits=AI.survivor.profile?.traits||{caution:.5,efficiency:.5,boldness:.5};
+  const traits=survivorAIState().profile?.traits||{caution:.5,efficiency:.5,boldness:.5};
   const caution=clamp(Number(traits.caution??.5),0,1),boldness=clamp(Number(traits.boldness??.5),0,1),efficiency=clamp(Number(traits.efficiency??.5),0,1);
   const fleeRange=205+caution*120-boldness*35;
   const near=d(S,hunter),danger=near<fleeRange||HN.attack>0||HN.attackRecovery>0||S.bindTimer>0,lowHP=S.hp<=1;
   if(danger||lowHP){
-    AI.survivor.mode='flee';
+    survivorAIState().mode='flee';
     const vx=S.x-hunter.x,vy=S.y-hunter.y,l=Math.hypot(vx,vy)||1;
     // 慎重な個体は距離を取り、大胆な個体は近い距離で旋回を選ぶ。
-    const side=(AI.survivor.turn||1);
+    const side=(survivorAIState().turn||1);
     const escapeDistance=220+caution*110-boldness*20;
     const lateral=75+boldness*65;
     return {x:S.x+vx/l*escapeDistance-vy/l*lateral*side,y:S.y+vy/l*escapeDistance+vx/l*lateral*side};
@@ -1619,11 +1641,11 @@ function aiSurvivorTarget(){
     return {q:z,score:d(S,z)+risk-progress};
   }).sort((a,b)=>a.score-b.score);
   const q=candidates[0]?.q;
-  if(q){AI.survivor.mode='decode';return q;}
-  AI.survivor.mode='gate';return nearestGateTo(S);
+  if(q){survivorAIState().mode='decode';return q;}
+  survivorAIState().mode='gate';return nearestGateTo(S);
 }
 function aiSurvivorDecision(dt){
-  const a=AI.survivor;a.decision-=dt;a.skillCD=Math.max(0,a.skillCD-dt);
+  const a=survivorAIState();a.decision-=dt;a.skillCD=Math.max(0,a.skillCD-dt);
   if(a.decision>0)return;a.decision=0.25;
   const traits=a.profile?.traits||{caution:.5,skillUse:.5,boldness:.5};
   const learned=a.memory?.behaviorMemory||{};
@@ -1644,7 +1666,7 @@ function aiSurvivorDecision(dt){
   if(S.eq==='欺き'&&a.skillCD<=0&&near<160+skillUse*170){const vx=S.x-HN.x,vy=S.y-HN.y,l=Math.hypot(vx,vy)||1;S.decoy={x:S.x,y:S.y,ttl:6,dx:vx/l,dy:vy/l};a.skillCD=8;}
 }
 function aiHunterDecision(dt){
-  const a=AI.hunter;
+  const a=hunterAIState();
   a.decision-=dt;a.skillCD=Math.max(0,a.skillCD-dt);a.attackCD=Math.max(0,a.attackCD-dt);a.ivyTransferCD=Math.max(0,(a.ivyTransferCD||0)-dt);
   if(a.decision>0)return;
   a.decision=0.2;
@@ -2058,12 +2080,12 @@ if(HN.skillTimer<=0 && !HN.soul){
      const carrying=playerRole==='survivor'&&!!window.soulHuntTeamState?.isHunterCarrying?.();
      const chairTarget=carrying?window.soulHuntTeamState?.getHunterChairTarget?.():null;
      const victim=carrying?chairTarget:nearestSurvivorToHunter(); if(!victim){
-       if(carrying){AI.hunter.mode='carry-wait';AI.hunter.predicted=null;AI.hunter.waypoint=null;}
+       if(carrying){hunterAIState().mode='carry-wait';hunterAIState().predicted=null;hunterAIState().waypoint=null;}
        return;
      }
      const target=carrying?{x:victim.x,y:victim.y}:
-       (AI.hunter.predicted&&Number.isFinite(AI.hunter.predicted.x)&&Number.isFinite(AI.hunter.predicted.y)
-       ?{x:AI.hunter.predicted.x,y:AI.hunter.predicted.y}:{x:victim.x,y:victim.y});
+       (hunterAIState().predicted&&Number.isFinite(hunterAIState().predicted.x)&&Number.isFinite(hunterAIState().predicted.y)
+       ?{x:hunterAIState().predicted.x,y:hunterAIState().predicted.y}:{x:victim.x,y:victim.y});
      const near=d(HN,target);
      const closeRadius=Math.max(1,Number(window.SOUL_HUNT_BALANCE?.hunter?.closeAttackRadius)||0);
      const attackRange=Math.max(closeRadius,hunterNormalAttackRange()-8);
@@ -2071,13 +2093,13 @@ if(HN.skillTimer<=0 && !HN.soul){
      if(carrying){
        const dx=target.x-HN.x,dy=target.y-HN.y,len=Math.hypot(dx,dy)||1;
        HN.dirX=dx/len;HN.dirY=dy/len;
-       AI.hunter.predicted={x:target.x,y:target.y};
-       AI.hunter.mode='carry-to-chair';
+       hunterAIState().predicted={x:target.x,y:target.y};
+       hunterAIState().mode='carry-to-chair';
        if(near<=90){
-         AI.hunter.waypoint=null;AI.hunter.stuck=0;
+         hunterAIState().waypoint=null;hunterAIState().stuck=0;
          window.soulHuntTeamState?.tryHunterSeat?.();
-       }else if(typeof window.aiMoveSmart==='function')window.aiMoveSmart(HN,target,speed,dt,AI.hunter);
-       else aiMoveSmart(HN,target,speed,dt,AI.hunter);
+       }else if(typeof window.aiMoveSmart==='function')window.aiMoveSmart(HN,target,speed,dt,hunterAIState());
+       else aiMoveSmart(HN,target,speed,dt,hunterAIState());
      }else if(near<=closeRadius*.8){
        // 座標が重なると接近方向がゼロになる。サバイバーの移動方向を優先し、
        // 不明なら現在の向きを使って、予測地点の少し手前へ回り込む。
@@ -2091,16 +2113,16 @@ if(HN.skillTimer<=0 && !HN.soul){
        }
        const standOff=Math.max(24,closeRadius*.75);
        const approach={x:clamp(target.x-ux*standOff,24,M.w-24),y:clamp(target.y-uy*standOff,24,M.h-24)};
-       AI.hunter.mode='intercept-overlap';
-       if(typeof window.aiMoveSmart==='function')window.aiMoveSmart(HN,approach,speed,dt,AI.hunter);else aiMoveSmart(HN,approach,speed,dt,AI.hunter);
+       hunterAIState().mode='intercept-overlap';
+       if(typeof window.aiMoveSmart==='function')window.aiMoveSmart(HN,approach,speed,dt,hunterAIState());else aiMoveSmart(HN,approach,speed,dt,hunterAIState());
        const faceX=target.x-HN.x,faceY=target.y-HN.y,faceLen=Math.hypot(faceX,faceY);
        if(faceLen>.001){HN.dirX=faceX/faceLen;HN.dirY=faceY/faceLen;}
      }else if(near<=attackRange){
        const dx=target.x-HN.x,dy=target.y-HN.y,len=Math.hypot(dx,dy);
        if(len>.001){HN.dirX=dx/len;HN.dirY=dy/len;}
-       AI.hunter.waypoint=null;AI.hunter.stuck=0;AI.hunter.mode='attack-position';
+       hunterAIState().waypoint=null;hunterAIState().stuck=0;hunterAIState().mode='attack-position';
        // Keep the hunter active during attack cooldown instead of parking at range.
-       if((Number(AI.hunter.attackCD)||0)>0){
+       if((Number(hunterAIState().attackCD)||0)>0){
          const radius=Math.max(12,closeRadius*.78);let moveTarget;
          if(near>radius+5){
            const vx=target.x-HN.x,vy=target.y-HN.y,len=Math.hypot(vx,vy)||1;
@@ -2109,15 +2131,15 @@ if(HN.skillTimer<=0 && !HN.soul){
            const vx=victim.x-(victim.prevX??victim.x),vy=victim.y-(victim.prevY??victim.y),vl=Math.hypot(vx,vy);
            const fx=vl>.15?vx/vl:(Number(HN.dirX)||1),fy=vl>.15?vy/vl:(Number(HN.dirY)||0);
            const now=performance.now()/1000;
-           if(!AI.hunter.orbitUntil||now>=AI.hunter.orbitUntil){AI.hunter.orbitSide=-(AI.hunter.orbitSide||1);AI.hunter.orbitUntil=now+.72;}
-           const sign=AI.hunter.orbitSide||1;
+           if(!hunterAIState().orbitUntil||now>=hunterAIState().orbitUntil){hunterAIState().orbitSide=-(hunterAIState().orbitSide||1);hunterAIState().orbitUntil=now+.72;}
+           const sign=hunterAIState().orbitSide||1;
            moveTarget={x:target.x-fy*radius*sign,y:target.y+fx*radius*sign};
          }
-         if(typeof window.aiMoveSmart==='function')window.aiMoveSmart(HN,moveTarget,speed,dt,AI.hunter);else aiMoveSmart(HN,moveTarget,speed,dt,AI.hunter);
+         if(typeof window.aiMoveSmart==='function')window.aiMoveSmart(HN,moveTarget,speed,dt,hunterAIState());else aiMoveSmart(HN,moveTarget,speed,dt,hunterAIState());
        }
      }else{
-       AI.hunter.mode='intercept';
-       if(typeof window.aiMoveSmart==='function')window.aiMoveSmart(HN,target,speed,dt,AI.hunter);else aiMoveSmart(HN,target,speed,dt,AI.hunter);
+       hunterAIState().mode='intercept';
+       if(typeof window.aiMoveSmart==='function')window.aiMoveSmart(HN,target,speed,dt,hunterAIState());else aiMoveSmart(HN,target,speed,dt,hunterAIState());
      }
    }
  }
@@ -2407,7 +2429,7 @@ function updateHunterSkillLabels(){
  const sm=document.getElementById('hSoulMove');if(sm){sm.textContent=HN.fourMoveArmed?'四魂の移動をキャンセル':(HN.fourActive?'配置をキャンセル':(HN.fourMoveCD>0?'四魂の移動 ['+HN.fourMoveCD.toFixed(1)+'s]':'四魂の移動'));sm.disabled=(!HN.fourMoveArmed&&!HN.fourActive&&HN.fourMoveCD>0);}
  const fo=document.getElementById('hFormation');if(fo){fo.textContent='フォーメーション（CDなし）';fo.disabled=false;}
 }
-function startMatch(h){hunterVisual=h;const characterRuntime=window.SoulHuntCharacterRuntime;if(characterRuntime){const playerSide=playerRole==='hunter'?'hunter':'survivor',playerCharacter=playerRole==='hunter'?h:survivorVisual,aiSide=playerRole==='hunter'?'survivor':'hunter',aiCharacter=playerRole==='hunter'?survivorVisual:h;characterRuntime.activate(playerSide,playerCharacter);characterRuntime.activate(aiSide,aiCharacter);}state='play';S.gate=0;S.gateOpened=false;S.role=survivorVisual;survivorSoulReturnCD=0;hunterSoulReturnCD=0;syncSurvivorPair();S._shWellEarnedTriggered=false;S._shPalletDropSpeed=1;S.soul=false;S.sx=S.x;S.sy=S.y;S.soulInitialized=false;document.body.classList.toggle('hunter-player',playerRole==='hunter');document.body.classList.toggle('survivor-player',playerRole==='survivor');flabInitSoulOffsets();SURVIVORS().forEach(v=>{if(v)v.flabColors=[];});HN.fourActive=false;HN.fourTimer=0;HN.fourRotation=0;HN.colorMarks=[];HN.areaTimers={green:0,purple:0,cipher:0};HN.survivorSkillLocked=false;HN.fourControl=false;HN.selectedSoul=0;HN.soul=false;HN.attack=0;HN.attackHit=false;HN.attackRecovery=0;HN.attackTargetId=null;HN.attackStartX=HN.x;HN.attackStartY=HN.y;HN.attackState={phase:'idle',targetId:null,elapsed:0,duration:0,recovery:0,originX:HN.x,originY:HN.y,hitConfirmed:false};HN.hitCount=0;presence=0;S.gamblerStacks=0;S.gamblerCD=0;S.gamblerPending=false;S.gamblerNextCost=45;S.gamblerFailure=0;S.gamblerReveal=0;S.doctorProgress=0;S.doctorCharges=0;S.doctorActive=false;S.elbowCharges=3;S.elbowDash=0;S.elbowCooldown=0;S.faceX=1;S.faceY=0;S.adrenaline=0;AI.survivor={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:S.x,lastY:S.y};S.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:S.x,lastY:S.y,turn:1,avoid:null,escapeSide:1,soulTarget:null};resetAlly2();resetExtraSurvivors();const cameraStart=playerRole==='hunter'?hunterControlledPosition():S;CAMERA_AUTH.x=Number.isFinite(cameraStart.x)?cameraStart.x:HN.x;CAMERA_AUTH.y=Number.isFinite(cameraStart.y)?cameraStart.y:HN.y;CAMERA_AUTH.owner=playerRole==='hunter'?'hunter':'s1';AI.hunter={mode:'approach',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,lastX:HN.x,lastY:HN.y,_shNoProgress:0,_shLastEscape:null};document.getElementById('hunterSelect').style.display='none';c.style.display='block';document.getElementById('role').textContent='操作：'+(playerRole==='hunter'?(h==='ivy'?'魂葬師 アイヴィ':'四魂師 フラバルー'):(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name);document.getElementById('survivorPortraitLabel').textContent=(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name+(playerRole==='survivor'?' ＋ 仲間AI':'');document.getElementById('hunterPortraitLabel').textContent=(h==='ivy'?'🌸 魂葬師 アイヴィ':'🟣 四魂師 フラバルー');document.getElementById('hunterSkills').style.display=playerRole==='hunter'?'grid':'none';document.getElementById('hSoul').style.display=playerRole==='hunter'?'block':'none';document.getElementById('soul').style.display=playerRole==='survivor'?'block':'none';document.getElementById('soul').textContent='魂化';document.getElementById('act').style.display='none';document.getElementById('interact').style.display='none';document.getElementById('gate').style.display='none';document.getElementById('mirror').style.display='none';document.getElementById('stoneBreak').style.display='none';document.getElementById('curseUI').style.display=h==='ivy'?'block':'none';const hunterShared=['hSoul','hSoulReturn','hAttack'];const flabOnly=['hSoulMove','hFormation'];const ivyOnly=['hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];for(const id of [...hunterShared,...flabOnly,...ivyOnly]){const el=document.getElementById(id);if(el)el.style.display='none';}if(playerRole==='hunter'){for(const id of hunterShared)document.getElementById(id).style.display='block';for(const id of (h==='ivy'?ivyOnly:flabOnly))document.getElementById(id).style.display='block';const fs=document.getElementById('flabSoulSelect');if(fs)fs.style.display=h==='flab'?'grid':'none';}say((h==='ivy'?'魂葬師 アイヴィ':'四魂師 フラバルー')+(playerRole==='hunter'?'を操作します':'が対戦相手です'));}
+function startMatch(h){hunterVisual=h;const characterRuntime=window.SoulHuntCharacterRuntime;if(characterRuntime){const playerSide=playerRole==='hunter'?'hunter':'survivor',playerCharacter=playerRole==='hunter'?h:survivorVisual,aiSide=playerRole==='hunter'?'survivor':'hunter',aiCharacter=playerRole==='hunter'?survivorVisual:h;characterRuntime.activate(playerSide,playerCharacter);characterRuntime.activate(aiSide,aiCharacter);}state='play';S.gate=0;S.gateOpened=false;S.role=survivorVisual;survivorSoulReturnCD=0;hunterSoulReturnCD=0;syncSurvivorPair();S._shWellEarnedTriggered=false;S._shPalletDropSpeed=1;S.soul=false;S.sx=S.x;S.sy=S.y;S.soulInitialized=false;document.body.classList.toggle('hunter-player',playerRole==='hunter');document.body.classList.toggle('survivor-player',playerRole==='survivor');flabInitSoulOffsets();SURVIVORS().forEach(v=>{if(v)v.flabColors=[];});HN.fourActive=false;HN.fourTimer=0;HN.fourRotation=0;HN.colorMarks=[];HN.areaTimers={green:0,purple:0,cipher:0};HN.survivorSkillLocked=false;HN.fourControl=false;HN.selectedSoul=0;HN.soul=false;HN.attack=0;HN.attackHit=false;HN.attackRecovery=0;HN.attackTargetId=null;HN.attackStartX=HN.x;HN.attackStartY=HN.y;HN.attackState={phase:'idle',targetId:null,elapsed:0,duration:0,recovery:0,originX:HN.x,originY:HN.y,hitConfirmed:false};HN.hitCount=0;presence=0;S.gamblerStacks=0;S.gamblerCD=0;S.gamblerPending=false;S.gamblerNextCost=45;S.gamblerFailure=0;S.gamblerReveal=0;S.doctorProgress=0;S.doctorCharges=0;S.doctorActive=false;S.elbowCharges=3;S.elbowDash=0;S.elbowCooldown=0;S.faceX=1;S.faceY=0;S.adrenaline=0;Object.assign(survivorAIState(),{mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:S.x,lastY:S.y,turn:0,avoid:0,soulTarget:null,_shPath:null,_shPathIndex:0,_shPathTarget:null,_shPathUntil:0,_shPathStuck:0});S.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:S.x,lastY:S.y,turn:1,avoid:null,escapeSide:1,soulTarget:null};resetAlly2();resetExtraSurvivors();const cameraStart=playerRole==='hunter'?hunterControlledPosition():S;CAMERA_AUTH.x=Number.isFinite(cameraStart.x)?cameraStart.x:HN.x;CAMERA_AUTH.y=Number.isFinite(cameraStart.y)?cameraStart.y:HN.y;CAMERA_AUTH.owner=playerRole==='hunter'?'hunter':'s1';Object.assign(hunterAIState(),{mode:'approach',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,lastX:HN.x,lastY:HN.y,stuck:0,turn:0,avoid:0,carryingRoute:false,flabBackstepCD:0,nav:null,orbitSide:1,orbitUntil:0,predicted:null,ivyTransferCD:0,_shNoProgress:0,_shLastEscape:null});document.getElementById('hunterSelect').style.display='none';c.style.display='block';document.getElementById('role').textContent='操作：'+(playerRole==='hunter'?(h==='ivy'?'魂葬師 アイヴィ':'四魂師 フラバルー'):(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name);document.getElementById('survivorPortraitLabel').textContent=(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name+(playerRole==='survivor'?' ＋ 仲間AI':'');document.getElementById('hunterPortraitLabel').textContent=(h==='ivy'?'🌸 魂葬師 アイヴィ':'🟣 四魂師 フラバルー');document.getElementById('hunterSkills').style.display=playerRole==='hunter'?'grid':'none';document.getElementById('hSoul').style.display=playerRole==='hunter'?'block':'none';document.getElementById('soul').style.display=playerRole==='survivor'?'block':'none';document.getElementById('soul').textContent='魂化';document.getElementById('act').style.display='none';document.getElementById('interact').style.display='none';document.getElementById('gate').style.display='none';document.getElementById('mirror').style.display='none';document.getElementById('stoneBreak').style.display='none';document.getElementById('curseUI').style.display=h==='ivy'?'block':'none';const hunterShared=['hSoul','hSoulReturn','hAttack'];const flabOnly=['hSoulMove','hFormation'];const ivyOnly=['hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];for(const id of [...hunterShared,...flabOnly,...ivyOnly]){const el=document.getElementById(id);if(el)el.style.display='none';}if(playerRole==='hunter'){for(const id of hunterShared)document.getElementById(id).style.display='block';for(const id of (h==='ivy'?ivyOnly:flabOnly))document.getElementById(id).style.display='block';const fs=document.getElementById('flabSoulSelect');if(fs)fs.style.display=h==='flab'?'grid':'none';}say((h==='ivy'?'魂葬師 アイヴィ':'四魂師 フラバルー')+(playerRole==='hunter'?'を操作します':'が対戦相手です'));}
 for(const id of ['miniFlab','miniIvy']){const el=document.getElementById(id);if(el){el.style.display='flex';el.style.alignItems='center';el.style.justifyContent='center';el.style.fontSize='24px';el.style.letterSpacing='0.12em';el.style.color=id==='miniFlab'?'#d7b4e8':'#ead7d2';}}
 function pickSurvivor(role){survivorVisual=role;window.SoulHuntCharacterRuntime?.activate('survivor',role);syncSurvivorPair();updateSurvivorSelection();}
 function invokeCharacterControl(side,id,fallback,...args){const runtime=window.SoulHuntCharacterRuntime;const active=runtime?.getActive();if(active)return runtime.invokeActiveControl(side,id,...args);if(typeof state==='string'&&state==='play')return false;if(typeof fallback==='function'){fallback(...args);return true;}return false;}
@@ -2777,7 +2799,7 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
 
   // ===== CPU survivor: body only, no soul AI =====
   window.aiSurvivorTarget=function(){
-    const a=AI.survivor;
+    const a=survivorAIState();
     const hvx=(S.x-(S.prevX??S.x)),hvy=(S.y-(S.prevY??S.y));
     const sp=Math.hypot(hvx,hvy), h={x:HN.x+(sp>.2?hvx/sp*55:0),y:HN.y+(sp>.2?hvy/sp*55:0)};
     const near=Math.hypot(S.x-HN.x,S.y-HN.y);
@@ -2818,7 +2840,7 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
   };
 
   window.aiSurvivorDecision=function(dt){
-    const a=AI.survivor; a.decision=(a.decision||0)-dt; a.skillCD=Math.max(0,(a.skillCD||0)-dt);
+    const a=survivorAIState(); a.decision=(a.decision||0)-dt; a.skillCD=Math.max(0,(a.skillCD||0)-dt);
     // Soul movement is owned by survivorKeepMovingDuringAttack. This decision
     // routine must never forcibly clear S.soul, or the two AI loops alternate
     // true/false every frame and make the survivor/screen flicker.
@@ -2852,7 +2874,7 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
   window.survivorKeepMovingDuringAttack=function(dt){
     if(S.bindTimer>0)return;
     if(playerRole!=='hunter')return;
-    const ai=AI.survivor||(AI.survivor={});
+    const ai=survivorAIState()||(survivorAIState()={});
     ai.soulReentryCD=Math.max(0,(Number(ai.soulReentryCD)||0)-Math.max(0,Number(dt)||0));
     if(typeof ai.soulRearm!=='boolean')ai.soulRearm=true;
     const bodyDistance=d(S,{x:HN.x,y:HN.y});
@@ -2880,7 +2902,7 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
 
   // ===== CPU hunter: prediction, real attack range, active skill timing =====
   window.aiHunterDecision=function(dt){
-    const a=AI.hunter; a.decision=(a.decision||0)-dt; a.skillCD=Math.max(0,(a.skillCD||0)-dt); a.attackCD=Math.max(0,(a.attackCD||0)-dt);
+    const a=hunterAIState(); a.decision=(a.decision||0)-dt; a.skillCD=Math.max(0,(a.skillCD||0)-dt); a.attackCD=Math.max(0,(a.attackCD||0)-dt);
     let victim=nearestSurvivorToHunter();
     // 感情の石と重なった対象を優先し、密着時に攻撃対象から外れないようにする。
     const stoneOverlap=SURVIVORS().filter(v=>!v.soul&&!v.down&&Number(v.hp)>0&&HN.stones.some(st=>!st.carried&&Math.hypot(v.x-st.x,v.y-st.y)<=38))
@@ -2897,12 +2919,12 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
 
     const nearBody=Math.hypot(HN.x-victim.x,HN.y-victim.y);
     const targetSoul=victim.soul?{x:victim.sx,y:victim.sy}:victim;
-    if(hunterVisual==='flab'&&!victim.soul&&nearBody<52&&(AI.hunter.flabBackstepCD||0)<=0){
+    if(hunterVisual==='flab'&&!victim.soul&&nearBody<52&&(hunterAIState().flabBackstepCD||0)<=0){
       const awayX=HN.x-victim.x,awayY=HN.y-victim.y,len=Math.hypot(awayX,awayY)||1;
       const back={x:HN.x+awayX/len*54,y:HN.y+awayY/len*54};
       const sideA={x:HN.x-awayY/len*48,y:HN.y+awayX/len*48},sideB={x:HN.x+awayY/len*48,y:HN.y-awayX/len*48};
       const options=[back,sideA,sideB].filter(p=>p.x>24&&p.x<M.w-24&&p.y>24&&p.y<M.h-24&&!circleBlocked(p.x,p.y));
-      if(options.length){options.sort((p,q)=>Math.hypot(q.x-victim.x,q.y-victim.y)-Math.hypot(p.x-victim.x,p.y-victim.y));moveSolid(HN,options[0].x-HN.x,options[0].y-HN.y,105,dt);AI.hunter.flabBackstepCD=1.0;a.mode='reposition';return;}
+      if(options.length){options.sort((p,q)=>Math.hypot(q.x-victim.x,q.y-victim.y)-Math.hypot(p.x-victim.x,p.y-victim.y));moveSolid(HN,options[0].x-HN.x,options[0].y-HN.y,105,dt);hunterAIState().flabBackstepCD=1.0;a.mode='reposition';return;}
     }
     const nearSoul=Math.hypot((HN.sx??HN.x)-targetSoul.x,(HN.sy??HN.y)-targetSoul.y);
 
@@ -2964,7 +2986,7 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
             HN.x=safe.x;HN.y=safe.y;
             best.cd=window.SOUL_HUNT_BALANCE.hunter.ivyTransferCooldown;
             HN.ivyTransferFx={x:HN.x,y:HN.y,ttl:1};
-            if(AI.hunter){AI.hunter.waypoint=null;AI.hunter.nav=null;AI.hunter.sideUntil=0;AI.hunter.stuck=0;AI.hunter.lastX=HN.x;AI.hunter.lastY=HN.y;AI.hunter.mode='chase-after-transfer';}
+            if(hunterAIState()){hunterAIState().waypoint=null;hunterAIState().nav=null;hunterAIState().sideUntil=0;hunterAIState().stuck=0;hunterAIState().lastX=HN.x;hunterAIState().lastY=HN.y;hunterAIState().mode='chase-after-transfer';}
             a.skillCD=2;return;
           }
           // 安全地点が見つからない場合は転移を諦め、通常の追跡経路へ進む。
@@ -3841,7 +3863,7 @@ if(typeof previous==='function')window.aiHunterDecision=function(dt){
   if(b){
    b.breaking=true;b.breakElapsed=0;HN.palletBreaking=b;
    if(HN.attackState){HN.attackState.phase='idle';HN.attackState.elapsed=0;HN.attackState.targetId=null;}
-   if(AI&&AI.hunter){AI.hunter.waypoint=null;AI.hunter.stuck=0;}
+   if(AI&&hunterAIState()){hunterAIState().waypoint=null;hunterAIState().stuck=0;}
    return;
   }
  }
@@ -4027,9 +4049,9 @@ if(window.__shCardinalFinalTalentsV2)return;window.__shCardinalFinalTalentsV2=tr
 window.__shHasPersonalityFinal=function(side,id,actor){
  try{
   let build=actor&&(actor.aiPersonalityBuild||actor.profile?.personalityBuild);
-  // The AI hunter controller (AI.hunter) owns the loadout; HN is the in-match actor.
+  // The AI hunter controller (hunterAIState()) owns the loadout; HN is the in-match actor.
   if(!build&&side==='hunter'&&actor===HN&&typeof playerRole!=='undefined'&&playerRole!=='hunter'&&typeof AI!=='undefined'&&AI?.hunter){
-   const aiHunter=AI.hunter;build=aiHunter.aiPersonalityBuild||aiHunter.profile?.personalityBuild;
+   const aiHunter=hunterAIState();build=aiHunter.aiPersonalityBuild||aiHunter.profile?.personalityBuild;
   }
   if(build&&build.points)return !!build.points[id+'_f'];
   const q=window.__shEquippedPersonality;if(!q||q.side!==side)return false;
@@ -5453,7 +5475,7 @@ if(typeof oldHunterDecision==='function'){
  window.aiHunterDecision=function(dt){
   const t=TEAM();
   if(state==='play'&&playerRole==='survivor'&&t){
-   if(t.isHunterCarrying()){if(AI.hunter&&!AI.hunter.carryingRoute){AI.hunter.waypoint=null;AI.hunter.sideUntil=0;AI.hunter.stuck=0;AI.hunter.carryingRoute=true;}t.tryHunterSeat();return;}if(AI.hunter)AI.hunter.carryingRoute=false;
+   if(t.isHunterCarrying()){if(hunterAIState()&&!hunterAIState().carryingRoute){hunterAIState().waypoint=null;hunterAIState().sideUntil=0;hunterAIState().stuck=0;hunterAIState().carryingRoute=true;}t.tryHunterSeat();return;}if(hunterAIState())hunterAIState().carryingRoute=false;
    const objective=t.getHunterObjective();
    if(objective&&objective.target){t.tryHunterPickup();return;}
    const living=SURVIVORS().filter(v=>!v.down&&v.hp>0);
@@ -5528,9 +5550,9 @@ if(typeof oldContext==='function')window.updateContextButtons=function(){
 };
 const oldAI=window.aiHunterDecision;
 if(typeof oldAI==='function')window.aiHunterDecision=function(dt){
- if(state==='play'&&playerRole==='survivor'&&AI&&AI.hunter&&!HN.hunterVaulting){
+ if(state==='play'&&playerRole==='survivor'&&AI&&hunterAIState()&&!HN.hunterVaulting){
   const info=windowVaultInfo(HN);
-  if(info&&(AI.hunter.stuck||0)>.45){HN.hunterVaulting={sx:HN.x,sy:HN.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration:(window.__shHasPersonalityFinal?.('hunter','up',HN)?(hunterVisual==='ivy'?1.48:1.27)/1.1:(hunterVisual==='ivy'?1.48:1.27)),arc:0,window:info.window};AI.hunter.stuck=0;AI.hunter.waypoint=null;return;}
+  if(info&&(hunterAIState().stuck||0)>.45){HN.hunterVaulting={sx:HN.x,sy:HN.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration:(window.__shHasPersonalityFinal?.('hunter','up',HN)?(hunterVisual==='ivy'?1.48:1.27)/1.1:(hunterVisual==='ivy'?1.48:1.27)),arc:0,window:info.window};hunterAIState().stuck=0;hunterAIState().waypoint=null;return;}
  }
  return oldAI.apply(this,arguments);
 };
@@ -5647,7 +5669,7 @@ function maybeAIHunterVault(){
  if(!targetSide||info.side*targetSide>=0)return false;
  const baseDuration=hunterVisual==='ivy'?1.48:1.27;const duration=window.__shHasPersonalityFinal?.('hunter','up',HN)?baseDuration/1.1:baseDuration;
  HN.hunterVaulting={sx:HN.x,sy:HN.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration,arc:0,window:w};
- if(AI&&AI.hunter){AI.hunter.stuck=0;AI.hunter.waypoint=null;AI.hunter.nav=null;}
+ if(AI&&hunterAIState()){hunterAIState().stuck=0;hunterAIState().waypoint=null;hunterAIState().nav=null;}
  return true;
 }
 function aiPalletDecision(A){
@@ -5782,7 +5804,7 @@ function sideData(side){if(!data[side])data[side]={builds:[],active:null};if(!Ar
 function normalizeBuild(b){b.points=b.points||{};Object.keys(b.points).forEach(k=>{if(/_(0|1|2)$/.test(k)&&b.points[k]===true)b.points[k]=3;else if(/_(0|1|2)$/.test(k)&&b.points[k]===false)delete b.points[k];});return b;}
 function active(side){const d=sideData(side);return normalizeBuild(d.builds.find(b=>b.id===d.active)||d.builds[0]);}
 function rank(b,key){return Math.max(0,Math.min(3,Number(b.points?.[key])||0));}
-window.__shGetPersonalityRank=(side,key,actor)=>{try{let aiBuild=actor&&(actor.aiPersonalityBuild||actor.profile?.personalityBuild);if(!aiBuild&&side==='hunter'&&actor===HN&&typeof playerRole!=='undefined'&&playerRole!=='hunter'&&typeof AI!=='undefined'&&AI?.hunter){const aiHunter=AI.hunter;aiBuild=aiHunter.aiPersonalityBuild||aiHunter.profile?.personalityBuild;}if(aiBuild&&aiBuild.points)return rank(aiBuild,key);const q=window.__shEquippedPersonality;if(!q||q.side!==side)return 0;const store=JSON.parse(localStorage.getItem(KEY)||'{}'),build=store[side]?.builds?.find(x=>x.id===q.id);return rank(build,key);}catch(e){return 0;}};
+window.__shGetPersonalityRank=(side,key,actor)=>{try{let aiBuild=actor&&(actor.aiPersonalityBuild||actor.profile?.personalityBuild);if(!aiBuild&&side==='hunter'&&actor===HN&&typeof playerRole!=='undefined'&&playerRole!=='hunter'&&typeof AI!=='undefined'&&AI?.hunter){const aiHunter=hunterAIState();aiBuild=aiHunter.aiPersonalityBuild||aiHunter.profile?.personalityBuild;}if(aiBuild&&aiBuild.points)return rank(aiBuild,key);const q=window.__shEquippedPersonality;if(!q||q.side!==side)return 0;const store=JSON.parse(localStorage.getItem(KEY)||'{}'),build=store[side]?.builds?.find(x=>x.id===q.id);return rank(build,key);}catch(e){return 0;}};
 function used(b){return Object.entries(b.points||{}).reduce((n,[k,v])=>n+(k.endsWith('_f')?(v?30:0):(/_(0|1|2)$/.test(k)?Math.max(0,Math.min(3,Number(v)||0))*5:0)),0);}
 function finals(b){return defs[activeSide].filter(x=>b.points[x[0]+'_f']).length;}
 let activeSide='survivor',editing=null;
