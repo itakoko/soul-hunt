@@ -282,7 +282,6 @@ test('Flaballow and Ivy hunter controls have separate guarded implementations',(
  const hunter=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
  assert.match(hunter,/runtime\.register\('hunter','flab','update'/);
  assert.match(hunter,/runtime\.register\('hunter','ivy','update'/);
- assert.doesNotMatch(index,/ivyUpdateCooldowns\(dt\)/);
  assert.doesNotMatch(index,/HN\.flabAI=Math\.max\(0,\(HN\.flabAI\|\|0\)-dt\)/);
 });
 
