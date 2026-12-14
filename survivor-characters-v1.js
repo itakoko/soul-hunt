@@ -423,7 +423,13 @@ const AI_SKILL_HANDLERS=Object.freeze({
   if(v.gamblerCD>0||v.en<v.gamblerNextCost||!(ctx.threat||ctx.autoSkillCD<=0&&Math.random()<ctx.dt*.18))return false;
   const used=allyGamblerBetFor(v);if(used)ctx.cooldown=1.2;return used;
  },
- doctor:(v,ctx)=>{if(ctx.hasTarget&&v.hp<2&&v.doctorCharges<4&&!v.doctorActive&&ctx.bodyDist>430&&Math.random()<ctx.dt*(.18+((Number.isFinite(Number(ctx.skillUse))?Number(ctx.skillUse):.5)*.34))return useDoctorSedative(v,false);if(ctx.autoSkillCD<=0&&ctx.threat)return useDoctorSedative(v,false);return false;},
+ doctor:(v,ctx)=>{
+  const skillUse=Number.isFinite(Number(ctx.skillUse))?Number(ctx.skillUse):.5;
+  const proactive=ctx.hasTarget&&v.hp<2&&v.doctorCharges<4&&!v.doctorActive&&ctx.bodyDist>430&&Math.random()<ctx.dt*(.18+skillUse*.34);
+  if(proactive)return useDoctorSedative(v,false);
+  if(ctx.autoSkillCD<=0&&ctx.threat)return useDoctorSedative(v,false);
+  return false;
+ },
  mercenary:(v,ctx)=>ctx.autoSkillCD<=0&&ctx.threat?useMercenaryElbow(v,false):false,
  traveler:()=>false,
  helper:()=>false,
