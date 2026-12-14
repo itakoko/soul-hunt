@@ -1788,7 +1788,7 @@ function allyUseSpiritSkillFor(target=ALLY2,options={}){
   const runtime=window.SoulHuntCharacterRuntime;
   const id=typeof survivorCharacterId==='function'?survivorCharacterId(target):target&&target.role;
   if(!runtime||!id)return false;
-  const context={threat:options.threat!==false,dt:Math.max(0,Number(options.dt)||0),autoSkillCD:Math.max(0,Number(options.autoSkillCD)||0),near:Number(options.near??options.bodyDist)||Infinity,bodyDist:Number(options.bodyDist??options.near)||Infinity,skillUse:Number(options.skillUse)||.5,useRangeChecks:!!options.useRangeChecks,hasTarget:!!options.hasTarget,cooldownBySkill:options.cooldownBySkill||{},used:false,cooldown:0};
+  const context={threat:options.threat!==false,dt:Math.max(0,Number(options.dt)||0),autoSkillCD:Math.max(0,Number(options.autoSkillCD)||0),near:Number.isFinite(Number(options.near??options.bodyDist))?Number(options.near??options.bodyDist):Infinity,bodyDist:Number.isFinite(Number(options.bodyDist??options.near))?Number(options.bodyDist??options.near):Infinity,skillUse:Number.isFinite(Number(options.skillUse))?Number(options.skillUse):.5,useRangeChecks:!!options.useRangeChecks,hasTarget:!!options.hasTarget,cooldownBySkill:options.cooldownBySkill||{},used:false,cooldown:0};
   if(!runtime.invokeFor('survivor',id,'aiSkill',target,context))return false;
   if(options.onResult){options.onResult(context);}
   return !!context.used;
