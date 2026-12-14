@@ -187,3 +187,9 @@ test('Doctor and Mercenary special updates have separate handlers',()=>{
  assert.match(index,/function updateDoctorSpecial\(/);
  assert.match(index,/function updateSurvivorSpecial\([\s\S]*updateMercenarySpecial\(v,dt,player\)[\s\S]*updateDoctorSpecial\(v,dt,player\)/);
 });
+
+
+test('Mercenary dash update ignores actors without an active dash',()=>{
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ assert.match(index,/if\(!\(v\.elbowDash>0\)\)return;/);
+});
