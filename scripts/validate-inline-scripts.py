@@ -164,7 +164,7 @@ def main():
         "updateAIPassives",
         "survivor_launch_20261210",
         "drawNewCharacter",
-        "playerRole==='survivor'?survivorVisual:(v&&IDS.includes(v.role)?v.role:null)",
+        "playerRole==='survivor'?survivorVisual:(v&&ALL_IDS.includes(v.role)?v.role:null)",
         "救助恐怖を無効化！",
     ]
     missing_new = [item for item in new_character_contracts if item not in external.read_text(encoding="utf-8")]
