@@ -88,7 +88,7 @@
   function bindActorState(side,id,actor,fields,actorId,initialState){
     if(!actor||typeof actor!=='object'||!Array.isArray(fields))return null;
     const key=actorId==null?(actor.id==null?'actor':String(actor.id)):String(actorId);
-    const state=actorState(side,id,key,{});
+    const state=actorState(side,id,key+':bound-fields',{});
     let bindings=actorBindings.get(actor);
     if(!bindings){bindings=new Map();actorBindings.set(actor,bindings);}
     fields.forEach(field=>{
