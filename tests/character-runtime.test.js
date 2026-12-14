@@ -154,12 +154,12 @@ test('hunter positions, facing, attack state, and character resources never leak
  const engine={x:10,y:20,sx:30,sy:40,dirX:1,dirY:0,attackState:{phase:'idle'},stones:[],fourSouls:[]};
  const defaults={attackState:{phase:'idle'},stones:[],fourSouls:[]};
  const fields=['x','y','sx','sy','dirX','dirY','attackState','stones','fourSouls'];
- const flab=R.bindActorState('hunter','flab',engine,fields,'hunter-main',defaults);
+ const flab=R.bindActorState('hunter','flab',engine,fields,'hunter-main-position-isolation-test',defaults);
  engine.x=88;engine.attackState.phase='windup';engine.stones.push({id:'flab'});
- const ivy=R.bindActorState('hunter','ivy',engine,fields,'hunter-main',defaults);
+ const ivy=R.bindActorState('hunter','ivy',engine,fields,'hunter-main-position-isolation-test',defaults);
  assert.equal(ivy.x,88);assert.equal(ivy.attackState.phase,'idle');assert.equal(ivy.stones.length,0);
  engine.x=144;engine.dirX=-1;engine.fourSouls.push({x:4,y:5});
- const idora=R.bindActorState('hunter','idora',engine,fields,'hunter-main',defaults);
+ const idora=R.bindActorState('hunter','idora',engine,fields,'hunter-main-position-isolation-test',defaults);
  assert.equal(idora.x,144);assert.equal(idora.dirX,-1);assert.equal(idora.fourSouls.length,1);
  assert.equal(flab.x,10);assert.equal(flab.attackState.phase,'windup');assert.equal(flab.stones.length,1);
  assert.equal(ivy.x,88);assert.equal(ivy.dirX,1);assert.equal(ivy.fourSouls.length,0);
