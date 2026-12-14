@@ -693,10 +693,13 @@ function updateDoctorSpecial(v,dt,player=false){
 }
 function updateSurvivorSpecial(v,dt,player=false){
  if(!v)return;
- // Keep each character's state transition in its own handler. The wrappers
- // remain safe for legacy AI actors that may still carry either state field.
- updateMercenarySpecial(v,dt,player);
- updateDoctorSpecial(v,dt,player);
+ const id=typeof survivorCharacterId==='function'?survivorCharacterId(v):(v===S?survivorVisual:v.role);
+ const runtime=window.SoulHuntCharacterRuntime;
+ if(runtime&&(id==='doctor'||id==='mercenary')){
+  runtime.dispatchFor('survivor',id,'specialUpdate',dt,{actor:v,player});
+  return;
+ }
+ if(!runtime){updateMercenarySpecial(v,dt,player);updateDoctorSpecial(v,dt,player);}
 }
 
 // V75 camera authority: only the locally controlled avatar can determine the camera target.
@@ -3848,7 +3851,7 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
  setInterval(()=>{try{update();}catch(e){window.__shMissingIdentityVTalentsError=String(e);}},100);
 })();
 </script>
-<script src="./survivor-characters-v1.js?v=20261215-4"></script>
+<script src="./survivor-characters-v1.js?v=20261215-5"></script>
 <script src="./hunter-characters-v1.js?v=20261215-3"></script>
 <script src="./idora.js?v=20261213-1"></script>
 </body>
