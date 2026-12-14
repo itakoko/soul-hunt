@@ -1309,7 +1309,7 @@
     if (playerRole === 'hunter' && state === 'play' &&
         (hunterVisual === 'flab' || hunterVisual === 'ivy')) {
       event.preventDefault(); event.stopImmediatePropagation();
-      hunterSoulToggle();
+      invokeIdoraControl('hSoul', hunterSoulToggle);
     }
   }, true);
   const soulReturnButton = document.getElementById('hSoulReturn');
@@ -1331,7 +1331,7 @@
       if (playerRole === 'hunter' && state === 'play' &&
           (hunterVisual === 'flab' || hunterVisual === 'ivy')) {
         event.preventDefault(); event.stopImmediatePropagation();
-        returnHunterSoulToBody();
+        invokeIdoraControl('hSoulReturn', returnHunterSoulToBody);
       }
     }, true);
   }
