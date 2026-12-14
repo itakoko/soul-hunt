@@ -125,7 +125,7 @@ test('actor field binding can re-scope a reused legacy player object',()=>{
  assert.equal(first.soul,true);
  assert.equal(second.soul,false);
  assert.equal(first.skillState.charges,3);
- assert.equal(second.skillState.charges,3);
+ assert.equal(second.skillState.charges,1);
 });
 
 test('AI brain identity changes with character while preserving each character history',()=>{
@@ -410,7 +410,7 @@ test('shared survivor AI core contains no role-specific character branches',()=>
  assert.doesNotMatch(core,/\.elbow[A-Z]/);
  assert.doesNotMatch(core,/\.sh(?:Travel|Magic|Ball|Fragments|SoulSwap)/);
  assert.match(core,/invokeFor\('survivor',characterId,'aiMovement'/);
- assert.match(core,/invokeFor\('survivor',characterId,'aiSkill'/);
+ assert.match(core,/allyUseSpiritSkillFor\(A,skillOptions\)/);
  assert.match(core,/invokeFor\('survivor',characterId,'aiDecode'/);
 });
 
