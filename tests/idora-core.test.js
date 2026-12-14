@@ -229,7 +229,8 @@ test('Idora separates hit-control lock from shared hunter re-attack cooldown', (
   assert.match(integrationSource, /HN\.attackRecovery = Math\.max\(0, Number\(a\.attackCooldown\) \|\| 0, attackCycleRemaining\)/);
   assert.match(integrationSource, /a\.hitStun <= 0 && game\.attack\?\.phase !== 'windup'/);
   assert.match(integrationSource, /再攻撃まで ' \+ attackCooldown\.toFixed\(1\) \+ '秒'/);
-  assert.match(integrationSource, /const attackReady = !!\(attackVisible && attackCooldown <= 0/);
+  assert.match(integrationSource, /const attackReady = !!\(attackVisible && !hitStunned && attackCooldown <= 0/);
+  assert.match(integrationSource, /操作硬直 /);
   assert.match(integrationSource, /attack\.duration = attackCooldownSeconds\(\)/);
   assert.doesNotMatch(integrationSource, /a\.attackRecovery/);
 });
