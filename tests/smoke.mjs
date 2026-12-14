@@ -353,7 +353,7 @@ async function checkIdoraMatchIntegration() {
       active: window.__SH_IDORA_INTEGRATION__?.isActive(),
       diagnostics: window.__SH_IDORA_INTEGRATION__?.getDiagnostics(),
       hunterPlayer: document.body.classList.contains('hunter-player'),
-      scopeId: window.SoulHuntCharacterRuntime?.getActive()?.id,
+      scopeId: window.SoulHuntCharacterRuntime?.getActive('hunter')?.id,
       scopeEngineBound: window.SoulHuntCharacterRuntime?.getScope('hunter','idora')?.state.engine === window.__SH_IDORA_INTEGRATION__?.getState()
     }));
     if (!startDiagnostics.integration || !startDiagnostics.state || !startDiagnostics.active || !startDiagnostics.hunterPlayer || startDiagnostics.scopeId !== 'idora' || !startDiagnostics.scopeEngineBound) {
@@ -444,7 +444,7 @@ async function checkIdoraMatchIntegration() {
     await page.waitForTimeout(300);
     const attackStarted = await page.evaluate(() => ({
       phase: window.__SH_IDORA_INTEGRATION__.getDiagnostics().attackPhase,
-      scopeId: window.SoulHuntCharacterRuntime?.getActive()?.id
+      scopeId: window.SoulHuntCharacterRuntime?.getActive('hunter')?.id
     }));
     if (attackStarted.phase !== 'windup' || attackStarted.scopeId !== 'idora') {
       throw new Error("Idora attack button did not enter the Idora-owned attack state: " + JSON.stringify(attackStarted));
