@@ -1893,17 +1893,11 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
 if(Number(A.borrowedTimeUntil)>performance.now())speed*=1.5;
 if(Number(A.kneeJerkBoostUntil)>performance.now())speed*=Number(A.kneeJerkMultiplier)||1.5;
 else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
-    if(A.role==='doctor'&&A.doctorActive&&!threat)return;
-    if(threat&&A.role==='doctor'&&A.doctorActive){A.doctorActive=false;A.doctorProgress=0;}
-    if(A.role==='doctor')speed*=0.95;
-    
-    if(A.role==='mercenary')speed*=1+(A.adrenaline>0?0.18:0);
-    if(A.role==='gambler'){
-      speed*=1+0.04*A.gamblerStacks;
-      if(A.gamblerFailure>0)speed*=.8;
-      const regen=5*(1+0.015*A.gamblerStacks);
-      A.en=Math.min(100,A.en+regen*dt);
-    }else if(A.eq==='走者'&&A.cd>0){speed=165;}
+    const aiMovement={speed,dt,now:performance.now(),threat,threatDistance,skip:false};
+    if(runtime&&characterId)runtime.invokeFor('survivor',characterId,'aiMovement',A,aiMovement);
+    speed=aiMovement.speed;
+    if(Number(A.shSupportSpeedUntil)>aiMovement.now)speed*=1.10;
+    if(aiMovement.skip){A.prevX=A.x;A.prevY=A.y;return;}
     if(hunterVisual==='flab'&&flabColorAt(A)==='red')speed*=.75;
     if(HN.possession>0||A.possessedByIvy)speed*=.8;
 
@@ -3825,7 +3819,7 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
  setInterval(()=>{try{update();}catch(e){window.__shMissingIdentityVTalentsError=String(e);}},100);
 })();
 </script>
-<script src="./survivor-characters-v1.js?v=20261215-7"></script>
+<script src="./survivor-characters-v1.js?v=20261215-8"></script>
 <script src="./hunter-characters-v1.js?v=20261215-5"></script>
 <script src="./idora.js?v=20261213-1"></script>
 </body>
