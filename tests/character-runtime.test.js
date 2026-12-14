@@ -103,6 +103,19 @@ test('legacy actor fields bind to isolated state for all nine survivors',()=>{
  assert.equal(states[0].ai,actors[0].ai);
 });
 
+test('legacy field bindings do not overwrite the separately scoped AI brain',()=>{
+ const actor={soul:false,ai:{mode:'decode',profile:{traits:['teamwork']}}};
+ const fields=R.bindActorState('survivor','itako',actor,['soul','ai'],'s2');
+ const brain=R.actorState('survivor','itako','s2',actor.ai);
+ assert.notEqual(fields,brain);
+ actor.ai=brain;
+ assert.equal(R.actorState('survivor','itako','s2'),actor.ai);
+ assert.equal(fields.ai,brain);
+ brain.mode='rescue';
+ assert.equal(actor.ai.mode,'rescue');
+ assert.equal(fields.soul,false);
+});
+
 test('actor field binding can re-scope a reused legacy player object',()=>{
  const player={soul:false,skillState:{charges:3}};
  const first=R.bindActorState('survivor','itako',player,['soul','skillState'],'player');
