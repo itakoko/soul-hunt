@@ -442,6 +442,13 @@ async function checkIdoraMatchIntegration() {
     await page.locator("#hAttack").click();
     // Idora now has a deliberate wind-up before resolving the hit.
     await page.waitForTimeout(300);
+    const attackStarted = await page.evaluate(() => ({
+      phase: window.__SH_IDORA_INTEGRATION__.getDiagnostics().attackPhase,
+      scopeId: window.SoulHuntCharacterRuntime?.getActive()?.id
+    }));
+    if (attackStarted.phase !== 'windup' || attackStarted.scopeId !== 'idora') {
+      throw new Error("Idora attack button did not enter the Idora-owned attack state: " + JSON.stringify(attackStarted));
+    }
     const hit = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
       return { hp:S.hp, hitStun:s.companion.hitStun, attackCooldown:s.companion.attackCooldown, gauge:s.body.gauge };
