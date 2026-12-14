@@ -64,6 +64,17 @@ test('actor state is isolated by character and actor identity',()=>{
  assert.notEqual(idoraBody,idoraFollower);
 });
 
+test('nested actor state is deeply isolated between character scopes',()=>{
+ const shared={profile:{traits:['decode']},cooldowns:[1,2],flags:{soul:false}};
+ const a=R.actorState('survivor','itako','ai-shared',shared);
+ const b=R.actorState('survivor','doctor','ai-shared',shared);
+ a.profile.traits.push('rescue');a.cooldowns[0]=99;a.flags.soul=true;
+ assert.deepEqual(Array.from(b.profile.traits),['decode']);
+ assert.deepEqual(Array.from(b.cooldowns),[1,2]);
+ assert.equal(b.flags.soul,false);
+ assert.equal(shared.profile.traits.length,1);
+});
+
 test('AI brain identity changes with character while preserving each character history',()=>{
  const itako=R.actorState('survivor','itako','s2',{mode:'decode',profile:{name:'itako'}});
  const doctor=R.actorState('survivor','doctor','s2',{mode:'rescue',profile:{name:'doctor'}});
