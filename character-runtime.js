@@ -84,6 +84,33 @@
     if(!s.actors.has(key))s.actors.set(key,cloneState(initial||{}));
     return s.actors.get(key);
   }
+  const actorBindings=new WeakMap();
+  function bindActorState(side,id,actor,fields,actorId){
+    if(!actor||typeof actor!=='object'||!Array.isArray(fields))return null;
+    const key=actorId==null?(actor.id==null?'actor':String(actor.id)):String(actorId);
+    const state=actorState(side,id,key,{});
+    let bindings=actorBindings.get(actor);
+    if(!bindings){bindings=new Map();actorBindings.set(actor,bindings);}
+    fields.forEach(field=>{
+      if(typeof field!=='string'||!field)return;
+      const descriptor=Object.getOwnPropertyDescriptor(actor,field);
+      if(descriptor&&!descriptor.configurable)return;
+      const previous=bindings.get(field);
+      if(previous&&previous.state===state)return;
+      const current=actor[field];
+      if(!Object.prototype.hasOwnProperty.call(state,field))state[field]=cloneState(current);
+      try{
+        Object.defineProperty(actor,field,{
+          configurable:true,
+          enumerable:descriptor?descriptor.enumerable:true,
+          get(){return state[field];},
+          set(value){state[field]=value;}
+        });
+        bindings.set(field,{state,side,id,key});
+      }catch(_error){ /* A legacy non-configurable property remains on its original actor. */ }
+    });
+    return state;
+  }
   function getSoulPosition(character){
     if(!character||character.soul!==true||!Number.isFinite(character.sx)||!Number.isFinite(character.sy))return null;
     return{x:character.sx,y:character.sy};
@@ -95,7 +122,7 @@
     scope,activate,deactivate,register,registerControl,invokeFor,invokeControl,
     invokeActiveControl:(side,name,...args)=>!!active&&active.side===side&&invokeControl(name,...args),
     invokeActiveCharacterControl:(side,id,name,...args)=>!!active&&active.side===side&&active.id===id&&invokeControl(name,...args),
-    dispatchFor,dispatch,actorState,getSoulPosition,
+    dispatchFor,dispatch,actorState,bindActorState,getSoulPosition,
     getActive:()=>active,getScope:scope,list
   });
 })(window);
