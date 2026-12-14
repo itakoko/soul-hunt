@@ -418,7 +418,6 @@ test('new survivor passive updates are split into per-character tick handlers',(
 test('all nine survivor scopes bind their character-specific legacy fields at match start',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
  assert.match(source,/itako:\['soul',[^\]]*'have','eq','cd','decoy'\]/);
- const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
  for(const id of ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense']){
   assert.match(source,new RegExp(id+":\\['soul','sx','sy','en','range','soulTarget','soulInitialized','ai'"));
  }
