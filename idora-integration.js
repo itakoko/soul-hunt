@@ -339,7 +339,8 @@
       const runtime = root.SoulHuntCharacterRuntime;
       if (runtime) runtime.registerControl('hunter', 'idora', id, handler);
       const b = createButton(id, label, () => {
-        if (!runtime?.invokeControl(id)) handler();
+        if (runtime) runtime.invokeActiveCharacterControl('hunter', 'idora', id);
+        else handler();
       });
       b.dataset.idoraControl = '1';
       b.style.cssText += 'position:static;display:block;width:100%;height:auto;min-height:44px;border-radius:12px;font-size:11px;';
