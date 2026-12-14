@@ -13,7 +13,7 @@ offense:{name:'オフェンス',role:'粘着職',icon:'🏉',color:'#c58c54',lor
 };
 const IDS=Object.keys(NEW);
 const SURVIVOR_RUNTIME_FIELDS=Object.freeze({
- itako:['soul','sx','sy','en','range','soulTarget','soulInitialized','ai','spiritIndex','spiritCD','spiritCooldown','spiritActive','spiritTargetId','spiritRevealUntil'],
+ itako:['soul','sx','sy','en','range','soulTarget','soulInitialized','ai','spiritIndex','spiritCD','spiritCooldown','spiritActive','spiritTargetId','spiritRevealUntil','have','eq','cd','decoy'],
  gambler:['soul','sx','sy','en','range','soulTarget','soulInitialized','ai','gamblerStacks','gamblerCD','gamblerPending','gamblerNextCost','gamblerFailure','gamblerReveal'],
  doctor:['soul','sx','sy','en','range','soulTarget','soulInitialized','ai','doctorProgress','doctorCharges','doctorActive'],
  mercenary:['soul','sx','sy','en','range','soulTarget','soulInitialized','ai','elbowCharges','elbowDash','elbowCooldown','adrenaline'],
