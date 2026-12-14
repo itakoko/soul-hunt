@@ -153,3 +153,13 @@ test('new survivor skill implementations are separated by character',()=>{
  for(const id of ['traveler','helper','magician','collector','offense'])assert.match(source,new RegExp(id+':(?:use[A-Za-z]+Skill|\\(\\)=>false)'));
  assert.match(source,/function abilityNew\(\)[\s\S]*NEW_SKILL_HANDLERS\[survivorVisual\]/);
 });
+
+
+test('Flaballow and Ivy hunter controls have separate guarded implementations',()=>{
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ for(const fn of ['toggleFlabSoulControl','toggleIvySoulControl','returnFlabSoulToBody','returnIvySoulToBody','flabHunterAttack','ivyHunterAttack'])assert.match(index,new RegExp('function '+fn+'\\('));
+ assert.match(index,/registerControl\('hunter','flab','hSoul',toggleFlabSoulControl\)/);
+ assert.match(index,/registerControl\('hunter','ivy','hSoul',toggleIvySoulControl\)/);
+ assert.match(index,/registerControl\('hunter','flab','hSoulReturn',returnFlabSoulToBody\)/);
+ assert.match(index,/registerControl\('hunter','ivy','hSoulReturn',returnIvySoulToBody\)/);
+});
