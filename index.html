@@ -671,7 +671,7 @@ function useDoctorSedative(v,player=false){if(!v||v.hp>=2)return player?say('負
 function updateMercenarySpecial(v,dt,player=false){
  v.elbowCooldown=Math.max(0,(v.elbowCooldown||0)-dt);
  v.adrenaline=Math.max(0,(v.adrenaline||0)-dt);
- if(v.elbowDash<=0)return;
+ if(!(v.elbowDash>0))return;
  v.elbowDash=Math.max(0,v.elbowDash-dt);
  if(player&&Math.hypot(input.x,input.y)>.08){const il=Math.hypot(input.x,input.y);v.faceX=input.x/il;v.faceY=input.y/il;}
  const speed=430,nx=v.x+(v.faceX||1)*speed*dt,ny=v.y+(v.faceY||0)*speed*dt;
