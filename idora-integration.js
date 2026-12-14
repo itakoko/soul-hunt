@@ -336,7 +336,11 @@
     if (!panel) return;
     panel.querySelectorAll('[data-idora-control]').forEach(el => el.remove());
     const addControl = (id, label, handler) => {
-      const b = createButton(id, label, handler);
+      const runtime = root.SoulHuntCharacterRuntime;
+      if (runtime) runtime.registerControl('hunter', 'idora', id, handler);
+      const b = createButton(id, label, () => {
+        if (!runtime?.invokeControl(id)) handler();
+      });
       b.dataset.idoraControl = '1';
       b.style.cssText += 'position:static;display:block;width:100%;height:auto;min-height:44px;border-radius:12px;font-size:11px;';
       panel.append(b);
@@ -808,6 +812,8 @@
     }
     game.attack = null; game.conveyBlockedUntil = 0; game.wallPlacementActive = false;
     game.state = Idora.createState();
+    const characterScope = root.SoulHuntCharacterRuntime?.getScope('hunter', 'idora');
+    if (characterScope) characterScope.state.engine = game.state;
     Idora.start(game.state, HN.x, HN.y);
     game.state.body.x = HN.x; game.state.body.y = HN.y;
     game.removalTask = null;
@@ -1279,15 +1285,23 @@
     }
     return result;
   };
+  const runtime = root.SoulHuntCharacterRuntime;
+  runtime?.registerControl('hunter', 'idora', 'hAttack', attackControlled);
+  runtime?.registerControl('hunter', 'idora', 'hSoul', toggleControlledSoul);
+  runtime?.registerControl('hunter', 'idora', 'hSoulReturn', returnControlledSoul);
+  const invokeIdoraControl = (id, fallback) => {
+    if (runtime?.invokeControl(id)) return true;
+    fallback(); return true;
+  };
   const attackButton = document.getElementById('hAttack');
   if (attackButton) attackButton.addEventListener('click', event => {
     if (!active()) return;
-    event.preventDefault(); event.stopImmediatePropagation(); attackControlled();
+    event.preventDefault(); event.stopImmediatePropagation(); invokeIdoraControl('hAttack', attackControlled);
   }, true);
   const soulButton = document.getElementById('hSoul');
   if (soulButton) soulButton.addEventListener('click', event => {
     if (active()) {
-      event.preventDefault(); event.stopImmediatePropagation(); toggleControlledSoul();
+      event.preventDefault(); event.stopImmediatePropagation(); invokeIdoraControl('hSoul', toggleControlledSoul);
       return;
     }
     // Capture the click before other shared-panel handlers. This keeps the
@@ -1311,7 +1325,7 @@
     }, true);
     soulReturnButton.addEventListener('click', event => {
       if (active()) {
-        event.preventDefault(); event.stopImmediatePropagation(); returnControlledSoul();
+        event.preventDefault(); event.stopImmediatePropagation(); invokeIdoraControl('hSoulReturn', returnControlledSoul);
         return;
       }
       if (playerRole === 'hunter' && state === 'play' &&
