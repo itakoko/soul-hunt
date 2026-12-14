@@ -72,6 +72,16 @@ async function checkRole(role) {
   if (role === "survivor") await page.locator("#pickItako").evaluate(el => el.click());
   await page.locator("#pickFlab").evaluate(el => el.click());
   await page.waitForFunction(expected => document.body.classList.contains(expected), `${role}-player`);
+  const activeScope = await page.evaluate(() => ({
+    side: window.SoulHuntCharacterRuntime?.getActive()?.side,
+    id: window.SoulHuntCharacterRuntime?.getActive()?.id,
+    hasAttack: window.SoulHuntCharacterRuntime?.getScope('hunter','flab')?.controls.has('hAttack') || false,
+    hasSoul: window.SoulHuntCharacterRuntime?.getScope('survivor','itako')?.controls.has('soul') || false
+  }));
+  if (activeScope.id !== (role === "hunter" ? "flab" : "itako") ||
+      (role === "hunter" ? !activeScope.hasAttack : !activeScope.hasSoul)) {
+    throw new Error("Selected character controls were not isolated/activated: " + JSON.stringify(activeScope));
+  }
   await page.waitForFunction(() => typeof window.__shOpenPersonality === "function");
   await page.waitForFunction(() => typeof window.updateSecondSurvivorAI === "function");
   await page.waitForFunction(() => typeof window.__shUpdateSecondSurvivorAIImpl === "function");
@@ -342,9 +352,11 @@ async function checkIdoraMatchIntegration() {
       state: window.__SH_IDORA_INTEGRATION__?.getState()?.active,
       active: window.__SH_IDORA_INTEGRATION__?.isActive(),
       diagnostics: window.__SH_IDORA_INTEGRATION__?.getDiagnostics(),
-      hunterPlayer: document.body.classList.contains('hunter-player')
+      hunterPlayer: document.body.classList.contains('hunter-player'),
+      scopeId: window.SoulHuntCharacterRuntime?.getActive()?.id,
+      scopeEngineBound: window.SoulHuntCharacterRuntime?.getScope('hunter','idora')?.state.engine === window.__SH_IDORA_INTEGRATION__?.getState()
     }));
-    if (!startDiagnostics.integration || !startDiagnostics.state || !startDiagnostics.active || !startDiagnostics.hunterPlayer) {
+    if (!startDiagnostics.integration || !startDiagnostics.state || !startDiagnostics.active || !startDiagnostics.hunterPlayer || startDiagnostics.scopeId !== 'idora' || !startDiagnostics.scopeEngineBound) {
       throw new Error("Idora match did not activate: " + JSON.stringify(startDiagnostics));
     }
     await page.waitForFunction(() => getComputedStyle(document.getElementById('hunterSkills')).display === 'grid');
