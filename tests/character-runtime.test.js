@@ -173,6 +173,22 @@ test('Idora AI decisions are registered in the Idora hunter runtime scope',()=>{
  assert.match(source,/if\s*\(active\(\)\)[\s\S]*dispatchFor\('hunter','idora','aiDecision'/);
 });
 
+test('every hunter property referenced by the game is included in isolated runtime state',()=>{
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ const survivor=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
+ const hunter=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
+ const idora=fs.readFileSync(path.join(__dirname,'..','idora-integration.js'),'utf8');
+ const initial=index.match(/const HN=\{([\s\S]*?)\};let input=/)?.[1]||'';
+ const dynamic=hunter.match(/HUNTER_RUNTIME_DYNAMIC_DEFAULTS=Object\.freeze\(\{([\s\S]*?)\}\);/)?.[1]||'';
+ assert.ok(initial.length>0,'HN initial state must be discoverable');
+ assert.ok(dynamic.length>0,'dynamic hunter defaults must be discoverable');
+ const keys=new Set([...initial.matchAll(/(?:^|,)([A-Za-z_$][\w$]*)\s*:/g)].map(match=>match[1]));
+ for(const match of dynamic.matchAll(/([A-Za-z_$][\w$]*)\s*:/g))keys.add(match[1]);
+ ['aiAccountName','supplementaryTrait','type'].forEach(key=>keys.add(key));
+ const combined=[index,survivor,hunter,idora].join('\n');
+ for(const match of combined.matchAll(/\bHN\.([A-Za-z_$][\w$]*)/g))assert.ok(keys.has(match[1]),'Unbound hunter state field: '+match[1]);
+});
+
 test('hunter runtime scopes include dynamic traits, vault, carry, possession, and character state fields',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
  assert.match(source,/HUNTER_RUNTIME_DYNAMIC_DEFAULTS=Object\.freeze\(/);
