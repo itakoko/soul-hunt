@@ -150,11 +150,14 @@ test('hunter engine fields are isolated between Flaballow and Ivy scopes',()=>{
  assert.equal(flab.fourSouls[0].x,99);
 });
 
-test('hunter module binds legacy Flaballow and Ivy state but leaves Idora separate',()=>{
+test('Flaballow, Ivy, and Idora bind every mutable hunter engine field to separate scopes',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
- assert.match(source,/HUNTER_RUNTIME_FIELDS=Object\.freeze/);
- assert.match(source,/bindActorState\('hunter',id,HN,HUNTER_RUNTIME_FIELDS,'hunter-main',HUNTER_RUNTIME_DEFAULTS\)/);
- assert.match(source,/\['flab','ivy'\]\.includes\(id\)/);
+ assert.match(source,/HUNTER_RUNTIME_FIELDS=Object\.freeze\(Object\.keys\(HUNTER_RUNTIME_DEFAULTS\)\)/);
+ assert.match(source,/HUNTER_RUNTIME_POSITION_FIELDS=Object\.freeze/);
+ assert.match(source,/HUNTER_RUNTIME_INITIAL_STATE=Object\.fromEntries/);
+ assert.match(source,/bindActorState\('hunter',id,HN,HUNTER_RUNTIME_FIELDS,'hunter-main',HUNTER_RUNTIME_INITIAL_STATE\)/);
+ assert.match(source,/\['flab','ivy','idora'\]\.includes\(id\)/);
+ assert.match(source,/HUNTER_RUNTIME_POSITION_FIELDS\.includes\(key\)/);
 });
 
 test('explicit dispatch and control invocation never depend on the active character',()=>{
