@@ -134,3 +134,13 @@ test('keyboard controls use the same active-character router as touch buttons',(
  assert.match(index,/if\(e\.key==='z'\)invokeCharacterControl\('hunter','hAttack',hunterAttack\)/);
  assert.match(index,/if\(e\.key==='1'\)invokeCharacterControl\('hunter','hPossess',playerIvyPossess\)/);
 });
+
+
+test('new survivor skills register and invoke through their own character scope',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
+ assert.match(source,/registerControl\('survivor',id,'newSkill'/);
+ assert.match(source,/invokeActiveCharacterControl\('survivor',survivorVisual,'newSkill'\)/);
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ assert.match(index,/function invokeSurvivorSkill\(\)/);
+ assert.match(index,/if\(e\.key==='r'\)invokeSurvivorSkill\(\)/);
+});
