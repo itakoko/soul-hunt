@@ -274,6 +274,11 @@ test('Flaballow and Ivy hunter controls have separate guarded implementations',(
  assert.match(index,/registerControl\('hunter','ivy','hSoul',toggleIvySoulControl\)/);
  assert.match(index,/registerControl\('hunter','flab','hSoulReturn',returnFlabSoulToBody\)/);
  assert.match(index,/registerControl\('hunter','ivy','hSoulReturn',returnIvySoulToBody\)/);
+ const hunter=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
+ assert.match(hunter,/runtime\.register\('hunter','flab','update'/);
+ assert.match(hunter,/runtime\.register\('hunter','ivy','update'/);
+ assert.doesNotMatch(index,/ivyUpdateCooldowns\(dt\)/);
+ assert.doesNotMatch(index,/HN\.flabAI=Math\.max\(0,\(HN\.flabAI\|\|0\)-dt\)/);
 });
 
 
@@ -302,7 +307,7 @@ test('isolated runtime and character module cache keys are wired into the game p
  assert.match(index,/character-runtime\.js\?v=20261215-5/);
  assert.match(index,/survivor-characters-v1\.js\?v=20261215-3/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
- assert.match(index,/hunter-characters-v1\.js\?v=20261215-1/);
+ assert.match(index,/hunter-characters-v1\.js\?v=20261215-2/);
 });
 
 
