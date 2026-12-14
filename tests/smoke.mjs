@@ -81,7 +81,6 @@ async function checkRole(role) {
     hasSoul: window.SoulHuntCharacterRuntime?.getScope('survivor','itako')?.controls.has('soul') || false
   }), role === 'hunter' ? 'hunter' : 'survivor');
   if (activeScope.id !== (role === 'hunter' ? 'flab' : 'itako') || activeScope.opposingId !== (role === 'hunter' ? 'itako' : 'flab') || (role === 'hunter' ? !activeScope.hasAttack : !activeScope.hasSoul)) {
-      (role === "hunter" ? !activeScope.hasAttack : !activeScope.hasSoul)) {
     throw new Error("Selected character controls were not isolated/activated: " + JSON.stringify(activeScope));
   }
   await page.waitForFunction(() => typeof window.__shOpenPersonality === "function");
