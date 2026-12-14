@@ -189,6 +189,22 @@ test('every hunter property referenced by the game is included in isolated runti
  for(const match of combined.matchAll(/\bHN\.([A-Za-z_$][\w$]*)/g))assert.ok(keys.has(match[1]),'Unbound hunter state field: '+match[1]);
 });
 
+test('survivor and hunter AI decision brains are isolated by character runtime scope',()=>{
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ const hunter=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
+ assert.match(index,/function survivorAIState\([\s\S]*actorState\('survivor',id,'survivor-1-ai'/);
+ assert.match(index,/function hunterAIState\([\s\S]*actorState\('hunter',id,'hunter-ai-main'/);
+ assert.match(index,/const a=survivorAIState\(\)/);
+ assert.match(index,/const a=hunterAIState\(\)/);
+ assert.match(index,/Object\.assign\(survivorAIState\(\),\{mode:'decode'/);
+ assert.match(index,/Object\.assign\(hunterAIState\(\),\{mode:'approach'/);
+ assert.doesNotMatch(hunter,/AI\.hunter/);
+ const survivorDecision=index.slice(index.indexOf('function aiSurvivorDecision'),index.indexOf('function aiHunterDecision'));
+ const hunterDecision=index.slice(index.indexOf('function aiHunterDecision'),index.indexOf('function update(dt)'));
+ assert.doesNotMatch(survivorDecision,/AI\.survivor/);
+ assert.doesNotMatch(hunterDecision,/AI\.hunter/);
+});
+
 test('hunter runtime scopes include dynamic traits, vault, carry, possession, and character state fields',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
  assert.match(source,/HUNTER_RUNTIME_DYNAMIC_DEFAULTS=Object\.freeze\(/);
@@ -475,7 +491,7 @@ test('isolated runtime and character module cache keys are wired into the game p
  assert.match(index,/character-runtime\.js\?v=20261215-5/);
  assert.match(index,/survivor-characters-v1\.js\?v=20261215-15/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
- assert.match(index,/hunter-characters-v1\.js\?v=20261215-8/);
+ assert.match(index,/hunter-characters-v1\.js\?v=20261215-9/);
  assert.match(index,/idora-integration\.js\?v=20261215-3/);
 });
 
