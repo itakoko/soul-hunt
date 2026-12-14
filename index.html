@@ -2365,6 +2365,10 @@ function updateHunterSkillLabels(){
  }
  if(hunterVisual==='flab'){document.getElementById('hSoulMove').style.display='block';document.getElementById('hFormation').style.display='block';}else{document.getElementById('hSoulMove').style.display='none';document.getElementById('hFormation').style.display='none';}
  if(playerRole!=='hunter')return;
+ // Idora owns a fully separate actor state and refreshUI() is its only source
+ // of skill visibility/cooldowns. Do not let the legacy Flaballow/Ivy HUD
+ // rewrite Idora's controls on the next animation frame.
+ if(hunterVisual==='idora')return;
  const set=(id,label,cd)=>{const b=document.getElementById(id);if(!b)return; b.textContent=cd>0?label+' ['+cd.toFixed(1)+'s]':label; b.disabled=cd>0;};
  set('hAttack','攻撃',HN.attack>0||HN.attackRecovery>0?Math.max(HN.attack,HN.attackRecovery):0);
  set('hSoulDepend','魂依存（範囲'+window.SOUL_HUNT_BALANCE.hunter.ivySoulDependRange+'）',HN.ivySoulDependCD||0);
