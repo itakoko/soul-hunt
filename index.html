@@ -450,6 +450,24 @@ body.soul-hunt-in-match #knob{background:linear-gradient(145deg,#ffffffed,#aeb9c
   .hunterChoice span{font-size:9px!important}
 }
 </style>
+
+<style id="soul-hunt-20261215-role-hud-controls">
+/* Survivor view must not show the hunter's follower/control roster. */
+body.survivor-player #ui78-hunter-roster{display:none!important;visibility:hidden!important;pointer-events:none!important}
+/* Keep Idora's roster below the role/status strip instead of overlapping it. */
+body.hunter-player #ui78-hunter-roster{top:max(66px,calc(env(safe-area-inset-top) + 58px))!important;right:max(10px,env(safe-area-inset-right))!important;width:min(188px,25vw)!important;max-height:42vh!important;overflow-y:auto!important;overscroll-behavior:contain!important}
+/* Hunter skill panel stays fully inside the visible viewport on landscape tablets. */
+body.hunter-player.soul-hunt-in-match #hunterSkills{right:max(10px,env(safe-area-inset-right))!important;bottom:max(10px,env(safe-area-inset-bottom))!important;width:min(340px,39vw)!important;max-width:calc(100vw - 20px)!important;max-height:min(42vh,330px)!important;overflow-y:auto!important;overflow-x:hidden!important;box-sizing:border-box!important;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;align-content:end!important;gap:6px!important;padding:7px!important}
+body.hunter-player.soul-hunt-in-match #hunterSkills button{position:relative!important;inset:auto!important;width:100%!important;min-width:0!important;max-width:100%!important;min-height:42px!important;height:auto!important;box-sizing:border-box!important;padding:5px 6px!important;font-size:10px!important;line-height:1.15!important;white-space:normal!important;overflow-wrap:anywhere!important}
+/* Idora symbol pickup/removal actions should be compact, not full-width banners. */
+body.survivor-player.soul-hunt-in-match #idoraSymbolAction,
+body.survivor-player.soul-hunt-in-match [id^="idoraPick-"]{position:fixed!important;left:auto!important;right:max(12px,env(safe-area-inset-right))!important;bottom:calc(env(safe-area-inset-bottom) + 18px)!important;width:min(118px,25vw)!important;min-width:0!important;max-width:118px!important;height:auto!important;min-height:38px!important;padding:6px 8px!important;border-radius:10px!important;font-size:10px!important;line-height:1.2!important;white-space:normal!important;z-index:90!important}
+@media(max-height:560px) and (orientation:landscape){
+ body.hunter-player.soul-hunt-in-match #hunterSkills{max-height:calc(100dvh - 18px)!important;width:min(300px,35vw)!important;grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ body.hunter-player.soul-hunt-in-match #hunterSkills button{min-height:34px!important;font-size:9px!important}
+}
+@media(max-width:600px){body.hunter-player #ui78-hunter-roster{top:max(58px,calc(env(safe-area-inset-top) + 52px))!important;width:min(154px,39vw)!important}}
+</style>
 </head><body>
 <div id="ui31">
   <div id="ui31-left">
@@ -2052,8 +2070,9 @@ if(HN.skillTimer<=0 && !HN.soul){
      else {HN.skillTimer=7;}
    }
  }
- HN.soulTimer-=dt;
- if(hunterVisual==='ivy' && !HN.soul && HN.soulTimer<=0 && d(HN,S)>260){HN.soul=true;HN.sx=HN.x;HN.sy=HN.y;HN.soulTimer=12;say('アイヴィ：魂を分離して索敵');}
+ // 手動操作中のアイヴィ魂は、追跡霊の範囲やAI用タイマーで強制帰還させない。
+ if(playerRole!=='hunter') HN.soulTimer-=dt;
+ if(playerRole!=='hunter' && hunterVisual==='ivy' && !HN.soul && HN.soulTimer<=0 && d(HN,S)>260){HN.soul=true;HN.sx=HN.x;HN.sy=HN.y;HN.soulTimer=12;say('アイヴィ：魂を分離して索敵');}
  if(HN.soul){
    const victim=nearestSurvivorToHunter()||S;
    const soulTarget={x:victim.x,y:victim.y};
