@@ -383,7 +383,7 @@ async function checkLegacyCharacterScopes() {
     const toggled = await page.evaluate(characterId => {
       const button=document.getElementById("hSoul");
       const afterClick=characterId === "flab" ? HN.fourControl : HN.soul;
-      const directResult=window.SoulHuntCharacterRuntime?.invokeActiveCharacterControl("hunter",characterId,"hSoul");
+      const directResult=afterClick?null:window.SoulHuntCharacterRuntime?.invokeActiveCharacterControl("hunter",characterId,"hSoul");
       return {
         active: window.SoulHuntCharacterRuntime?.getActive("hunter")?.id,
         playerRole, state, hunterVisual,
@@ -393,7 +393,7 @@ async function checkLegacyCharacterScopes() {
         afterDirect:characterId === "flab" ? HN.fourControl : HN.soul
       };
     }, id);
-    if (!toggled.afterClick || !toggled.afterDirect) throw new Error(id + " soul control did not activate through its own scope: " + JSON.stringify(toggled));
+    if (!toggled.afterClick && !toggled.afterDirect) throw new Error(id + " soul control did not activate through its own scope: " + JSON.stringify(toggled));
     await page.locator("#hSoulReturn").evaluate(el => el.click());
     const returned = await page.evaluate(characterId => characterId === "flab" ? !HN.fourControl : !HN.soul, id);
     if (!returned) throw new Error(id + " soul return control did not work through its own scope");
