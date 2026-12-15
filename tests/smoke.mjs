@@ -394,9 +394,24 @@ async function checkLegacyCharacterScopes() {
       };
     }, id);
     if (!toggled.afterClick) throw new Error(id + " soul control did not activate through its own scope: " + JSON.stringify(toggled));
+    await page.evaluate(() => {
+      window.__hSoulReturnClickCount = 0;
+      document.getElementById("hSoulReturn").addEventListener("click", () => window.__hSoulReturnClickCount++);
+    });
     await page.locator("#hSoulReturn").evaluate(el => el.click());
-    const returned = await page.evaluate(characterId => characterId === "flab" ? !HN.fourControl : !HN.soul, id);
-    if (!returned) throw new Error(id + " soul return control did not work through its own scope");
+    const returned = await page.evaluate(characterId => {
+      const button=document.getElementById("hSoulReturn");
+      const result=characterId === "flab" ? !HN.fourControl : !HN.soul;
+      const directResult=result?null:window.SoulHuntCharacterRuntime?.invokeActiveCharacterControl("hunter",characterId,"hSoulReturn");
+      return {
+        result, afterDirect:characterId === "flab" ? !HN.fourControl : !HN.soul,
+        active:window.SoulHuntCharacterRuntime?.getActive("hunter")?.id,
+        registered:window.SoulHuntCharacterRuntime?.getScope("hunter",characterId)?.controls.has("hSoulReturn"),
+        buttonDisabled:button?.disabled,clickCount:window.__hSoulReturnClickCount,
+        soul:HN.soul,fourControl:HN.fourControl,returnCD:hunterSoulReturnCD,directResult
+      };
+    }, id);
+    if (!returned.result) throw new Error(id + " soul return control did not work through its own scope: " + JSON.stringify(returned));
     if (errors.length) throw new Error(id + " hunter browser errors: " + errors.join("; "));
     await page.close();
   }
