@@ -583,8 +583,8 @@ test('each survivor player skill button dispatches to its own character handler'
  assert.match(source,/function abilityNew\(characterId=survivorVisual\)/);
  assert.match(source,/NEW_SKILL_HANDLERS\[characterId\]/);
  assert.match(source,/runtime\.registerControl\('survivor',id,'newSkill',\(\)=>abilityNew\(id\)\)/);
- assert.match(source,/function invokeSurvivorSkill\(\)[\s\S]*invokeActiveCharacterControl\('survivor',id,'newSkill'\)/);
- assert.match(source,/function invokeSurvivorSkill\(\)[\s\S]*invokeCharacterControl\('survivor','skill',ability\)/);
+ assert.match(index,/function invokeSurvivorSkill\(\)[\s\S]*invokeActiveCharacterControl\('survivor',id,'newSkill'\)/);
+ assert.match(index,/function invokeSurvivorSkill\(\)[\s\S]*invokeCharacterControl\('survivor','skill',ability\)/);
  assert.match(source,/skillButton\.addEventListener\('click',e=>\{[\s\S]*invokeSurvivorSkill\(\)/);
  assert.match(index,/registerControl\('survivor',id,'skill',[\s\S]*survivorSkillHandlers\?\.\[id\]/);
 });
