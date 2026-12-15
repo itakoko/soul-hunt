@@ -655,3 +655,40 @@ test('every character-prefixed survivor skill field is included in its runtime b
  const missing=Array.from(referenced).filter(key=>!bound.has(key));
  assert.deepEqual(missing,[]);
 });
+
+
+test('legacy survivor skill router only exposes the four original survivors',()=>{
+ const handlerSource=fs.readFileSync(path.join(__dirname,'..','survivor-skill-handlers.js'),'utf8');
+ const isolatedWindow={};
+ vm.runInNewContext(handlerSource,{window:isolatedWindow});
+ const router=isolatedWindow.SoulHuntSurvivorSkillHandlers;
+ assert.deepEqual(Array.from(router.legacyIds),['itako','gambler','doctor','mercenary']);
+ const calls=[];
+ const handlers=router.create({
+  ability:(...args)=>{calls.push(['itako',...args]);return 'itako-result';},
+  gamblerBet:(...args)=>{calls.push(['gambler',...args]);return 'gambler-result';},
+  doctorSedative:(...args)=>{calls.push(['doctor',...args]);return 'doctor-result';},
+  mercenaryElbow:(...args)=>{calls.push(['mercenary',...args]);return 'mercenary-result';}
+ });
+ assert.equal(handlers.itako('a',1),'itako-result');
+ assert.equal(handlers.gambler('b',2),'gambler-result');
+ assert.equal(handlers.doctor('c',3),'doctor-result');
+ assert.equal(handlers.mercenary('d',4),'mercenary-result');
+ for(const id of ['traveler','helper','magician','collector','offense']){
+  assert.equal(handlers[id](),false,id+' must use its dedicated newSkill route');
+ }
+ assert.deepEqual(calls,[
+  ['itako','a',1],['gambler','b',2],['doctor','c',3],['mercenary','d',4]
+ ]);
+});
+
+test('legacy survivor skill router fails closed when an original skill dependency is missing',()=>{
+ const handlerSource=fs.readFileSync(path.join(__dirname,'..','survivor-skill-handlers.js'),'utf8');
+ const isolatedWindow={};
+ vm.runInNewContext(handlerSource,{window:isolatedWindow});
+ const handlers=isolatedWindow.SoulHuntSurvivorSkillHandlers.create({ability:()=>true});
+ assert.equal(handlers.gambler(),false);
+ assert.equal(handlers.doctor(),false);
+ assert.equal(handlers.mercenary(),false);
+ assert.throws(()=>isolatedWindow.SoulHuntSurvivorSkillHandlers.create({}),/Missing Itako ability handler/);
+});
