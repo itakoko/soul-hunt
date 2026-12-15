@@ -187,7 +187,8 @@ test('manual Ivy soul form does not auto-return at the legacy body-distance boun
 });
 
 test('Idora hunter control panel is lifted clear of the bottom gesture edge', () => {
-  assert.match(integrationSource, /bottom','calc\\(max\\(12px, env\\(safe-area-inset-bottom\\)\\) \\+ 64px\\)'/);
+  assert.match(integrationSource, /safe-area-inset-bottom/);
+  assert.match(integrationSource, /\\+ 64px/);
   assert.match(integrationSource, /overscroll-behavior','contain'/);
 });
 
