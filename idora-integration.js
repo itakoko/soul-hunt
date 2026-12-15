@@ -8,8 +8,9 @@
   const Idora = root.SoulHuntIdora;
   if (!Idora) throw new Error('Idora subsystem must load before its integration');
 
-  const game = { state: null, removalTask: null, parasiteMode: false, wallAngle: 0, wallPlacementActive: false, ui: null, conveyBlockedUntil: 0, attack: null };
+  const game = { state: null, removalTask: null, parasiteMode: false, wallAngle: 0, wallPlacementActive: false, ui: null, conveyBlockedUntil: 0, attack: null, updateTicks: 0, lastUpdateDt: 0, attackAdvanceTicks: 0, lastAttackAdvance: null };
   const legacyControlDisplay = new Map();
+  const legacyCoreControlState = new Map();
   const legacyButtonLayout = new Map();
   const legacyPanelLayout = new Map();
   const active = () => !!game.state && game.state.active && state === 'play' && hunterVisual === 'idora';
@@ -263,6 +264,8 @@
     return true;
   }
   function advanceControlledAttack(dt) {
+    game.attackAdvanceTicks++;
+    game.lastAttackAdvance={dt:Number(dt)||0,phase:game.attack?.phase||null,actorId:actor()?.id||null,actorCooldown:Number(actor()?.attackCooldown)||0};
     const attack = game.attack;
     if (!attack) return;
     if (attack.phase === 'recovery') {
@@ -336,7 +339,12 @@
     if (!panel) return;
     panel.querySelectorAll('[data-idora-control]').forEach(el => el.remove());
     const addControl = (id, label, handler) => {
-      const b = createButton(id, label, handler);
+      const runtime = root.SoulHuntCharacterRuntime;
+      if (runtime) runtime.registerControl('hunter', 'idora', id, handler);
+      const b = createButton(id, label, () => {
+        if (runtime) runtime.invokeActiveCharacterControl('hunter', 'idora', id);
+        else handler();
+      });
       b.dataset.idoraControl = '1';
       b.style.cssText += 'position:static;display:block;width:100%;height:auto;min-height:44px;border-radius:12px;font-size:11px;';
       panel.append(b);
@@ -608,6 +616,43 @@
       }
     });
   }
+  function captureLegacyCoreControls() {
+    ['hAttack','hSoul','hSoulReturn'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el || legacyCoreControlState.has(id)) return;
+      legacyCoreControlState.set(id, {
+        disabled: el.disabled,
+        textContent: el.textContent,
+        hidden: el.hidden,
+        ariaHidden: el.getAttribute('aria-hidden'),
+        display: el.style.getPropertyValue('display'),
+        displayPriority: el.style.getPropertyPriority('display'),
+        visibility: el.style.getPropertyValue('visibility'),
+        visibilityPriority: el.style.getPropertyPriority('visibility'),
+        pointerEvents: el.style.getPropertyValue('pointer-events'),
+        pointerEventsPriority: el.style.getPropertyPriority('pointer-events')
+      });
+    });
+  }
+  function restoreLegacyCoreControls() {
+    for (const [id, saved] of legacyCoreControlState) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      el.disabled = saved.disabled;
+      el.textContent = saved.textContent;
+      el.hidden = saved.hidden;
+      if (saved.ariaHidden == null) el.removeAttribute('aria-hidden');
+      else el.setAttribute('aria-hidden', saved.ariaHidden);
+      [['display',saved.display,saved.displayPriority],
+       ['visibility',saved.visibility,saved.visibilityPriority],
+       ['pointer-events',saved.pointerEvents,saved.pointerEventsPriority]].forEach(([property,value,priority]) => {
+        if (value) el.style.setProperty(property,value,priority);
+        else el.style.removeProperty(property);
+      });
+    }
+    legacyCoreControlState.clear();
+  }
+
   function refreshUI() {
     if (!game.ui) return;
     const show = active() && playerRole === 'hunter';
@@ -732,9 +777,17 @@
       if (label) el.textContent = label;
       el.setAttribute('aria-hidden', show && visible ? 'false' : 'true');
     };
-    setButton('hAttack', attackVisible, attackLabel, attackReady);
-    setButton('hSoul', !!a, a?.soulActive ? '魂化解除' : '魂化', !hitStunned);
-    setButton('hSoulReturn', !!(a && a.soulActive), '魂を本体へ戻す', !hitStunned);
+    // These three controls are shared with Flaballow/Ivy. Only Idora may
+    // rewrite them while Idora is active; restore their exact legacy state
+    // when leaving Idora, and never disable them from an inactive refresh.
+    if (show) {
+      captureLegacyCoreControls();
+      setButton('hAttack', attackVisible, attackLabel, attackReady);
+      setButton('hSoul', !!a, a?.soulActive ? '魂化解除' : '魂化', !hitStunned);
+      setButton('hSoulReturn', !!(a && a.soulActive), '魂を本体へ戻す', !hitStunned);
+    } else {
+      restoreLegacyCoreControls();
+    }
     // Keep the adjacent skill inert while the return control is active so a
     // narrow touch target cannot accidentally trigger both actions.
     setButton('idoraConvey', !!a && otherActors && !a.soulActive,
@@ -800,6 +853,10 @@
       // Re-assert Idora after the legacy chain returns so the isolated mode stays active.
       hunterVisual = 'idora';
       state = 'play';
+      // Legacy startMatch wrappers may normalize the unknown Idora ID to Flaballow.
+      // Re-activate the correct scope after those wrappers return so Idora's shared
+      // buttons can never dispatch into Flaballow's handlers.
+      root.SoulHuntCharacterRuntime?.activate('hunter', 'idora');
       document.body.classList.remove('flab-player', 'ivy-player');
       document.body.classList.add('idora-player');
     }
@@ -808,6 +865,8 @@
     }
     game.attack = null; game.conveyBlockedUntil = 0; game.wallPlacementActive = false;
     game.state = Idora.createState();
+    const characterScope = root.SoulHuntCharacterRuntime?.getScope('hunter', 'idora');
+    if (characterScope) characterScope.state.engine = game.state;
     Idora.start(game.state, HN.x, HN.y);
     game.state.body.x = HN.x; game.state.body.y = HN.y;
     game.removalTask = null;
@@ -821,7 +880,11 @@
     const curse = document.getElementById('curseUI'); if (curse) curse.style.display = 'none';
     const hide = ['hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];
     hide.forEach(id => { const el = document.getElementById(id); if (el) el.style.display = 'none'; });
-    syncHunterFromActor(); refreshUI(); return result;
+    syncHunterFromActor(); refreshUI();
+    // The legacy UI refresh can run shared-character setup hooks. Reassert the
+    // selected Idora scope only after all legacy setup has completed.
+    root.SoulHuntCharacterRuntime?.activate('hunter', 'idora');
+    return result;
   }
 
   const oldStart = root.startMatch;
@@ -863,9 +926,19 @@
     if (active() && Math.abs(px-HN.x)<.01 && Math.abs(py-HN.y)<.01) return;
     return oldDrawStanding.apply(this, arguments);
   };
+  const idoraAIRuntime = root.SoulHuntCharacterRuntime;
+  if (idoraAIRuntime) idoraAIRuntime.register('hunter','idora','aiDecision',({dt,context})=>{
+    aiDecision(dt);
+    if(context)context.handled=true;
+  });
   const oldAI = root.aiHunterDecision;
   if (typeof oldAI === 'function') root.aiHunterDecision = function (dt) {
-    if (active()) return aiDecision(dt);
+    if (active()) {
+      const context={handled:false};
+      if(idoraAIRuntime)idoraAIRuntime.dispatchFor('hunter','idora','aiDecision',dt,context);
+      else aiDecision(dt);
+      return context.handled;
+    }
     return oldAI.apply(this, arguments);
   };
   const oldUpdate = root.update;
@@ -875,9 +948,9 @@
       refreshUI();
       return oldUpdate.apply(this, arguments);
     }
+    game.updateTicks++;
+    game.lastUpdateDt=Number(dt)||0;
     Idora.tick(game.state, dt);
-    if (playerRole === 'hunter') advanceControlledAttack(dt);
-    if (game.attack?.phase === 'recovery' && (!actor() || actor().attackRecovery <= 0)) game.attack = null;
     if (playerRole === 'hunter') syncHunterFromActor();
     if (game.state.presence >= 2 && HN.palletBreaking && HN.palletBreaking.breaking) {
       HN.palletBreaking.breakElapsed = (Number(HN.palletBreaking.breakElapsed) || 0) + dt * (Idora.CONFIG.followerPalletBreakBonusPresence2 / 100);
@@ -919,6 +992,12 @@
         }
       }
       syncActorFromHunter();
+      // Resolve the character-owned attack only after the shared legacy update
+      // has completed. The legacy tick can still reconcile HN/actor positions;
+      // resolving before it allowed the shared hunter pass to overwrite the
+      // controlled follower state before hit/cooldown were committed.
+      advanceControlledAttack(dt);
+      if (game.attack?.phase === 'recovery' && (!actor() || actor().attackRecovery <= 0)) game.attack = null;
     }
     followActors(dt);
     if (playerRole === 'hunter') enforceControlledRange(dt);
@@ -1279,15 +1358,35 @@
     }
     return result;
   };
+  const runtime = root.SoulHuntCharacterRuntime;
+  runtime?.registerControl('hunter', 'idora', 'hAttack', attackControlled);
+  runtime?.registerControl('hunter', 'idora', 'hSoul', toggleControlledSoul);
+  runtime?.registerControl('hunter', 'idora', 'hSoulReturn', returnControlledSoul);
+  const invokeIdoraControl = (id, fallback) => {
+    if (runtime) {
+      const activeScope = runtime.getActive('hunter');
+      if (activeScope?.side !== 'hunter') return false;
+      if (activeScope.id === 'idora') return runtime.invokeActiveCharacterControl('hunter', 'idora', id);
+      if (activeScope.id === 'flab' || activeScope.id === 'ivy') return runtime.invokeActiveControl('hunter', id);
+      return false;
+    }
+    if (typeof fallback === 'function') { fallback(); return true; }
+    return false;
+  };
   const attackButton = document.getElementById('hAttack');
   if (attackButton) attackButton.addEventListener('click', event => {
     if (!active()) return;
-    event.preventDefault(); event.stopImmediatePropagation(); attackControlled();
+    event.preventDefault(); event.stopImmediatePropagation(); invokeIdoraControl('hAttack', attackControlled);
   }, true);
   const soulButton = document.getElementById('hSoul');
   if (soulButton) soulButton.addEventListener('click', event => {
     if (active()) {
-      event.preventDefault(); event.stopImmediatePropagation(); toggleControlledSoul();
+      event.preventDefault(); event.stopImmediatePropagation();
+      // The shared runtime registry can be between character-scope transitions
+      // while the match UI is already live. Never let that transient registry
+      // state swallow the primary soul toggle: the active Idora integration is
+      // the authoritative owner of this control.
+      if (!invokeIdoraControl('hSoul', toggleControlledSoul)) toggleControlledSoul();
       return;
     }
     // Capture the click before other shared-panel handlers. This keeps the
@@ -1295,7 +1394,7 @@
     if (playerRole === 'hunter' && state === 'play' &&
         (hunterVisual === 'flab' || hunterVisual === 'ivy')) {
       event.preventDefault(); event.stopImmediatePropagation();
-      hunterSoulToggle();
+      invokeIdoraControl('hSoul', hunterSoulToggle);
     }
   }, true);
   const soulReturnButton = document.getElementById('hSoulReturn');
@@ -1311,13 +1410,13 @@
     }, true);
     soulReturnButton.addEventListener('click', event => {
       if (active()) {
-        event.preventDefault(); event.stopImmediatePropagation(); returnControlledSoul();
+        event.preventDefault(); event.stopImmediatePropagation(); invokeIdoraControl('hSoulReturn', returnControlledSoul);
         return;
       }
       if (playerRole === 'hunter' && state === 'play' &&
           (hunterVisual === 'flab' || hunterVisual === 'ivy')) {
         event.preventDefault(); event.stopImmediatePropagation();
-        returnHunterSoulToBody();
+        invokeIdoraControl('hSoulReturn', returnHunterSoulToBody);
       }
     }, true);
   }
@@ -1332,6 +1431,6 @@
     updateAISymbols,
     isActive: active,
     isTerrorRadiusActive: () => active() && playerRole === 'survivor' && !!actor() && actor().kind !== 'body',
-    getDiagnostics: () => ({ active: active(), gameActive: !!game.state?.active, matchState: state, hunter: hunterVisual, playerRole, bodyClasses: document.body.className, controlsDisplay: game.ui?.style.display || null })
+    getDiagnostics: () => ({ active: active(), gameActive: !!game.state?.active, matchState: state, hunter: hunterVisual, playerRole, controlledId: game.state?.controlledId || null, attackPhase: game.attack?.phase || null, activeScopeId: runtime?.getActive('hunter')?.id || null, updateTicks:game.updateTicks,lastUpdateDt:game.lastUpdateDt,attackAdvanceTicks:game.attackAdvanceTicks,lastAttackAdvance:game.lastAttackAdvance,actor:actor()?{id:actor().id,kind:actor().kind,x:actor().x,y:actor().y,soulActive:actor().soulActive,soulX:actor().soulX,soulY:actor().soulY,hitStun:actor().hitStun,attackCooldown:actor().attackCooldown}:null,bodyClasses: document.body.className, controlsDisplay: game.ui?.style.display || null })
   };
 })(window);

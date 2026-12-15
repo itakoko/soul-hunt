@@ -11,11 +11,31 @@ magician:{name:'マジシャン',role:'救助職',icon:'🎩',color:'#a58cda',lo
 collector:{name:'集め人',role:'解読職',icon:'🔮',color:'#6fb6a2',lore:'収集家のノアは、廃棄された研究棟から小さな記憶の欠片を集めていた。誰も価値を認めない欠片の中に、失踪者たちが残した記録が眠っていると信じていたからだ。魂になった彼の目には、床の隙間や機械の陰に隠れた微かな光が見える。欠片を集めるほど暗号の規則がつながり、施設の真実へ近づいていく。',buff:'魂状態で小さな魂を視認・回収。最大10個、1個につき解読速度+2%。魂化しても解読は中断されない。進捗50%以上の暗号機ではさらに解読速度+10%。',debuff:'小さな魂は魂状態で触れなければ回収できない。'},
 offense:{name:'オフェンス',role:'粘着職',icon:'🏉',color:'#c58c54',lore:'元競技選手のダンは、仲間を守るためなら自分が最後尾に残ることを選ぶ青年だった。霧の施設で目覚めた彼の手には、使い込まれたラグビーボールが残されていた。壁にぶつかる危険を知りながらも、彼は仲間を運ぶハンターの前へ走り込む。勝利よりも、誰一人置き去りにしないこと。それが彼の掲げる唯一の作戦だった。',buff:'耐久100%のボールを所持。タックル中は高速移動し、走行距離に応じてハンターをノックバック。壁・障害物に当たると距離に応じてスタン。運搬中の味方をスタンで救出可能。抵抗速度+15%、板スタン+30%。救出成功ごとに解読速度+10%、最大+20%。',debuff:'ボールは走行1秒ごとに約9%消費、再使用クールタイム5秒。壁に衝突すると自身も距離に応じてスタン。解読速度-20%。'}
 };
-const IDS=Object.keys(NEW),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IDS=Object.keys(NEW);
+const SURVIVOR_RUNTIME_FIELDS=Object.freeze({
+ itako:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','spiritIndex','spiritCD','spiritCooldown','spiritActive','spiritTargetId','spiritRevealUntil','have','eq','cd','decoy'],
+ gambler:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','gamblerStacks','gamblerCD','gamblerPending','gamblerNextCost','gamblerFailure','gamblerReveal'],
+ doctor:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','doctorProgress','doctorCharges','doctorActive'],
+ mercenary:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','elbowCharges','elbowDash','elbowCooldown','adrenaline'],
+ traveler:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shTravelChase','shTravelStacks','shSoulSwapUsed','shHitSpeedUntil'],
+ helper:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shSupportCD','shSupportSpeedUntil','shSupportDecodeUntil','shSupportTargetId'],
+ magician:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shMagicCharges','shMagicCD','shMagicMark','shInvisibleUntil','shMagicSpeedUntil'],
+ collector:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shFragments','shCollectibleTargetId'],
+ offense:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shBall','shBallCD','shBallDash','shBallDistance','shBallDir','shBallSteer','shRescueDecode']
+});
+function bindSurvivorRuntimeState(v){
+ const runtime=window.SoulHuntCharacterRuntime;
+ if(!runtime||!v)return;
+ const id=roleOf(v)||survivorCharacterId(v);
+ const fields=SURVIVOR_RUNTIME_FIELDS[id];
+ if(!fields)return;
+ runtime.bindActorState('survivor',id,v,fields,v===S?'player':String(v.id==null?'actor':v.id));
+}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function load(){let a;try{a=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}if(!a||typeof a!=='object')a={id:'guest-'+Math.random().toString(36).slice(2,10),clues:0,owned:[],claimed:[]};a.clues=Math.max(0,Math.floor(+a.clues||0));a.owned=Array.isArray(a.owned)?a.owned.filter(x=>IDS.includes(x)):[];a.claimed=Array.isArray(a.claimed)?a.claimed:[];let saved='itako';try{saved=localStorage.getItem(EQUIPPED_KEY)||'itako'}catch(e){}a.equipped=ALL_IDS.includes(a.equipped)?a.equipped:(ALL_IDS.includes(saved)?saved:'itako');return a;}
 const PENDING_KEY='soulHunt.pendingClueRewards.v1';
 function loadPending(){try{const q=JSON.parse(localStorage.getItem(PENDING_KEY)||'[]');return Array.isArray(q)?q.filter(v=>v&&typeof v.eventKey==='string'&&['cipher','match'].includes(v.type)):[];}catch(e){return [];}}
-let pendingRewards=loadPending(),account=load(),cloud=null,cloudReady=false,accountLoading=true,currentMatchKey='offline-match',rewardSequence=0,rewardQueue=Promise.resolve(),matchRewardArmed=false,matchRewarded=false,rewardSyncBusy=false,nextRewardRetryAt=0;const owns=id=>!IDS.includes(id)||account.owned.includes(id);const roleOf=v=>v===S?(playerRole==='survivor'?survivorVisual:(v&&IDS.includes(v.role)?v.role:null)):(v&&IDS.includes(v.role)?v.role:null);const hunterPoint=()=>HN.soul?{x:HN.sx,y:HN.sy}:HN;const nearHunter=v=>Math.min(dist(v,HN),dist(v,hunterPoint()));function save(){try{localStorage.setItem(KEY,JSON.stringify(account));localStorage.setItem(EQUIPPED_KEY,account.equipped||'itako')}catch(e){}}
+let pendingRewards=loadPending(),account=load(),cloud=null,cloudReady=false,accountLoading=true,currentMatchKey='offline-match',rewardSequence=0,rewardQueue=Promise.resolve(),matchRewardArmed=false,matchRewarded=false,rewardSyncBusy=false,nextRewardRetryAt=0;const owns=id=>!IDS.includes(id)||account.owned.includes(id);const roleOf=v=>v===S?(playerRole==='survivor'?survivorVisual:(v&&ALL_IDS.includes(v.role)?v.role:null)):(v&&ALL_IDS.includes(v.role)?v.role:null);const hunterPoint=()=>HN.soul?{x:HN.sx,y:HN.sy}:HN;const nearHunter=v=>Math.min(dist(v,HN),dist(v,hunterPoint()));function save(){try{localStorage.setItem(KEY,JSON.stringify(account));localStorage.setItem(EQUIPPED_KEY,account.equipped||'itako')}catch(e){}}
 function msg(t){const e=document.getElementById('sh-clue-message');if(e)e.textContent=t;const shop=document.getElementById('sh-shop-message');if(shop)shop.textContent=t;}
 function wallet(){const clueText='🧩 手掛かり：'+account.clues.toLocaleString(),shopText='🧩 所持手掛かり：'+account.clues.toLocaleString();const e=document.getElementById('sh-clue-wallet');if(e&&e.textContent!==clueText)e.textContent=clueText;const sw=document.getElementById('sh-shop-wallet');if(sw&&sw.textContent!==shopText)sw.textContent=shopText;const b=document.getElementById('sh-clue-gift');if(b){const disabled=accountLoading||account.claimed.includes(GIFT),label=accountLoading?'アカウント確認中…':(disabled?'✓ 受け取り済み':'🎁 記念プレゼントを受け取る');if(b.disabled!==disabled)b.disabled=disabled;if(b.textContent!==label)b.textContent=label;}}
 function persistPending(){try{localStorage.setItem(PENDING_KEY,JSON.stringify(pendingRewards));}catch(e){msg('報酬の一時保存に失敗しました。通信状態を確認してください。');}}
@@ -143,12 +163,58 @@ function aiRole(id,fallback){const store=typeof AI_PROFILE_STORE!=='undefined'?A
 function initV(v){v.shSupportSpeedUntil=0;v.shSupportDecodeUntil=0;v.shHitSpeedUntil=0;v.shTravelChase=0;v.shTravelStacks=0;v.shSoulSwapUsed=false;v.shMagicCharges=3;v.shMagicCD=0;v.shMagicMark=null;v.shInvisibleUntil=0;v.shBall=100;v.shBallCD=0;v.shBallDash=0;v.shBallDistance=0;v.shBallDir={x:1,y:0};v.shBallSteer=null;v.shRescueDecode=0;v.shFragments=0;}
 const dist=(a,b)=>Math.hypot((a.x||0)-(b.x||0),(a.y||0)-(b.y||0));
 function say(t){if(typeof window.say==='function')window.say(t);}
-function abilityNew(){if(playerRole!=='survivor'||state!=='play')return false;const id=survivorVisual,now=performance.now();
-if(id==='traveler'){if(S.shSoulSwapUsed)return say('魂との位置交換は1試合に1回です。');if(!S.soul)return say('先に「魂化」ボタンで魂を出し、魂を移動させてください。');const bx=Number(S.x),by=Number(S.y),tx=Number(S.sx),ty=Number(S.sy);if(![bx,by,tx,ty].every(Number.isFinite))return say('魂の位置を確認できません。魂化し直してください。');if(dist({x:tx,y:ty},S)<8)return say('魂を移動させてから位置交換してください。');if(typeof circleBlocked==='function'&&circleBlocked(tx,ty,16))return say('魂の位置に障害物があるため交換できません。');S.x=tx;S.y=ty;S.sx=bx;S.sy=by;S.soul=false;S.soulTarget=null;S.soulInitialized=true;S.shSoulSwapUsed=true;const sb=document.getElementById('soul');if(sb){sb.textContent='魂化';}return say('共鳴交換：本体と魂の位置を入れ替えました。');}
-if(id==='helper'){if(!S.soul)return say('魂化して味方に触れてください。');if((S.shSupportCD||0)>0)return say('補助：あと'+Math.ceil(S.shSupportCD)+'秒');const target=SURVIVORS().filter(v=>v!==S&&v.alive!==false&&!v.down&&!v.escaped).sort((a,b)=>dist({x:S.sx,y:S.sy},a)-dist({x:S.sx,y:S.sy},b))[0];if(!target||dist({x:S.sx,y:S.sy},target)>62)return say('味方の近くまで魂を移動してください。');target.shSupportSpeedUntil=now+15000;target.shSupportDecodeUntil=now+30000;S.shSupportCD=40;return say('補助を発動：味方を支援！');}
-if(id==='magician'){if(!S.shMagicMark&&(S.shMagicCD||0)>0)return say('ステッキ：あと'+Math.ceil(S.shMagicCD)+'秒');if(!S.shMagicMark&&(S.shMagicCharges||0)<=0)return say('ステッキを使い切りました。');if(!S.shMagicMark){const fx=+S.faceX||1,fy=+S.faceY||0,l=Math.hypot(fx,fy)||1,m={x:Math.max(24,Math.min(M.w-24,S.x+fx/l*160)),y:Math.max(24,Math.min(M.h-24,S.y+fy/l*160))};if(typeof circleBlocked==='function'&&circleBlocked(m.x,m.y,18))return say('印の位置に障害物があります。向きを変えてください。');S.shMagicMark=m;return say('印を設置しました。もう一度能力を押すと移動します。');}const m=S.shMagicMark;if(typeof circleBlocked==='function'&&circleBlocked(m.x,m.y,18))return say('印の位置に障害物があります。');S.x=m.x;S.y=m.y;S.sx=S.x;S.sy=S.y;S.shMagicMark=null;S.shMagicCharges=Math.max(0,S.shMagicCharges-1);S.shInvisibleUntil=now+2000;S.shMagicSpeedUntil=now+2000;S.shMagicCD=10;return say('瞬間移動！2秒間、姿を隠します。');}
-if(id==='offense'){if(S.shBallDash>0){S.shBallDash=0;S.shBallSteer=null;S.shBallCD=Math.max(Number(S.shBallCD)||0,5);return say('タックルを中断しました。');}if((S.shBallCD||0)>0||S.shBall<9)return say('ボールの回復を待ってください。');const fx=+S.faceX||1,fy=+S.faceY||0,l=Math.hypot(fx,fy)||1;S.shBallDir={x:fx/l,y:fy/l};S.shBallSteer=null;S.shBallDash=1;S.shBallDistance=0;return say('ラグビーボールでタックル！');}
-return false;}
+function useTravelerSkill(){
+ if(S.shSoulSwapUsed)return say('魂との位置交換は1試合に1回です。');
+ if(!S.soul)return say('先に「魂化」ボタンで魂を出し、魂を移動させてください。');
+ const bx=Number(S.x),by=Number(S.y),tx=Number(S.sx),ty=Number(S.sy);
+ if(![bx,by,tx,ty].every(Number.isFinite))return say('魂の位置を確認できません。魂化し直してください。');
+ if(dist({x:tx,y:ty},S)<8)return say('魂を移動させてから位置交換してください。');
+ if(typeof circleBlocked==='function'&&circleBlocked(tx,ty,16))return say('魂の位置に障害物があるため交換できません。');
+ S.x=tx;S.y=ty;S.sx=bx;S.sy=by;S.soul=false;S.soulTarget=null;S.soulInitialized=true;S.shSoulSwapUsed=true;
+ const sb=document.getElementById('soul');if(sb)sb.textContent='魂化';
+ return say('共鳴交換：本体と魂の位置を入れ替えました。');
+}
+function useHelperSkill(now){
+ if(!S.soul)return say('魂化して味方に触れてください。');
+ if((S.shSupportCD||0)>0)return say('補助：あと'+Math.ceil(S.shSupportCD)+'秒');
+ const target=SURVIVORS().filter(v=>v!==S&&v.alive!==false&&!v.down&&!v.escaped).sort((a,b)=>dist({x:S.sx,y:S.sy},a)-dist({x:S.sx,y:S.sy},b))[0];
+ if(!target||dist({x:S.sx,y:S.sy},target)>62)return say('味方の近くまで魂を移動してください。');
+ target.shSupportSpeedUntil=now+15000;target.shSupportDecodeUntil=now+30000;S.shSupportCD=40;
+ return say('補助を発動：味方を支援！');
+}
+function useMagicianSkill(now){
+ if(!S.shMagicMark&&(S.shMagicCD||0)>0)return say('ステッキ：あと'+Math.ceil(S.shMagicCD)+'秒');
+ if(!S.shMagicMark&&(S.shMagicCharges||0)<=0)return say('ステッキを使い切りました。');
+ if(!S.shMagicMark){
+  const fx=+S.faceX||1,fy=+S.faceY||0,l=Math.hypot(fx,fy)||1,m={x:Math.max(24,Math.min(M.w-24,S.x+fx/l*160)),y:Math.max(24,Math.min(M.h-24,S.y+fy/l*160))};
+  if(typeof circleBlocked==='function'&&circleBlocked(m.x,m.y,18))return say('印の位置に障害物があります。向きを変えてください。');
+  S.shMagicMark=m;return say('印を設置しました。もう一度能力を押すと移動します。');
+ }
+ const m=S.shMagicMark;
+ if(typeof circleBlocked==='function'&&circleBlocked(m.x,m.y,18))return say('印の位置に障害物があります。');
+ S.x=m.x;S.y=m.y;S.sx=S.x;S.sy=S.y;S.shMagicMark=null;S.shMagicCharges=Math.max(0,S.shMagicCharges-1);
+ S.shInvisibleUntil=now+2000;S.shMagicSpeedUntil=now+2000;S.shMagicCD=10;
+ return say('瞬間移動！2秒間、姿を隠します。');
+}
+function useOffenseSkill(){
+ if(S.shBallDash>0){S.shBallDash=0;S.shBallSteer=null;S.shBallCD=Math.max(Number(S.shBallCD)||0,5);return say('タックルを中断しました。');}
+ if((S.shBallCD||0)>0||S.shBall<9)return say('ボールの回復を待ってください。');
+ const fx=+S.faceX||1,fy=+S.faceY||0,l=Math.hypot(fx,fy)||1;
+ S.shBallDir={x:fx/l,y:fy/l};S.shBallSteer=null;S.shBallDash=1;S.shBallDistance=0;
+ return say('ラグビーボールでタックル！');
+}
+const NEW_SKILL_HANDLERS=Object.freeze({
+ traveler:useTravelerSkill,
+ helper:useHelperSkill,
+ magician:useMagicianSkill,
+ collector:()=>false,
+ offense:useOffenseSkill
+});
+function abilityNew(characterId=survivorVisual){
+ if(playerRole!=='survivor'||state!=='play'||!IDS.includes(characterId)||survivorVisual!==characterId)return false;
+ const handler=NEW_SKILL_HANDLERS[characterId];
+ return typeof handler==='function'?handler(performance.now()):false;
+}
 function spawnCollectibles(){if(!window.__shCollectibleSouls){const sources=Array.isArray(cps)&&cps.length?cps:[{x:M.w*.2,y:M.h*.2},{x:M.w*.8,y:M.h*.2},{x:M.w*.5,y:M.h*.5},{x:M.w*.2,y:M.h*.8},{x:M.w*.8,y:M.h*.8}];window.__shCollectibleSouls=Array.from({length:10},(_,i)=>{const p=sources[i%sources.length],ring=Math.floor(i/sources.length),angle=i*2.399963;return{x:Math.max(24,Math.min(M.w-24,p.x+Math.cos(angle)*(34+ring*24))),y:Math.max(24,Math.min(M.h-24,p.y+Math.sin(angle)*(34+ring*24))),got:false};});}}
 function collectSoul(v=S){if(roleOf(v)!=='collector'||!v.soul||(v.shFragments||0)>=10)return false;spawnCollectibles();const q=window.__shCollectibleSouls.find(q=>!q.got&&Math.hypot(q.x-v.sx,q.y-v.sy)<44);if(!q)return false;q.got=true;v.shFragments++;if(v===S)say('小さな魂を回収！解読速度+'+(v.shFragments*2)+'%');return true;}
 function status(){renderSoulMarkers();const el=document.getElementById('sh-new-status');if(!el)return;if(state!=='play'||playerRole!=='survivor'||!IDS.includes(survivorVisual)){el.style.display='none';return;}el.style.display='block';if(survivorVisual==='magician')el.innerHTML='ステッキ：'+S.shMagicCharges+'/3<br>クールタイム：'+Math.ceil(S.shMagicCD||0)+'秒';else if(survivorVisual==='offense'){el.innerHTML='ボール耐久：'+Math.floor(S.shBall||0)+'%<br>'+(S.shBallDash>0?'タックル中（能力ボタンで中止）':'クールタイム '+Math.ceil(S.shBallCD||0)+'秒');const b=document.getElementById('skill');if(b){b.textContent=S.shBallDash>0?'タックル中止':'タックル開始';b.disabled=S.shBallDash<=0&&((S.shBallCD||0)>0||S.shBall<9);}}else if(survivorVisual==='collector')el.innerHTML='小さな魂：'+(S.shFragments||0)+'/10<br>解読ボーナス：+'+((S.shFragments||0)*2)+'%';else if(survivorVisual==='helper')el.innerHTML='補助クールタイム：'+Math.ceil(S.shSupportCD||0)+'秒<br>魂状態で味方に接触';else el.innerHTML='チェイス解読強化：+'+((S.shTravelStacks||0)*3)+'%<br>位置交換：'+(S.shSoulSwapUsed?'使用済み':'1回使用可能');}
@@ -239,22 +305,33 @@ const score=q=>dist(v,q)-(Number(q.hp)<2?90:0)-(nearHunter(q)<320?80:0)-(q.decod
 return score(a)-score(b);
 })[0]||null;
 }
+function prepareTravelerAI(v,{threatDistance}){
+ if(v.soul||v.shSoulSwapUsed||threatDistance>=300||(Number(v.en)||0)<=15)return;
+ v.soul=true;v.sx=v.x;v.sy=v.y;v.soulTarget={x:v.x+(v.x-HN.x)*.5,y:v.y+(v.y-HN.y)*.5};
+}
+function prepareHelperAI(v,{safeToSoul}){
+ if(v.soul||(v.shSupportCD||0)>0||!safeToSoul)return;
+ const target=bestSupportTarget(v);
+ if(target&&dist(v,target)<520){v.soul=true;v.sx=v.x;v.sy=v.y;v.soulTarget={x:target.x,y:target.y};v.shSupportTargetId=target.id;}
+}
+function prepareCollectorAI(v,{safeToSoul}){
+ if(v.soul||(v.shFragments||0)>=10||!safeToSoul)return;
+ if(v.ai&&(!v.ai.decodeTarget||v.ai.decodeTarget.done||!cps.includes(v.ai.decodeTarget))){const decode=cps.filter(q=>!q.done).sort((a,b)=>dist(v,a)-dist(v,b))[0]||null;v.ai.decodeTarget=decode;if(decode)v.ai.mode='decode';}
+ spawnCollectibles();
+ const next=window.__shCollectibleSouls?.filter(q=>!q.got).sort((a,b)=>dist(v,a)-dist(v,b))[0];
+ if(next&&dist(v,next)<620){v.soul=true;v.sx=v.x;v.sy=v.y;v.soulTarget={x:next.x,y:next.y};}
+}
+const AI_PREPARE_HANDLERS=Object.freeze({traveler:prepareTravelerAI,helper:prepareHelperAI,collector:prepareCollectorAI});
+const AI_SOUL_START_HANDLERS=Object.freeze({
+ itako:v=>{if(v.soul||!v.ai||(Number(v.ai.autoSkillCD)||0)>0||(Number(v.en)||0)<=18)return;const spirit=spirits.filter(q=>!q.got).sort((a,b)=>dist(v,a)-dist(v,b))[0];if(spirit&&dist(v,spirit)<520){v.sx=v.x;v.sy=v.y;v.soulInitialized=true;v.soul=true;v.soulTarget={x:spirit.x,y:spirit.y};v.ai.autoSkillCD=8;}}
+});
 function prepareAIPassive(v){
-if(!v||v===S&&playerRole==='survivor'||!v.alive||v.down||v.escaped)return;
-const id=roleOf(v),threatDistance=nearHunter(v),safeToSoul=threatDistance>400&&HN.attack<=0&&HN.attackRecovery<=0&&Number(v.ai?._hitFleeTimer||0)<=0;
-if(id==='traveler'&&!v.soul&&!v.shSoulSwapUsed&&threatDistance<300&&(Number(v.en)||0)>15){
-v.soul=true;v.sx=v.x;v.sy=v.y;v.soulTarget={x:v.x+(v.x-HN.x)*.5,y:v.y+(v.y-HN.y)*.5};
-}
-if(id==='helper'&&!v.soul&&(v.shSupportCD||0)<=0&&safeToSoul){
-const target=bestSupportTarget(v);
-if(target&&dist(v,target)<520){v.soul=true;v.sx=v.x;v.sy=v.y;v.soulTarget={x:target.x,y:target.y};v.shSupportTargetId=target.id;}
-}
-if(id==='collector'&&!v.soul&&(v.shFragments||0)<10&&safeToSoul){
-if(v.ai&&(!v.ai.decodeTarget||v.ai.decodeTarget.done||!cps.includes(v.ai.decodeTarget))){const decode=cps.filter(q=>!q.done).sort((a,b)=>dist(v,a)-dist(v,b))[0]||null;v.ai.decodeTarget=decode;if(decode)v.ai.mode='decode';}
-spawnCollectibles();
-const next=window.__shCollectibleSouls?.filter(q=>!q.got).sort((a,b)=>dist(v,a)-dist(v,b))[0];
-if(next&&dist(v,next)<620){v.soul=true;v.sx=v.x;v.sy=v.y;v.soulTarget={x:next.x,y:next.y};}
-}
+ if(!v||v===S&&playerRole==='survivor'||!v.alive||v.down||v.escaped)return;
+ const handler=AI_PREPARE_HANDLERS[roleOf(v)];
+ if(!handler)return;
+ const threatDistance=nearHunter(v);
+ const safeToSoul=threatDistance>400&&HN.attack<=0&&HN.attackRecovery<=0&&Number(v.ai?._hitFleeTimer||0)<=0;
+ handler(v,{threatDistance,safeToSoul});
 }
 function aiCollectorDecodeWhileSoul(v,dt){
 if(roleOf(v)!=='collector'||!v.soul||!v.ai||v.down||v.escaped)return;
@@ -270,66 +347,168 @@ const deterioration=Number(v.hp)===1?([1,.97,.96,.95][Number(window.__shHunterDe
 q.p=Math.min(100,(Number(q.p)||0)+(100/bal.decodeBaseSeconds)*Math.max(0,dt)*mult*deterioration);
 if(q.p>=100){q.p=100;q.done=true;grantWellEarned(v);if(v.ai.decodeTarget===q)v.ai.decodeTarget=null;}
 }
+function updateTravelerAIPassive(v,dt){
+ if(nearHunter(v)<300){v.shTravelChase=(v.shTravelChase||0)+dt;if(v.shTravelChase>=15){const n=Math.floor(v.shTravelChase/15);v.shTravelStacks=Math.min(5,(v.shTravelStacks||0)+n);v.shTravelChase-=n*15;}}else v.shTravelChase=0;
+ const soulThreat=dist({x:v.sx,y:v.sy},hunterPoint());
+ if(v.soul&&!v.shSoulSwapUsed&&nearHunter(v)<300&&soulThreat>240&&!circleBlocked(v.sx,v.sy,16)){
+  const bx=v.x,by=v.y;v.x=v.sx;v.y=v.sy;v.sx=bx;v.sy=by;v.shSoulSwapUsed=true;v.soul=false;v.soulTarget=null;
+ }
+}
+function updateCollectorAIPassive(v){
+ if(!v.soul)return;
+ collectSoul(v);
+ if((v.shFragments||0)>=10){v.soul=false;v.soulTarget=null;}
+ else{
+  const next=window.__shCollectibleSouls?.filter(q=>!q.got).sort((a,b)=>dist({x:v.sx,y:v.sy},a)-dist({x:v.sx,y:v.sy},b))[0];
+  if(next)v.soulTarget={x:next.x,y:next.y};else{v.soul=false;v.soulTarget=null;}
+ }
+}
+function updateHelperAIPassive(v,now){
+ v.shSupportCD=Math.max(0,(v.shSupportCD||0));
+ if(!v.soul||(v.shSupportCD||0)>0)return;
+ if(nearHunter(v)<260){v.soul=false;v.soulTarget=null;return;}
+ const target=bestSupportTarget(v);
+ if(target&&dist({x:v.sx,y:v.sy},target)<=42){
+  target.shSupportSpeedUntil=now+15000;target.shSupportDecodeUntil=now+30000;v.shSupportCD=40;v.soul=false;v.soulTarget=null;
+ }
+}
+function updateMagicianAIPassive(v,now){
+ v.shMagicCD=Math.max(0,(v.shMagicCD||0));
+ if((v.shMagicCharges||0)<=0||v.shMagicCD>0)return;
+ const threat=nearHunter(v)<260;
+ if(v.shMagicMark){
+  if(!circleBlocked(v.shMagicMark.x,v.shMagicMark.y,18)){v.x=v.shMagicMark.x;v.y=v.shMagicMark.y;v.sx=v.x;v.sy=v.y;v.shMagicMark=null;v.shMagicCharges--;v.shInvisibleUntil=now+2000;v.shMagicSpeedUntil=now+2000;v.shMagicCD=10;}
+ }else if(threat){
+  const hp=hunterPoint(),dx=v.x-hp.x,dy=v.y-hp.y,l=Math.hypot(dx,dy)||1;
+  for(const range of [160,140,120,100]){const m={x:Math.max(24,Math.min(M.w-24,v.x+dx/l*range)),y:Math.max(24,Math.min(M.h-24,v.y+dy/l*range))};if(!circleBlocked(m.x,m.y,18)){v.shMagicMark=m;break;}}
+ }
+}
+function updateOffenseAIPassive(v,dt){
+ v.shBallCD=Math.max(0,(v.shBallCD||0)-dt);
+ if(v.shBallDash>0){stepOffenseDash(v,dt);return;}
+ if(v.shBallCD<=0&&v.shBall>=9&&nearHunter(v)<250){const hp=hunterPoint(),dx=hp.x-v.x,dy=hp.y-v.y,l=Math.hypot(dx,dy)||1;v.shBallDir={x:dx/l,y:dy/l};v.shBallDash=1;v.shBallDistance=0;}
+}
+const AI_SOUL_MOVE_HANDLERS=Object.freeze({
+ itako:()=>{},
+ gambler:(v,ctx)=>{ctx.canMove=(Number(v.en)||0)>0;ctx.energyDrain=(v.gamblerFailure>0?5:1.5)*ctx.dt;},
+ doctor:()=>{},mercenary:()=>{},traveler:()=>{},helper:()=>{},magician:()=>{},collector:()=>{},offense:()=>{}
+});
+const AI_MOVEMENT_POST_HANDLERS=Object.freeze({
+ itako:()=>{},gambler:(v,ctx)=>{if(ctx.moving)v.en=Math.max(0,(Number(v.en)||0)-(v.gamblerFailure>0?5:1.5)*ctx.dt);if(v.en<=0)ctx.moving=false;},
+ doctor:()=>{},mercenary:()=>{},traveler:()=>{},helper:()=>{},magician:()=>{},collector:()=>{},offense:()=>{}
+});
+const AI_DECODE_HANDLERS=Object.freeze({
+ itako:()=>{},
+ gambler:()=>{},
+ doctor:()=>{},
+ mercenary:()=>{},
+ traveler:(v,q,ctx)=>{ctx.multiplier*=1+Math.min(5,Number(v.shTravelStacks)||0)*.03;},
+ helper:(v,q,ctx)=>{if(Number(v.shSupportDecodeUntil)>ctx.now)ctx.multiplier*=1.10;},
+ magician:(v,q,ctx)=>{ctx.multiplier*=.92;},
+ collector:(v,q,ctx)=>{ctx.multiplier*=1+Math.min(10,Number(v.shFragments)||0)*.02+((Number(q.p)||0)>=50?.10:0);},
+ offense:(v,q,ctx)=>{ctx.multiplier*=.8*(1+Math.min(2,Number(v.shRescueDecode)||0)*.10);}
+});
+const AI_SKILL_HANDLERS=Object.freeze({
+ itako:(v,ctx)=>{
+  if(v.soul||!v.eq||(hunterVisual==='flab'&&HN.survivorSkillLocked)||(!ctx.useRangeChecks&&(ctx.autoSkillCD>0||!ctx.threat)))return false;
+  const near=Number.isFinite(Number(ctx.near??ctx.bodyDist))?Number(ctx.near??ctx.bodyDist):Infinity,skillUse=Number.isFinite(Number(ctx.skillUse))?Number(ctx.skillUse):.5;
+  const setCooldown=key=>{ctx.cooldown=Number(ctx.cooldownBySkill&&ctx.cooldownBySkill[key])||5;};
+  if(v.eq==='探索'&&!ctx.useRangeChecks&&ctx.autoSkillCD<=0&&ctx.threat){v.ai.soulTarget={x:HN.x,y:HN.y};setCooldown('explore');return true;}
+  if(v.eq==='走者'&&ctx.autoSkillCD<=0&&(!ctx.useRangeChecks||near<150+skillUse*210&&near>130)){v.cd=5;setCooldown('runner');return true;}
+  if(v.eq==='癒し'&&v.hp<2&&v.en>=20&&(!ctx.useRangeChecks||near>220+skillUse*100)){v.hp=2;v.en-=20;setCooldown('heal');return true;}
+  if(v.eq==='欺き'&&ctx.autoSkillCD<=0&&(!ctx.useRangeChecks||near<160+skillUse*170)){const dx=v.x-HN.x,dy=v.y-HN.y,l=Math.hypot(dx,dy)||1;v.decoy={x:v.x,y:v.y,ttl:6,dx:dx/l,dy:dy/l};setCooldown('decoy');return true;}
+  return false;
+ },
+ gambler:(v,ctx)=>{
+  if(v.gamblerCD>0||v.en<v.gamblerNextCost||!(ctx.threat||ctx.autoSkillCD<=0&&Math.random()<ctx.dt*.18))return false;
+  const used=allyGamblerBetFor(v);if(used)ctx.cooldown=1.2;return used;
+ },
+ doctor:(v,ctx)=>{
+  const skillUse=Number.isFinite(Number(ctx.skillUse))?Number(ctx.skillUse):.5;
+  const proactive=ctx.hasTarget&&v.hp<2&&v.doctorCharges<4&&!v.doctorActive&&ctx.bodyDist>430&&Math.random()<ctx.dt*(.18+skillUse*.34);
+  if(proactive)return useDoctorSedative(v,false);
+  if(ctx.autoSkillCD<=0&&ctx.threat)return useDoctorSedative(v,false);
+  return false;
+ },
+ mercenary:(v,ctx)=>ctx.autoSkillCD<=0&&ctx.threat?useMercenaryElbow(v,false):false,
+ traveler:()=>false,
+ helper:()=>false,
+ magician:()=>false,
+ collector:()=>false,
+ offense:()=>false
+});
+const AI_TIMERS_HANDLERS=Object.freeze({
+ itako:(v,dt)=>{v.cd=Math.max(0,(Number(v.cd)||0)-dt);},
+ gambler:(v,dt)=>{v.gamblerCD=Math.max(0,(Number(v.gamblerCD)||0)-dt);v.gamblerFailure=Math.max(0,(Number(v.gamblerFailure)||0)-dt);v.gamblerReveal=Math.max(0,(Number(v.gamblerReveal)||0)-dt);},
+ doctor:()=>{},mercenary:()=>{},traveler:()=>{},helper:()=>{},magician:()=>{},collector:()=>{},offense:()=>{}
+});
+const AI_MOVEMENT_HANDLERS=Object.freeze({
+ itako:(v,ctx)=>{if(v.eq==='走者'&&v.cd>0)ctx.speed=165;},
+ gambler:(v,ctx)=>{ctx.speed*=1+.04*(Number(v.gamblerStacks)||0);if(v.gamblerFailure>0)ctx.speed*=.8;if(!ctx.soul)v.en=Math.min(100,(Number(v.en)||0)+5*(1+.015*(Number(v.gamblerStacks)||0))*ctx.dt);},
+ doctor:(v,ctx)=>{if(v.doctorActive&&(ctx.strictStop||!ctx.threat)){ctx.skip=true;return;}if(ctx.threat&&v.doctorActive){v.doctorActive=false;v.doctorProgress=0;}ctx.speed*=.95;},
+ mercenary:(v,ctx)=>{ctx.speed*=1+(v.adrenaline>0?.18:0);ctx.skipMovement=(Number(v.elbowDash)||0)>0;},
+ traveler:(v,ctx)=>{if(ctx.threatDistance<300)ctx.speed*=1.05;if(Number(v.shHitSpeedUntil)>ctx.now)ctx.speed*=1.17;},
+ helper:()=>{},
+ magician:(v,ctx)=>{if(Number(v.shMagicSpeedUntil)>ctx.now)ctx.speed*=1.15;},
+ collector:()=>{},
+ offense:()=>{}
+});
+const AI_POST_UPDATE_HANDLERS=Object.freeze({
+ traveler:updateTravelerAIPassive,
+ helper:(v,dt,now)=>{v.shSupportCD=Math.max(0,(v.shSupportCD||0)-dt);updateHelperAIPassive(v,now);},
+ magician:(v,dt,now)=>{v.shMagicCD=Math.max(0,(v.shMagicCD||0)-dt);updateMagicianAIPassive(v,now);},
+ collector:updateCollectorAIPassive,
+ offense:updateOffenseAIPassive
+});
 function updateAIPassives(v,dt){
-if(!v||v===S&&playerRole==='survivor'||!v.alive||v.down||v.escaped)return;
-const id=roleOf(v);if(!id)return;const now=performance.now();
-v.shSupportCD=Math.max(0,(v.shSupportCD||0)-dt);
-v.shMagicCD=Math.max(0,(v.shMagicCD||0)-dt);
-v.shBallCD=Math.max(0,(v.shBallCD||0)-dt);
-if(id==='traveler'){
-if(nearHunter(v)<300){v.shTravelChase=(v.shTravelChase||0)+dt;if(v.shTravelChase>=15){const n=Math.floor(v.shTravelChase/15);v.shTravelStacks=Math.min(5,(v.shTravelStacks||0)+n);v.shTravelChase-=n*15;}}else v.shTravelChase=0;
-const soulThreat=dist({x:v.sx,y:v.sy},hunterPoint());
-if(v.soul&&!v.shSoulSwapUsed&&nearHunter(v)<300&&soulThreat>240&&!circleBlocked(v.sx,v.sy,16)){
-const bx=v.x,by=v.y;v.x=v.sx;v.y=v.sy;v.sx=bx;v.sy=by;v.shSoulSwapUsed=true;v.soul=false;v.soulTarget=null;
+ if(!v||v===S&&playerRole==='survivor'||!v.alive||v.down||v.escaped)return;
+ const handler=AI_POST_UPDATE_HANDLERS[roleOf(v)];
+ if(handler)handler(v,Math.max(0,Number(dt)||0),performance.now());
 }
+function tickTraveler(v,dt){
+ if(nearHunter(v)<300){v.shTravelChase=(v.shTravelChase||0)+dt;if(v.shTravelChase>=15){const n=Math.floor(v.shTravelChase/15);v.shTravelStacks=Math.min(5,(v.shTravelStacks||0)+n);v.shTravelChase-=n*15;}}
+ else v.shTravelChase=0;
 }
-if(id==='collector'&&v.soul){
-collectSoul(v);
-if((v.shFragments||0)>=10){v.soul=false;v.soulTarget=null;}
-else{
-const next=window.__shCollectibleSouls?.filter(q=>!q.got).sort((a,b)=>dist({x:v.sx,y:v.sy},a)-dist({x:v.sx,y:v.sy},b))[0];
-if(next)v.soulTarget={x:next.x,y:next.y};else{v.soul=false;v.soulTarget=null;}
+function tickHelper(v,dt,now){
+ v.shSupportCD=Math.max(0,(v.shSupportCD||0)-dt);
+ if(!v.soul||(v.shSupportCD||0)>0)return;
+ const target=SURVIVORS().filter(a=>a!==v&&a.alive!==false&&!a.down&&!a.escaped).sort((a,b)=>dist({x:v.sx,y:v.sy},a)-dist({x:v.sx,y:v.sy},b))[0];
+ if(target&&dist({x:v.sx,y:v.sy},target)<=36){target.shSupportSpeedUntil=now+15000;target.shSupportDecodeUntil=now+30000;v.shSupportCD=40;say('魂が味方に触れ、補助を自動発動！');}
 }
+function tickMagician(v,dt){v.shMagicCD=Math.max(0,(v.shMagicCD||0)-dt);}
+function tickCollector(v){if(v.soul)collectSoul(v);}
+function tickOffense(v,dt){
+ v.shBallCD=Math.max(0,(v.shBallCD||0)-dt);
+ if(v.shBallDash>0)stepOffenseDash(v,dt);
 }
-if(id==='helper'&&v.soul&&(v.shSupportCD||0)<=0){
-if(nearHunter(v)<260){v.soul=false;v.soulTarget=null;}
-else{
-const target=bestSupportTarget(v);
-if(target&&dist({x:v.sx,y:v.sy},target)<=42){
-target.shSupportSpeedUntil=now+15000;target.shSupportDecodeUntil=now+30000;v.shSupportCD=40;v.soul=false;v.soulTarget=null;
+const NEW_CHARACTER_TICK_HANDLERS=Object.freeze({
+ traveler:tickTraveler,
+ helper:tickHelper,
+ magician:tickMagician,
+ collector:tickCollector,
+ offense:tickOffense
+});
+function tick(dt){
+ const now=performance.now();updateHunterOffenseKnockback(dt);
+ // Character-specific passive updates are dispatched by the active runtime scope.
+ // This shared pass only expires cross-character support effects on their owners.
+ SURVIVORS().forEach(v=>{if(v.shSupportSpeedUntil&&now>=v.shSupportSpeedUntil)v.shSupportSpeedUntil=0;if(v.shSupportDecodeUntil&&now>=v.shSupportDecodeUntil)v.shSupportDecodeUntil=0;});
 }
-}
-}
-if(id==='magician'&&v.shMagicCharges>0&&v.shMagicCD<=0){
-const threat=nearHunter(v)<260;
-if(v.shMagicMark){if(!circleBlocked(v.shMagicMark.x,v.shMagicMark.y,18)){v.x=v.shMagicMark.x;v.y=v.shMagicMark.y;v.sx=v.x;v.sy=v.y;v.shMagicMark=null;v.shMagicCharges--;v.shInvisibleUntil=now+2000;v.shMagicSpeedUntil=now+2000;v.shMagicCD=10;}}
-else if(threat){const hp=hunterPoint(),dx=v.x-hp.x,dy=v.y-hp.y,l=Math.hypot(dx,dy)||1;for(const range of [160,140,120,100]){const m={x:Math.max(24,Math.min(M.w-24,v.x+dx/l*range)),y:Math.max(24,Math.min(M.h-24,v.y+dy/l*range))};if(!circleBlocked(m.x,m.y,18)){v.shMagicMark=m;break;}}}
-}
-if(id==='offense'){
-if(v.shBallDash>0){stepOffenseDash(v,dt);return;}
-if(v.shBallCD<=0&&v.shBall>=9&&nearHunter(v)<250){const hp=hunterPoint(),dx=hp.x-v.x,dy=hp.y-v.y,l=Math.hypot(dx,dy)||1;v.shBallDir={x:dx/l,y:dy/l};v.shBallDash=1;v.shBallDistance=0;}
-}
-}
-function tick(dt){const now=performance.now();updateHunterOffenseKnockback(dt);if(playerRole==='survivor'){S.shSupportCD=Math.max(0,(S.shSupportCD||0)-dt);S.shMagicCD=Math.max(0,(S.shMagicCD||0)-dt);S.shBallCD=Math.max(0,(S.shBallCD||0)-dt);
-if(survivorVisual==='traveler'){if(nearHunter(S)<300){S.shTravelChase=(S.shTravelChase||0)+dt;if(S.shTravelChase>=15){const n=Math.floor(S.shTravelChase/15);S.shTravelStacks=Math.min(5,(S.shTravelStacks||0)+n);S.shTravelChase-=n*15;}}else S.shTravelChase=0;}
-if(survivorVisual==='offense'&&S.shBallDash>0)stepOffenseDash(S,dt);
-if(survivorVisual==='collector'&&S.soul)collectSoul();if(survivorVisual==='helper'&&S.soul&&(S.shSupportCD||0)<=0){const target=SURVIVORS().filter(v=>v!==S&&!v.down&&!v.escaped).sort((a,b)=>dist({x:S.sx,y:S.sy},a)-dist({x:S.sx,y:S.sy},b))[0];if(target&&dist({x:S.sx,y:S.sy},target)<=36){target.shSupportSpeedUntil=now+15000;target.shSupportDecodeUntil=now+30000;S.shSupportCD=40;say('魂が味方に触れ、補助を自動発動！');}}}
-SURVIVORS().forEach(v=>{if(v.shSupportSpeedUntil&&now>=v.shSupportSpeedUntil)v.shSupportSpeedUntil=0;if(v.shSupportDecodeUntil&&now>=v.shSupportDecodeUntil)v.shSupportDecodeUntil=0;});}
 function hooks(){
 const oldPick=window.pickSurvivor;if(oldPick)window.pickSurvivor=function(id){if(IDS.includes(id)&&!owns(id)){msg('このキャラクターは未購入です。3,508手掛かりで購入してください。');return;}return oldPick(id);};
 const syncSpiritButton=()=>{const spiritButton=document.getElementById('spirit');const show=playerRole==='survivor'&&state==='play'&&survivorVisual==='itako';document.body.classList.toggle('sh-hide-spirit',!show);if(spiritButton){spiritButton.style.setProperty('display',show?'block':'none','important');spiritButton.disabled=!show;}};const oldUI=window.updateGamblerUI;if(oldUI)window.updateGamblerUI=function(){oldUI();syncSpiritButton();const b=document.getElementById('skill');if(!b)return;if(playerRole==='survivor'&&state==='play'&&IDS.includes(survivorVisual)){b.style.display=survivorVisual==='collector'?'none':'block';b.disabled=false;if(survivorVisual==='traveler'){b.textContent=S.shSoulSwapUsed?'魂共鳴（使用済み）':(S.soul?'魂共鳴（位置交換）':'魂共鳴（魂化後に使用）');b.disabled=!!S.shSoulSwapUsed;}if(survivorVisual==='helper'){b.textContent=(S.shSupportCD>0?'補助 CD '+Math.ceil(S.shSupportCD)+'秒':'補助');b.disabled=!S.soul||S.shSupportCD>0;}if(survivorVisual==='magician'){b.textContent=S.shMagicMark?'印へ瞬間移動（残り'+S.shMagicCharges+'）':'マジックステッキ（残り'+S.shMagicCharges+'）';b.disabled=!S.shMagicMark&&(S.shMagicCD>0||S.shMagicCharges<=0);}if(survivorVisual==='offense'){b.textContent=S.shBallDash>0?'タックル中止':'タックル開始（ボール '+Math.floor(S.shBall||0)+'%）';b.disabled=S.shBallDash<=0&&(S.shBallCD>0||S.shBall<9);}}};
-const skillButton=document.getElementById('skill');if(skillButton)skillButton.addEventListener('click',e=>{if(playerRole==='survivor'&&state==='play'&&IDS.includes(survivorVisual)){e.preventDefault();e.stopImmediatePropagation();abilityNew();}},true);setInterval(syncSpiritButton,80);syncSpiritButton();
+const runtime=window.SoulHuntCharacterRuntime;if(runtime){runtime.register('survivor','doctor','specialUpdate',({dt,context})=>{const v=context&&context.actor;if(v)updateDoctorSpecial(v,dt,!!context.player);});runtime.register('survivor','mercenary','specialUpdate',({dt,context})=>{const v=context&&context.actor;if(v)updateMercenarySpecial(v,dt,!!context.player);});IDS.forEach(id=>{runtime.registerControl('survivor',id,'aiTimers',(v,context)=>{const handler=AI_TIMERS_HANDLERS[id];if(handler)handler(v,Math.max(0,Number(context.dt)||0));return true;});runtime.registerControl('survivor',id,'aiMovement',(v,context)=>{const handler=AI_MOVEMENT_HANDLERS[id];if(handler)handler(v,context);return true;});runtime.registerControl('survivor',id,'aiSkill',(v,context)=>{const handler=AI_SKILL_HANDLERS[id];if(handler)context.used=!!handler(v,context);return true;});runtime.registerControl('survivor',id,'aiDecode',(v,q,context)=>{const handler=AI_DECODE_HANDLERS[id];if(handler)handler(v,q,context);return true;});runtime.registerControl('survivor',id,'aiSoulStart',v=>{const handler=AI_SOUL_START_HANDLERS[id];if(handler)handler(v);return true;});runtime.registerControl('survivor',id,'aiSoulMove',(v,context)=>{const handler=AI_SOUL_MOVE_HANDLERS[id];if(handler)handler(v,context);return true;});runtime.registerControl('survivor',id,'aiMovementPost',(v,context)=>{const handler=AI_MOVEMENT_POST_HANDLERS[id];if(handler)handler(v,context);return true;});runtime.registerControl('survivor',id,'newSkill',()=>abilityNew(id));runtime.register('survivor',id,'aiPrepare',({context})=>{const v=context&&context.actor;if(roleOf(v)===id)prepareAIPassive(v);});runtime.register('survivor',id,'aiPostUpdate',({dt,context})=>{const v=context&&context.actor;if(roleOf(v)!==id)return;if(id==='doctor'||id==='mercenary')runtime.dispatchFor('survivor',id,'specialUpdate',dt,{actor:v,player:false});aiCollectorDecodeWhileSoul(v,dt);updateAIPassives(v,dt);});});Object.entries(NEW_CHARACTER_TICK_HANDLERS).forEach(([id,handler])=>runtime.register('survivor',id,'update',({dt})=>{if(playerRole==='survivor'&&state==='play'&&survivorVisual===id)handler(S,Math.max(0,Number(dt)||0),performance.now());}));}const skillButton=document.getElementById('skill');if(skillButton)skillButton.addEventListener('click',e=>{if(playerRole==='survivor'&&state==='play'&&IDS.includes(survivorVisual)){e.preventDefault();e.stopImmediatePropagation();invokeSurvivorSkill();}},true);setInterval(syncSpiritButton,80);syncSpiritButton();
 const oldAbility=window.ability;if(oldAbility)window.ability=function(){if(abilityNew())return;return oldAbility.apply(this,arguments);};
 const oldDecode=window.playerDecodeRateMultiplier;if(oldDecode)window.playerDecodeRateMultiplier=function(){let m=oldDecode();if(survivorVisual==='traveler')m*=1+(S.shTravelStacks||0)*.03;if(survivorVisual==='collector'){m*=1+(S.shFragments||0)*.02;if(S.decodeTarget&&(Number(S.decodeTarget.p)||0)>=50)m*=1.10;}if(Number(S.shSupportDecodeUntil)>performance.now())m*=1.10;if(survivorVisual==='magician')m*=.92;if(survivorVisual==='offense')m*=.8;if(survivorVisual==='offense')m*=1+Math.min(2,S.shRescueDecode||0)*.10;return m;};
 const oldMove=window.moveSmart;if(oldMove)window.moveSmart=function(o,dx,dy,speed,dt){let m=1;const id=roleOf(o),now=performance.now();if(id==='traveler'&&nearHunter(o)<300)m*=1.05;if(Number(o&&o.shHitSpeedUntil)>now)m*=1.17;if(Number(o&&o.shMagicSpeedUntil)>now)m*=1.15;if(Number(o&&o.shSupportSpeedUntil)>now)m*=1.10;return oldMove(o,dx,dy,speed*m,dt);};
 const oldDamage=window.applyHunterDamage;if(oldDamage)window.applyHunterDamage=function(v,amount){const id=roleOf(v),terrorImmune=id==='magician'&&Number(v.rescueProgress)>0;const out=oldDamage(v,terrorImmune&&Number(amount)>1?1:amount);if(out&&id==='traveler'){v.shHitSpeedUntil=performance.now()+2000;v.hitBoost=0;SURVIVORS().forEach(a=>a.shSupportDecodeUntil=performance.now()+7000);}return out;};
 const oldResolve=window.resolveHunterAttack;if(oldResolve)window.resolveHunterAttack=function(targetId){const target=typeof survivorById==='function'?survivorById(targetId):SURVIVORS().find(v=>String(v.id)===String(targetId));if(target&&roleOf(target)==='magician'&&Number(target.rescueProgress)>0){target.rescueProgress=0;target.rescueChairId=null;target.rescueTarget=null;const result=oldResolve.apply(this,arguments);if(result)say('マジシャン：救助恐怖を無効化！');return result;}return oldResolve.apply(this,arguments);};
-const oldAI=window.updateSecondSurvivorAI;if(oldAI)window.updateSecondSurvivorAI=function(dt,v){v=v||ALLY2;if(roleOf(v)==='offense'&&v.shBallDash>0){updateAIPassives(v,dt);return;}prepareAIPassive(v);const out=oldAI.apply(this,arguments);aiCollectorDecodeWhileSoul(v,dt);updateAIPassives(v,dt);return out;};
+const oldAI=window.updateSecondSurvivorAI;if(oldAI)window.updateSecondSurvivorAI=function(dt,v){v=v||ALLY2;const id=roleOf(v),runtime=window.SoulHuntCharacterRuntime;if(runtime&&id){runtime.dispatchFor('survivor',id,'aiPrepare',dt,{actor:v});}else prepareAIPassive(v);if(id==='offense'&&v.shBallDash>0){if(runtime&&id)runtime.dispatchFor('survivor',id,'aiPostUpdate',dt,{actor:v});else updateAIPassives(v,dt);return;}const out=oldAI.apply(this,arguments);if(runtime&&id){runtime.dispatchFor('survivor',id,'aiPostUpdate',dt,{actor:v});}else{aiCollectorDecodeWhileSoul(v,dt);updateAIPassives(v,dt);}return out;};
 const oldWindowVault=window.beginWindowVault;if(oldWindowVault)window.beginWindowVault=function(v){const ok=oldWindowVault.apply(this,arguments);if(ok&&roleOf(v)==='traveler'&&v.vaulting)v.vaulting.duration=Math.max(.2,v.vaulting.duration/1.2);return ok;};
 const oldPalletVault=window.beginSoulHuntPalletVault;if(oldPalletVault)window.beginSoulHuntPalletVault=function(v){const ok=oldPalletVault.apply(this,arguments);if(ok&&roleOf(v)==='traveler'&&v.palletVaulting)v.palletVaulting.duration=Math.max(.2,v.palletVaulting.duration/1.2);return ok;};
 const oldDropPallet=window.dropSoulHuntPallet;if(oldDropPallet)window.dropSoulHuntPallet=function(b,v){const before=Number(HN.stun)||0,ok=oldDropPallet.apply(this,arguments),after=Number(HN.stun)||0;if(ok&&roleOf(v)==='offense'&&after>before)HN.stun=Math.max(before,after*1.3);return ok;};
 const oldUpdate=window.update;if(oldUpdate)window.update=function(dt){const hold=playerRole==='survivor'&&survivorVisual==='collector'&&S.soul,dashLock=playerRole==='survivor'&&survivorVisual==='offense'&&S.shBallDash>0,ix=input.x,iy=input.y;if(dashLock){const steerLength=Math.hypot(ix,iy);S.shBallSteer=steerLength>.12?{x:ix,y:iy}:null;}if(hold||dashLock){input.x=0;input.y=0;}if(hold){S.soul=false;}try{const wasPlaying=state==='play';const r=oldUpdate.apply(this,arguments);if(wasPlaying&&playerRole==='survivor'&&Array.isArray(cps)){cps.forEach((c,i)=>{if(c.done&&!(S._shClueCipherRewards||[]).includes(i)){S._shClueCipherRewards=S._shClueCipherRewards||[];S._shClueCipherRewards.push(i);addClues(20,'暗号機完成');}});}if(hold){S.soul=true;input.x=ix;input.y=iy;const l=Math.hypot(ix,iy)||1;if(Math.hypot(ix,iy)>.08){S.en=Math.max(0,S.en-1.5*dt);const nx=Math.max(20,Math.min(M.w-20,S.sx+ix/l*185*dt)),ny=Math.max(20,Math.min(M.h-20,S.sy+iy/l*185*dt));if(typeof circleBlocked!=='function'||!circleBlocked(nx,S.sy,16))S.sx=nx;if(typeof circleBlocked!=='function'||!circleBlocked(S.sx,ny,16))S.sy=ny;}if(dist({x:S.sx,y:S.sy},S)>S.range||S.en<=0){S.soul=false;S.en=Math.max(0,S.en-12);say('魂が本体へ帰還しました。');}}tick(dt);status();return r;}finally{if(hold||dashLock){input.x=ix;input.y=iy;}if(S.shBallDash<=0)S.shBallSteer=null;}};
-const oldStart=window.startMatch;if(oldStart)window.startMatch=function(){const r=oldStart.apply(this,arguments);currentMatchKey=(account.id||'guest')+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);rewardSequence=0;matchRewardArmed=true;matchRewarded=false;S._shClueMatchRewarded=false;SURVIVORS().forEach(initV);initV(S);S.shBall=100;S.shMagicCharges=3;S.shFragments=0;S.shTravelStacks=0;S.shTravelChase=0;S.shSoulSwapUsed=false;S.shMagicMark=null;S.shSupportCD=0;window.__shCollectibleSouls=null;spawnCollectibles();S._shClueCipherRewards=[];S._shClueMatchRewarded=false;return r;};
+const oldStart=window.startMatch;if(oldStart)window.startMatch=function(){const r=oldStart.apply(this,arguments);currentMatchKey=(account.id||'guest')+'-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2,7);rewardSequence=0;matchRewardArmed=true;matchRewarded=false;S._shClueMatchRewarded=false;SURVIVORS().forEach(initV);initV(S);S.shBall=100;S.shMagicCharges=3;S.shFragments=0;S.shTravelStacks=0;S.shTravelChase=0;S.shSoulSwapUsed=false;S.shMagicMark=null;S.shSupportCD=0;window.__shCollectibleSouls=null;spawnCollectibles();S._shClueCipherRewards=[];S._shClueMatchRewarded=false;SURVIVORS().forEach(bindSurvivorRuntimeState);bindSurvivorRuntimeState(S);return r;};
 }
 function drawNewCharacter(v,px,py,scale=1){const id=roleOf(v)||survivorCharacterId(v),q=NEW[id];if(!q)return; x.save();x.translate(px,py);x.scale(scale,scale);x.lineJoin='round';x.fillStyle='rgba(0,0,0,.25)';x.beginPath();x.ellipse(0,42,22,6,0,0,Math.PI*2);x.fill();const colors={traveler:'#4e879f',helper:'#b18ac9',magician:'#493b76',collector:'#4e9d8c',offense:'#a66b3e'};x.fillStyle=colors[id];x.beginPath();x.moveTo(-12,-10);x.lineTo(-24,42);x.lineTo(-7,47);x.lineTo(0,24);x.lineTo(7,47);x.lineTo(24,42);x.lineTo(12,-10);x.closePath();x.fill();x.fillStyle='#eadbd1';x.beginPath();x.arc(0,-24,13,0,Math.PI*2);x.fill();x.fillStyle=id==='magician'?'#252036':id==='offense'?'#493d2d':'#26313c';x.beginPath();x.arc(0,-28,14,Math.PI,Math.PI*2);x.lineTo(14,-23);x.lineTo(-14,-23);x.fill();x.fillStyle='#fff';x.fillRect(-7,-25,3,2);x.fillRect(4,-25,3,2);x.strokeStyle=q.color;x.lineWidth=3;x.beginPath();if(id==='traveler'){x.moveTo(-22,-4);x.lineTo(-32,32);x.arc(-32,35,4,0,Math.PI*2);}else if(id==='helper'){x.moveTo(20,-2);x.lineTo(28,28);x.arc(28,30,4,0,Math.PI*2);}else if(id==='magician'){x.moveTo(-18,-36);x.lineTo(18,-36);x.moveTo(0,-36);x.lineTo(0,-48);}else if(id==='collector'){x.arc(20,5,8,0,Math.PI*2);}else{x.arc(0,7,18,0,Math.PI*2);}x.stroke();x.restore();}
 function installDrawing(){const old=window.drawSurvivorCharacter;if(!old)return;window.drawSurvivorCharacter=function(v,px,py,scale){const id=roleOf(v)||survivorCharacterId(v);if(NEW[id]){const invisible=Number(v&&v.shInvisibleUntil)>performance.now();x.save();if(invisible)x.globalAlpha=.18;try{return drawNewCharacter(v,px,py,scale);}finally{x.restore();}}return old(v,px,py,scale);};}

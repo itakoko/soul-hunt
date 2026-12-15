@@ -72,6 +72,17 @@ async function checkRole(role) {
   if (role === "survivor") await page.locator("#pickItako").evaluate(el => el.click());
   await page.locator("#pickFlab").evaluate(el => el.click());
   await page.waitForFunction(expected => document.body.classList.contains(expected), `${role}-player`);
+  const activeScope = await page.evaluate(playerSide => ({
+    side: window.SoulHuntCharacterRuntime?.getActive(playerSide)?.side,
+    id: window.SoulHuntCharacterRuntime?.getActive(playerSide)?.id,
+    opposingSide: window.SoulHuntCharacterRuntime?.getActive(playerSide === 'hunter' ? 'survivor' : 'hunter')?.side,
+    opposingId: window.SoulHuntCharacterRuntime?.getActive(playerSide === 'hunter' ? 'survivor' : 'hunter')?.id,
+    hasAttack: window.SoulHuntCharacterRuntime?.getScope('hunter','flab')?.controls.has('hAttack') || false,
+    hasSoul: window.SoulHuntCharacterRuntime?.getScope('survivor','itako')?.controls.has('soul') || false
+  }), role === 'hunter' ? 'hunter' : 'survivor');
+  if (activeScope.id !== (role === 'hunter' ? 'flab' : 'itako') || activeScope.opposingId !== (role === 'hunter' ? 'itako' : 'flab') || (role === 'hunter' ? !activeScope.hasAttack : !activeScope.hasSoul)) {
+    throw new Error("Selected character controls were not isolated/activated: " + JSON.stringify(activeScope));
+  }
   await page.waitForFunction(() => typeof window.__shOpenPersonality === "function");
   await page.waitForFunction(() => typeof window.updateSecondSurvivorAI === "function");
   await page.waitForFunction(() => typeof window.__shUpdateSecondSurvivorAIImpl === "function");
@@ -290,6 +301,160 @@ async function checkNewCharacterRuntime(id) {
 }
 
 
+async function checkLegacyCharacterScopes() {
+  const survivorIds = ["itako", "gambler", "doctor", "mercenary"];
+  const survivorButtons = {
+    itako: "#pickItako", gambler: "#pickGambler",
+    doctor: "#pickDoctor", mercenary: "#pickMercenary"
+  };
+  for (const id of survivorIds) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("https://esm.sh/**", route => route.abort());
+    await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+    await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+    await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#sh-home-menu");
+    await page.locator("#sh-menu-demo").evaluate(el => el.click());
+    await page.waitForSelector("#hunterSelect");
+    await page.locator("#roleSurvivor").evaluate(el => el.click());
+    await page.locator(survivorButtons[id]).evaluate(el => el.click());
+    await page.locator("#pickFlab").evaluate(el => el.click());
+    await page.waitForFunction(() => document.body.classList.contains("survivor-player"));
+    const result = await page.evaluate(characterId => {
+      const runtime = window.SoulHuntCharacterRuntime;
+      const scope = runtime?.getScope("survivor", characterId);
+      const bound = scope?.actors.get("player:bound-fields");
+      return {
+        active: runtime?.getActive("survivor")?.id,
+        skill: scope?.controls.has("skill"),
+        soul: scope?.controls.has("soul"),
+        bound: !!bound,
+        positionBound: !!bound && ["x","y","prevX","prevY","faceX","faceY","sx","sy"].every(k => Object.hasOwn(bound,k)),
+        positionsMatch: !!bound && bound.x === S.x && bound.y === S.y && bound.sx === S.sx && bound.sy === S.sy
+      };
+    }, id);
+    if (result.active !== id || !result.skill || !result.soul || !result.bound ||
+        !result.positionBound || !result.positionsMatch) {
+      throw new Error("Legacy survivor character scope is incomplete for " + id + ": " + JSON.stringify(result));
+    }
+
+    // Exercise the actual on-screen skill button for each original survivor.
+    await page.evaluate(characterId => {
+      S.soul=false;
+      if (characterId === "itako") { S.have=["走者"]; S.eq="走者"; S.cd=0; }
+      if (characterId === "gambler") { S.en=100; S.gamblerPending=false; S.gamblerNextCost=45; S.gamblerCD=0; }
+      if (characterId === "doctor") { S.hp=1; S.doctorCharges=0; S.doctorActive=false; S.doctorProgress=0; }
+      if (characterId === "mercenary") {
+        const w=walls[0];
+        if (!w) throw new Error("No wall available for Mercenary skill smoke test");
+        S.x=w.x>=60?w.x-35:w.x+w.w+35;
+        S.y=w.y+w.h/2;
+        S.faceX=1; S.faceY=0;
+        S.elbowCharges=3; S.elbowCooldown=0; S.elbowDash=0;
+      }
+    }, id);
+    await page.waitForFunction(characterId => {
+      const b=document.getElementById("skill");
+      return !!b && getComputedStyle(b).display!=="none" && !b.disabled;
+    }, id);
+    await page.locator("#skill").evaluate(el => el.click());
+    const skillResult = await page.waitForFunction(characterId => {
+      if (characterId === "itako") return S.cd>=4.5;
+      if (characterId === "gambler") return S.gamblerCD>=29.5 && S.en>=55 && S.en<=100;
+      if (characterId === "doctor") return S.doctorActive===true;
+      if (characterId === "mercenary") return S.elbowDash>0 && S.elbowCharges===2;
+      return false;
+    }, id, { timeout: 2500 }).then(() => true).catch(() => false);
+    if (!skillResult) {
+      const stateAfterSkill = await page.evaluate(() => ({
+        cd:S.cd,gamblerCD:S.gamblerCD,en:S.en,doctorActive:S.doctorActive,
+        elbowDash:S.elbowDash,elbowCharges:S.elbowCharges,
+        buttonText:document.getElementById("skill")?.textContent,
+        buttonDisabled:document.getElementById("skill")?.disabled
+      }));
+      throw new Error(id + " on-screen skill button did not activate its own ability: " + JSON.stringify(stateAfterSkill));
+    }
+    if (errors.length) throw new Error(id + " legacy survivor browser errors: " + errors.join("; "));
+    await page.close();
+  }
+
+  for (const id of ["flab", "ivy"]) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("https://esm.sh/**", route => route.abort());
+    await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+    await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+    await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#sh-home-menu");
+    await page.locator("#sh-menu-demo").evaluate(el => el.click());
+    await page.waitForSelector("#hunterSelect");
+    await page.locator("#roleHunter").evaluate(el => el.click());
+    await page.locator(id === "ivy" ? "#pickIvy" : "#pickFlab").evaluate(el => el.click());
+    await page.waitForFunction(() => document.body.classList.contains("hunter-player"));
+    const before = await page.evaluate(characterId => {
+      const runtime = window.SoulHuntCharacterRuntime;
+      const scope = runtime?.getScope("hunter", characterId);
+      const bound = scope?.actors.get("hunter-main:bound-fields");
+      return {
+        active: runtime?.getActive("hunter")?.id,
+        attack: scope?.controls.has("hAttack"),
+        soul: scope?.controls.has("hSoul"),
+        soulReturn: scope?.controls.has("hSoulReturn"),
+        bound: !!bound,
+        positionBound: !!bound && ["x","y","sx","sy","dirX","dirY"].every(k => Object.hasOwn(bound,k)),
+        positionsMatch: !!bound && bound.x === HN.x && bound.y === HN.y && bound.sx === HN.sx && bound.sy === HN.sy
+      };
+    }, id);
+    if (before.active !== id || !before.attack || !before.soul || !before.soulReturn ||
+        !before.bound || !before.positionBound || !before.positionsMatch) {
+      throw new Error("Hunter character scope is incomplete for " + id + ": " + JSON.stringify(before));
+    }
+    await page.evaluate(() => {
+      window.__hSoulClickCount = 0;
+      document.getElementById("hSoul").addEventListener("click", () => window.__hSoulClickCount++);
+    });
+    await page.locator("#hSoul").evaluate(el => el.click());
+    const toggled = await page.evaluate(characterId => {
+      const button=document.getElementById("hSoul");
+      const afterClick=characterId === "flab" ? HN.fourControl : HN.soul;
+      const directResult=afterClick?null:window.SoulHuntCharacterRuntime?.invokeActiveCharacterControl("hunter",characterId,"hSoul");
+      return {
+        active: window.SoulHuntCharacterRuntime?.getActive("hunter")?.id,
+        playerRole, state, hunterVisual,
+        registered: window.SoulHuntCharacterRuntime?.getScope("hunter",characterId)?.controls.has("hSoul"),
+        buttonDisabled:button?.disabled, clickCount:window.__hSoulClickCount,
+        afterClick, directResult,
+        afterDirect:characterId === "flab" ? HN.fourControl : HN.soul
+      };
+    }, id);
+    if (!toggled.afterClick) throw new Error(id + " soul control did not activate through its own scope: " + JSON.stringify(toggled));
+    await page.waitForFunction(() => !document.getElementById("hSoulReturn").disabled);
+    await page.evaluate(() => {
+      window.__hSoulReturnClickCount = 0;
+      document.getElementById("hSoulReturn").addEventListener("click", () => window.__hSoulReturnClickCount++);
+    });
+    await page.locator("#hSoulReturn").evaluate(el => el.click());
+    const returned = await page.evaluate(characterId => {
+      const button=document.getElementById("hSoulReturn");
+      const result=characterId === "flab" ? !HN.fourControl : !HN.soul;
+      const directResult=result?null:window.SoulHuntCharacterRuntime?.invokeActiveCharacterControl("hunter",characterId,"hSoulReturn");
+      return {
+        result, afterDirect:characterId === "flab" ? !HN.fourControl : !HN.soul,
+        active:window.SoulHuntCharacterRuntime?.getActive("hunter")?.id,
+        registered:window.SoulHuntCharacterRuntime?.getScope("hunter",characterId)?.controls.has("hSoulReturn"),
+        buttonDisabled:button?.disabled,clickCount:window.__hSoulReturnClickCount,
+        soul:HN.soul,fourControl:HN.fourControl,returnCD:hunterSoulReturnCD,directResult
+      };
+    }, id);
+    if (!returned.result) throw new Error(id + " soul return control did not work through its own scope: " + JSON.stringify(returned));
+    if (errors.length) throw new Error(id + " hunter browser errors: " + errors.join("; "));
+    await page.close();
+  }
+}
+
 async function openMatchAs(role) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors = [];
@@ -342,9 +507,11 @@ async function checkIdoraMatchIntegration() {
       state: window.__SH_IDORA_INTEGRATION__?.getState()?.active,
       active: window.__SH_IDORA_INTEGRATION__?.isActive(),
       diagnostics: window.__SH_IDORA_INTEGRATION__?.getDiagnostics(),
-      hunterPlayer: document.body.classList.contains('hunter-player')
+      hunterPlayer: document.body.classList.contains('hunter-player'),
+      scopeId: window.SoulHuntCharacterRuntime?.getActive('hunter')?.id,
+      scopeEngineBound: window.SoulHuntCharacterRuntime?.getScope('hunter','idora')?.state.engine === window.__SH_IDORA_INTEGRATION__?.getState()
     }));
-    if (!startDiagnostics.integration || !startDiagnostics.state || !startDiagnostics.active || !startDiagnostics.hunterPlayer) {
+    if (!startDiagnostics.integration || !startDiagnostics.state || !startDiagnostics.active || !startDiagnostics.hunterPlayer || startDiagnostics.scopeId !== 'idora' || !startDiagnostics.scopeEngineBound) {
       throw new Error("Idora match did not activate: " + JSON.stringify(startDiagnostics));
     }
     await page.waitForFunction(() => getComputedStyle(document.getElementById('hunterSkills')).display === 'grid');
@@ -428,15 +595,31 @@ async function checkIdoraMatchIntegration() {
       throw new Error("Idora follower attack/soul controls are not usable: " + JSON.stringify(beforeAttack));
     }
     await page.locator("#hAttack").click();
-    // Idora now has a deliberate wind-up before resolving the hit.
-    await page.waitForTimeout(300);
+    // Wait for the game simulation to advance through the deliberate wind-up.
+    // A fixed wall-clock sleep can be shorter than 0.22 simulation seconds on a
+    // busy headless runner even while the browser itself remains responsive.
+    await page.waitForFunction(() =>
+      window.__SH_IDORA_INTEGRATION__?.getDiagnostics().attackPhase === "recovery",
+      null, { timeout: 1800 });
+    const attackStarted = await page.evaluate(() => ({
+      phase: window.__SH_IDORA_INTEGRATION__.getDiagnostics().attackPhase,
+      scopeId: window.SoulHuntCharacterRuntime?.getActive('hunter')?.id
+    }));
+    if (attackStarted.phase !== 'recovery' || attackStarted.scopeId !== 'idora') {
+      throw new Error("Idora attack button did not enter the Idora-owned attack state: " + JSON.stringify(attackStarted));
+    }
     const hit = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
-      return { hp:S.hp, hitStun:s.companion.hitStun, attackCooldown:s.companion.attackCooldown, gauge:s.body.gauge };
+      return { hp:S.hp, hitStun:s.companion.hitStun, attackCooldown:s.companion.attackCooldown, gauge:s.body.gauge,
+        target:{x:S.x,y:S.y,hitInvuln:S.hitInvuln,alive:S.alive,down:S.down}, diagnostics:window.__SH_IDORA_INTEGRATION__.getDiagnostics() };
     });
     if (hit.hp !== 1 || !(hit.hitStun > 1.8 && hit.hitStun <= 2.2) ||
         !(hit.attackCooldown > 0 && hit.attackCooldown <= 1) || hit.gauge !== 50) {
       throw new Error("Idora follower attack did not separate hit stun from re-attack cooldown: " + JSON.stringify({beforeAttack,hit}));
+    }
+    const idoraCooldownLabel = await page.locator("#hAttack").textContent();
+    if (!idoraCooldownLabel.startsWith("操作硬直 ")) {
+      throw new Error("Idora's own per-actor hit-stun label was overwritten by the legacy hunter HUD: " + idoraCooldownLabel);
     }
     // The normal hunter attack cooldown expires before the 2.2s hit-control lock.
     await page.waitForTimeout(1050);
@@ -451,10 +634,14 @@ async function checkIdoraMatchIntegration() {
       };
     });
     if (!(independentTimers.hitStun > 0.8) || independentTimers.attackCooldown !== 0 ||
-        independentTimers.attackDisabled || !independentTimers.soulDisabled || !independentTimers.wallDisabled) {
-      throw new Error("Idora hit-stun and re-attack controls were not independent: " + JSON.stringify(independentTimers));
+        !independentTimers.attackDisabled || !independentTimers.soulDisabled || !independentTimers.wallDisabled) {
+      throw new Error("Idora hit-stun must keep attack input locked after its cooldown expires: " + JSON.stringify(independentTimers));
     }
     await page.waitForTimeout(1200);
+    const recoveredAttack = await page.locator("#hAttack").isDisabled();
+    if (recoveredAttack) {
+      throw new Error("Idora attack remained disabled after hit-stun expired");
+    }
     await page.locator("#hSoul").click();
     await page.evaluate(() => { input.x = 1; input.y = 0; });
     await page.waitForTimeout(650);
@@ -578,6 +765,45 @@ async function checkIdoraMatchIntegration() {
     await page.close();
   }
 }
+
+async function checkIdoraToLegacyHunterControlRestore() {
+  for (const hunterId of ["flab", "ivy"]) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const errors = [];
+    await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; });
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("https://esm.sh/**", route => route.abort());
+    await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+    await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+    await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#sh-home-menu");
+    await page.locator("#sh-menu-demo").evaluate(el => el.click());
+    await page.waitForSelector("#hunterSelect");
+    await page.locator("#roleHunter").evaluate(el => el.click());
+    await page.waitForSelector("#pickIdora");
+    await page.locator("#pickIdora").evaluate(el => el.click());
+    await page.waitForFunction(() => window.__SH_IDORA_INTEGRATION__?.isActive());
+    await page.evaluate(id => window.startMatch(id), hunterId);
+    await page.waitForFunction(id => state === "play" && hunterVisual === id &&
+      window.SoulHuntCharacterRuntime?.getActive("hunter")?.id === id, hunterId);
+    await page.waitForTimeout(200);
+    const restored = await page.evaluate(() => ({
+      active: window.__SH_IDORA_INTEGRATION__?.isActive(),
+      scope: window.SoulHuntCharacterRuntime?.getActive("hunter")?.id,
+      soulDisabled: document.getElementById("hSoul").disabled,
+      soulDisplay: getComputedStyle(document.getElementById("hSoul")).display
+    }));
+    if (restored.active || restored.scope !== hunterId || restored.soulDisabled || restored.soulDisplay === "none") {
+      throw new Error("Idora did not restore " + hunterId + " shared controls: " + JSON.stringify(restored));
+    }
+    await page.locator("#hSoul").evaluate(el => el.click());
+    const toggled = await page.evaluate(id => id === "flab" ? HN.fourControl : HN.soul, hunterId);
+    if (!toggled) throw new Error(hunterId + " soul control stayed disabled after leaving Idora");
+    if (errors.length) throw new Error("Idora-to-" + hunterId + " switch browser errors: " + errors.join("; "));
+    await page.close();
+  }
+}
+
 
 async function checkIvyStoneTransferChase() {
   const { page, errors } = await openMatchAs("survivor");
@@ -857,8 +1083,10 @@ try {
   await checkRole("hunter");
   await checkHomeCharacterShop();
   await checkNewSurvivors();
+  await checkLegacyCharacterScopes();
   await checkAIMovementAndCarry();
   await checkIdoraMatchIntegration();
+  await checkIdoraToLegacyHunterControlRestore();
   await checkIvyStoneTransferChase();
   for (const id of ["traveler", "helper", "magician", "collector", "offense"]) {
     await checkNewCharacterRuntime(id);

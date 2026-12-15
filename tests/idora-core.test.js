@@ -266,6 +266,19 @@ test('AI survivor soul state has one owner and cannot flicker each frame', () =>
   assert.match(movement, /soulReentryCD=3\.0/);
 });
 
+test('Idora only owns shared hunter controls while active and restores them after exit', () => {
+  assert.match(integrationSource, /const legacyCoreControlState = new Map\(\)/);
+  assert.match(integrationSource, /function captureLegacyCoreControls\(\)/);
+  assert.match(integrationSource, /function restoreLegacyCoreControls\(\)/);
+  const core = integrationSource.slice(integrationSource.indexOf('// These three controls are shared with Flaballow/Ivy.'),
+    integrationSource.indexOf("setButton('idoraConvey'"));
+  assert.match(core, /if \(show\) \{[\s\S]*captureLegacyCoreControls\(\)/);
+  assert.match(core, /setButton\('hAttack'/);
+  assert.match(core, /setButton\('hSoul'/);
+  assert.match(core, /setButton\('hSoulReturn'/);
+  assert.match(core, /\} else \{\s*restoreLegacyCoreControls\(\)/);
+});
+
 test('Idora integration rejects attack input and disables attack UI during hit stun', () => {
   assert.match(integrationSource, /a\.attackCooldown > 0 \|\| Number\(a\.hitStun\) > 0/);
   assert.match(integrationSource, /f\.attackCooldown > 0 \|\| Number\(f\.hitStun\) > 0/);
@@ -275,8 +288,8 @@ test('Idora integration rejects attack input and disables attack UI during hit s
 
 test('Idora integration restores legacy hunter controls and captures their soul actions', () => {
   assert.match(integrationSource, /Restore the exact previous inline display even when switching directly/);
-  assert.match(integrationSource, /hunterSoulToggle\(\);/);
-  assert.match(integrationSource, /returnHunterSoulToBody\(\);/);
+  assert.match(integrationSource, /invokeIdoraControl\('hSoul', hunterSoulToggle\)/);
+  assert.match(integrationSource, /invokeIdoraControl\('hSoulReturn', returnHunterSoulToBody\)/);
   assert.match(integrationSource, /grid-template-columns','repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(integrationSource, /Attack overlap Convey/);
 });
