@@ -1473,10 +1473,6 @@
       }
     }, true);
   }
-  installUI();
-  root.__SH_IDORA_INTEGRATION__ = {
-    getState: () => game.state,
-    start: () => root.startMatch('idora'),
   function applyOffenseTackle(push, dirX, dirY) {
     if (!active()) return null;
     const a = actor();
@@ -1523,6 +1519,11 @@
     if (k.elapsed >= k.duration) a.knockback = null;
     syncHunterFromActor();
   }
+
+  installUI();
+  root.__SH_IDORA_INTEGRATION__ = {
+    getState: () => game.state,
+    start: () => root.startMatch('idora'),
     attack: attackControlled,
     applyOffenseTackle,
     switchControl: id => { const ok = Idora.switchControl(game.state,id); if(ok)syncHunterFromActor(); return ok; },
