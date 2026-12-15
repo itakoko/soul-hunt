@@ -719,9 +719,13 @@
       game.ui.style.setProperty('right','max(12px, env(safe-area-inset-right))','important');
       game.ui.style.setProperty('left','auto','important');
       game.ui.style.setProperty('top','auto','important');
-      game.ui.style.setProperty('bottom','max(12px, env(safe-area-inset-bottom))','important');
-      game.ui.style.setProperty('width','min(340px, 46vw)','important');
-      game.ui.style.setProperty('max-height','min(58vh, 470px)','important');
+      // Lift controls above the bottom-edge gesture zone on short landscape screens.
+      game.ui.style.setProperty('bottom','calc(max(12px, env(safe-area-inset-bottom)) + 64px)','important');
+      game.ui.style.setProperty('width','min(340px, calc(100vw - 24px))','important');
+      game.ui.style.setProperty('max-height','min(56vh, 440px)','important');
+      game.ui.style.setProperty('box-sizing','border-box','important');
+      game.ui.style.setProperty('overscroll-behavior','contain','important');
+      game.ui.style.setProperty('touch-action','pan-y','important');
       game.ui.style.setProperty('overflow-y','auto','important');
       game.ui.style.setProperty('grid-template-columns','repeat(2, minmax(0, 1fr))','important');
       game.ui.style.setProperty('grid-auto-flow','row','important');
