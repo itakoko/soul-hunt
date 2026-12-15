@@ -557,6 +557,26 @@ test('new survivor passive updates are split into per-character tick handlers',(
 });
 
 
+test('all nine survivor scopes bind body position, facing, and soul position independently',()=>{
+ const ids=['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense'];
+ const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
+ const block=source.match(/SURVIVOR_RUNTIME_FIELDS=Object\.freeze\(\{([\s\S]*?)\n\}\);/)?.[1]||'';
+ for(const id of ids){
+  const line=block.split('\n').find(row=>row.trim().startsWith(id+':'));
+  assert.ok(line,'Missing runtime fields for '+id);
+  for(const field of ['x','y','prevX','prevY','faceX','faceY','sx','sy','soul','ai']){
+   assert.ok(line.includes("'"+field+"'"),id+' does not bind '+field);
+  }
+ }
+ const actor={x:10,y:20,prevX:9,prevY:19,faceX:1,faceY:0,sx:30,sy:40,soul:false,ai:{mode:'decode'}};
+ const fields=['x','y','prevX','prevY','faceX','faceY','sx','sy','soul','ai'];
+ const itako=R.bindActorState('survivor','itako',actor,fields,'player');
+ actor.x=80;actor.y=90;actor.sx=100;actor.sy=110;actor.faceX=-1;actor.soul=true;
+ const doctor=R.bindActorState('survivor','doctor',actor,fields,'player');
+ assert.deepEqual([doctor.x,doctor.y,doctor.sx,doctor.sy,doctor.faceX,doctor.soul],[10,20,30,40,1,false]);
+ assert.deepEqual([itako.x,itako.y,itako.sx,itako.sy,itako.faceX,itako.soul],[80,90,100,110,-1,true]);
+});
+ 
 test('all nine survivor scopes bind their character-specific legacy fields at match start',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
  assert.match(source,/itako:\['soul',[^\]]*'have','eq','cd','decoy'\]/);
