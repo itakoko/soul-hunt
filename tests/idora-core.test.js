@@ -181,6 +181,27 @@ test('Idora management HUD (preaching/follower count) is visible only to the hun
   assert.match(integrationSource, /if \(show\) \{[\s\S]*?status\.textContent = '操作：'[\s\S]*?' \/ 信者：'/);
 });
 
+test('manual Ivy soul form does not auto-return at the legacy body-distance boundary', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(source, /if\(playerRole!=='hunter'&&d\(\{x:HN\.sx,y:HN\.sy\},HN\)>HN\.range\)/);
+});
+
+test('Idora AI uses the same wind-up attack cycle and supports chair pickup/seat objectives', () => {
+  assert.match(integrationSource, /attackControlled\(\);/);
+  assert.match(integrationSource, /advanceControlledAttack\(dt\);/);
+  assert.match(integrationSource, /getHunterObjective\?\.\(\)/);
+  assert.match(integrationSource, /tryHunterPickup\?\.\(\)/);
+  assert.match(integrationSource, /getHunterChairTarget\?\.\(\)/);
+  assert.match(integrationSource, /tryHunterSeat\?\.\(\)/);
+});
+
+test('Idora follower can receive Offense tackle knockback', () => {
+  assert.match(integrationSource, /function applyOffenseTackle\(/);
+  assert.match(integrationSource, /function advanceOffenseTackle\(/);
+  const source = fs.readFileSync(path.join(__dirname, '..', 'survivor-characters-v1.js'), 'utf8');
+  assert.match(source, /idoraRuntime\.applyOffenseTackle\?\.\(push,dirX,dirY\)/);
+});
+
 test('Idora integration shares hunter attack geometry and uses obstacle-aware follower routing', () => {
   assert.match(integrationSource, /root\.hunterAttackGeometry\(v, origin\.x, origin\.y, facingX, facingY\)/);
   assert.match(integrationSource, /root\.aiFindPath\(proxy, target, proxy\)/);
