@@ -319,9 +319,18 @@
     })[0];
     if (best && best.id !== s.controlledId) Idora.switchControl(s, best.id);
     const controlled = actor();
-    if (controlled && controlled.kind !== 'body' && controlled.attackCooldown <= 0) {
+    if (controlled && controlled.kind !== 'body') {
       const prey = nearestSurvivor(controlled, controlled.kind === 'parasite' ? controlled.hostId : null);
-      if (prey && prey.distance <= Idora.CONFIG.attackRange) hitWithFollower(controlled, prey.v);
+      if (prey) {
+        // AI must actively path the selected follower toward its prey. Previously
+        // it only attempted a hit when already in range, leaving the follower
+        // stationary after control switched away from the body.
+        if (prey.distance > Idora.CONFIG.attackRange && controlled.hitStun <= 0) {
+          moveActor(controlled, prey.v, Idora.CONFIG.followerSpeed, dt);
+        } else if (controlled.attackCooldown <= 0 && prey.distance <= Idora.CONFIG.attackRange) {
+          hitWithFollower(controlled, prey.v);
+        }
+      }
     }
     syncHunterFromActor();
   }
