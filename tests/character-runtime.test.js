@@ -376,9 +376,9 @@ test('keyboard controls use the same active-character router as touch buttons',(
 test('new survivor skills register and invoke through their own character scope',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
  assert.match(source,/registerControl\('survivor',id,'newSkill'/);
- assert.match(source,/invokeActiveCharacterControl\('survivor',survivorVisual,'newSkill'\)/);
+ assert.match(source,/runtime\.registerControl\('survivor',id,'newSkill',\(\)=>abilityNew\(id\)\)/);
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
- assert.match(index,/function invokeSurvivorSkill\(\)/);
+ assert.match(index,/function invokeSurvivorSkill\(\)[\s\S]*invokeActiveCharacterControl\('survivor',id,'newSkill'\)/);
  assert.match(index,/if\(e\.key==='r'\)invokeSurvivorSkill\(\)/);
 });
 
@@ -388,7 +388,7 @@ test('new survivor skill implementations are separated by character',()=>{
  for(const name of ['Traveler','Helper','Magician','Offense'])assert.match(source,new RegExp('function use'+name+'Skill\\('));
  assert.match(source,/const NEW_SKILL_HANDLERS=Object\.freeze\(/);
  for(const id of ['traveler','helper','magician','collector','offense'])assert.match(source,new RegExp(id+':(?:use[A-Za-z]+Skill|\\(\\)=>false)'));
- assert.match(source,/function abilityNew\(\)[\s\S]*NEW_SKILL_HANDLERS\[survivorVisual\]/);
+ assert.match(source,/function abilityNew\(characterId=survivorVisual\)[\s\S]*NEW_SKILL_HANDLERS\[characterId\]/);
 });
 
 
