@@ -301,6 +301,91 @@ async function checkNewCharacterRuntime(id) {
 }
 
 
+async function checkLegacyCharacterScopes() {
+  const survivorIds = ["itako", "gambler", "doctor", "mercenary"];
+  const survivorButtons = {
+    itako: "#pickItako", gambler: "#pickGambler",
+    doctor: "#pickDoctor", mercenary: "#pickMercenary"
+  };
+  for (const id of survivorIds) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("https://esm.sh/**", route => route.abort());
+    await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+    await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+    await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#sh-home-menu");
+    await page.locator("#sh-menu-demo").evaluate(el => el.click());
+    await page.waitForSelector("#hunterSelect");
+    await page.locator("#roleSurvivor").evaluate(el => el.click());
+    await page.locator(survivorButtons[id]).evaluate(el => el.click());
+    await page.locator("#pickFlab").evaluate(el => el.click());
+    await page.waitForFunction(() => document.body.classList.contains("survivor-player"));
+    const result = await page.evaluate(characterId => {
+      const runtime = window.SoulHuntCharacterRuntime;
+      const scope = runtime?.getScope("survivor", characterId);
+      const bound = scope?.actors.get("player:bound-fields");
+      return {
+        active: runtime?.getActive("survivor")?.id,
+        skill: scope?.controls.has("skill"),
+        soul: scope?.controls.has("soul"),
+        bound: !!bound,
+        positionBound: !!bound && ["x","y","prevX","prevY","faceX","faceY","sx","sy"].every(k => Object.hasOwn(bound,k)),
+        positionsMatch: !!bound && bound.x === S.x && bound.y === S.y && bound.sx === S.sx && bound.sy === S.sy
+      };
+    }, id);
+    if (result.active !== id || !result.skill || !result.soul || !result.bound ||
+        !result.positionBound || !result.positionsMatch) {
+      throw new Error("Legacy survivor character scope is incomplete for " + id + ": " + JSON.stringify(result));
+    }
+    if (errors.length) throw new Error(id + " legacy survivor browser errors: " + errors.join("; "));
+    await page.close();
+  }
+
+  for (const id of ["flab", "ivy"]) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("https://esm.sh/**", route => route.abort());
+    await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+    await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+    await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#sh-home-menu");
+    await page.locator("#sh-menu-demo").evaluate(el => el.click());
+    await page.waitForSelector("#hunterSelect");
+    await page.locator("#roleHunter").evaluate(el => el.click());
+    await page.locator(id === "ivy" ? "#pickIvy" : "#pickFlab").evaluate(el => el.click());
+    await page.waitForFunction(() => document.body.classList.contains("hunter-player"));
+    const before = await page.evaluate(characterId => {
+      const runtime = window.SoulHuntCharacterRuntime;
+      const scope = runtime?.getScope("hunter", characterId);
+      const bound = scope?.actors.get("hunter-main:bound-fields");
+      return {
+        active: runtime?.getActive("hunter")?.id,
+        attack: scope?.controls.has("hAttack"),
+        soul: scope?.controls.has("hSoul"),
+        soulReturn: scope?.controls.has("hSoulReturn"),
+        bound: !!bound,
+        positionBound: !!bound && ["x","y","sx","sy","dirX","dirY"].every(k => Object.hasOwn(bound,k)),
+        positionsMatch: !!bound && bound.x === HN.x && bound.y === HN.y && bound.sx === HN.sx && bound.sy === HN.sy
+      };
+    }, id);
+    if (before.active !== id || !before.attack || !before.soul || !before.soulReturn ||
+        !before.bound || !before.positionBound || !before.positionsMatch) {
+      throw new Error("Hunter character scope is incomplete for " + id + ": " + JSON.stringify(before));
+    }
+    await page.locator("#hSoul").evaluate(el => el.click());
+    const toggled = await page.evaluate(characterId => characterId === "flab" ? HN.fourControl : HN.soul, id);
+    if (!toggled) throw new Error(id + " soul control did not activate through its own scope");
+    await page.locator("#hSoulReturn").evaluate(el => el.click());
+    const returned = await page.evaluate(characterId => characterId === "flab" ? !HN.fourControl : !HN.soul, id);
+    if (!returned) throw new Error(id + " soul return control did not work through its own scope");
+    if (errors.length) throw new Error(id + " hunter browser errors: " + errors.join("; "));
+    await page.close();
+  }
+}
+
 async function openMatchAs(role) {
   const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
   const errors = [];
@@ -886,6 +971,7 @@ try {
   await checkRole("hunter");
   await checkHomeCharacterShop();
   await checkNewSurvivors();
+  await checkLegacyCharacterScopes();
   await checkAIMovementAndCarry();
   await checkIdoraMatchIntegration();
   await checkIvyStoneTransferChase();
