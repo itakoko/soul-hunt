@@ -13,15 +13,15 @@ offense:{name:'オフェンス',role:'粘着職',icon:'🏉',color:'#c58c54',lor
 };
 const IDS=Object.keys(NEW);
 const SURVIVOR_RUNTIME_FIELDS=Object.freeze({
- itako:['soul','sx','sy','en','range','soulTarget','soulInitialized','ai','spiritIndex','spiritCD','spiritCooldown','spiritActive','spiritTargetId','spiritRevealUntil','have','eq','cd','decoy'],
- gambler:['soul','sx','sy','en','range','soulTarget','soulInitialized','ai','gamblerStacks','gamblerCD','gamblerPending','gamblerNextCost','gamblerFailure','gamblerReveal'],
- doctor:['soul','sx','sy','en','range','soulTarget','soulInitialized','ai','doctorProgress','doctorCharges','doctorActive'],
- mercenary:['soul','sx','sy','en','range','soulTarget','soulInitialized','ai','elbowCharges','elbowDash','elbowCooldown','adrenaline'],
- traveler:['soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shTravelChase','shTravelStacks','shSoulSwapUsed','shHitSpeedUntil'],
- helper:['soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shSupportCD','shSupportSpeedUntil','shSupportDecodeUntil','shSupportTargetId'],
- magician:['soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shMagicCharges','shMagicCD','shMagicMark','shInvisibleUntil','shMagicSpeedUntil'],
- collector:['soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shFragments','shCollectibleTargetId'],
- offense:['soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shBall','shBallCD','shBallDash','shBallDistance','shBallDir','shBallSteer','shRescueDecode']
+ itako:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','spiritIndex','spiritCD','spiritCooldown','spiritActive','spiritTargetId','spiritRevealUntil','have','eq','cd','decoy'],
+ gambler:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','gamblerStacks','gamblerCD','gamblerPending','gamblerNextCost','gamblerFailure','gamblerReveal'],
+ doctor:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','doctorProgress','doctorCharges','doctorActive'],
+ mercenary:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','elbowCharges','elbowDash','elbowCooldown','adrenaline'],
+ traveler:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shTravelChase','shTravelStacks','shSoulSwapUsed','shHitSpeedUntil'],
+ helper:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shSupportCD','shSupportSpeedUntil','shSupportDecodeUntil','shSupportTargetId'],
+ magician:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shMagicCharges','shMagicCD','shMagicMark','shInvisibleUntil','shMagicSpeedUntil'],
+ collector:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shFragments','shCollectibleTargetId'],
+ offense:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shBall','shBallCD','shBallDash','shBallDistance','shBallDir','shBallSteer','shRescueDecode']
 });
 function bindSurvivorRuntimeState(v){
  const runtime=window.SoulHuntCharacterRuntime;
