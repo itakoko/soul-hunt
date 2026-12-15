@@ -581,7 +581,7 @@ test('all nine survivor scopes bind their character-specific legacy fields at ma
  const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
  assert.match(source,/itako:\\['x','y','prevX','prevY','faceX','faceY','soul',[^\\]]*'have','eq','cd','decoy'\\]/);
  for(const id of ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense']){
-  assert.match(source,new RegExp(id+":\\['soul','sx','sy','en','range','soulTarget','soulInitialized','ai'"));
+  assert.match(source,new RegExp(id+":\\['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai'"));
  }
  assert.match(source,/function bindSurvivorRuntimeState\(v\)/);
  assert.match(source,/SURVIVORS\(\)\.forEach\(bindSurvivorRuntimeState\);bindSurvivorRuntimeState\(S\)/);
@@ -590,7 +590,7 @@ test('all nine survivor scopes bind their character-specific legacy fields at ma
 test('isolated runtime and character module cache keys are wired into the game page',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  assert.match(index,/character-runtime\.js\?v=20261215-5/);
- assert.match(index,/survivor-characters-v1\.js\?v=20261215-19/);
+ assert.match(index,/survivor-characters-v1\.js\?v=20261215-20/);
  assert.match(index,/survivor-skill-handlers\.js\?v=20261215-1/);
  assert.match(index,/hunter-characters-v1\.js\?v=20261215-10/);
  assert.match(index,/idora-integration\.js\?v=20261215-3/);
