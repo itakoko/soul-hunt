@@ -393,7 +393,7 @@ async function checkLegacyCharacterScopes() {
         afterDirect:characterId === "flab" ? HN.fourControl : HN.soul
       };
     }, id);
-    if (!toggled.afterClick && !toggled.afterDirect) throw new Error(id + " soul control did not activate through its own scope: " + JSON.stringify(toggled));
+    if (!toggled.afterClick) throw new Error(id + " soul control did not activate through its own scope: " + JSON.stringify(toggled));
     await page.locator("#hSoulReturn").evaluate(el => el.click());
     const returned = await page.evaluate(characterId => characterId === "flab" ? !HN.fourControl : !HN.soul, id);
     if (!returned) throw new Error(id + " soul return control did not work through its own scope");
