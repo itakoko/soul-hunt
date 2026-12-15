@@ -1463,7 +1463,7 @@ function survivorAIState(){
  const scoped=runtime.actorState('survivor',id,'survivor-1-ai',{...AI_SURVIVOR_DEFAULTS,...AI_SURVIVOR_DYNAMIC_DEFAULTS});
   // AI_SURVIVOR_DEFAULTS is deep-cloned by actorState for each character+actor.
  // Do not reattach shared AI.survivor objects: mutable memory must stay scoped.
- if(AI.survivor.aiPersonalityBuild)scoped.aiPersonalityBuild=AI.survivor.aiPersonalityBuild;
+ // Personality build is already cloned into this character scope by actorState.
  return scoped;
 }
 function hunterAIState(){
@@ -1472,7 +1472,7 @@ function hunterAIState(){
  const scoped=runtime.actorState('hunter',id,'hunter-ai-main',{...AI_HUNTER_DEFAULTS,...AI_HUNTER_DYNAMIC_DEFAULTS});
   // AI_HUNTER_DEFAULTS is deep-cloned by actorState for each hunter character.
  // Keep mutable profile/memory state inside that character's own scope.
- if(AI.hunter.aiPersonalityBuild)scoped.aiPersonalityBuild=AI.hunter.aiPersonalityBuild;
+ // Hunter personality build remains owned by this hunter scope.
  return scoped;
 }
 attachAIProfile(ALLY2,'survivor-2');
