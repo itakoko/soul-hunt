@@ -229,6 +229,23 @@ test('survivor and hunter AI decision brains are isolated by character runtime s
  assert.doesNotMatch(hunterDecision,/AI\.hunter/);
 });
 
+test('AI profile, memory, and personality build objects are not reattached across character scopes',()=>{
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ assert.match(index,/const AI_SURVIVOR_DEFAULTS=JSON\.parse\(JSON\.stringify\(AI\.survivor\)\)/);
+ assert.match(index,/const AI_HUNTER_DEFAULTS=JSON\.parse\(JSON\.stringify\(AI\.hunter\)\)/);
+ assert.doesNotMatch(index,/scoped\.(?:profile|memory|aiPersonalityBuild)=AI\.(?:survivor|hunter)\.(?:profile|memory|aiPersonalityBuild)/);
+ const seed={profile:{traits:['teamwork']},memory:{lastTargetId:'s2'},aiPersonalityBuild:{points:{up:3}}};
+ const survivorA=R.actorState('survivor','itako','survivor-2-ai',seed);
+ const survivorB=R.actorState('survivor','doctor','survivor-2-ai',seed);
+ survivorA.memory.lastTargetId='s3';
+ survivorA.aiPersonalityBuild.points.up=9;
+ assert.equal(survivorB.memory.lastTargetId,'s2');
+ assert.equal(survivorB.aiPersonalityBuild.points.up,3);
+ assert.notEqual(survivorA.profile,survivorB.profile);
+ assert.notEqual(survivorA.memory,survivorB.memory);
+ assert.notEqual(survivorA.aiPersonalityBuild,survivorB.aiPersonalityBuild);
+});
+
 test('hunter runtime scopes include dynamic traits, vault, carry, possession, and character state fields',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','hunter-characters-v1.js'),'utf8');
  assert.match(source,/HUNTER_RUNTIME_DYNAMIC_DEFAULTS=Object\.freeze\(/);
