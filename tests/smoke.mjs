@@ -595,13 +595,17 @@ async function checkIdoraMatchIntegration() {
       throw new Error("Idora follower attack/soul controls are not usable: " + JSON.stringify(beforeAttack));
     }
     await page.locator("#hAttack").click();
-    // Idora now has a deliberate wind-up before resolving the hit.
-    await page.waitForTimeout(300);
+    // Wait for the game simulation to advance through the deliberate wind-up.
+    // A fixed wall-clock sleep can be shorter than 0.22 simulation seconds on a
+    // busy headless runner even while the browser itself remains responsive.
+    await page.waitForFunction(() =>
+      window.__SH_IDORA_INTEGRATION__?.getDiagnostics().attackPhase === "recovery",
+      null, { timeout: 1800 });
     const attackStarted = await page.evaluate(() => ({
       phase: window.__SH_IDORA_INTEGRATION__.getDiagnostics().attackPhase,
       scopeId: window.SoulHuntCharacterRuntime?.getActive('hunter')?.id
     }));
-    if (!['windup','recovery'].includes(attackStarted.phase) || attackStarted.scopeId !== 'idora') {
+    if (attackStarted.phase !== 'recovery' || attackStarted.scopeId !== 'idora') {
       throw new Error("Idora attack button did not enter the Idora-owned attack state: " + JSON.stringify(attackStarted));
     }
     const hit = await page.evaluate(() => {
