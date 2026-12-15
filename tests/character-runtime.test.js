@@ -365,8 +365,13 @@ test('survivor skill router gives every character its own guarded handler',()=>{
  });
  assert.deepEqual(Array.from(api.ids),['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense']);
  assert.equal(new Set(api.ids.map(id=>handlers[id])).size,api.ids.length);
- handlers.gambler('g'); handlers.doctor('d'); handlers.mercenary('m'); handlers.traveler('t');
- assert.deepEqual(calls,[['gambler','g'],['doctor','d'],['mercenary','m'],['base','t']]);
+ handlers.gambler('g'); handlers.doctor('d'); handlers.mercenary('m');
+ assert.equal(handlers.traveler('t'),false);
+ assert.equal(handlers.helper('h'),false);
+ assert.equal(handlers.magician('m'),false);
+ assert.equal(handlers.collector('c'),false);
+ assert.equal(handlers.offense('o'),false);
+ assert.deepEqual(calls,[['gambler','g'],['doctor','d'],['mercenary','m']]);
  assert.equal(Object.isFrozen(handlers),true);
 });
 
