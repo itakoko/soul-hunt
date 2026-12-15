@@ -1772,7 +1772,7 @@ else if(Number(S.kneeJerkTailUntil)>performance.now())base*=1.08;if(survivorVisu
       moveSelectedFlabSoul(dt);
     }else if(HN.soul){
       moveHunterSoul(input.x,input.y,HN.boost>0?window.SOUL_HUNT_BALANCE.hunter.soulBoostMove:window.SOUL_HUNT_BALANCE.hunter.soulMove,dt);
-      if(d({x:HN.sx,y:HN.sy},HN)>HN.range){HN.soul=false;HN.sx=HN.x;HN.sy=HN.y;say('魂が離れすぎたため帰還');}
+      if(playerRole!=='hunter'&&d({x:HN.sx,y:HN.sy},HN)>HN.range){HN.soul=false;HN.sx=HN.x;HN.sy=HN.y;say('魂が離れすぎたため帰還');}
     }else{
       if(Math.hypot(input.x,input.y)>.08){const fl=Math.hypot(input.x,input.y);HN.dirX=input.x/fl;HN.dirY=input.y/fl;}
       let ox=HN.x,oy=HN.y;

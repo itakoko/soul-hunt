@@ -234,7 +234,7 @@
     return Math.max(.1, base * (Number(root.__shPersonaEffects?.recovery) || 1));
   }
   function attackControlled() {
-    if (!active() || playerRole !== 'hunter') return false;
+    if (!active() || (playerRole !== 'hunter' && playerRole !== 'survivor')) return false;
     const a = actor();
     if (!a || a.kind === 'body') { sayIdora('イドーラ本体は攻撃できません。信者へ操作を切り替えてください'); return false; }
     if (a.attackCooldown > 0 || Number(a.hitStun) > 0 ||
@@ -300,6 +300,37 @@
   function aiDecision(dt) {
     if (!active() || playerRole !== 'survivor') return;
     const s = game.state, body = s.body;
+    const team = root.soulHuntTeamState;
+    const current = actor();
+    const carrying = !!team?.isHunterCarrying?.();
+    if (carrying) {
+      const chair = team?.getHunterChairTarget?.();
+      if (chair && current) {
+        if (current.soulActive) { Idora.returnSoulToBody(s, current.id); }
+        const pos = actorPosition(current);
+        if (Math.hypot(chair.x - pos.x, chair.y - pos.y) <= 92) {
+          syncHunterFromActor();
+          team?.tryHunterSeat?.();
+        } else {
+          moveActor(current, chair, Idora.CONFIG.bodySpeed, dt);
+          syncHunterFromActor();
+        }
+      }
+      return;
+    }
+    const objective = team?.getHunterObjective?.();
+    if (objective?.kind === 'pickup' && current) {
+      if (current.soulActive) Idora.returnSoulToBody(s, current.id);
+      const pos = actorPosition(current);
+      if (Math.hypot(objective.x - pos.x, objective.y - pos.y) <= 82) {
+        syncHunterFromActor();
+        team?.tryHunterPickup?.();
+      } else {
+        moveActor(current, objective, Idora.CONFIG.bodySpeed, dt);
+        syncHunterFromActor();
+      }
+      return;
+    }
     const target = nearestSurvivor(body);
     if (!target) return;
     if (s.parasiteCooldown <= 0 && s.followers.length < Idora.CONFIG.maxFollowers) {
@@ -327,8 +358,13 @@
         // stationary after control switched away from the body.
         if (prey.distance > Idora.CONFIG.attackRange && controlled.hitStun <= 0) {
           moveActor(controlled, prey.v, Idora.CONFIG.followerSpeed, dt);
-        } else if (controlled.attackCooldown <= 0 && prey.distance <= Idora.CONFIG.attackRange) {
-          hitWithFollower(controlled, prey.v);
+        } else if (controlled.attackCooldown <= 0 && prey.distance <= Idora.CONFIG.attackRange &&
+                   (!game.attack || (game.attack.phase !== 'windup' && game.attack.phase !== 'recovery'))) {
+          const dx = prey.v.x - actorPosition(controlled).x;
+          const dy = prey.v.y - actorPosition(controlled).y;
+          const len = Math.hypot(dx, dy) || 1;
+          controlled.dirX = dx / len; controlled.dirY = dy / len;
+          attackControlled();
         }
       }
     }
@@ -683,9 +719,13 @@
       game.ui.style.setProperty('right','max(12px, env(safe-area-inset-right))','important');
       game.ui.style.setProperty('left','auto','important');
       game.ui.style.setProperty('top','auto','important');
-      game.ui.style.setProperty('bottom','max(12px, env(safe-area-inset-bottom))','important');
-      game.ui.style.setProperty('width','min(340px, 46vw)','important');
-      game.ui.style.setProperty('max-height','min(58vh, 470px)','important');
+      // Lift controls above the bottom-edge gesture zone on short landscape screens.
+      game.ui.style.setProperty('bottom','calc(max(12px, env(safe-area-inset-bottom)) + 64px)','important');
+      game.ui.style.setProperty('width','min(340px, calc(100vw - 24px))','important');
+      game.ui.style.setProperty('max-height','min(56vh, 440px)','important');
+      game.ui.style.setProperty('box-sizing','border-box','important');
+      game.ui.style.setProperty('overscroll-behavior','contain','important');
+      game.ui.style.setProperty('touch-action','pan-y','important');
       game.ui.style.setProperty('overflow-y','auto','important');
       game.ui.style.setProperty('grid-template-columns','repeat(2, minmax(0, 1fr))','important');
       game.ui.style.setProperty('grid-auto-flow','row','important');
@@ -818,8 +858,10 @@
     }
     const status = document.getElementById('idoraStatus');
     if (status) {
-      status.style.display = active() ? 'block' : 'none';
-      if (active()) {
+      // The Idora management/status HUD is hunter-only. Survivor vitals and state HUDs
+      // are separate elements and must remain visible while this panel is hidden.
+      status.style.display = show ? 'block' : 'none';
+      if (show) {
         const current = actor();
         const form = current?.kind === 'body' ? 'イドーラ本体' :
           current?.kind === 'companion' ? '原生信者' : '寄生信者';
@@ -1005,9 +1047,11 @@
       // has completed. The legacy tick can still reconcile HN/actor positions;
       // resolving before it allowed the shared hunter pass to overwrite the
       // controlled follower state before hit/cooldown were committed.
-      advanceControlledAttack(dt);
-      if (game.attack?.phase === 'recovery' && (!actor() || actor().attackRecovery <= 0)) game.attack = null;
     }
+    advanceOffenseTackle(dt);
+    // Both human Idora and AI Idora use the same visible wind-up / hit / recovery cycle.
+    advanceControlledAttack(dt);
+    if (game.attack?.phase === 'recovery' && (!actor() || actor().attackRecovery <= 0)) game.attack = null;
     followActors(dt);
     if (playerRole === 'hunter') enforceControlledRange(dt);
     if (playerRole !== 'hunter') syncHunterFromActor();
@@ -1429,11 +1473,59 @@
       }
     }, true);
   }
+  function applyOffenseTackle(push, dirX, dirY) {
+    if (!active()) return null;
+    const a = actor();
+    if (!a || !a.alive) return null;
+    const pos = actorPosition(a);
+    const length = Math.hypot(dirX, dirY) || 1;
+    const dx = dirX / length, dy = dirY / length;
+    const distance = Math.max(0, Math.min(300, Number(push) || 0));
+    let allowed = 0, blocked = false;
+    const proxy = { x: pos.x, y: pos.y };
+    for (let d = 3; d <= distance; d += 3) {
+      const test = { x: pos.x + dx*d, y: pos.y + dy*d };
+      if (test.x < 20 || test.x > M.w-20 || test.y < 20 || test.y > M.h-20 ||
+          (typeof root.circleBlocked === 'function' && root.circleBlocked(test.x,test.y,18, HN))) {
+        blocked = true; break;
+      }
+      allowed = d;
+    }
+    a.knockback = { startX:pos.x, startY:pos.y, targetX:pos.x+dx*allowed,
+      targetY:pos.y+dy*allowed, elapsed:0, duration:Math.max(.28,Math.min(.68,.24+allowed/650)),
+      soul:!!a.soulActive };
+    a.hitStun = Math.max(Number(a.hitStun)||0, Math.max(.9,Math.min(2.5,.9+allowed/160)));
+    return { blocked: blocked || allowed < distance-.5, distance: allowed };
+  }
+  function advanceOffenseTackle(dt) {
+    const a = actor(), k = a?.knockback;
+    if (!k) return;
+    k.elapsed = Math.min(k.duration, k.elapsed + Math.max(0,Number(dt)||0));
+    const t = k.duration > 0 ? k.elapsed/k.duration : 1;
+    const eased = 1 - Math.pow(1-t,3);
+    const desired = {x:k.startX+(k.targetX-k.startX)*eased,y:k.startY+(k.targetY-k.startY)*eased};
+    const pos = actorPosition(a), proxy = {x:pos.x,y:pos.y};
+    const dx=desired.x-pos.x,dy=desired.y-pos.y,len=Math.hypot(dx,dy);
+    if (len > .1) {
+      if (a.soulActive) {
+        proxy.x += dx; proxy.y += dy;
+        a.soulX = Math.max(18,Math.min(M.w-18,proxy.x));
+        a.soulY = Math.max(18,Math.min(M.h-18,proxy.y));
+      } else {
+        moveSolid(proxy,dx/len,dy/len,Math.max(1,len/Math.max(.016,Number(dt)||.016)),dt);
+        a.x=proxy.x; a.y=proxy.y;
+      }
+    }
+    if (k.elapsed >= k.duration) a.knockback = null;
+    syncHunterFromActor();
+  }
+
   installUI();
   root.__SH_IDORA_INTEGRATION__ = {
     getState: () => game.state,
     start: () => root.startMatch('idora'),
     attack: attackControlled,
+    applyOffenseTackle,
     switchControl: id => { const ok = Idora.switchControl(game.state,id); if(ok)syncHunterFromActor(); return ok; },
     toggleSoul: () => { const a=actor(); return !!a && Idora.toggleSoul(game.state,a.id); },
     createParasite: id => { const v=byId(id); return v && Idora.createParasite(game.state,v,game.state.elapsed,survivorId(v)); },

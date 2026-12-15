@@ -285,7 +285,10 @@ function stepOffenseDash(v,dt){
  if(dist(v,hunter)<56){
   const run=Number(v.shBallDistance)||0,nx=hunter.x-v.x,ny=hunter.y-v.y,l=Math.hypot(nx,ny)||1;
   const dirX=nx/l,dirY=ny/l,push=Math.min(260,Math.max(55,run*.7));
-  const knockback=beginHunterOffenseKnockback(push,dirX,dirY);
+  const idoraRuntime=window.__SH_IDORA_INTEGRATION__;
+  const knockback=idoraRuntime?.isActive?.()
+    ? (idoraRuntime.applyOffenseTackle?.(push,dirX,dirY)||beginHunterOffenseKnockback(push,dirX,dirY))
+    : beginHunterOffenseKnockback(push,dirX,dirY);
   const rescued=knockback.blocked?!!window.soulHuntTeamState?.rescueCarriedByTackle?.(v):false;
   if(!rescued&&v===S)say(knockback.blocked?'タックル成功！ハンターが壁際でのけぞりました。':'タックル成功！ハンターを押し戻しました。');
   stopOffenseDash(v);
