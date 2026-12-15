@@ -588,3 +588,25 @@ test('each survivor player skill button dispatches to its own character handler'
  assert.match(source,/skillButton\.addEventListener\('click',e=>\{[\s\S]*invokeSurvivorSkill\(\)/);
  assert.match(index,/registerControl\('survivor',id,'skill',[\s\S]*survivorSkillHandlers\?\.\[id\]/);
 });
+
+test('all nine survivor skill controls are invoked only inside their own active scope',()=>{
+ const ids=['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense'];
+ const seen=[];
+ ids.forEach(id=>R.registerControl('survivor',id,'skill',()=>seen.push(id)));
+ ids.forEach(id=>{
+  R.activate('survivor',id);
+  assert.equal(R.invokeActiveCharacterControl('survivor',id,'skill'),true);
+  const other=ids.find(q=>q!==id);
+  assert.equal(R.invokeActiveCharacterControl('survivor',other,'skill'),false);
+ });
+ assert.deepEqual(seen,ids);
+});
+
+test('every character-prefixed survivor skill field is included in its runtime binding inventory',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
+ const block=source.match(/SURVIVOR_RUNTIME_FIELDS=Object\.freeze\(\{([\s\S]*?)\n\}\);/)?.[1]||'';
+ const bound=new Set(Array.from(block.matchAll(/'([A-Za-z_$][\w$]*)'/g),m=>m[1]));
+ const referenced=new Set(Array.from(source.matchAll(/\b(?:S|v|target|a)\.((?:sh|gambler|doctor|elbow|adrenaline|spirit)[A-Za-z0-9_$]*)/g),m=>m[1]));
+ const missing=Array.from(referenced).filter(key=>!bound.has(key));
+ assert.deepEqual(missing,[]);
+});
