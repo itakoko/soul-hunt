@@ -1335,7 +1335,12 @@
   const soulButton = document.getElementById('hSoul');
   if (soulButton) soulButton.addEventListener('click', event => {
     if (active()) {
-      event.preventDefault(); event.stopImmediatePropagation(); invokeIdoraControl('hSoul', toggleControlledSoul);
+      event.preventDefault(); event.stopImmediatePropagation();
+      // The shared runtime registry can be between character-scope transitions
+      // while the match UI is already live. Never let that transient registry
+      // state swallow the primary soul toggle: the active Idora integration is
+      // the authoritative owner of this control.
+      if (!invokeIdoraControl('hSoul', toggleControlledSoul)) toggleControlledSoul();
       return;
     }
     // Capture the click before other shared-panel handlers. This keeps the
