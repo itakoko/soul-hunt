@@ -818,8 +818,10 @@
     }
     const status = document.getElementById('idoraStatus');
     if (status) {
-      status.style.display = active() ? 'block' : 'none';
-      if (active()) {
+      // The Idora management/status HUD is hunter-only. Survivor vitals and state HUDs
+      // are separate elements and must remain visible while this panel is hidden.
+      status.style.display = show ? 'block' : 'none';
+      if (show) {
         const current = actor();
         const form = current?.kind === 'body' ? 'イドーラ本体' :
           current?.kind === 'companion' ? '原生信者' : '寄生信者';
