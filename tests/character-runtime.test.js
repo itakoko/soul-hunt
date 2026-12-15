@@ -697,3 +697,11 @@ test('legacy survivor skill router fails closed when an original skill dependenc
  assert.equal(handlers.mercenary(),false);
  assert.throws(()=>isolatedWindow.SoulHuntSurvivorSkillHandlers.create({}),/Missing Itako ability handler/);
 });
+
+
+test('touch skill button uses the same per-character dispatcher as the keyboard',()=>{
+ const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
+ assert.match(index,/function invokeSurvivorSkill\(\)[\s\S]*return runtime\.invokeActiveCharacterControl\('survivor',id,'newSkill'\)/);
+ assert.match(index,/document\.getElementById\('skill'\)\.addEventListener\('click',\(\)=>invokeSurvivorSkill\(\)\)/);
+ assert.match(index,/if\(e\.key==='r'\)invokeSurvivorSkill\(\)/);
+});
