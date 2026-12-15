@@ -10,6 +10,7 @@
 
   const game = { state: null, removalTask: null, parasiteMode: false, wallAngle: 0, wallPlacementActive: false, ui: null, conveyBlockedUntil: 0, attack: null, updateTicks: 0, lastUpdateDt: 0, attackAdvanceTicks: 0, lastAttackAdvance: null };
   const legacyControlDisplay = new Map();
+  const legacyCoreControlState = new Map();
   const legacyButtonLayout = new Map();
   const legacyPanelLayout = new Map();
   const active = () => !!game.state && game.state.active && state === 'play' && hunterVisual === 'idora';
@@ -615,6 +616,43 @@
       }
     });
   }
+  function captureLegacyCoreControls() {
+    ['hAttack','hSoul','hSoulReturn'].forEach(id => {
+      const el = document.getElementById(id);
+      if (!el || legacyCoreControlState.has(id)) return;
+      legacyCoreControlState.set(id, {
+        disabled: el.disabled,
+        textContent: el.textContent,
+        hidden: el.hidden,
+        ariaHidden: el.getAttribute('aria-hidden'),
+        display: el.style.getPropertyValue('display'),
+        displayPriority: el.style.getPropertyPriority('display'),
+        visibility: el.style.getPropertyValue('visibility'),
+        visibilityPriority: el.style.getPropertyPriority('visibility'),
+        pointerEvents: el.style.getPropertyValue('pointer-events'),
+        pointerEventsPriority: el.style.getPropertyPriority('pointer-events')
+      });
+    });
+  }
+  function restoreLegacyCoreControls() {
+    for (const [id, saved] of legacyCoreControlState) {
+      const el = document.getElementById(id);
+      if (!el) continue;
+      el.disabled = saved.disabled;
+      el.textContent = saved.textContent;
+      el.hidden = saved.hidden;
+      if (saved.ariaHidden == null) el.removeAttribute('aria-hidden');
+      else el.setAttribute('aria-hidden', saved.ariaHidden);
+      [['display',saved.display,saved.displayPriority],
+       ['visibility',saved.visibility,saved.visibilityPriority],
+       ['pointer-events',saved.pointerEvents,saved.pointerEventsPriority]].forEach(([property,value,priority]) => {
+        if (value) el.style.setProperty(property,value,priority);
+        else el.style.removeProperty(property);
+      });
+    }
+    legacyCoreControlState.clear();
+  }
+
   function refreshUI() {
     if (!game.ui) return;
     const show = active() && playerRole === 'hunter';
@@ -739,9 +777,17 @@
       if (label) el.textContent = label;
       el.setAttribute('aria-hidden', show && visible ? 'false' : 'true');
     };
-    setButton('hAttack', attackVisible, attackLabel, attackReady);
-    setButton('hSoul', !!a, a?.soulActive ? '魂化解除' : '魂化', !hitStunned);
-    setButton('hSoulReturn', !!(a && a.soulActive), '魂を本体へ戻す', !hitStunned);
+    // These three controls are shared with Flaballow/Ivy. Only Idora may
+    // rewrite them while Idora is active; restore their exact legacy state
+    // when leaving Idora, and never disable them from an inactive refresh.
+    if (show) {
+      captureLegacyCoreControls();
+      setButton('hAttack', attackVisible, attackLabel, attackReady);
+      setButton('hSoul', !!a, a?.soulActive ? '魂化解除' : '魂化', !hitStunned);
+      setButton('hSoulReturn', !!(a && a.soulActive), '魂を本体へ戻す', !hitStunned);
+    } else {
+      restoreLegacyCoreControls();
+    }
     // Keep the adjacent skill inert while the return control is active so a
     // narrow touch target cannot accidentally trigger both actions.
     setButton('idoraConvey', !!a && otherActors && !a.soulActive,
