@@ -575,6 +575,8 @@ test('Doctor and Mercenary special updates dispatch through their own character 
 test('Mercenary dash update ignores actors without an active dash',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  assert.match(index,/if\(!\(v\.elbowDash>0\)\)return;/);
+});
+
 test('each survivor player skill button dispatches to its own character handler',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
@@ -585,6 +587,4 @@ test('each survivor player skill button dispatches to its own character handler'
  assert.match(source,/function invokeSurvivorSkill\(\)[\s\S]*invokeCharacterControl\('survivor','skill',ability\)/);
  assert.match(source,/skillButton\.addEventListener\('click',e=>\{[\s\S]*invokeSurvivorSkill\(\)/);
  assert.match(index,/registerControl\('survivor',id,'skill',[\s\S]*survivorSkillHandlers\?\.\[id\]/);
-});
-
 });
