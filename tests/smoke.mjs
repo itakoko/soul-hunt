@@ -724,6 +724,43 @@ async function checkIdoraMatchIntegration() {
   }
 }
 
+async function checkIdoraToFlabControlRestore() {
+  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const errors = [];
+  await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; });
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("https://esm.sh/**", route => route.abort());
+  await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+  await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+  await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#sh-home-menu");
+  await page.locator("#sh-menu-demo").evaluate(el => el.click());
+  await page.waitForSelector("#hunterSelect");
+  await page.locator("#roleHunter").evaluate(el => el.click());
+  await page.waitForSelector("#pickIdora");
+  await page.locator("#pickIdora").evaluate(el => el.click());
+  await page.waitForFunction(() => window.__SH_IDORA_INTEGRATION__?.isActive());
+  await page.evaluate(() => window.startMatch("flab"));
+  await page.waitForFunction(() => state === "play" && hunterVisual === "flab" &&
+    window.SoulHuntCharacterRuntime?.getActive("hunter")?.id === "flab");
+  await page.waitForTimeout(200);
+  const restored = await page.evaluate(() => ({
+    active: window.__SH_IDORA_INTEGRATION__?.isActive(),
+    scope: window.SoulHuntCharacterRuntime?.getActive("hunter")?.id,
+    soulDisabled: document.getElementById("hSoul").disabled,
+    soulDisplay: getComputedStyle(document.getElementById("hSoul")).display,
+    returnDisabled: document.getElementById("hSoulReturn").disabled
+  }));
+  if (restored.active || restored.scope !== "flab" || restored.soulDisabled || restored.soulDisplay === "none") {
+    throw new Error("Idora did not restore Flaballow's shared controls: " + JSON.stringify(restored));
+  }
+  await page.locator("#hSoul").evaluate(el => el.click());
+  const toggled = await page.evaluate(() => HN.fourControl);
+  if (!toggled) throw new Error("Flaballow soul control stayed disabled after leaving Idora");
+  if (errors.length) throw new Error("Idora-to-Flaballow switch browser errors: " + errors.join("; "));
+  await page.close();
+}
+
 async function checkIvyStoneTransferChase() {
   const { page, errors } = await openMatchAs("survivor");
   const before = await page.evaluate(() => {
@@ -1005,6 +1042,7 @@ try {
   await checkLegacyCharacterScopes();
   await checkAIMovementAndCarry();
   await checkIdoraMatchIntegration();
+  await checkIdoraToFlabControlRestore();
   await checkIvyStoneTransferChase();
   for (const id of ["traveler", "helper", "magician", "collector", "offense"]) {
     await checkNewCharacterRuntime(id);
