@@ -339,6 +339,43 @@ async function checkLegacyCharacterScopes() {
         !result.positionBound || !result.positionsMatch) {
       throw new Error("Legacy survivor character scope is incomplete for " + id + ": " + JSON.stringify(result));
     }
+
+    // Exercise the actual on-screen skill button for each original survivor.
+    await page.evaluate(characterId => {
+      S.soul=false;
+      if (characterId === "itako") { S.have=["走者"]; S.eq="走者"; S.cd=0; }
+      if (characterId === "gambler") { S.en=100; S.gamblerPending=false; S.gamblerNextCost=45; S.gamblerCD=0; }
+      if (characterId === "doctor") { S.hp=1; S.doctorCharges=0; S.doctorActive=false; S.doctorProgress=0; }
+      if (characterId === "mercenary") {
+        const w=walls[0];
+        if (!w) throw new Error("No wall available for Mercenary skill smoke test");
+        S.x=w.x>=60?w.x-35:w.x+w.w+35;
+        S.y=w.y+w.h/2;
+        S.faceX=1; S.faceY=0;
+        S.elbowCharges=3; S.elbowCooldown=0; S.elbowDash=0;
+      }
+    }, id);
+    await page.waitForFunction(characterId => {
+      const b=document.getElementById("skill");
+      return !!b && getComputedStyle(b).display!=="none" && !b.disabled;
+    }, id);
+    await page.locator("#skill").evaluate(el => el.click());
+    const skillResult = await page.waitForFunction(characterId => {
+      if (characterId === "itako") return S.cd===5;
+      if (characterId === "gambler") return S.gamblerCD===30 && S.en<100;
+      if (characterId === "doctor") return S.doctorActive===true;
+      if (characterId === "mercenary") return S.elbowDash>0 && S.elbowCharges===2;
+      return false;
+    }, id, { timeout: 2500 }).then(() => true).catch(() => false);
+    if (!skillResult) {
+      const stateAfterSkill = await page.evaluate(() => ({
+        cd:S.cd,gamblerCD:S.gamblerCD,en:S.en,doctorActive:S.doctorActive,
+        elbowDash:S.elbowDash,elbowCharges:S.elbowCharges,
+        buttonText:document.getElementById("skill")?.textContent,
+        buttonDisabled:document.getElementById("skill")?.disabled
+      }));
+      throw new Error(id + " on-screen skill button did not activate its own ability: " + JSON.stringify(stateAfterSkill));
+    }
     if (errors.length) throw new Error(id + " legacy survivor browser errors: " + errors.join("; "));
     await page.close();
   }
