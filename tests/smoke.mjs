@@ -362,7 +362,7 @@ async function checkLegacyCharacterScopes() {
     await page.locator("#skill").evaluate(el => el.click());
     const skillResult = await page.waitForFunction(characterId => {
       if (characterId === "itako") return S.cd===5;
-      if (characterId === "gambler") return S.gamblerCD===30 && S.en<100;
+      if (characterId === "gambler") return S.gamblerCD===30 && S.en>=55 && S.en<=100;
       if (characterId === "doctor") return S.doctorActive===true;
       if (characterId === "mercenary") return S.elbowDash>0 && S.elbowCharges===2;
       return false;
