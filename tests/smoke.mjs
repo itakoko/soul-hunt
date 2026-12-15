@@ -394,6 +394,7 @@ async function checkLegacyCharacterScopes() {
       };
     }, id);
     if (!toggled.afterClick) throw new Error(id + " soul control did not activate through its own scope: " + JSON.stringify(toggled));
+    await page.waitForFunction(() => !document.getElementById("hSoulReturn").disabled);
     await page.evaluate(() => {
       window.__hSoulReturnClickCount = 0;
       document.getElementById("hSoulReturn").addEventListener("click", () => window.__hSoulReturnClickCount++);
