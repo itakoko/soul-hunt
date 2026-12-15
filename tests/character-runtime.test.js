@@ -579,10 +579,18 @@ test('all nine survivor scopes bind body position, facing, and soul position ind
  
 test('all nine survivor scopes bind their character-specific legacy fields at match start',()=>{
  const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
- assert.match(source,/itako:\\['x','y','prevX','prevY','faceX','faceY','soul',[^\\]]*'have','eq','cd','decoy'\\]/);
+ const start=source.indexOf('const SURVIVOR_RUNTIME_FIELDS=Object.freeze({');
+ const end=source.indexOf('\n});',start);
+ const block=source.slice(start,end);
  for(const id of ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense']){
-  assert.match(source,new RegExp(id+":\\['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai'"));
+  const line=block.split('\n').find(row=>row.trim().startsWith(id+':'));
+  assert.ok(line,'Missing runtime fields for '+id);
+  for(const field of ['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai']){
+   assert.ok(line.includes("'"+field+"'"),id+' does not bind '+field);
+  }
  }
+ assert.ok(block.includes("itako:['x','y','prevX','prevY','faceX','faceY','soul'"));
+ assert.ok(block.includes("'have','eq','cd','decoy']"));
  assert.match(source,/function bindSurvivorRuntimeState\(v\)/);
  assert.match(source,/SURVIVORS\(\)\.forEach\(bindSurvivorRuntimeState\);bindSurvivorRuntimeState\(S\)/);
 });
