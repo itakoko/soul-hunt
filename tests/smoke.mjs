@@ -376,8 +376,14 @@ async function checkLegacyCharacterScopes() {
       throw new Error("Hunter character scope is incomplete for " + id + ": " + JSON.stringify(before));
     }
     await page.locator("#hSoul").evaluate(el => el.click());
-    const toggled = await page.evaluate(characterId => characterId === "flab" ? HN.fourControl : HN.soul, id);
-    if (!toggled) throw new Error(id + " soul control did not activate through its own scope");
+    const toggled = await page.evaluate(characterId => ({
+      active: window.SoulHuntCharacterRuntime?.getActive("hunter")?.id,
+      playerRole, state, hunterVisual,
+      registered: window.SoulHuntCharacterRuntime?.getScope("hunter",characterId)?.controls.has("hSoul"),
+      fourControl: HN.fourControl, soul: HN.soul,
+      result: characterId === "flab" ? HN.fourControl : HN.soul
+    }), id);
+    if (!toggled.result) throw new Error(id + " soul control did not activate through its own scope: " + JSON.stringify(toggled));
     await page.locator("#hSoulReturn").evaluate(el => el.click());
     const returned = await page.evaluate(characterId => characterId === "flab" ? !HN.fourControl : !HN.soul, id);
     if (!returned) throw new Error(id + " soul return control did not work through its own scope");
