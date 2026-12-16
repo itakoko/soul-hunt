@@ -770,28 +770,28 @@
           priority: game.ui.style.getPropertyPriority(prop)
         });
       });
-      game.ui.style.setProperty('position','fixed','important');
-      game.ui.style.setProperty('right','max(12px, env(safe-area-inset-right))','important');
-      game.ui.style.setProperty('left','auto','important');
-      game.ui.style.setProperty('top','auto','important');
+      setImportantStyle(game.ui, 'position', 'fixed');
+      setImportantStyle(game.ui, 'right', 'max(12px, env(safe-area-inset-right))');
+      setImportantStyle(game.ui, 'left', 'auto');
+      setImportantStyle(game.ui, 'top', 'auto');
       // Lift controls above the bottom-edge gesture zone on short landscape screens.
-      game.ui.style.setProperty('bottom','calc(max(12px, env(safe-area-inset-bottom)) + 64px)','important');
-      game.ui.style.setProperty('width','min(340px, calc(100vw - 24px))','important');
-      game.ui.style.setProperty('max-height','min(56dvh, calc(100dvh - 88px), 440px)','important');
-      game.ui.style.setProperty('height','auto','important');
-      game.ui.style.setProperty('min-height','0','important');
-      game.ui.style.setProperty('box-sizing','border-box','important');
-      game.ui.style.setProperty('overscroll-behavior','contain','important');
-      game.ui.style.setProperty('touch-action','pan-y','important');
-      game.ui.style.setProperty('overflow-y','auto','important');
-      game.ui.style.setProperty('overflow-x','hidden','important');
-      game.ui.style.setProperty('grid-auto-rows','minmax(40px, auto)','important');
-      game.ui.style.setProperty('align-content','start','important');
-      game.ui.style.setProperty('justify-items','stretch','important');
-      game.ui.style.setProperty('grid-template-columns','repeat(2, minmax(0, 1fr))','important');
-      game.ui.style.setProperty('grid-auto-flow','row','important');
-      game.ui.style.setProperty('gap','7px','important');
-      game.ui.style.setProperty('padding','9px','important');
+      setImportantStyle(game.ui, 'bottom', 'calc(max(12px, env(safe-area-inset-bottom)) + 64px)');
+      setImportantStyle(game.ui, 'width', 'min(340px, calc(100vw - 24px))');
+      setImportantStyle(game.ui, 'max-height', 'min(56dvh, calc(100dvh - 88px), 440px)');
+      setImportantStyle(game.ui, 'height', 'auto');
+      setImportantStyle(game.ui, 'min-height', '0');
+      setImportantStyle(game.ui, 'box-sizing', 'border-box');
+      setImportantStyle(game.ui, 'overscroll-behavior', 'contain');
+      setImportantStyle(game.ui, 'touch-action', 'pan-y');
+      setImportantStyle(game.ui, 'overflow-y', 'auto');
+      setImportantStyle(game.ui, 'overflow-x', 'hidden');
+      setImportantStyle(game.ui, 'grid-auto-rows', 'minmax(40px, auto)');
+      setImportantStyle(game.ui, 'align-content', 'start');
+      setImportantStyle(game.ui, 'justify-items', 'stretch');
+      setImportantStyle(game.ui, 'grid-template-columns', 'repeat(2, minmax(0, 1fr))');
+      setImportantStyle(game.ui, 'grid-auto-flow', 'row');
+      setImportantStyle(game.ui, 'gap', '7px');
+      setImportantStyle(game.ui, 'padding', '9px');
       game.ui.querySelectorAll('button').forEach(el => {
         const props = ['position','left','right','top','bottom','inset','transform','grid-area','width','height','min-width','max-width','z-index'];
         if (!legacyButtonLayout.has(el)) {
@@ -803,13 +803,13 @@
           legacyButtonLayout.set(el, saved);
         }
         ['position','left','right','top','bottom','inset','transform','grid-area'].forEach(prop => {
-          el.style.setProperty(prop, prop === 'position' ? 'static' : 'auto','important');
+          setImportantStyle(el, prop, prop === 'position' ? 'static' : 'auto');
         });
-        el.style.setProperty('width','100%','important');
-        el.style.setProperty('height','auto','important');
-        el.style.setProperty('min-width','0','important');
-        el.style.setProperty('max-width','100%','important');
-        el.style.setProperty('z-index','1','important');
+        setImportantStyle(el, 'width', '100%');
+        setImportantStyle(el, 'height', 'auto');
+        setImportantStyle(el, 'min-width', '0');
+        setImportantStyle(el, 'max-width', '100%');
+        setImportantStyle(el, 'z-index', '1');
       });
     } else if (!active()) {
       for (const [prop, saved] of legacyPanelLayout) {
@@ -923,7 +923,8 @@
     if (status) {
       // The Idora management/status HUD is hunter-only. Survivor vitals and state HUDs
       // are separate elements and must remain visible while this panel is hidden.
-      status.style.display = show ? 'block' : 'none';
+      const statusDisplay = show ? 'block' : 'none';
+      if (status.style.display !== statusDisplay) status.style.display = statusDisplay;
       if (show) {
         const current = actor();
         const form = current?.kind === 'body' ? 'イドーラ本体' :
@@ -947,7 +948,7 @@
     const gaugeFill = document.getElementById('idoraGaugeFill');
     const gaugeText = document.getElementById('idoraGaugeText');
     const gaugeValue = game.state ? Math.max(0, Math.min(100, Number(game.state.body.gauge) || 0)) : 0;
-    if (gaugeHUD) gaugeHUD.style.display = show ? 'block' : 'none';
+    if (gaugeHUD && gaugeHUD.style.display !== (show ? 'block' : 'none')) gaugeHUD.style.display = show ? 'block' : 'none';
     if (gaugeFill && gaugeFill.style.width !== gaugeValue + '%') gaugeFill.style.width = gaugeValue + '%';
     if (gaugeText) gaugeText.textContent = Math.floor(gaugeValue) + '%';
   }
