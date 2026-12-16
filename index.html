@@ -1510,16 +1510,31 @@ function aiLineBlocked(from,to){
 }
 // Survivor AI uses a real grid route instead of repeatedly steering into the nearest wall corner.
 const AI_PATH_CELL=40,AI_PATH_COLS=Math.floor((M.w-80)/AI_PATH_CELL)+1,AI_PATH_ROWS=Math.floor((M.h-80)/AI_PATH_CELL)+1;
+// Build one collision occupancy grid per simulation frame and share it among all AI path searches.
+// This keeps path quality and AI decision frequency unchanged while avoiding repeated wall/board scans.
+let aiPathGridFrame=0,aiPathGridCacheFrame=-1,aiPathGridCacheBoard=null,aiPathGridCache=null;
+function getAIPathGrid(actor){
+ const exemptBoard=actor?.palletVaulting?.board||null;
+ if(aiPathGridCacheFrame!==aiPathGridFrame||aiPathGridCacheBoard!==exemptBoard){
+  const grid=new Uint8Array(AI_PATH_COLS*AI_PATH_ROWS);
+  for(let y=0;y<AI_PATH_ROWS;y++)for(let x=0;x<AI_PATH_COLS;x++){
+   grid[y*AI_PATH_COLS+x]=block(40+x*AI_PATH_CELL,40+y*AI_PATH_CELL,actor)?1:0;
+  }
+  aiPathGridCache=grid;aiPathGridCacheFrame=aiPathGridFrame;aiPathGridCacheBoard=exemptBoard;
+ }
+ return aiPathGridCache;
+}
 function aiPathCellPoint(index){return{x:40+(index%AI_PATH_COLS)*AI_PATH_CELL,y:40+Math.floor(index/AI_PATH_COLS)*AI_PATH_CELL};}
-function aiNearestOpenCell(px,py,actor){
+function aiNearestOpenCell(px,py,actor,blockedGrid){
  let ix=clamp(Math.round((px-40)/AI_PATH_CELL),0,AI_PATH_COLS-1),iy=clamp(Math.round((py-40)/AI_PATH_CELL),0,AI_PATH_ROWS-1);
- const open=(x,y)=>x>=0&&y>=0&&x<AI_PATH_COLS&&y<AI_PATH_ROWS&&!circleBlocked(40+x*AI_PATH_CELL,40+y*AI_PATH_CELL,16,actor);
+ const open=(x,y)=>x>=0&&y>=0&&x<AI_PATH_COLS&&y<AI_PATH_ROWS&&!(blockedGrid?blockedGrid[y*AI_PATH_COLS+x]:circleBlocked(40+x*AI_PATH_CELL,40+y*AI_PATH_CELL,16,actor));
  if(open(ix,iy))return iy*AI_PATH_COLS+ix;
  for(let r=1;r<=8;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.abs(dx)!==r&&Math.abs(dy)!==r)continue;const x=ix+dx,y=iy+dy;if(open(x,y))return y*AI_PATH_COLS+x;}
  return -1;
 }
 function aiFindPath(from,target,actor){
- const start=aiNearestOpenCell(from.x,from.y,actor),goal=aiNearestOpenCell(target.x,target.y,actor);
+ const blockedGrid=getAIPathGrid(actor);
+ const start=aiNearestOpenCell(from.x,from.y,actor,blockedGrid),goal=aiNearestOpenCell(target.x,target.y,actor,blockedGrid);
  if(start<0||goal<0)return null;
  if(start===goal)return [aiPathCellPoint(goal)];
  const total=AI_PATH_COLS*AI_PATH_ROWS,g=new Float32Array(total),parent=new Int32Array(total),closed=new Uint8Array(total);
@@ -1534,8 +1549,8 @@ function aiFindPath(from,target,actor){
  while(heap.length&&iterations++<total*3){
   const cur=pop();if(closed[cur])continue;closed[cur]=1;if(cur===goal){found=true;break;}
   const cx=cur%AI_PATH_COLS,cy=Math.floor(cur/AI_PATH_COLS);
-  for(const [dx,dy,cost] of dirs){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=AI_PATH_COLS||ny>=AI_PATH_ROWS)continue;const ni=ny*AI_PATH_COLS+nx;if(closed[ni]||circleBlocked(40+nx*AI_PATH_CELL,40+ny*AI_PATH_CELL,16,actor))continue;
-   if(dx&&dy&&(circleBlocked(40+nx*AI_PATH_CELL,40+cy*AI_PATH_CELL,16,actor)||circleBlocked(40+cx*AI_PATH_CELL,40+ny*AI_PATH_CELL,16,actor)))continue;
+  for(const [dx,dy,cost] of dirs){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=AI_PATH_COLS||ny>=AI_PATH_ROWS)continue;const ni=ny*AI_PATH_COLS+nx;if(closed[ni]||blockedGrid[ni])continue;
+   if(dx&&dy&&(blockedGrid[cy*AI_PATH_COLS+nx]||blockedGrid[ny*AI_PATH_COLS+cx]))continue;
    const ng=g[cur]+cost;if(ng>=g[ni])continue;g[ni]=ng;parent[ni]=cur;push(ni,ng+heuristic(nx,ny));
   }
  }
@@ -1723,12 +1738,22 @@ function aiHunterDecision(dt){
   if(characterDecision.handled)return;
 }
 
+function runSurvivorAIUpdate(updateFn,dt,actor){
+ try{updateFn(dt,actor);}
+ catch(err){
+  const id=String(actor?.id||'unknown-survivor');
+  const faults=window.__shAIUpdateErrors||(window.__shAIUpdateErrors={});
+  const previous=faults[id]||{count:0};
+  faults[id]={count:previous.count+1,message:String(err&&err.message||err),stack:String(err&&err.stack||''),at:Date.now()};
+ }
+}
 function update(dt){
+ aiPathGridFrame++;
  if(typeof updateSecondSurvivorAI==='function')window.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI;
  flabUpdateAreas(dt);
 if(state!=='play')return;
  if(hunterVisual==='ivy'&&Array.isArray(HN.stones)){HN.stones.forEach(st=>{st.ttl-=dt;st.age+=dt;});HN.stones=HN.stones.filter(st=>st.ttl>0);}
- updateVaulting(dt);if(window.updateSoulHuntPalletVaulting)window.updateSoulHuntPalletVaulting(dt);const updateAllyAI=window.updateSecondSurvivorAI;if(typeof updateAllyAI==='function'){updateAllyAI(dt,ALLY2);updateAllyAI(dt,ALLY3);updateAllyAI(dt,ALLY4);if(playerRole==='hunter')updateAllyAI(dt,S);}if(playerRole==='survivor')updateSurvivorSpecial(S,dt,true); time-=dt;
+ updateVaulting(dt);if(window.updateSoulHuntPalletVaulting)window.updateSoulHuntPalletVaulting(dt);const updateAllyAI=window.updateSecondSurvivorAI;if(typeof updateAllyAI==='function'){runSurvivorAIUpdate(updateAllyAI,dt,ALLY2);runSurvivorAIUpdate(updateAllyAI,dt,ALLY3);runSurvivorAIUpdate(updateAllyAI,dt,ALLY4);if(playerRole==='hunter')runSurvivorAIUpdate(updateAllyAI,dt,S);}if(playerRole==='survivor'){try{updateSurvivorSpecial(S,dt,true);}catch(err){window.__shSurvivorSpecialError=String(err&&err.stack||err&&err.message||err);}} time-=dt;
  survivorSoulReturnCD=Math.max(0,survivorSoulReturnCD-dt);hunterSoulReturnCD=Math.max(0,hunterSoulReturnCD-dt);
  SURVIVORS().forEach(v=>{v.palletDropLock=Math.max(0,(Number(v.palletDropLock)||0)-dt);v.hitInvuln=Math.max(0,(Number(v.hitInvuln)||0)-dt);v.hitFlash=Math.max(0,(Number(v.hitFlash)||0)-dt);v.hitStun=Math.max(0,(Number(v.hitStun)||0)-dt);v.hitBoost=Math.max(0,(Number(v.hitBoost)||0)-dt);}); if(playerRole==='survivor'){S.cd=Math.max(0,S.cd-dt); S.gamblerCD=Math.max(0,S.gamblerCD-dt); S.gamblerFailure=Math.max(0,S.gamblerFailure-dt); S.gamblerReveal=Math.max(0,S.gamblerReveal-dt); let movingNow=Math.hypot(input.x,input.y)>.08;let soulMovingNow=S.soul&&movingNow;let enRegen=5;if(survivorVisual==='gambler')enRegen*=1+0.015*S.gamblerStacks;if(!soulMovingNow&&!(survivorVisual==='gambler'&&movingNow))S.en=Math.min(100,S.en+enRegen*dt);}
 // 呪縛中は3秒間、操作を無効化してアイヴィ本体へ持続的に引き寄せる。
@@ -2042,7 +2067,7 @@ else{
  // Hunter-specific abilities: each selected hunter actively uses their own kit.
  HN.skillTimer-=dt;HN.boost=Math.max(0,HN.boost-dt);HN.possession=Math.max(0,HN.possession-dt);HN.teleportTimer-=dt;
  // Route the live match loop through the advanced hunter decision layer.
- if(typeof window.aiHunterDecision==='function')window.aiHunterDecision(dt);else aiHunterDecision(dt);
+ try{if(typeof window.aiHunterDecision==='function')window.aiHunterDecision(dt);else aiHunterDecision(dt);}catch(err){window.__shHunterAIError=String(err&&err.stack||err&&err.message||err);}
 // AIハンターの判断タイマーや上位ラッパーが停止しても、攻撃可能距離に入ったら
 // 生存サバイバーへの通常攻撃を最終段で保証する。追跡判断とは独立して毎フレーム確認する。
 if(state==='play'&&playerRole==='survivor'&&HN&&!HN.soul&&HN.stun<=0&&HN.attack<=0&&HN.attackRecovery<=0&&
