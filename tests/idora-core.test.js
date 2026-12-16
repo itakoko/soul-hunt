@@ -189,7 +189,7 @@ test('manual Ivy soul form does not auto-return at the legacy body-distance boun
 test('Idora hunter control panel is lifted clear of the bottom gesture edge', () => {
   assert.match(integrationSource, /safe-area-inset-bottom/);
   assert.ok(integrationSource.includes(' + 64px'));
-  assert.match(integrationSource, /overscroll-behavior','contain'/);
+  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'overscroll-behavior', 'contain'\)/);
 });
 
 test('Idora AI uses the same wind-up attack cycle and supports chair pickup/seat objectives', () => {
@@ -323,7 +323,7 @@ test('Idora integration restores legacy hunter controls and captures their soul 
   assert.match(integrationSource, /Restore the exact previous inline display even when switching directly/);
   assert.match(integrationSource, /invokeIdoraControl\('hSoul', hunterSoulToggle\)/);
   assert.match(integrationSource, /invokeIdoraControl\('hSoulReturn', returnHunterSoulToBody\)/);
-  assert.match(integrationSource, /grid-template-columns','repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'grid-template-columns', 'repeat\(2, minmax\(0, 1fr\)\)'\)/);
   assert.match(integrationSource, /Attack overlap Convey/);
 });
 
@@ -336,8 +336,8 @@ test('survivor HP roster overrides legacy hidden HUD state during a match', () =
 
 test('Idora hunter controls size the panel to the available viewport and contain its grid children', () => {
   assert.match(integrationSource, /min\(56dvh, calc\(100dvh - 88px\), 440px\)/);
-  assert.match(integrationSource, /grid-auto-rows','minmax\(40px, auto\)'/);
-  assert.match(integrationSource, /overflow-x','hidden'/);
+  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'grid-auto-rows', 'minmax\(40px, auto\)'\)/);
+  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'overflow-x', 'hidden'\)/);
   assert.match(integrationSource, /'box-sizing','overscroll-behavior','touch-action'/);
 });
 
