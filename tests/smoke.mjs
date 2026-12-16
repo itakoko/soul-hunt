@@ -621,8 +621,12 @@ async function checkIdoraMatchIntegration() {
     if (!idoraCooldownLabel.startsWith("操作硬直 ")) {
       throw new Error("Idora's own per-actor hit-stun label was overwritten by the legacy hunter HUD: " + idoraCooldownLabel);
     }
-    // The normal hunter attack cooldown expires before the 2.2s hit-control lock.
-    await page.waitForTimeout(1050);
+    // Wait on simulation state rather than wall-clock sleeps: CI frame pacing can
+    // vary, so elapsed real time is not a reliable proxy for the game's dt.
+    await page.waitForFunction(() => {
+      const s = window.__SH_IDORA_INTEGRATION__.getState();
+      return s.companion.hitStun > 0.8 && s.companion.attackCooldown <= 0;
+    }, null, { timeout: 5000 });
     const independentTimers = await page.evaluate(() => {
       const s = window.__SH_IDORA_INTEGRATION__.getState();
       return {
@@ -637,11 +641,13 @@ async function checkIdoraMatchIntegration() {
         !independentTimers.attackDisabled || !independentTimers.soulDisabled || !independentTimers.wallDisabled) {
       throw new Error("Idora hit-stun must keep attack input locked after its cooldown expires: " + JSON.stringify(independentTimers));
     }
-    await page.waitForTimeout(1200);
-    const recoveredAttack = await page.locator("#hAttack").isDisabled();
-    if (recoveredAttack) {
-      throw new Error("Idora attack remained disabled after hit-stun expired");
-    }
+    await page.waitForFunction(() => {
+      const s = window.__SH_IDORA_INTEGRATION__.getState();
+      return s.companion.hitStun <= 0 &&
+        s.companion.attackCooldown <= 0 &&
+        window.__SH_IDORA_INTEGRATION__.getDiagnostics().attackPhase === null &&
+        !document.getElementById("hAttack").disabled;
+    }, null, { timeout: 7000 });
     await page.locator("#hSoul").click();
     await page.evaluate(() => { input.x = 1; input.y = 0; });
     await page.waitForTimeout(650);
