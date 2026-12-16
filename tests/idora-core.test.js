@@ -361,3 +361,13 @@ test('Idora core controls use a dedicated wrapper and are kept inside the hunter
   assert.ok(source.includes("panel.style.setProperty('bottom','max(12px, env(safe-area-inset-bottom))','important')"));
   assert.ok(source.includes("el.style.setProperty('width','100%','important')"));
 });
+
+
+test('all Idora ability controls stay aligned within the same right-side hunter panel', () => {
+  assert.ok(indexSource.includes('sh-idora-all-controls-panel-alignment-v3'));
+  assert.ok(indexSource.includes("const ids=['hAttack','hSoul','hSoulReturn','idoraConvey','idoraParasite','idoraWall','idoraWallAngle','idoraWallCancel','idoraTransfer']"));
+  assert.ok(indexSource.includes("panel.style.setProperty('grid-template-columns','minmax(0,1fr)','important')"));
+  assert.ok(indexSource.includes("el.style.setProperty('position','static','important')"));
+  assert.ok(indexSource.includes("el.style.setProperty('width','100%','important')"));
+  assert.ok(indexSource.includes("setInterval(align,250)"));
+});
