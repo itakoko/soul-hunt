@@ -274,7 +274,7 @@
       elapsed: 0, duration: .22, range
     };
     sayIdora(victim ? '攻撃準備！' : '攻撃準備（空振り）');
-    refreshUI();
+    refreshUI(true);
     return true;
   }
   function advanceControlledAttack(dt) {
@@ -284,7 +284,7 @@
     if (!attack) return;
     if (attack.phase === 'recovery') {
       attack.elapsed += Math.max(0, Number(dt) || 0);
-      if (attack.elapsed >= attack.duration) { game.attack = null; refreshUI(); }
+      if (attack.elapsed >= attack.duration) { game.attack = null; refreshUI(true); }
       return;
     }
     if (attack.phase !== 'windup') return;
@@ -309,7 +309,7 @@
     attack.phase = 'recovery';
     attack.elapsed = 0;
     attack.duration = attackCooldownSeconds();
-    refreshUI();
+    refreshUI(true);
   }
   function maybeCreateAIWall(s, owner, prey) {
     if (!s || !owner || !prey || s.elapsed < (Number(s.aiWallCooldownUntil) || 0)) return false;
