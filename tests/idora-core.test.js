@@ -177,7 +177,7 @@ test('Idora UI is hidden and legacy controls are restored outside its match', ()
 
 test('Idora management HUD (preaching/follower count) is visible only to the hunter', () => {
   assert.match(integrationSource, /const show = active\(\) && playerRole === 'hunter'/);
-  assert.match(integrationSource, /status\.style\.display = show \? 'block' : 'none'/);
+  assert.match(integrationSource, /const statusDisplay = show \? 'block' : 'none'/);
   assert.match(integrationSource, /if \(show\) \{[\s\S]*?statusText = '操作：'[\s\S]*?' \/ 信者：'/);
 });
 
