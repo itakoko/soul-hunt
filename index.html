@@ -1549,9 +1549,16 @@ function aiFindPath(from,target,actor){
 function aiMoveWithPath(o,target,speed,dt,a){
  if(!a||!(a===survivorAIState()||['s2','s3','s4'].includes(String(o?.id))))return false;
  const now=performance.now()/1000,oldTarget=a._shPathTarget;
- const changed=!oldTarget||Math.hypot(oldTarget.x-target.x,oldTarget.y-target.y)>55;
- if(!a._shPath||changed||now>(a._shPathUntil||0)||a._shPathStuck>.55||a._shPathIndex>=a._shPath.length){
-  a._shPath=aiFindPath(o,target,o)||null;a._shPathIndex=0;a._shPathTarget={x:target.x,y:target.y};a._shPathUntil=now+1.8;a._shPathStuck=0;
+ const changed=!oldTarget||Math.hypot(oldTarget.x-target.x,oldTarget.y-target.y)>110;
+ const pathMissing=!a._shPath||!a._shPath.length;
+ // A failed A* search used to run again on every animation frame. Back off briefly
+ // and let the lightweight steering fallback keep the AI moving in the meantime.
+ if(pathMissing&&now<(a._shPathFailedUntil||0))return false;
+ if((pathMissing&&now>=(a._shPathFailedUntil||0))||changed||now>(a._shPathUntil||0)||a._shPathStuck>.55||a._shPathIndex>=a._shPath.length){
+  const nextPath=aiFindPath(o,target,o);
+  a._shPath=nextPath&&nextPath.length?nextPath:null;
+  a._shPathIndex=0;a._shPathTarget={x:target.x,y:target.y};a._shPathUntil=now+2.4;a._shPathStuck=0;
+  a._shPathFailedUntil=a._shPath?0:now+.75;
  }
  if(!a._shPath||!a._shPath.length)return false;
  while(a._shPathIndex<a._shPath.length&&Math.hypot(o.x-a._shPath[a._shPathIndex].x,o.y-a._shPath[a._shPathIndex].y)<24)a._shPathIndex++;
@@ -2256,7 +2263,8 @@ mir.style.display=nearMirror?'block':'none';gate.style.display=nearGate?'block':
 }
 
 function draw(){
- sanitizeRuntimeState();x.clearRect(0,0,W,H);
+ // Runtime state is sanitized once in the main update loop, not again per render.
+ x.clearRect(0,0,W,H);
  updateCameraAuthority();
  const focus={x:CAMERA_AUTH.x,y:CAMERA_AUTH.y};
  focus.x=clamp(Number.isFinite(focus.x)?focus.x:520,20,M.w-20);
@@ -2518,13 +2526,33 @@ document.getElementById('pickItako').addEventListener('click',()=>pickSurvivor('
   if(keep&&keep.id!=='hSoulDepend')keep.id='hSoulDepend';
  };
  clean();
- const observer=new MutationObserver(()=>clean());
- observer.observe(document.body,{childList:true,subtree:true});
+ const panel=document.getElementById('hunterSkills');
+ // Button labels are rewritten during HUD refreshes. Watching the entire document
+ // made every text replacement trigger a full-page button scan. Only watch direct
+ // panel children, where actual control insertion/removal happens.
+ if(panel){
+  const observer=new MutationObserver(()=>clean());
+  observer.observe(panel,{childList:true});
+ }
 })();
-let last=performance.now();function loop(t){
- try{let dt=Math.min(.04,Math.max(0,(t-last)/1000));last=t;sanitizeRuntimeState();update(dt);updateContextButtons();updateGamblerUI();updateHunterSkillLabels();const cp=Math.max(0,Math.min(100,Number(S.curse)||0));const a=document.getElementById('cursePct'),b=document.getElementById('curseFill');if(a)a.textContent=Math.floor(cp)+'%';if(b)b.style.width=cp+'%';}
+let last=performance.now(),uiRefreshElapsed=0;function loop(t){
+ try{
+  let dt=Math.min(.04,Math.max(0,(t-last)/1000));last=t;
+  sanitizeRuntimeState();
+  update(dt);
+  // Interaction prompts and HUD text do not need a full DOM pass every frame.
+  // Refresh at 10 Hz; cooldowns remain smooth to the eye while input/movement stay 60 Hz.
+  uiRefreshElapsed+=dt;
+  if(uiRefreshElapsed>=.1){
+   uiRefreshElapsed%=.1;
+   updateContextButtons();updateGamblerUI();updateHunterSkillLabels();
+   const cp=Math.max(0,Math.min(100,Number(S.curse)||0));
+   const a=document.getElementById('cursePct'),b=document.getElementById('curseFill');
+   if(a)a.textContent=Math.floor(cp)+'%';if(b)b.style.width=cp+'%';
+  }
+ }
  catch(err){window.__soulHuntLastError=String(err&&err.stack||err&&err.message||err);}
- try{draw();}catch(err){window.__soulHuntLastDrawError=String(err&&err.stack||err&&err.message||err);try{sanitizeRuntimeState();}catch(_){} }
+ try{draw();}catch(err){window.__soulHuntLastDrawError=String(err&&err.stack||err&&err.message||err);}
  requestAnimationFrame(loop);
 }ensureIvyEmotionStone();
 updateIvyEmotionStoneFromPossession();
