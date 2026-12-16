@@ -4417,11 +4417,11 @@ function restoreActiveHunterProfile(){
  // Old tablet/phone layouts can retain coordinates from a different viewport.
  // Keep every essential hunter control reachable, and recover overlapping saved
  // positions that would otherwise hide attack/soul/return behind another button.
- const critical=activeKey==='hunter:idora'?['idoraSoul']:['hSoul','hSoulReturn','hAttack'];
+ const critical=activeKey==='hunter:idora'?['hAttack','hSoul','hSoulReturn']:['hSoul','hSoulReturn','hAttack'];
  const criticalElements=critical.map(id=>({el:element(id),fallback:base[id]})).filter(q=>q.el&&q.fallback);
  criticalElements.forEach(({el,fallback})=>{
    const r=el.getBoundingClientRect();
-   if(!r.width||!r.height||r.right<8||r.bottom<8||r.left>innerWidth-8||r.top>innerHeight-8)apply(el,fallback);
+   if(!r.width||!r.height||r.left<8||r.top<8||r.right>innerWidth-8||r.bottom>innerHeight-8)apply(el,fallback);
  });
  for(let i=0;i<criticalElements.length;i++)for(let j=i+1;j<criticalElements.length;j++){
    const a=criticalElements[i].el.getBoundingClientRect(),b=criticalElements[j].el.getBoundingClientRect();
