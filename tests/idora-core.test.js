@@ -342,7 +342,10 @@ test('Idora hunter controls size the panel to the available viewport and contain
 });
 
 
-test('Idora attack, soul, and soul-return controls are the viewport-clamped critical buttons', () => {
-  assert.match(indexSource, /activeKey==='hunter:idora'\?\['hAttack','hSoul','hSoulReturn'\]/);
-  assert.match(indexSource, /r\.left<8\|\|r\.top<8\|\|r\.right>innerWidth-8\|\|r\.bottom>innerHeight-8/);
+test('Idora attack, soul, and soul-return controls stay owned by the hunter skill panel', () => {
+  assert.match(indexSource, /panel\.style\.setProperty\('z-index','48','important'\)/);
+  assert.match(indexSource, /\['hAttack','hSoul','hSoulReturn'\]\.forEach\(\(id,index\)=>/);
+  assert.match(indexSource, /\['position','relative'\].*\['width','100%'\]/s);
+  assert.match(indexSource, /activeKey==='hunter:idora'\?\[\]:\['hSoul','hSoulReturn','hAttack'\]/);
+  assert.match(indexSource, /innerWidth<=520\?'minmax\(0,1fr\)'/);
 });
