@@ -112,34 +112,9 @@ begin
       true
     );
 
-    -- Keep the existing hunter choice for most accounts; rotate Idora into one quarter.
-    if new.main_role in ('hunter','flex')\n       and right(new.id, 3) ~ '^[0-9]{3}
-       and mod(right(new.id, 3)::integer, 4) = 0 then
-      new.equipped := jsonb_set(coalesce(new.equipped, '{}'::jsonb), '{hunterCharacter}', '"idora"'::jsonb, true);
-    end if;
-
-    new.history := coalesce(new.history, '[]'::jsonb) || jsonb_build_array(
-      jsonb_build_object(
-        'event', 'hunter_character_purchase',
-        'character_id', 'idora',
-        'price', 4508,
-        'event_id', 'ai_match_clue_purchase_' || new.id || '_' || new_matches
-      )
-    );
-  end if;
-
-  return new;
-end;
-$function$;
-
-revoke all on function private.sync_soul_hunt_ai_clue_progress() from public, anon, authenticated;
-
-drop trigger if exists soul_hunt_ai_clue_progress_on_match on public.soul_hunt_ai_accounts;
-create trigger soul_hunt_ai_clue_progress_on_match
-before update of stats on public.soul_hunt_ai_accounts
-for each row
-execute function private.sync_soul_hunt_ai_clue_progress();
-
+    -- Keep the existing hunter choice for most accounts; rotate Idora into one quarter of hunter-capable accounts.
+    if new.main_role in ('hunter','flex')
+       and right(new.id, 3) ~ '^[0-9]{3}$'
        and mod(right(new.id, 3)::integer, 4) = 0 then
       new.equipped := jsonb_set(coalesce(new.equipped, '{}'::jsonb), '{hunterCharacter}', '"idora"'::jsonb, true);
     end if;
