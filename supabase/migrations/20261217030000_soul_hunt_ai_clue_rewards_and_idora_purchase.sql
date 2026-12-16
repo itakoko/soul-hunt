@@ -23,7 +23,7 @@ where a.id = earned.id
 with eligible as (
   select
     id,
-    row_number() over (order by id) as ordinal
+    row_number() over (partition by (main_role in ('hunter','flex')) order by id) as ordinal
   from public.soul_hunt_ai_accounts
   where clue_fragments >= 4508
     and not (coalesce(inventory #> '{characters,hunter}', '[]'::jsonb) @> '["idora"]'::jsonb)
@@ -47,7 +47,7 @@ set clue_fragments = a.clue_fragments - 4508,
       true
     ),
     equipped = case
-      when mod(eligible.ordinal, 4) = 0
+      when a.main_role in ('hunter','flex') and mod(eligible.ordinal, 4) = 0
         then jsonb_set(coalesce(a.equipped, '{}'::jsonb), '{hunterCharacter}', '"idora"'::jsonb, true)
       else coalesce(a.equipped, '{}'::jsonb)
     end,
@@ -113,7 +113,33 @@ begin
     );
 
     -- Keep the existing hunter choice for most accounts; rotate Idora into one quarter.
-    if right(new.id, 3) ~ '^[0-9]{3}$'
+    if new.main_role in ('hunter','flex')\n       and right(new.id, 3) ~ '^[0-9]{3}
+       and mod(right(new.id, 3)::integer, 4) = 0 then
+      new.equipped := jsonb_set(coalesce(new.equipped, '{}'::jsonb), '{hunterCharacter}', '"idora"'::jsonb, true);
+    end if;
+
+    new.history := coalesce(new.history, '[]'::jsonb) || jsonb_build_array(
+      jsonb_build_object(
+        'event', 'hunter_character_purchase',
+        'character_id', 'idora',
+        'price', 4508,
+        'event_id', 'ai_match_clue_purchase_' || new.id || '_' || new_matches
+      )
+    );
+  end if;
+
+  return new;
+end;
+$function$;
+
+revoke all on function private.sync_soul_hunt_ai_clue_progress() from public, anon, authenticated;
+
+drop trigger if exists soul_hunt_ai_clue_progress_on_match on public.soul_hunt_ai_accounts;
+create trigger soul_hunt_ai_clue_progress_on_match
+before update of stats on public.soul_hunt_ai_accounts
+for each row
+execute function private.sync_soul_hunt_ai_clue_progress();
+
        and mod(right(new.id, 3)::integer, 4) = 0 then
       new.equipped := jsonb_set(coalesce(new.equipped, '{}'::jsonb), '{hunterCharacter}', '"idora"'::jsonb, true);
     end if;
