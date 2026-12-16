@@ -349,3 +349,16 @@ test('Idora attack, soul, and soul-return controls stay owned by the hunter skil
   assert.match(indexSource, /activeKey==='hunter:idora'\?\[\]:\['hSoul','hSoulReturn','hAttack'\]/);
   assert.match(indexSource, /innerWidth<=520\?'minmax\(0,1fr\)'/);
 });
+
+
+test('Idora core controls are reparented into a dedicated in-panel column', () => {
+  const source = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  assert.match(source, /sh-idora-core-controls-dedicated-wrapper-v2/);
+  assert.match(source, /document.getElementById('idoraCoreControls')/);
+  assert.match(source, /panel.insertBefore(wrapper,panel.firstChild)/);
+  assert.match(source, /buttons.forEach(el=>{if(el.parentElement!==wrapper)wrapper.appendChild(el);})/);
+  assert.match(source, /grid-template-columns','minmax(0,1fr)'/);
+  assert.match(source, /width','100%'/);
+  assert.match(source, /right','max(12px, env(safe-area-inset-right))'/);
+  assert.match(source, /bottom','max(12px, env(safe-area-inset-bottom))'/);
+});
