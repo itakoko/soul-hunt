@@ -73,7 +73,7 @@
     return false;
   }
   function moveActor(a, target, speed, dt) {
-    if (!a || !target || !Number.isFinite(dt) || dt <= 0) return;
+    if (!a || !target || !Number.isFinite(dt) || dt <= 0 || followerMovementLocked(a)) return;
     const pos = actorPosition(a);
     const dx = target.x - pos.x, dy = target.y - pos.y, len = Math.hypot(dx, dy);
     if (len < 2) return;
