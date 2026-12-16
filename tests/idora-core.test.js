@@ -12,6 +12,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'idora.js'), 'utf8');
 const integrationSource = fs.readFileSync(path.join(__dirname, '..', 'idora-integration.js'), 'utf8');
+const aiAccountsSource = fs.readFileSync(path.join(__dirname, '..', 'ai-accounts.js'), 'utf8');
 const sandbox = { window: {} };
 vm.runInNewContext(source, sandbox, { filename: 'idora.js' });
 const Idora = sandbox.window.SoulHuntIdora;
@@ -406,4 +407,24 @@ test('Idora target selection uses the currently controlled soul position without
     integrationSource.indexOf('  function nearestSurvivor'),
     integrationSource.indexOf('  function followerMovementLocked')
   ), /\.map\(|\.sort\(/);
+});
+
+
+test('AI Idora walls use the same two-axis orientation as player wall controls', () => {
+  const aiWall = integrationSource.slice(
+    integrationSource.indexOf('function maybeCreateAIWall'),
+    integrationSource.indexOf('function aiDecision', integrationSource.indexOf('function maybeCreateAIWall'))
+  );
+  assert.match(aiWall, /const wallAngle = Math\.abs\(dx\) >= Math\.abs\(dy\) \? Math\.PI \/ 2 : 0/);
+  assert.match(aiWall, /Idora\.createWall\(s, owner\.id, wallX, wallY, wallAngle\)/);
+  assert.doesNotMatch(aiWall, /Math\.atan2\(uy, ux\) \+ Math\.PI \/ 2/);
+});
+
+test('AI accounts earn clue fragments per match and purchase Idora without losing ownership on reload', () => {
+  assert.match(aiAccountsSource, /a\.clueFragments=Math\.max\(0,Number\(a\.clueFragments\)\|\|0\)\+50/);
+  assert.match(aiAccountsSource, /a\.clueTotalEarned=Math\.max\(0,Number\(a\.clueTotalEarned\)\|\|0\)\+50/);
+  assert.match(aiAccountsSource, /a\.clueFragments>=4508/);
+  assert.match(aiAccountsSource, /a\.inventory\.characters\.hunter\.push\('idora'\)/);
+  assert.match(aiAccountsSource, /previousHunters\.filter\(id=>id==='idora'\)/);
+  assert.match(aiAccountsSource, /\['idora'\]\.includes/);
 });
