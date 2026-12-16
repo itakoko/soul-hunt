@@ -326,3 +326,17 @@ test('Idora integration restores legacy hunter controls and captures their soul 
   assert.match(integrationSource, /grid-template-columns','repeat\(2, minmax\(0, 1fr\)\)/);
   assert.match(integrationSource, /Attack overlap Convey/);
 });
+
+
+test('survivor HP roster overrides legacy hidden HUD state during a match', () => {
+  assert.match(indexSource, /roster\.style\.setProperty\('display',active\?'flex':'none','important'\)/);
+  assert.match(indexSource, /soul-hunt-survivor-roster-restore-v1/);
+  assert.match(indexSource, /body\.soul-hunt-in-match #ui78-hunter-roster/);
+});
+
+test('Idora hunter controls size the panel to the available viewport and contain its grid children', () => {
+  assert.match(integrationSource, /min\(56dvh, calc\(100dvh - 88px\), 440px\)/);
+  assert.match(integrationSource, /grid-auto-rows','minmax\(40px, auto\)'/);
+  assert.match(integrationSource, /overflow-x','hidden'/);
+  assert.match(integrationSource, /'box-sizing','overscroll-behavior','touch-action'/);
+});
