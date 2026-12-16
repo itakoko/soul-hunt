@@ -27,3 +27,9 @@ test('an individual survivor AI exception cannot abort updates for the remaining
 test('hunter AI exceptions are isolated from the rest of the match update', () => {
   assert.match(source, /catch\(err\)\{window\.__shHunterAIError=/);
 });
+
+test('collector soul movement attempts collection after restoring soul control', () => {
+  const wrapper = source.slice(source.indexOf('const oldUpdate=window.update'), source.indexOf('const oldStart=window.startMatch'));
+  assert.match(wrapper, /if\(hold\)\{S\.soul=true;[\s\S]*?collectSoul\(S\);/);
+  assert.match(source, /Math\.hypot\(q\.x-v\.sx,q\.y-v\.sy\)<56/);
+});
