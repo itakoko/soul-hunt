@@ -15,7 +15,7 @@ test('AI Idora wall orientation is quantized to the same two axes as player plac
 
 test('AI local account initialization preserves purchased Idora ownership', () => {
   assert.match(accounts, /previousHunters=Array\.isArray\(a\.inventory\.characters\.hunter\)/);
-  assert.match(accounts, /previousHunters\.filter\(id=>id==='idora'\)/);
+  assert.match(accounts, /previousHunters\.filter\(id=>id==='idora'\)/);\n  assert.match(accounts, /\[\.\.\.hunters,'idora'\]\.includes\(a\.equipped\.hunterCharacter\)/);
 });
 
 test('AI accounts receive clue rewards from new match records and purchase Idora at 4508', () => {
