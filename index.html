@@ -3792,6 +3792,23 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
 <script src="./survivor-characters-v1.js?v=20261215-20"></script>
 <script src="./hunter-characters-v1.js?v=20261215-10"></script>
 <script src="./idora.js?v=20261213-1"></script>
+
+<style id="soul-hunt-survivor-roster-restore-v1">
+/* The unified right-side HP roster must remain visible for both playable roles.
+   Older legacy HUD rules hide it with !important, so set its active state explicitly. */
+body.soul-hunt-in-match #ui78-hunter-roster{
+  position:fixed!important;display:flex!important;visibility:visible!important;opacity:1!important;
+  right:max(10px,env(safe-area-inset-right))!important;left:auto!important;
+  top:max(10px,env(safe-area-inset-top))!important;z-index:28!important;
+  box-sizing:border-box!important;max-width:min(154px,21vw)!important;
+  max-height:43dvh!important;overflow-x:hidden!important;overflow-y:auto!important;
+  pointer-events:none!important;
+}
+body.ui-smartphone.soul-hunt-in-match #ui78-hunter-roster{
+  right:max(4px,env(safe-area-inset-right))!important;top:max(4px,env(safe-area-inset-top))!important;
+  width:min(116px,29vw)!important;max-width:116px!important;max-height:38dvh!important;
+}
+</style>
 </body>
 <script id="soul-hunt-ai-hunter-pallet-break-v1">
 (function(){
@@ -5002,7 +5019,7 @@ body.ui-smartphone .ui78-chair-label,body.ui-smartphone .ui78-condition{font-siz
    const playing=typeof state!=='undefined'&&state==='play';
    const role=typeof playerRole!=='undefined'?playerRole:'';
    const active=playing&&(role==='hunter'||role==='survivor');
-   roster.style.display=active?'flex':'none';
+   roster.style.setProperty('display',active?'flex':'none','important');roster.style.setProperty('visibility',active?'visible':'hidden','important');
    if(!active){lastMarkup='';return;}
    const source=typeof SURVIVORS==='function'?SURVIVORS():[];
    const list=[];
