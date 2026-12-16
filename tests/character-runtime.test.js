@@ -699,6 +699,21 @@ test('legacy survivor skill router fails closed when an original skill dependenc
 });
 
 
+
+test('Idora AI cannot pick up a downed survivor until the selected follower finishes hit-stun and attack recovery',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','idora-integration.js'),'utf8');
+ const pickup=source.slice(source.indexOf("if (objective?.kind === 'pickup' && current)"),source.indexOf("const target = nearestSurvivor(body)"));
+ assert.match(pickup,/if\s*\(followerMovementLocked\(current\)\)\s*return/);
+ assert.match(source,/function followerMovementLocked\(a\)[\s\S]*Number\(a\.hitStun\)\s*>\s*0[\s\S]*Number\(a\.attackCooldown\)\s*>\s*0/);
+});
+test('Offense tackle is blocked while down, carried, or seated on a rocket chair, including an already-running dash',()=>{
+ const source=fs.readFileSync(path.join(__dirname,'..','survivor-characters-v1.js'),'utf8');
+ assert.match(source,/function offenseControlLocked\(v\)[\s\S]*v\.down[\s\S]*v\.carried[\s\S]*ch\.occupant===v/);
+ assert.match(source,/function useOffenseSkill\(\)[\s\S]*offenseControlLocked\(S\)/);
+ assert.match(source,/function stepOffenseDash\(v,dt\)[\s\S]*offenseControlLocked\(v\)/);
+ assert.match(source,/b\.disabled=offenseControlLocked\(S\)/);
+});
+
 test('touch skill button uses the same per-character dispatcher as the keyboard',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  assert.match(index,/function invokeSurvivorSkill\(\)[\s\S]*return runtime\.invokeActiveCharacterControl\('survivor',id,'newSkill'\)/);

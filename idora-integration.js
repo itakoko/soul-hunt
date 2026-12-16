@@ -328,6 +328,10 @@
     }
     const objective = team?.getHunterObjective?.();
     if (objective?.kind === 'pickup' && current) {
+      // A follower must finish its own hit-stun and attack recovery before
+      // it can pick up the survivor it just downed. Do not bypass this gate
+      // through the team-state pickup API.
+      if (followerMovementLocked(current)) return;
       if (current.soulActive) Idora.returnSoulToBody(s, current.id);
       const pos = actorPosition(current);
       if (Math.hypot(objective.x - pos.x, objective.y - pos.y) <= 82) {
