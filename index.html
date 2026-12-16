@@ -5473,7 +5473,7 @@ function navMove(o,target,speed,dt,a){
  moveSolid(o,dx,dy,speed,dt);
  const moved=dist(o,{x:bx,y:by});
  if(moved<Math.max(.45,speed*dt*.12))a.stuck=(a.stuck||0)+dt;else a.stuck=Math.max(0,(a.stuck||0)-dt*2);
- if(a.stuck>.48){nav.path=null;nav.replanAt=0;}
+ if(a.stuck>.48){nav.path=null;nav.replanAt=now+.9;nav.failedUntil=now+.9;a.stuck=0;}
 }
 window.aiMoveSmart=function(o,target,speed,dt,a){
  if(!o||!target||!a)return;
