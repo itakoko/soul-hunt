@@ -4414,6 +4414,37 @@ function restoreActiveHunterProfile(){
  const saved=store.profiles[activeKey]&&store.profiles[activeKey].items||{};
  const base=builtInCharacterProfile().items||{};
  activeIds.forEach(id=>{const el=element(id);if(!el)return;const it=saved[id]||base[id];if(it)apply(el,it);});
+ // Idora's primary controls must remain inside the shared hunter skill panel.
+ // Old layout-editor coordinates can pin these buttons to stale viewport
+ // positions, making them appear clipped outside the panel.
+ if(activeKey==='hunter:idora'){
+  const panel=$('hunterSkills');
+  if(panel){
+   panel.style.setProperty('position','fixed','important');
+   panel.style.setProperty('right','max(10px, env(safe-area-inset-right))','important');
+   panel.style.setProperty('left','auto','important');
+   panel.style.setProperty('bottom','max(10px, env(safe-area-inset-bottom))','important');
+   panel.style.setProperty('top','auto','important');
+   panel.style.setProperty('width','min(340px, 39vw, calc(100vw - 20px))','important');
+   panel.style.setProperty('max-width','calc(100vw - 20px)','important');
+   panel.style.setProperty('box-sizing','border-box','important');
+   panel.style.setProperty('display','grid','important');
+   panel.style.setProperty('grid-template-columns','repeat(2, minmax(0, 1fr))','important');
+   panel.style.setProperty('gap','6px','important');
+   panel.style.setProperty('padding','7px','important');
+   panel.style.setProperty('overflow-x','hidden','important');
+   panel.style.setProperty('overflow-y','auto','important');
+   ['hAttack','hSoul','hSoulReturn'].forEach(id=>{
+    const el=$(id);if(!el||el.parentElement!==panel)return;
+    [['position','relative'],['inset','auto'],['left','auto'],['right','auto'],
+     ['top','auto'],['bottom','auto'],['transform','none'],['grid-area','auto'],
+     ['width','100%'],['min-width','0'],['max-width','100%'],['height','auto'],
+     ['min-height','42px'],['box-sizing','border-box'],['margin','0'],
+     ['align-self','stretch'],['justify-self','stretch']].forEach(([prop,value])=>
+      el.style.setProperty(prop,value,'important'));
+   });
+  }
+ }
  // Old tablet/phone layouts can retain coordinates from a different viewport.
  // Keep every essential hunter control reachable, and recover overlapping saved
  // positions that would otherwise hide attack/soul/return behind another button.
