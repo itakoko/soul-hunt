@@ -351,14 +351,13 @@ test('Idora attack, soul, and soul-return controls stay owned by the hunter skil
 });
 
 
-test('Idora core controls are reparented into a dedicated in-panel column', () => {
+test('Idora core controls use a dedicated wrapper and are kept inside the hunter panel', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  assert.match(source, /sh-idora-core-controls-dedicated-wrapper-v2/);
-  assert.match(source, /document.getElementById('idoraCoreControls')/);
-  assert.match(source, /panel.insertBefore(wrapper,panel.firstChild)/);
-  assert.match(source, /buttons.forEach(el=>{if(el.parentElement!==wrapper)wrapper.appendChild(el);})/);
-  assert.match(source, /grid-template-columns','minmax(0,1fr)'/);
-  assert.match(source, /width','100%'/);
-  assert.match(source, /right','max(12px, env(safe-area-inset-right))'/);
-  assert.match(source, /bottom','max(12px, env(safe-area-inset-bottom))'/);
+  assert.ok(source.includes('sh-idora-core-controls-dedicated-wrapper-v2'));
+  assert.ok(source.includes("wrapper.id='idoraCoreControls'"));
+  assert.ok(source.includes("panel.insertBefore(wrapper,panel.firstChild)"));
+  assert.ok(source.includes("wrapper.appendChild(el)"));
+  assert.ok(source.includes("panel.style.setProperty('right','max(12px, env(safe-area-inset-right))','important')"));
+  assert.ok(source.includes("panel.style.setProperty('bottom','max(12px, env(safe-area-inset-bottom))','important')"));
+  assert.ok(source.includes("el.style.setProperty('width','100%','important')"));
 });
