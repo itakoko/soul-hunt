@@ -311,6 +311,12 @@
     attack.duration = attackCooldownSeconds();
     refreshUI(true);
   }
+  // Match the player's two wall orientations: horizontal (0) or vertical (90°).
+  // The barrier is perpendicular to the hunter-to-survivor approach axis.
+  function axisAlignedWallAngle(dx, dy) {
+    return Math.abs(dx) >= Math.abs(dy) ? Math.PI / 2 : 0;
+  }
+
   function maybeCreateAIWall(s, owner, prey) {
     if (!s || !owner || !prey || s.elapsed < (Number(s.aiWallCooldownUntil) || 0)) return false;
     if (game.attack || followerMovementLocked(owner)) return false;
@@ -328,7 +334,7 @@
     // the likely escape direction, rather than between the hunter and target.
     const wallX = target.x + ux * 42, wallY = target.y + uy * 42;
     if (s.walls.some(w => Math.hypot(w.x - wallX, w.y - wallY) < 145)) return false;
-    const wall = Idora.createWall(s, owner.id, wallX, wallY, Math.atan2(uy, ux) + Math.PI / 2);
+    const wall = Idora.createWall(s, owner.id, wallX, wallY, axisAlignedWallAngle(dx, dy));
     if (!wall) return false;
     s.aiWallCooldownUntil = s.elapsed + 9;
     return true;
