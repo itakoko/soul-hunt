@@ -37,7 +37,7 @@ jobs:
       - name: Validate inline JavaScript and personality contracts
         run: python3 scripts/validate-inline-scripts.py
       - name: Run character isolation and Idora regression tests
-        run: node --test tests/character-runtime.test.js tests/idora-core.test.js tests/performance.test.js
+        run: node --test tests/character-runtime.test.js tests/idora-core.test.js tests/performance.test.js tests/ai-idora-progression.test.js
       - name: Check isolated character module syntax
         run: node --check character-runtime.js && node --check survivor-skill-handlers.js && node --check survivor-characters-v1.js && node --check hunter-characters-v1.js && node --check idora.js && node --check idora-integration.js
       - name: Install Playwright
