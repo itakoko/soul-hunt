@@ -60,9 +60,15 @@
     }
   }
   function nearestSurvivor(origin, excludeId) {
-    return survivors().filter(alive).filter(v => survivorId(v) !== excludeId)
-      .map(v => ({ v, distance: Math.hypot(v.x - origin.x, v.y - origin.y) }))
-      .sort((a, b) => a.distance - b.distance)[0] || null;
+    if (!origin) return null;
+    const pos = actorPosition(origin) || origin;
+    let nearest = null, nearestDistance = Infinity;
+    for (const v of survivors()) {
+      if (!alive(v) || survivorId(v) === excludeId) continue;
+      const distance = Math.hypot(v.x - pos.x, v.y - pos.y);
+      if (distance < nearestDistance) { nearest = v; nearestDistance = distance; }
+    }
+    return nearest ? { v: nearest, distance: nearestDistance } : null;
   }
   function followerMovementLocked(a) {
     if (!a) return true;
