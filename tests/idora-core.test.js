@@ -261,7 +261,7 @@ test('Idora follower artwork stays fixed-facing while movement path uses cached 
 
 test('Idora separates hit-control lock from shared hunter re-attack cooldown', () => {
   assert.match(integrationSource, /HN\.attackRecovery = Math\.max\(0, Number\(a\.attackCooldown\) \|\| 0, attackCycleRemaining\)/);
-  assert.match(integrationSource, /a\.hitStun <= 0 && game\.attack\?\.phase !== 'windup'/);
+  assert.match(integrationSource, /!followerMovementLocked\(a\)/);
   assert.match(integrationSource, /再攻撃まで ' \+ attackCooldown\.toFixed\(1\) \+ '秒'/);
   assert.match(integrationSource, /const attackReady = !!\(attackVisible && !hitStunned && attackCooldown <= 0/);
   assert.match(integrationSource, /操作硬直 /);
@@ -367,7 +367,18 @@ test('all Idora ability controls stay aligned within the same right-side hunter 
   assert.ok(indexSource.includes('sh-idora-all-controls-panel-alignment-v3'));
   assert.ok(indexSource.includes("const ids=['hAttack','hSoul','hSoulReturn','idoraConvey','idoraParasite','idoraWall','idoraWallAngle','idoraWallCancel','idoraTransfer']"));
   assert.ok(indexSource.includes("panel.style.setProperty('grid-template-columns','minmax(0,1fr)','important')"));
-  assert.ok(indexSource.includes("el.style.setProperty('position','static','important')"));
+  assert.ok(indexSource.includes("prop==='position'?'static':'auto'"));
   assert.ok(indexSource.includes("el.style.setProperty('width','100%','important')"));
   assert.ok(indexSource.includes("setInterval(align,250)"));
+});
+
+
+test('Idora followers cannot move during attack cooldown, hit stun, windup, or recovery', () => {
+  assert.match(integrationSource, /function followerMovementLocked\(a\)/);
+  assert.match(integrationSource, /Number\(a\.hitStun\) > 0 \|\| Number\(a\.attackCooldown\) > 0/);
+  assert.match(integrationSource, /attack\.phase === 'windup' \|\| attack\.phase === 'recovery'/);
+  assert.match(integrationSource, /f\.movementState === 'auto' && !followerMovementLocked\(f\)/);
+  assert.match(integrationSource, /f\.movementState === 'returning' && !followerMovementLocked\(f\)/);
+  assert.match(integrationSource, /prey\.distance > Idora\.CONFIG\.attackRange && !followerMovementLocked\(controlled\)/);
+  assert.match(integrationSource, /!followerMovementLocked\(a\).*game\.attack\?\.phase !== 'recovery'/);
 });
