@@ -328,7 +328,8 @@
     // the likely escape direction, rather than between the hunter and target.
     const wallX = target.x + ux * 42, wallY = target.y + uy * 42;
     if (s.walls.some(w => Math.hypot(w.x - wallX, w.y - wallY) < 145)) return false;
-    const wall = Idora.createWall(s, owner.id, wallX, wallY, Math.atan2(uy, ux) + Math.PI / 2);
+    const wallAngle = Math.abs(dx) >= Math.abs(dy) ? Math.PI / 2 : 0; // Match player wall controls: vertical or horizontal only.
+    const wall = Idora.createWall(s, owner.id, wallX, wallY, wallAngle);
     if (!wall) return false;
     s.aiWallCooldownUntil = s.elapsed + 9;
     return true;
