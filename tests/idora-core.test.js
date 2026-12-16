@@ -371,3 +371,14 @@ test('all Idora ability controls stay aligned within the same right-side hunter 
   assert.ok(indexSource.includes("el.style.setProperty('width','100%','important')"));
   assert.ok(indexSource.includes("setInterval(align,250)"));
 });
+
+
+test('Idora followers cannot move during attack cooldown, hit stun, windup, or recovery', () => {
+  assert.match(integrationSource, /function followerMovementLocked\(a\)/);
+  assert.match(integrationSource, /Number\(a\.hitStun\) > 0 \|\| Number\(a\.attackCooldown\) > 0/);
+  assert.match(integrationSource, /attack\.phase === 'windup' \|\| attack\.phase === 'recovery'/);
+  assert.match(integrationSource, /f\.movementState === 'auto' && !followerMovementLocked\(f\)/);
+  assert.match(integrationSource, /f\.movementState === 'returning' && !followerMovementLocked\(f\)/);
+  assert.match(integrationSource, /prey\.distance > Idora\.CONFIG\.attackRange && !followerMovementLocked\(controlled\)/);
+  assert.match(integrationSource, /!followerMovementLocked\(a\).*game\.attack\?\.phase !== 'recovery'/);
+});
