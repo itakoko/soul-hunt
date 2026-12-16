@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const survivorSource = readFileSync(new URL('../survivor-characters-v1.js', import.meta.url), 'utf8');
 
 test('AI pathfinding shares a collision grid within each simulation frame', () => {
   assert.match(source, /let aiPathGridFrame=0,aiPathGridCacheFrame=-1/);
@@ -29,7 +30,11 @@ test('hunter AI exceptions are isolated from the rest of the match update', () =
 });
 
 test('collector soul movement attempts collection after restoring soul control', () => {
-  const wrapper = source.slice(source.indexOf('const oldUpdate=window.update'), source.indexOf('const oldStart=window.startMatch'));
+  const wrapper = survivorSource.slice(survivorSource.indexOf('const oldUpdate=window.update'), survivorSource.indexOf('const oldStart=window.startMatch'));
   assert.match(wrapper, /if\(hold\)\{S\.soul=true;[\s\S]*?collectSoul\(S\);/);
   assert.match(source, /Math\.hypot\(q\.x-v\.sx,q\.y-v\.sy\)<56/);
+});
+
+test('stuck hunter path replanning backs off instead of retrying immediately', () => {
+  assert.match(source, /if\(a\.stuck>\.48\)\{nav\.path=null;nav\.replanAt=now\+\.9;nav\.failedUntil=now\+\.9;a\.stuck=0;\}/);
 });
