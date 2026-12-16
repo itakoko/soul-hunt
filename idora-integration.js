@@ -64,6 +64,14 @@
       .map(v => ({ v, distance: Math.hypot(v.x - origin.x, v.y - origin.y) }))
       .sort((a, b) => a.distance - b.distance)[0] || null;
   }
+  function followerMovementLocked(a) {
+    if (!a) return true;
+    if (Number(a.hitStun) > 0 || Number(a.attackCooldown) > 0) return true;
+    const attack = game.attack;
+    if (attack && attack.actorId === a.id &&
+        (attack.phase === 'windup' || attack.phase === 'recovery')) return true;
+    return false;
+  }
   function moveActor(a, target, speed, dt) {
     if (!a || !target || !Number.isFinite(dt) || dt <= 0) return;
     const pos = actorPosition(a);
@@ -130,7 +138,7 @@
       const maxRange = controlRangeUnits(f);
 
       // A follower switched away while moving keeps that direction (automatic control).
-      if (f.movementState === 'auto') {
+      if (f.movementState === 'auto' && !followerMovementLocked(f)) {
         const intent = Math.hypot(f.moveIntentX || 0, f.moveIntentY || 0);
         if (intent > .01) {
           const active = actorPosition(f);
@@ -170,7 +178,7 @@
         f.returnCountdown = null;
       }
 
-      if (f.movementState === 'returning') {
+      if (f.movementState === 'returning' && !followerMovementLocked(f)) {
         // Original follower returns to Idora; leech followers return to their host.
         if (currentDistance > stopDistance) {
           moveActor(f, target, Idora.CONFIG.bodySpeed, dt);
@@ -356,7 +364,7 @@
         // AI must actively path the selected follower toward its prey. Previously
         // it only attempted a hit when already in range, leaving the follower
         // stationary after control switched away from the body.
-        if (prey.distance > Idora.CONFIG.attackRange && controlled.hitStun <= 0) {
+        if (prey.distance > Idora.CONFIG.attackRange && !followerMovementLocked(controlled)) {
           moveActor(controlled, prey.v, Idora.CONFIG.followerSpeed, dt);
         } else if (controlled.attackCooldown <= 0 && prey.distance <= Idora.CONFIG.attackRange &&
                    (!game.attack || (game.attack.phase !== 'windup' && game.attack.phase !== 'recovery'))) {
@@ -1026,7 +1034,7 @@
       input.x = oldX; input.y = oldY;
       const a = actor();
       HN.soul = !!(a && a.soulActive);
-      if (a && !HN.stun && a.hitStun <= 0 && game.attack?.phase !== 'windup' && Math.hypot(oldX, oldY) > .08) {
+      if (a && !HN.stun && !followerMovementLocked(a) && game.attack?.phase !== 'windup' && game.attack?.phase !== 'recovery' && Math.hypot(oldX, oldY) > .08) {
         const len = Math.hypot(oldX, oldY), speed = a.kind === 'body'
           ? Idora.CONFIG.bodySpeed
           : Idora.CONFIG.followerSpeed * (game.state.presence >= 2 ? 1.07 : 1);
