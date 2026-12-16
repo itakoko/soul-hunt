@@ -6463,3 +6463,79 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
  setInterval(()=>{if(active())enforce();},500);
 })();
 </script>
+
+
+<script id="sh-idora-all-controls-panel-alignment-v3">
+(function(){
+ 'use strict';
+ if(window.__shIdoraAllControlsPanelAlignmentV3)return;
+ window.__shIdoraAllControlsPanelAlignmentV3=true;
+ const ids=['hAttack','hSoul','hSoulReturn','idoraConvey','idoraParasite','idoraWall','idoraWallAngle','idoraWallCancel','idoraTransfer'];
+ const core=new Set(['hAttack','hSoul','hSoulReturn']);
+ function active(){
+  return typeof state!=='undefined'&&state==='play'&&
+   typeof playerRole!=='undefined'&&playerRole==='hunter'&&
+   typeof hunterVisual!=='undefined'&&hunterVisual==='idora';
+ }
+ function align(){
+  if(!active())return;
+  const panel=document.getElementById('hunterSkills');
+  if(!panel)return;
+  panel.style.setProperty('position','fixed','important');
+  panel.style.setProperty('left','auto','important');
+  panel.style.setProperty('top','auto','important');
+  panel.style.setProperty('right','max(12px, env(safe-area-inset-right))','important');
+  panel.style.setProperty('bottom','max(12px, env(safe-area-inset-bottom))','important');
+  panel.style.setProperty('width','min(340px, 44vw, calc(100vw - 24px))','important');
+  panel.style.setProperty('max-width','calc(100vw - 24px)','important');
+  panel.style.setProperty('height','auto','important');
+  panel.style.setProperty('max-height','min(52dvh, calc(100dvh - 24px))','important');
+  panel.style.setProperty('min-height','0','important');
+  panel.style.setProperty('box-sizing','border-box','important');
+  panel.style.setProperty('display','grid','important');
+  panel.style.setProperty('grid-template-columns','minmax(0,1fr)','important');
+  panel.style.setProperty('grid-auto-flow','row','important');
+  panel.style.setProperty('grid-auto-rows','minmax(40px,auto)','important');
+  panel.style.setProperty('align-content','end','important');
+  panel.style.setProperty('justify-items','stretch','important');
+  panel.style.setProperty('gap','6px','important');
+  panel.style.setProperty('padding','9px','important');
+  panel.style.setProperty('overflow-x','hidden','important');
+  panel.style.setProperty('overflow-y','auto','important');
+  panel.style.setProperty('z-index','80','important');
+  const wrapper=document.getElementById('idoraCoreControls');
+  if(wrapper){
+   wrapper.style.setProperty('grid-column','1/-1','important');
+   wrapper.style.setProperty('width','100%','important');
+   wrapper.style.setProperty('min-width','0','important');
+   wrapper.style.setProperty('box-sizing','border-box','important');
+   wrapper.style.setProperty('position','static','important');
+   wrapper.style.setProperty('transform','none','important');
+  }
+  ids.forEach(id=>{
+   const el=document.getElementById(id);
+   if(!el||el.parentElement!==panel&&el.parentElement!==wrapper)return;
+   ['position','left','right','top','bottom','inset','transform','grid-area','grid-row','grid-column','float'].forEach(prop=>{
+    el.style.setProperty(prop,prop==='position'?'static':'auto','important');
+   });
+   el.style.setProperty('width','100%','important');
+   el.style.setProperty('min-width','0','important');
+   el.style.setProperty('max-width','100%','important');
+   el.style.setProperty('height','auto','important');
+   el.style.setProperty('min-height','42px','important');
+   el.style.setProperty('max-height','none','important');
+   el.style.setProperty('box-sizing','border-box','important');
+   el.style.setProperty('margin','0','important');
+   el.style.setProperty('align-self','stretch','important');
+   el.style.setProperty('justify-self','stretch','important');
+   el.style.setProperty('z-index','1','important');
+   if(core.has(id))el.style.setProperty('order',String(['hAttack','hSoul','hSoulReturn'].indexOf(id)),'important');
+  });
+ }
+ align();
+ window.addEventListener('resize',align,{passive:true});
+ const observer=new MutationObserver(()=>{if(active())align();});
+ observer.observe(document.body,{childList:true,subtree:true});
+ setInterval(align,250);
+})();
+</script>
