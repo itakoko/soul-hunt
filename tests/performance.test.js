@@ -32,7 +32,7 @@ test('hunter AI exceptions are isolated from the rest of the match update', () =
 test('collector soul movement attempts collection after restoring soul control', () => {
   const wrapper = survivorSource.slice(survivorSource.indexOf('const oldUpdate=window.update'), survivorSource.indexOf('const oldStart=window.startMatch'));
   assert.match(wrapper, /if\(hold\)\{S\.soul=true;[\s\S]*?collectSoul\(S\);/);
-  assert.match(source, /Math\.hypot\(q\.x-v\.sx,q\.y-v\.sy\)<56/);
+  assert.match(survivorSource, /Math\.hypot\(q\.x-v\.sx,q\.y-v\.sy\)<56/);
 });
 
 test('stuck hunter path replanning backs off instead of retrying immediately', () => {
