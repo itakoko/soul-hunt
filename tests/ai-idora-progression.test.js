@@ -13,22 +13,31 @@ test('AI Idora wall orientation is quantized to the same two axes as player plac
   assert.ok(!integration.includes('Math.atan2(uy, ux) + Math.PI / 2'));
 });
 
-test('AI local account initialization preserves purchased Idora ownership and equipment', () => {
+test('AI local account initialization preserves purchased survivor and Idora ownership', () => {
+  assert.ok(accounts.includes('ownedNew=[...new Set(previous.filter(id=>newSurvivorChars.includes(id)))'));
   assert.ok(accounts.includes('previousHunters.filter(id=>id===\'idora\')'));
   assert.ok(accounts.includes("[...hunters,'idora'].includes(a.equipped.hunterCharacter)"));
 });
 
-test('AI accounts receive clue rewards from new match records and purchase Idora at 4508', () => {
+test('AI accounts receive 50 clues per match and buy every missing survivor at 3508', () => {
+  assert.ok(migration.includes("(account_row.stats->>'matches')::integer * 50"));
+  assert.ok(migration.includes("array['traveler','helper','magician','collector','offense']"));
+  assert.ok(migration.includes('earned_clues >= 3508'));
+  assert.ok(migration.includes("'survivor_character_purchase'"));
+  assert.ok(migration.includes("survivor_characters := survivor_characters || jsonb_build_array(survivor_id)"));
   assert.ok(migration.includes('new_matches - old_matches) * 50'));
-  assert.ok(migration.includes('new.clue_fragments >= 4508'));
-  assert.ok(migration.includes("'hunter_character_purchase'"));
-  assert.ok(migration.includes("'idora'"));
-  assert.ok(migration.includes('before update of stats on public.soul_hunt_ai_accounts'));
 });
 
-test('existing AI match history is credited once without overwriting existing ownership', () => {
-  assert.ok(migration.includes('least(4508'));
-  assert.ok(migration.includes("not (coalesce(inventory #> '{characters,hunter}', '[]'::jsonb) @> '[\"idora\"]'::jsonb)"));
-  assert.ok(migration.includes('clue_total_earned = a.clue_total_earned + earned.reward'));
-  assert.ok(migration.includes('clue_total_spent = a.clue_total_spent + 4508'));
+test('hunter-capable AI accounts buy Idora after survivor purchases at 4508', () => {
+  assert.ok(migration.includes("account_row.main_role in ('hunter','flex')"));
+  assert.ok(migration.includes("new.main_role in ('hunter','flex')"));
+  assert.ok(migration.includes('earned_clues >= 4508'));
+  assert.ok(migration.includes("'hunter_character_purchase'"));
+});
+
+test('historical backfill preserves initial launch purchase accounting and owned characters', () => {
+  assert.ok(migration.includes('clue_total_earned = coalesce(account_row.clue_total_earned, 0)'));
+  assert.ok(migration.includes('clue_total_spent = spent_clues'));
+  assert.ok(migration.includes('for update'));
+  assert.ok(migration.includes('account_row.history'));
 });
