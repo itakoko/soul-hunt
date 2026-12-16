@@ -382,3 +382,28 @@ test('Idora followers cannot move during attack cooldown, hit stun, windup, or r
   assert.match(integrationSource, /prey\.distance > Idora\.CONFIG\.attackRange && !followerMovementLocked\(controlled\)/);
   assert.match(integrationSource, /!followerMovementLocked\(a\).*game\.attack\?\.phase !== 'recovery'/);
 });
+
+
+test('AI Idora can create a tactical wall without reducing its attack or movement loop', () => {
+  assert.match(integrationSource, /function maybeCreateAIWall\(s, owner, prey\)/);
+  assert.match(integrationSource, /maybeCreateAIWall\(s, controlled, prey\)/);
+  assert.match(integrationSource, /s\.aiWallCooldownUntil = s\.elapsed \+ 9/);
+  assert.match(integrationSource, /Idora\.createWall\(s, owner\.id, wallX, wallY/);
+  assert.match(integrationSource, /moveActor\(controlled, prey\.v, Idora\.CONFIG\.followerSpeed, dt\)/);
+  assert.match(integrationSource, /attackControlled\(\)/);
+});
+
+test('Idora HUD refresh is throttled independently of simulation updates', () => {
+  assert.match(integrationSource, /function refreshUI\(force = false\)/);
+  assert.match(integrationSource, /now - game\.lastUiRefreshAt < 100/);
+  assert.match(integrationSource, /Idora\.tick\(game\.state, dt\)/);
+  assert.match(integrationSource, /followActors\(dt\)/);
+});
+
+test('Idora target selection uses the currently controlled soul position without sorting allocations', () => {
+  assert.match(integrationSource, /const pos = actorPosition\(origin\) \|\| origin/);
+  assert.doesNotMatch(integrationSource.slice(
+    integrationSource.indexOf('  function nearestSurvivor'),
+    integrationSource.indexOf('  function followerMovementLocked')
+  ), /\.map\(|\.sort\(/);
+});
