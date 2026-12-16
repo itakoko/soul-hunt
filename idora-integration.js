@@ -742,6 +742,10 @@
     legacyCoreControlState.clear();
   }
 
+  function setImportantStyle(el, property, value) {
+    if (el.style.getPropertyValue(property) !== value || el.style.getPropertyPriority(property) !== 'important')
+      el.style.setProperty(property, value, 'important');
+  }
   function refreshUI(force = false) {
     if (!game.ui) return;
     // Match logic and AI continue at full frame rate; only DOM presentation is
@@ -876,12 +880,14 @@
       const el = document.getElementById(id);
       if (!el) return;
       // Unavailable skills are removed from the active form, not left as disabled clutter.
-      el.style.setProperty('display', show && visible ? 'inline-flex' : 'none', 'important');
-      el.disabled = !(show && visible && enabled);
-      el.style.setProperty('visibility', show && visible ? 'visible' : 'hidden', 'important');
-      el.style.setProperty('pointer-events', show && visible ? 'auto' : 'none', 'important');
+      setImportantStyle(el, 'display', show && visible ? 'inline-flex' : 'none');
+      const disabled = !(show && visible && enabled);
+      if (el.disabled !== disabled) el.disabled = disabled;
+      setImportantStyle(el, 'visibility', show && visible ? 'visible' : 'hidden');
+      setImportantStyle(el, 'pointer-events', show && visible ? 'auto' : 'none');
       if (label && el.textContent !== label) el.textContent = label;
-      el.setAttribute('aria-hidden', show && visible ? 'false' : 'true');
+      const ariaHidden = show && visible ? 'false' : 'true';
+      if (el.getAttribute('aria-hidden') !== ariaHidden) el.setAttribute('aria-hidden', ariaHidden);
     };
     // These three controls are shared with Flaballow/Ivy. Only Idora may
     // rewrite them while Idora is active; restore their exact legacy state
@@ -929,11 +935,12 @@
         const returning = followers.filter(f => Number.isFinite(f.returnCountdown) && f.returnCountdown > 0)
           .map(f => '帰還 ' + (Math.ceil(f.returnCountdown * 10) / 10) + '秒').join('・');
         const timers = [chasing, returning].filter(Boolean).join(' / ');
-        status.textContent = '操作：' + form + (current?.soulActive ? '（魂化中）' : '') +
+        const statusText = '操作：' + form + (current?.soulActive ? '（魂化中）' : '') +
           ' / 伝道：' + (cooldown > 0 ? cooldown + '秒' : '可能') +
           ' / 信者：' + game.state.followers.length + '体' +
           (hitStunRemaining > 0 ? ' / 操作硬直 ' + hitStunRemaining.toFixed(1) + '秒' : '') +
           (timers ? ' / ' + timers : '');
+        if (status.textContent !== statusText) status.textContent = statusText;
       }
     }
     const gaugeHUD = document.getElementById('idoraGaugeHUD');
