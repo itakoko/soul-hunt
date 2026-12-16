@@ -340,3 +340,9 @@ test('Idora hunter controls size the panel to the available viewport and contain
   assert.match(integrationSource, /overflow-x','hidden'/);
   assert.match(integrationSource, /'box-sizing','overscroll-behavior','touch-action'/);
 });
+
+
+test('Idora attack, soul, and soul-return controls are the viewport-clamped critical buttons', () => {
+  assert.match(indexSource, /activeKey==='hunter:idora'\?\['hAttack','hSoul','hSoulReturn'\]/);
+  assert.match(indexSource, /r\.left<8\|\|r\.top<8\|\|r\.right>innerWidth-8\|\|r\.bottom>innerHeight-8/);
+});
