@@ -587,7 +587,7 @@
       game.wallPlacementActive = true;
       game.wallAngle = 0;
       sayIdora('壁の設置位置を表示しました。魂の位置を確認し、向きを調整して「壁を設置」を押してください');
-      refreshUI();
+      refreshUI(true);
       return;
     }
     const preview = wallPlacementFor(a);
@@ -600,7 +600,7 @@
   function toggleWallAngle() {
     if (!game.wallPlacementActive || actor()?.hitStun > 0) return;
     game.wallAngle = game.wallAngle === 0 ? Math.PI / 2 : 0;
-    refreshUI();
+    refreshUI(true);
   }
   function cancelWallPlacement() {
     if (!game.wallPlacementActive) return;
