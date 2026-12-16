@@ -8,7 +8,7 @@
   const Idora = root.SoulHuntIdora;
   if (!Idora) throw new Error('Idora subsystem must load before its integration');
 
-  const game = { state: null, removalTask: null, parasiteMode: false, wallAngle: 0, wallPlacementActive: false, ui: null, conveyBlockedUntil: 0, attack: null, updateTicks: 0, lastUpdateDt: 0, attackAdvanceTicks: 0, lastAttackAdvance: null };
+  const game = { state: null, removalTask: null, parasiteMode: false, wallAngle: 0, wallPlacementActive: false, ui: null, conveyBlockedUntil: 0, attack: null, updateTicks: 0, lastUpdateDt: 0, attackAdvanceTicks: 0, lastAttackAdvance: null, lastUiRefreshAt: 0 };
   const legacyControlDisplay = new Map();
   const legacyCoreControlState = new Map();
   const legacyButtonLayout = new Map();
@@ -305,6 +305,29 @@
     attack.duration = attackCooldownSeconds();
     refreshUI();
   }
+  function maybeCreateAIWall(s, owner, prey) {
+    if (!s || !owner || !prey || s.elapsed < (Number(s.aiWallCooldownUntil) || 0)) return false;
+    if (game.attack || followerMovementLocked(owner)) return false;
+    if (prey.distance < 105 || prey.distance > 235) return false;
+    const availableGauge = owner.kind === 'body' || owner.kind === 'companion' ? s.body.gauge : owner.gauge;
+    const cost = owner.kind === 'body' ? Idora.CONFIG.idoraWallCost :
+      (s.presence >= 1 ? Idora.CONFIG.presence1FollowerWallCost : Idora.CONFIG.followerWallCost);
+    if (Number(availableGauge) < cost) return false;
+    const origin = actorPosition(owner), target = prey.v;
+    const dx = target.x - origin.x, dy = target.y - origin.y;
+    const length = Math.hypot(dx, dy);
+    if (length < 1) return false;
+    const ux = dx / length, uy = dy / length;
+    // Place the barrier just beyond the survivor's current position, across
+    // the likely escape direction, rather than between the hunter and target.
+    const wallX = target.x + ux * 42, wallY = target.y + uy * 42;
+    if (s.walls.some(w => Math.hypot(w.x - wallX, w.y - wallY) < 145)) return false;
+    const wall = Idora.createWall(s, owner.id, wallX, wallY, Math.atan2(uy, ux) + Math.PI / 2);
+    if (!wall) return false;
+    s.aiWallCooldownUntil = s.elapsed + 9;
+    return true;
+  }
+
   function aiDecision(dt) {
     if (!active() || playerRole !== 'survivor') return;
     const s = game.state, body = s.body;
@@ -362,21 +385,24 @@
     })[0];
     if (best && best.id !== s.controlledId) Idora.switchControl(s, best.id);
     const controlled = actor();
-    if (controlled && controlled.kind !== 'body') {
+    if (controlled) {
       const prey = nearestSurvivor(controlled, controlled.kind === 'parasite' ? controlled.hostId : null);
       if (prey) {
-        // AI must actively path the selected follower toward its prey. Previously
-        // it only attempted a hit when already in range, leaving the follower
-        // stationary after control switched away from the body.
-        if (prey.distance > Idora.CONFIG.attackRange && !followerMovementLocked(controlled)) {
-          moveActor(controlled, prey.v, Idora.CONFIG.followerSpeed, dt);
-        } else if (controlled.attackCooldown <= 0 && prey.distance <= Idora.CONFIG.attackRange &&
-                   (!game.attack || (game.attack.phase !== 'windup' && game.attack.phase !== 'recovery'))) {
-          const dx = prey.v.x - actorPosition(controlled).x;
-          const dy = prey.v.y - actorPosition(controlled).y;
-          const len = Math.hypot(dx, dy) || 1;
-          controlled.dirX = dx / len; controlled.dirY = dy / len;
-          attackControlled();
+        // AI Idora uses the same wall ability as a player hunter. The wall is
+        // placed beyond the survivor's position and has a per-match cooldown.
+        maybeCreateAIWall(s, controlled, prey);
+        if (controlled.kind !== 'body') {
+          // AI must actively path the selected follower toward its prey.
+          if (prey.distance > Idora.CONFIG.attackRange && !followerMovementLocked(controlled)) {
+            moveActor(controlled, prey.v, Idora.CONFIG.followerSpeed, dt);
+          } else if (controlled.attackCooldown <= 0 && prey.distance <= Idora.CONFIG.attackRange &&
+                     (!game.attack || (game.attack.phase !== 'windup' && game.attack.phase !== 'recovery'))) {
+            const dx = prey.v.x - actorPosition(controlled).x;
+            const dy = prey.v.y - actorPosition(controlled).y;
+            const len = Math.hypot(dx, dy) || 1;
+            controlled.dirX = dx / len; controlled.dirY = dy / len;
+            attackControlled();
+          }
         }
       }
     }
@@ -710,8 +736,15 @@
     legacyCoreControlState.clear();
   }
 
-  function refreshUI() {
+  function refreshUI(force = false) {
     if (!game.ui) return;
+    // Match logic and AI continue at full frame rate; only DOM presentation is
+    // sampled at 10Hz to avoid repeating layout/style/text mutations every RAF.
+    if (active()) {
+      const now = performance.now();
+      if (!force && now - game.lastUiRefreshAt < 100) return;
+      game.lastUiRefreshAt = now;
+    }
     const show = active() && playerRole === 'hunter';
     // Idora may only control the shared panel while an Idora match is active.
     // Outside Idora, leave the panel display state to the original Flaballow/Ivy
@@ -841,7 +874,7 @@
       el.disabled = !(show && visible && enabled);
       el.style.setProperty('visibility', show && visible ? 'visible' : 'hidden', 'important');
       el.style.setProperty('pointer-events', show && visible ? 'auto' : 'none', 'important');
-      if (label) el.textContent = label;
+      if (label && el.textContent !== label) el.textContent = label;
       el.setAttribute('aria-hidden', show && visible ? 'false' : 'true');
     };
     // These three controls are shared with Flaballow/Ivy. Only Idora may
@@ -902,7 +935,7 @@
     const gaugeText = document.getElementById('idoraGaugeText');
     const gaugeValue = game.state ? Math.max(0, Math.min(100, Number(game.state.body.gauge) || 0)) : 0;
     if (gaugeHUD) gaugeHUD.style.display = show ? 'block' : 'none';
-    if (gaugeFill) gaugeFill.style.width = gaugeValue + '%';
+    if (gaugeFill && gaugeFill.style.width !== gaugeValue + '%') gaugeFill.style.width = gaugeValue + '%';
     if (gaugeText) gaugeText.textContent = Math.floor(gaugeValue) + '%';
   }
   function installUI() {
