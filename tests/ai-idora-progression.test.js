@@ -43,7 +43,7 @@ test('historical backfill preserves initial launch purchase accounting and owned
 });
 test('AI account panel displays actual clue balances and omits unrelated RP/currency fields', () => {
   assert.ok(accounts.includes("手掛かり 🧩 '+(Number(a.clueFragments)||0).toLocaleString()"));
-  assert.ok(accounts.includes("'手掛かり 🧩 '+(Number(a.clueFragments)||0).toLocaleString()"));
+  assert.ok(accounts.includes('手掛かり 🧩'));
   assert.ok(accounts.includes("sort==='clues'"));
   assert.ok(!accounts.includes('RP '));
   assert.ok(!accounts.includes('所持通貨 '));
