@@ -707,7 +707,7 @@
     if (active()) game.ui.style.setProperty('display', show ? 'grid' : 'none', 'important');
     // Idora's controls use a predictable two-column flow. Saved absolute button
     // positions from the layout editor must not make Attack overlap Convey.
-    const panelProps = ['grid-template-columns','grid-auto-flow','position','right','bottom','left','top','width','max-height','overflow-y','gap','padding'];
+    const panelProps = ['grid-template-columns','grid-auto-flow','grid-auto-rows','align-content','justify-items','position','right','bottom','left','top','width','height','min-height','max-height','overflow-y','overflow-x','gap','padding','box-sizing','overscroll-behavior','touch-action'];
     if (show) {
       panelProps.forEach(prop => {
         if (!legacyPanelLayout.has(prop)) legacyPanelLayout.set(prop, {
@@ -722,11 +722,17 @@
       // Lift controls above the bottom-edge gesture zone on short landscape screens.
       game.ui.style.setProperty('bottom','calc(max(12px, env(safe-area-inset-bottom)) + 64px)','important');
       game.ui.style.setProperty('width','min(340px, calc(100vw - 24px))','important');
-      game.ui.style.setProperty('max-height','min(56vh, 440px)','important');
+      game.ui.style.setProperty('max-height','min(56dvh, calc(100dvh - 88px), 440px)','important');
+      game.ui.style.setProperty('height','auto','important');
+      game.ui.style.setProperty('min-height','0','important');
       game.ui.style.setProperty('box-sizing','border-box','important');
       game.ui.style.setProperty('overscroll-behavior','contain','important');
       game.ui.style.setProperty('touch-action','pan-y','important');
       game.ui.style.setProperty('overflow-y','auto','important');
+      game.ui.style.setProperty('overflow-x','hidden','important');
+      game.ui.style.setProperty('grid-auto-rows','minmax(40px, auto)','important');
+      game.ui.style.setProperty('align-content','start','important');
+      game.ui.style.setProperty('justify-items','stretch','important');
       game.ui.style.setProperty('grid-template-columns','repeat(2, minmax(0, 1fr))','important');
       game.ui.style.setProperty('grid-auto-flow','row','important');
       game.ui.style.setProperty('gap','7px','important');
