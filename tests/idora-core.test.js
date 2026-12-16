@@ -177,8 +177,8 @@ test('Idora UI is hidden and legacy controls are restored outside its match', ()
 
 test('Idora management HUD (preaching/follower count) is visible only to the hunter', () => {
   assert.match(integrationSource, /const show = active\(\) && playerRole === 'hunter'/);
-  assert.match(integrationSource, /status\.style\.display = show \? 'block' : 'none'/);
-  assert.match(integrationSource, /if \(show\) \{[\s\S]*?status\.textContent = '操作：'[\s\S]*?' \/ 信者：'/);
+  assert.match(integrationSource, /const statusDisplay = show \? 'block' : 'none'/);
+  assert.match(integrationSource, /if \(show\) \{[\s\S]*?statusText = '操作：'[\s\S]*?' \/ 信者：'/);
 });
 
 test('manual Ivy soul form does not auto-return at the legacy body-distance boundary', () => {
@@ -189,7 +189,7 @@ test('manual Ivy soul form does not auto-return at the legacy body-distance boun
 test('Idora hunter control panel is lifted clear of the bottom gesture edge', () => {
   assert.match(integrationSource, /safe-area-inset-bottom/);
   assert.ok(integrationSource.includes(' + 64px'));
-  assert.match(integrationSource, /overscroll-behavior','contain'/);
+  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'overscroll-behavior', 'contain'\)/);
 });
 
 test('Idora AI uses the same wind-up attack cycle and supports chair pickup/seat objectives', () => {
@@ -323,7 +323,7 @@ test('Idora integration restores legacy hunter controls and captures their soul 
   assert.match(integrationSource, /Restore the exact previous inline display even when switching directly/);
   assert.match(integrationSource, /invokeIdoraControl\('hSoul', hunterSoulToggle\)/);
   assert.match(integrationSource, /invokeIdoraControl\('hSoulReturn', returnHunterSoulToBody\)/);
-  assert.match(integrationSource, /grid-template-columns','repeat\(2, minmax\(0, 1fr\)\)/);
+  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'grid-template-columns', 'repeat\(2, minmax\(0, 1fr\)\)'\)/);
   assert.match(integrationSource, /Attack overlap Convey/);
 });
 
@@ -336,8 +336,8 @@ test('survivor HP roster overrides legacy hidden HUD state during a match', () =
 
 test('Idora hunter controls size the panel to the available viewport and contain its grid children', () => {
   assert.match(integrationSource, /min\(56dvh, calc\(100dvh - 88px\), 440px\)/);
-  assert.match(integrationSource, /grid-auto-rows','minmax\(40px, auto\)'/);
-  assert.match(integrationSource, /overflow-x','hidden'/);
+  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'grid-auto-rows', 'minmax\(40px, auto\)'\)/);
+  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'overflow-x', 'hidden'\)/);
   assert.match(integrationSource, /'box-sizing','overscroll-behavior','touch-action'/);
 });
 
@@ -381,4 +381,29 @@ test('Idora followers cannot move during attack cooldown, hit stun, windup, or r
   assert.match(integrationSource, /f\.movementState === 'returning' && !followerMovementLocked\(f\)/);
   assert.match(integrationSource, /prey\.distance > Idora\.CONFIG\.attackRange && !followerMovementLocked\(controlled\)/);
   assert.match(integrationSource, /!followerMovementLocked\(a\).*game\.attack\?\.phase !== 'recovery'/);
+});
+
+
+test('AI Idora can create a tactical wall without reducing its attack or movement loop', () => {
+  assert.match(integrationSource, /function maybeCreateAIWall\(s, owner, prey\)/);
+  assert.match(integrationSource, /maybeCreateAIWall\(s, controlled, prey\)/);
+  assert.match(integrationSource, /s\.aiWallCooldownUntil = s\.elapsed \+ 9/);
+  assert.match(integrationSource, /Idora\.createWall\(s, owner\.id, wallX, wallY/);
+  assert.match(integrationSource, /moveActor\(controlled, prey\.v, Idora\.CONFIG\.followerSpeed, dt\)/);
+  assert.match(integrationSource, /attackControlled\(\)/);
+});
+
+test('Idora HUD refresh is throttled independently of simulation updates', () => {
+  assert.match(integrationSource, /function refreshUI\(force = false\)/);
+  assert.match(integrationSource, /now - game\.lastUiRefreshAt < 100/);
+  assert.match(integrationSource, /Idora\.tick\(game\.state, dt\)/);
+  assert.match(integrationSource, /followActors\(dt\)/);
+});
+
+test('Idora target selection uses the currently controlled soul position without sorting allocations', () => {
+  assert.match(integrationSource, /const pos = actorPosition\(origin\) \|\| origin/);
+  assert.doesNotMatch(integrationSource.slice(
+    integrationSource.indexOf('  function nearestSurvivor'),
+    integrationSource.indexOf('  function followerMovementLocked')
+  ), /\.map\(|\.sort\(/);
 });

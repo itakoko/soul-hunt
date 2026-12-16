@@ -8,7 +8,7 @@
   const Idora = root.SoulHuntIdora;
   if (!Idora) throw new Error('Idora subsystem must load before its integration');
 
-  const game = { state: null, removalTask: null, parasiteMode: false, wallAngle: 0, wallPlacementActive: false, ui: null, conveyBlockedUntil: 0, attack: null, updateTicks: 0, lastUpdateDt: 0, attackAdvanceTicks: 0, lastAttackAdvance: null };
+  const game = { state: null, removalTask: null, parasiteMode: false, wallAngle: 0, wallPlacementActive: false, ui: null, conveyBlockedUntil: 0, attack: null, updateTicks: 0, lastUpdateDt: 0, attackAdvanceTicks: 0, lastAttackAdvance: null, lastUiRefreshAt: 0 };
   const legacyControlDisplay = new Map();
   const legacyCoreControlState = new Map();
   const legacyButtonLayout = new Map();
@@ -60,9 +60,15 @@
     }
   }
   function nearestSurvivor(origin, excludeId) {
-    return survivors().filter(alive).filter(v => survivorId(v) !== excludeId)
-      .map(v => ({ v, distance: Math.hypot(v.x - origin.x, v.y - origin.y) }))
-      .sort((a, b) => a.distance - b.distance)[0] || null;
+    if (!origin) return null;
+    const pos = actorPosition(origin) || origin;
+    let nearest = null, nearestDistance = Infinity;
+    for (const v of survivors()) {
+      if (!alive(v) || survivorId(v) === excludeId) continue;
+      const distance = Math.hypot(v.x - pos.x, v.y - pos.y);
+      if (distance < nearestDistance) { nearest = v; nearestDistance = distance; }
+    }
+    return nearest ? { v: nearest, distance: nearestDistance } : null;
   }
   function followerMovementLocked(a) {
     if (!a) return true;
@@ -305,6 +311,29 @@
     attack.duration = attackCooldownSeconds();
     refreshUI();
   }
+  function maybeCreateAIWall(s, owner, prey) {
+    if (!s || !owner || !prey || s.elapsed < (Number(s.aiWallCooldownUntil) || 0)) return false;
+    if (game.attack || followerMovementLocked(owner)) return false;
+    if (prey.distance < 105 || prey.distance > 235) return false;
+    const availableGauge = owner.kind === 'body' || owner.kind === 'companion' ? s.body.gauge : owner.gauge;
+    const cost = owner.kind === 'body' ? Idora.CONFIG.idoraWallCost :
+      (s.presence >= 1 ? Idora.CONFIG.presence1FollowerWallCost : Idora.CONFIG.followerWallCost);
+    if (Number(availableGauge) < cost) return false;
+    const origin = actorPosition(owner), target = prey.v;
+    const dx = target.x - origin.x, dy = target.y - origin.y;
+    const length = Math.hypot(dx, dy);
+    if (length < 1) return false;
+    const ux = dx / length, uy = dy / length;
+    // Place the barrier just beyond the survivor's current position, across
+    // the likely escape direction, rather than between the hunter and target.
+    const wallX = target.x + ux * 42, wallY = target.y + uy * 42;
+    if (s.walls.some(w => Math.hypot(w.x - wallX, w.y - wallY) < 145)) return false;
+    const wall = Idora.createWall(s, owner.id, wallX, wallY, Math.atan2(uy, ux) + Math.PI / 2);
+    if (!wall) return false;
+    s.aiWallCooldownUntil = s.elapsed + 9;
+    return true;
+  }
+
   function aiDecision(dt) {
     if (!active() || playerRole !== 'survivor') return;
     const s = game.state, body = s.body;
@@ -362,21 +391,24 @@
     })[0];
     if (best && best.id !== s.controlledId) Idora.switchControl(s, best.id);
     const controlled = actor();
-    if (controlled && controlled.kind !== 'body') {
+    if (controlled) {
       const prey = nearestSurvivor(controlled, controlled.kind === 'parasite' ? controlled.hostId : null);
       if (prey) {
-        // AI must actively path the selected follower toward its prey. Previously
-        // it only attempted a hit when already in range, leaving the follower
-        // stationary after control switched away from the body.
-        if (prey.distance > Idora.CONFIG.attackRange && !followerMovementLocked(controlled)) {
-          moveActor(controlled, prey.v, Idora.CONFIG.followerSpeed, dt);
-        } else if (controlled.attackCooldown <= 0 && prey.distance <= Idora.CONFIG.attackRange &&
-                   (!game.attack || (game.attack.phase !== 'windup' && game.attack.phase !== 'recovery'))) {
-          const dx = prey.v.x - actorPosition(controlled).x;
-          const dy = prey.v.y - actorPosition(controlled).y;
-          const len = Math.hypot(dx, dy) || 1;
-          controlled.dirX = dx / len; controlled.dirY = dy / len;
-          attackControlled();
+        // AI Idora uses the same wall ability as a player hunter. The wall is
+        // placed beyond the survivor's position and has a per-match cooldown.
+        maybeCreateAIWall(s, controlled, prey);
+        if (controlled.kind !== 'body') {
+          // AI must actively path the selected follower toward its prey.
+          if (prey.distance > Idora.CONFIG.attackRange && !followerMovementLocked(controlled)) {
+            moveActor(controlled, prey.v, Idora.CONFIG.followerSpeed, dt);
+          } else if (controlled.attackCooldown <= 0 && prey.distance <= Idora.CONFIG.attackRange &&
+                     (!game.attack || (game.attack.phase !== 'windup' && game.attack.phase !== 'recovery'))) {
+            const dx = prey.v.x - actorPosition(controlled).x;
+            const dy = prey.v.y - actorPosition(controlled).y;
+            const len = Math.hypot(dx, dy) || 1;
+            controlled.dirX = dx / len; controlled.dirY = dy / len;
+            attackControlled();
+          }
         }
       }
     }
@@ -555,7 +587,7 @@
       game.wallPlacementActive = true;
       game.wallAngle = 0;
       sayIdora('壁の設置位置を表示しました。魂の位置を確認し、向きを調整して「壁を設置」を押してください');
-      refreshUI();
+      refreshUI(true);
       return;
     }
     const preview = wallPlacementFor(a);
@@ -568,7 +600,7 @@
   function toggleWallAngle() {
     if (!game.wallPlacementActive || actor()?.hitStun > 0) return;
     game.wallAngle = game.wallAngle === 0 ? Math.PI / 2 : 0;
-    refreshUI();
+    refreshUI(true);
   }
   function cancelWallPlacement() {
     if (!game.wallPlacementActive) return;
@@ -710,8 +742,19 @@
     legacyCoreControlState.clear();
   }
 
-  function refreshUI() {
+  function setImportantStyle(el, property, value) {
+    if (el.style.getPropertyValue(property) !== value || el.style.getPropertyPriority(property) !== 'important')
+      el.style.setProperty(property, value, 'important');
+  }
+  function refreshUI(force = false) {
     if (!game.ui) return;
+    // Match logic and AI continue at full frame rate; only DOM presentation is
+    // sampled at 10Hz to avoid repeating layout/style/text mutations every RAF.
+    if (active()) {
+      const now = performance.now();
+      if (!force && now - game.lastUiRefreshAt < 100) return;
+      game.lastUiRefreshAt = now;
+    }
     const show = active() && playerRole === 'hunter';
     // Idora may only control the shared panel while an Idora match is active.
     // Outside Idora, leave the panel display state to the original Flaballow/Ivy
@@ -727,28 +770,28 @@
           priority: game.ui.style.getPropertyPriority(prop)
         });
       });
-      game.ui.style.setProperty('position','fixed','important');
-      game.ui.style.setProperty('right','max(12px, env(safe-area-inset-right))','important');
-      game.ui.style.setProperty('left','auto','important');
-      game.ui.style.setProperty('top','auto','important');
+      setImportantStyle(game.ui, 'position', 'fixed');
+      setImportantStyle(game.ui, 'right', 'max(12px, env(safe-area-inset-right))');
+      setImportantStyle(game.ui, 'left', 'auto');
+      setImportantStyle(game.ui, 'top', 'auto');
       // Lift controls above the bottom-edge gesture zone on short landscape screens.
-      game.ui.style.setProperty('bottom','calc(max(12px, env(safe-area-inset-bottom)) + 64px)','important');
-      game.ui.style.setProperty('width','min(340px, calc(100vw - 24px))','important');
-      game.ui.style.setProperty('max-height','min(56dvh, calc(100dvh - 88px), 440px)','important');
-      game.ui.style.setProperty('height','auto','important');
-      game.ui.style.setProperty('min-height','0','important');
-      game.ui.style.setProperty('box-sizing','border-box','important');
-      game.ui.style.setProperty('overscroll-behavior','contain','important');
-      game.ui.style.setProperty('touch-action','pan-y','important');
-      game.ui.style.setProperty('overflow-y','auto','important');
-      game.ui.style.setProperty('overflow-x','hidden','important');
-      game.ui.style.setProperty('grid-auto-rows','minmax(40px, auto)','important');
-      game.ui.style.setProperty('align-content','start','important');
-      game.ui.style.setProperty('justify-items','stretch','important');
-      game.ui.style.setProperty('grid-template-columns','repeat(2, minmax(0, 1fr))','important');
-      game.ui.style.setProperty('grid-auto-flow','row','important');
-      game.ui.style.setProperty('gap','7px','important');
-      game.ui.style.setProperty('padding','9px','important');
+      setImportantStyle(game.ui, 'bottom', 'calc(max(12px, env(safe-area-inset-bottom)) + 64px)');
+      setImportantStyle(game.ui, 'width', 'min(340px, calc(100vw - 24px))');
+      setImportantStyle(game.ui, 'max-height', 'min(56dvh, calc(100dvh - 88px), 440px)');
+      setImportantStyle(game.ui, 'height', 'auto');
+      setImportantStyle(game.ui, 'min-height', '0');
+      setImportantStyle(game.ui, 'box-sizing', 'border-box');
+      setImportantStyle(game.ui, 'overscroll-behavior', 'contain');
+      setImportantStyle(game.ui, 'touch-action', 'pan-y');
+      setImportantStyle(game.ui, 'overflow-y', 'auto');
+      setImportantStyle(game.ui, 'overflow-x', 'hidden');
+      setImportantStyle(game.ui, 'grid-auto-rows', 'minmax(40px, auto)');
+      setImportantStyle(game.ui, 'align-content', 'start');
+      setImportantStyle(game.ui, 'justify-items', 'stretch');
+      setImportantStyle(game.ui, 'grid-template-columns', 'repeat(2, minmax(0, 1fr))');
+      setImportantStyle(game.ui, 'grid-auto-flow', 'row');
+      setImportantStyle(game.ui, 'gap', '7px');
+      setImportantStyle(game.ui, 'padding', '9px');
       game.ui.querySelectorAll('button').forEach(el => {
         const props = ['position','left','right','top','bottom','inset','transform','grid-area','width','height','min-width','max-width','z-index'];
         if (!legacyButtonLayout.has(el)) {
@@ -760,13 +803,13 @@
           legacyButtonLayout.set(el, saved);
         }
         ['position','left','right','top','bottom','inset','transform','grid-area'].forEach(prop => {
-          el.style.setProperty(prop, prop === 'position' ? 'static' : 'auto','important');
+          setImportantStyle(el, prop, prop === 'position' ? 'static' : 'auto');
         });
-        el.style.setProperty('width','100%','important');
-        el.style.setProperty('height','auto','important');
-        el.style.setProperty('min-width','0','important');
-        el.style.setProperty('max-width','100%','important');
-        el.style.setProperty('z-index','1','important');
+        setImportantStyle(el, 'width', '100%');
+        setImportantStyle(el, 'height', 'auto');
+        setImportantStyle(el, 'min-width', '0');
+        setImportantStyle(el, 'max-width', '100%');
+        setImportantStyle(el, 'z-index', '1');
       });
     } else if (!active()) {
       for (const [prop, saved] of legacyPanelLayout) {
@@ -837,12 +880,14 @@
       const el = document.getElementById(id);
       if (!el) return;
       // Unavailable skills are removed from the active form, not left as disabled clutter.
-      el.style.setProperty('display', show && visible ? 'inline-flex' : 'none', 'important');
-      el.disabled = !(show && visible && enabled);
-      el.style.setProperty('visibility', show && visible ? 'visible' : 'hidden', 'important');
-      el.style.setProperty('pointer-events', show && visible ? 'auto' : 'none', 'important');
-      if (label) el.textContent = label;
-      el.setAttribute('aria-hidden', show && visible ? 'false' : 'true');
+      setImportantStyle(el, 'display', show && visible ? 'inline-flex' : 'none');
+      const disabled = !(show && visible && enabled);
+      if (el.disabled !== disabled) el.disabled = disabled;
+      setImportantStyle(el, 'visibility', show && visible ? 'visible' : 'hidden');
+      setImportantStyle(el, 'pointer-events', show && visible ? 'auto' : 'none');
+      if (label && el.textContent !== label) el.textContent = label;
+      const ariaHidden = show && visible ? 'false' : 'true';
+      if (el.getAttribute('aria-hidden') !== ariaHidden) el.setAttribute('aria-hidden', ariaHidden);
     };
     // These three controls are shared with Flaballow/Ivy. Only Idora may
     // rewrite them while Idora is active; restore their exact legacy state
@@ -878,7 +923,8 @@
     if (status) {
       // The Idora management/status HUD is hunter-only. Survivor vitals and state HUDs
       // are separate elements and must remain visible while this panel is hidden.
-      status.style.display = show ? 'block' : 'none';
+      const statusDisplay = show ? 'block' : 'none';
+      if (status.style.display !== statusDisplay) status.style.display = statusDisplay;
       if (show) {
         const current = actor();
         const form = current?.kind === 'body' ? 'イドーラ本体' :
@@ -890,19 +936,20 @@
         const returning = followers.filter(f => Number.isFinite(f.returnCountdown) && f.returnCountdown > 0)
           .map(f => '帰還 ' + (Math.ceil(f.returnCountdown * 10) / 10) + '秒').join('・');
         const timers = [chasing, returning].filter(Boolean).join(' / ');
-        status.textContent = '操作：' + form + (current?.soulActive ? '（魂化中）' : '') +
+        const statusText = '操作：' + form + (current?.soulActive ? '（魂化中）' : '') +
           ' / 伝道：' + (cooldown > 0 ? cooldown + '秒' : '可能') +
           ' / 信者：' + game.state.followers.length + '体' +
           (hitStunRemaining > 0 ? ' / 操作硬直 ' + hitStunRemaining.toFixed(1) + '秒' : '') +
           (timers ? ' / ' + timers : '');
+        if (status.textContent !== statusText) status.textContent = statusText;
       }
     }
     const gaugeHUD = document.getElementById('idoraGaugeHUD');
     const gaugeFill = document.getElementById('idoraGaugeFill');
     const gaugeText = document.getElementById('idoraGaugeText');
     const gaugeValue = game.state ? Math.max(0, Math.min(100, Number(game.state.body.gauge) || 0)) : 0;
-    if (gaugeHUD) gaugeHUD.style.display = show ? 'block' : 'none';
-    if (gaugeFill) gaugeFill.style.width = gaugeValue + '%';
+    if (gaugeHUD && gaugeHUD.style.display !== (show ? 'block' : 'none')) gaugeHUD.style.display = show ? 'block' : 'none';
+    if (gaugeFill && gaugeFill.style.width !== gaugeValue + '%') gaugeFill.style.width = gaugeValue + '%';
     if (gaugeText) gaugeText.textContent = Math.floor(gaugeValue) + '%';
   }
   function installUI() {
