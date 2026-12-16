@@ -196,7 +196,13 @@ function useMagicianSkill(now){
  S.shInvisibleUntil=now+2000;S.shMagicSpeedUntil=now+2000;S.shMagicCD=10;
  return say('瞬間移動！2秒間、姿を隠します。');
 }
+function offenseControlLocked(v){
+ if(!v||v.alive===false||v.escaped||v.down||v.carried||Number(v.hp)<=0)return true;
+ if(typeof chairs!=='undefined'&&Array.isArray(chairs)&&chairs.some(ch=>ch&&ch.occupant===v))return true;
+ return false;
+}
 function useOffenseSkill(){
+ if(offenseControlLocked(S))return say('ダウン中・運搬中・ロケットチェア拘束中はタックルできません。');
  if(S.shBallDash>0){S.shBallDash=0;S.shBallSteer=null;S.shBallCD=Math.max(Number(S.shBallCD)||0,5);return say('タックルを中断しました。');}
  if((S.shBallCD||0)>0||S.shBall<9)return say('ボールの回復を待ってください。');
  const fx=+S.faceX||1,fy=+S.faceY||0,l=Math.hypot(fx,fy)||1;
@@ -217,7 +223,7 @@ function abilityNew(characterId=survivorVisual){
 }
 function spawnCollectibles(){if(!window.__shCollectibleSouls){const sources=Array.isArray(cps)&&cps.length?cps:[{x:M.w*.2,y:M.h*.2},{x:M.w*.8,y:M.h*.2},{x:M.w*.5,y:M.h*.5},{x:M.w*.2,y:M.h*.8},{x:M.w*.8,y:M.h*.8}];window.__shCollectibleSouls=Array.from({length:10},(_,i)=>{const p=sources[i%sources.length],ring=Math.floor(i/sources.length),angle=i*2.399963;return{x:Math.max(24,Math.min(M.w-24,p.x+Math.cos(angle)*(34+ring*24))),y:Math.max(24,Math.min(M.h-24,p.y+Math.sin(angle)*(34+ring*24))),got:false};});}}
 function collectSoul(v=S){if(roleOf(v)!=='collector'||!v.soul||(v.shFragments||0)>=10)return false;spawnCollectibles();const q=window.__shCollectibleSouls.find(q=>!q.got&&Math.hypot(q.x-v.sx,q.y-v.sy)<44);if(!q)return false;q.got=true;v.shFragments++;if(v===S)say('小さな魂を回収！解読速度+'+(v.shFragments*2)+'%');return true;}
-function status(){renderSoulMarkers();const el=document.getElementById('sh-new-status');if(!el)return;if(state!=='play'||playerRole!=='survivor'||!IDS.includes(survivorVisual)){el.style.display='none';return;}el.style.display='block';if(survivorVisual==='magician')el.innerHTML='ステッキ：'+S.shMagicCharges+'/3<br>クールタイム：'+Math.ceil(S.shMagicCD||0)+'秒';else if(survivorVisual==='offense'){el.innerHTML='ボール耐久：'+Math.floor(S.shBall||0)+'%<br>'+(S.shBallDash>0?'タックル中（能力ボタンで中止）':'クールタイム '+Math.ceil(S.shBallCD||0)+'秒');const b=document.getElementById('skill');if(b){b.textContent=S.shBallDash>0?'タックル中止':'タックル開始';b.disabled=S.shBallDash<=0&&((S.shBallCD||0)>0||S.shBall<9);}}else if(survivorVisual==='collector')el.innerHTML='小さな魂：'+(S.shFragments||0)+'/10<br>解読ボーナス：+'+((S.shFragments||0)*2)+'%';else if(survivorVisual==='helper')el.innerHTML='補助クールタイム：'+Math.ceil(S.shSupportCD||0)+'秒<br>魂状態で味方に接触';else el.innerHTML='チェイス解読強化：+'+((S.shTravelStacks||0)*3)+'%<br>位置交換：'+(S.shSoulSwapUsed?'使用済み':'1回使用可能');}
+function status(){renderSoulMarkers();const el=document.getElementById('sh-new-status');if(!el)return;if(state!=='play'||playerRole!=='survivor'||!IDS.includes(survivorVisual)){el.style.display='none';return;}el.style.display='block';if(survivorVisual==='magician')el.innerHTML='ステッキ：'+S.shMagicCharges+'/3<br>クールタイム：'+Math.ceil(S.shMagicCD||0)+'秒';else if(survivorVisual==='offense'){el.innerHTML='ボール耐久：'+Math.floor(S.shBall||0)+'%<br>'+(S.shBallDash>0?'タックル中（能力ボタンで中止）':'クールタイム '+Math.ceil(S.shBallCD||0)+'秒');const b=document.getElementById('skill');if(b){b.textContent=S.shBallDash>0?'タックル中止':'タックル開始';b.disabled=offenseControlLocked(S)||(S.shBallDash<=0&&((S.shBallCD||0)>0||S.shBall<9));}}else if(survivorVisual==='collector')el.innerHTML='小さな魂：'+(S.shFragments||0)+'/10<br>解読ボーナス：+'+((S.shFragments||0)*2)+'%';else if(survivorVisual==='helper')el.innerHTML='補助クールタイム：'+Math.ceil(S.shSupportCD||0)+'秒<br>魂状態で味方に接触';else el.innerHTML='チェイス解読強化：+'+((S.shTravelStacks||0)*3)+'%<br>位置交換：'+(S.shSoulSwapUsed?'使用済み':'1回使用可能');}
 function beginHunterOffenseKnockback(push,dirX,dirY){
  const soul=!!HN.soul,startX=soul?HN.sx:HN.x,startY=soul?HN.sy:HN.y;
  let allowed=0,blocked=false;
@@ -264,6 +270,9 @@ function stopOffenseDash(v,reason){
 }
 function stepOffenseDash(v,dt){
  if(!v||!(v.shBallDash>0))return;
+ // A dash started before a hit must not continue after downing, pickup,
+ // or rocket-chair restraint changes the survivor's state.
+ if(offenseControlLocked(v)){stopOffenseDash(v);return;}
  const step=Math.max(0,Number(dt)||0);
  if(v===S&&v.shBallSteer){
   const steer=v.shBallSteer,sl=Math.hypot(steer.x,steer.y);
