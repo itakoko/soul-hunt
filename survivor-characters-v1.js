@@ -154,7 +154,7 @@ function styles(){if(document.getElementById('sh-survivor-characters-v1-style'))
 #sh-clue-area small{display:block;color:#aebbd0;font-size:10px;line-height:1.5}
 .sh-new-character{position:static!important;min-height:86px;padding:8px!important;border:1px solid #ffffff33;border-radius:11px;background:#18263a;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
 .sh-new-character span{font-size:20px}.sh-new-character b{font-size:12px}.sh-new-character small{font-size:10px;color:#c4cede}.sh-new-character em{font-style:normal;font-size:10px;color:#f3d78d;font-weight:900}
-#sh-new-status{position:fixed;right:12px;bottom:260px;z-index:48;max-width:210px;padding:8px 10px;border-radius:10px;background:#101827ee;border:1px solid #ffffff44;color:#fff;font-size:11px;line-height:1.5;pointer-events:none}
+#sh-new-status{position:fixed;right:12px;bottom:228px;z-index:48;max-width:210px;padding:8px 10px;border-radius:10px;background:#101827ee;border:1px solid #ffffff44;color:#fff;font-size:11px;line-height:1.5;pointer-events:none}
 body.sh-hide-spirit #spirit{display:none!important;}
 #sh-new-mark{position:fixed;z-index:46;pointer-events:none;width:20px;height:20px;border:2px solid #f6df86;border-radius:50%;box-shadow:0 0 0 5px #f6df8633;transform:translate(-50%,-50%);display:none}`;document.head.appendChild(st);}
 function addInfo(){IDS.forEach(id=>{const q=NEW[id];SURVIVOR_INFO[id]={name:q.name,lore:q.lore,buff:q.buff,debuff:q.debuff};if(!SURVIVOR_ROLES.includes(id))SURVIVOR_ROLES.push(id);});}
