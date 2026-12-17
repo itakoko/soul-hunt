@@ -1648,8 +1648,10 @@
     a.knockback = { startX:pos.x, startY:pos.y, targetX:pos.x+dx*allowed,
       targetY:pos.y+dy*allowed, elapsed:0, duration:Math.max(.28,Math.min(.68,.24+allowed/650)),
       soul:!!a.soulActive };
-    a.hitStun = Math.max(Number(a.hitStun)||0, Math.max(.9,Math.min(2.5,.9+allowed/160)));
-    return { blocked: blocked || allowed < distance-.5, distance: allowed };
+    const obstacleBlocked = blocked || allowed < distance-.5;
+     // Idora本体・信者も通常ハンターと同じく、障害物に押し当てた時だけスタン。
+     if (obstacleBlocked) a.hitStun = Math.max(Number(a.hitStun)||0, Math.max(1.2,Math.min(4.0,1.2+allowed/95)));
+     return { blocked: obstacleBlocked, distance: allowed };
   }
   function advanceOffenseTackle(dt) {
     const a = actor(), k = a?.knockback;
