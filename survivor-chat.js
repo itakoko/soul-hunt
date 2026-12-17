@@ -16,8 +16,9 @@ const distance=(a,b)=>Math.hypot((Number(a?.x)||0)-(Number(b?.x)||0),(Number(a?.
 function classify(raw){
  const t=String(raw||'').replace(/\s/g,'');
  if(/今はだめ|無理|待って|まだだめ|危険|やめて/.test(t))return 'decline';
+ if(/隠れて|離れて|逃げて|ハンターから離/.test(t))return 'danger';
  if(/救助に行く|救助向かう/.test(t))return 'rescue_offer';
- if(/救助をお願い|救助して|救助頼む|助けに来て/.test(t))return 'rescue_request';
+ if(/救助をお願い|救助して|救助頼む|救助に行って|助けに来て/.test(t))return 'rescue_request';
  if(/救助|椅子|拘束/.test(t))return 'rescue_offer';
  if(/解読する|暗号機を解読中/.test(t))return 'decode_offer';
  if(/解読して|ここを解読|暗号機お願い/.test(t))return 'decode_request';
@@ -27,6 +28,7 @@ function classify(raw){
  if(/粘着して|妨害して|援護して/.test(t))return 'harass_request';
  if(/粘着|妨害|援護|サポート/.test(t))return 'harass_offer';
  if(/ハンター.*近|ハンター.*いる|危ない|見つかった|追われ/.test(t))return 'danger';
+ if(/ゲートへ向かって|ゲートを開けて|脱出ゲート/.test(t))return 'gate_request';
  if(/ありがとう|助かった|ナイス/.test(t))return 'thanks';
  return 'general';
 }
@@ -72,6 +74,7 @@ function deliver(text){
  if(intent==='decline'){allies.forEach(clearOrder);return true;}
  if(intent==='danger'){allies.forEach(a=>{a.ai._shChatThreatUntil=now()+5000;a.ai._hitFleeTimer=Math.max(Number(a.ai._hitFleeTimer)||0,2.5);});return true;}
  if(intent==='decode_offer'){allies.slice(0,1).forEach(a=>reply(a,'了解、別の暗号機を探すよ','reply'));return true;}
+ if(intent==='gate_request'){if(typeof ciphersReady==='function'&&ciphersReady()){allies.forEach(a=>{orderFor(a,'gate');a.ai.mode='gate';});}else allies.slice(0,1).forEach(a=>reply(a,'まだ暗号機が必要だよ','reply'));return true;}
  if(intent==='decode_request'){allies.forEach(a=>{orderFor(a,'decode');a.ai.mode='decode';a.ai.decodeTarget=null;});return true;}
  if(intent==='rescue_offer'){player._shChatRescueIntentUntil=now()+ORDER_MS;allies.forEach(a=>{if(a.ai?._shChatOrder?.type==='rescue')clearOrder(a);});allies.slice(0,1).forEach(a=>reply(a,'了解、救助は任せるよ','reply'));return true;}
  if(intent==='rescue_request'){
@@ -108,6 +111,7 @@ style.textContent='#sh-team-chat-toggle{position:fixed!important;left:max(10px,e
 '#sh-team-chat-panel h3{margin:0 0 8px;font-size:13px}#sh-team-chat-panel .sh-chat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px}'+
 '#sh-team-chat-panel button{min-height:38px;padding:7px 6px;border:1px solid #ffffff35;border-radius:8px;background:#263b56;color:#fff;font-weight:800;font-size:11px}'+
 '#sh-team-chat-panel button:active{background:#41658d}#sh-team-chat-panel .sh-chat-close{width:100%;margin-top:8px;background:#394354}'+
+'#sh-team-chat-panel .sh-chat-custom{display:flex;gap:5px;margin-top:7px}#sh-team-chat-panel .sh-chat-custom input{min-width:0;flex:1;padding:8px;border:1px solid #ffffff44;border-radius:8px;background:#0b1320;color:#fff;font-size:12px}#sh-team-chat-panel .sh-chat-custom button{min-width:54px}'+
 '#sh-team-chat-panel .sh-chat-note{margin:7px 0 0;color:#bdc9d9;font-size:10px;line-height:1.35}'+
 '#ui78-hunter-roster .ui78-head{align-items:center;flex-wrap:wrap}#ui78-hunter-roster .sh-chat-bubble{display:inline-block;order:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:4px;padding:2px 5px;border-radius:6px;background:#f2d58c;color:#18202b;font-size:9px;font-weight:900;line-height:1.35;vertical-align:middle}'+
 '#ui78-hunter-roster .sh-chat-name{order:1;flex:1}#ui78-hunter-roster .ui78-head>span:last-child{order:2}'+
@@ -117,12 +121,14 @@ style.textContent='#sh-team-chat-toggle{position:fixed!important;left:max(10px,e
 document.head.appendChild(style);
 const toggle=document.createElement('button');toggle.id='sh-team-chat-toggle';toggle.type='button';toggle.textContent='💬 チャット';toggle.style.display='none';document.body.appendChild(toggle);
 const panel=document.createElement('section');panel.id='sh-team-chat-panel';panel.setAttribute('aria-label','サバイバーチャット');
-panel.innerHTML='<h3>チームチャット</h3><div class="sh-chat-grid"></div><p class="sh-chat-note">発言は味方サバイバーにだけ表示されます。ハンター視点には表示されません。</p><button type="button" class="sh-chat-close">閉じる</button>';
+panel.innerHTML='<h3>チームチャット</h3><div class="sh-chat-grid"></div><div class="sh-chat-custom"><input id="sh-chat-input" type="text" maxlength="48" placeholder="メッセージを入力"><button type="button" id="sh-chat-send">送信</button></div><p class="sh-chat-note">発言は味方サバイバーにだけ表示されます。ハンター視点には表示されません。</p><button type="button" class="sh-chat-close">閉じる</button>';
 document.body.appendChild(panel);
-const phrases=['救助に行く','救助をお願い','解読する','ここを解読して','今はだめだ','ハンターが近い','粘着する','治療して','治療するよ','ありがとう'];
+const phrases=['救助に行く','救助をお願い','解読する','ここを解読して','今はだめだ','ハンターが近い','隠れて','粘着する','粘着して','治療して','治療するよ','ゲートへ向かって','ありがとう'];
 const grid=panel.querySelector('.sh-chat-grid');
 phrases.forEach(text=>{const b=document.createElement('button');b.type='button';b.textContent=text;b.addEventListener('click',()=>{deliver(text);panel.style.display='none';});grid.appendChild(b);});
 toggle.addEventListener('click',()=>{if(!isSurvivor())return;panel.style.display=panel.style.display==='block'?'none':'block';});
+panel.querySelector('#sh-chat-send').addEventListener('click',()=>{const value=panel.querySelector('#sh-chat-input').value.trim();if(value){deliver(value);panel.querySelector('#sh-chat-input').value='';panel.style.display='none';}});
+panel.querySelector('#sh-chat-input').addEventListener('keydown',e=>{if(e.key==='Enter')panel.querySelector('#sh-chat-send').click();});
 panel.querySelector('.sh-chat-close').addEventListener('click',()=>{panel.style.display='none';});
 function updateVisibility(){const visible=isSurvivor();toggle.style.display=visible?'block':'none';if(!visible)panel.style.display='none';renderBubbles();}
 const observer=new MutationObserver(()=>renderBubbles());
