@@ -4914,6 +4914,13 @@ window.soulHuntTeamState={
     '🏉 オフェンス':['通常移動：'+sb.baseMove+' units/s','タックル移動：260 units/s・ボールがなくなるまで継続','ボール消費：毎秒9%','再使用クールタイム：5秒','解読：-20%（100%まで約'+sec(.8)+'秒）'],
     '🌾 農家（サイラス・ヘイル）':['通常移動：'+sb.baseMove+' units/s（移動速度補正なし）','棘の種：最大3個','播種クールタイム：10秒／補充：30秒ごとに1個','蔓の成長：8秒／赤い花の開花：20秒','ハンター減速：20%・1.2秒／開花時ノイズ：1.5秒','味方移動速度：+8%・1秒','板操作：+10%／板スタン：+0.2秒','窓乗り越え：-10%／解読：-10%']
    }[c.name]||[]):({
+    '🟣 四魂師 フラバルー':['通常移動：'+hb.baseMove+' units/s','強化移動：'+hb.boostMove+' units/s','通常攻撃：射程'+hb.flabRange+'／正面扇形 約'+hb.flabFullAngle.toFixed(1)+'°','至近距離：'+hb.closeAttackRadius+'以内は向きに関係なく命中判定','攻撃準備：'+hb.flabWindup.toFixed(2)+'秒／攻撃後硬直：'+hb.recovery.toFixed(2)+'秒'],
+    '🌸 魂葬師 アイヴィ':['通常移動：'+hb.baseMove+' units/s','強化移動：'+hb.boostMove+' units/s','魂移動：'+hb.soulMove+' units/s（強化時'+hb.soulBoostMove+'）','通常攻撃：射程'+hb.ivyRange+'／正面扇形 約'+hb.ivyFullAngle.toFixed(1)+'°','至近距離：'+hb.closeAttackRadius+'以内は向きに関係なく命中判定','攻撃準備：'+hb.ivyWindup.toFixed(2)+'秒／通常硬直'+hb.recovery.toFixed(2)+'秒・命中時'+hb.ivyHitRecovery.toFixed(2)+'秒']
+   }[c.name]||[]);
+   if(c.name==='🌑 原初の母 イドーラ'){
+    const q=window.SoulHuntIdora?.CONFIG;
+    if(q)stats.push('購入価格：🧩 '+q.clueCost.toLocaleString()+'個','本体移動：'+q.bodySpeed+' units/s','信者移動：'+q.followerSpeed+' units/s','通常攻撃：射程'+q.attackRange+' units／攻撃後硬直'+q.attackRecovery+'秒','寄生クールタイム：'+q.parasiteCooldown+'秒','創造ゲージ：本体+30%・寄生信者+15%／'+q.idoraGaugeInterval+'秒');
+   }
    if(c.type==='survivor'&&!stats.some(t=>t.startsWith('通常移動：')))stats.unshift('通常移動：'+sb.baseMove+' units/s（移動速度補正なし）');
    stats.forEach(t=>{const b=document.createElement('span');b.className='sh-stat';b.textContent=t;el.appendChild(b);});
    const pas=document.createElement('p');pas.innerHTML='<b>特性：</b>'+c.passive;el.appendChild(pas);
