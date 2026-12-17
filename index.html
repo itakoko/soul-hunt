@@ -1769,7 +1769,7 @@ updateDecodeSpeedHUD();
 if(playerRole==='survivor'&&S.decodeTarget){
  const decoding=S.decodeTarget;
  const movingForDecode=Math.hypot(input.x,input.y)>.08;
- if(S.soul||movingForDecode||decoding.done||d(S,decoding)>=75||Number(decoding._shSealedUntil||0)>performance.now()/1000){
+ if(S.soul||S.hitStun>0||movingForDecode||decoding.done||d(S,decoding)>=75||Number(decoding._shSealedUntil||0)>performance.now()/1000){
    S.decodeTarget=null;
  }else{
    const bal=window.SOUL_HUNT_BALANCE.survivor;const effectiveDecodeRate=playerDecodeRateMultiplier();decoding.p=Math.min(100,(Number(decoding.p)||0)+(100/bal.decodeBaseSeconds)*effectiveDecodeRate*dt);
