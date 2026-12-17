@@ -6741,12 +6741,12 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
 #sh-team-chat-panel.open{display:grid}
 #sh-team-chat-panel button{position:static;min-width:0;min-height:34px;height:auto;padding:6px 4px;border:1px solid #ffffff35;border-radius:6px;background:linear-gradient(180deg,#536d86,#30465e);color:#fff;font-size:10px;font-weight:800;line-height:1.2;white-space:normal;touch-action:manipulation}
 #sh-team-chat-panel button:active{background:#7894ad}
-#sh-team-chat-feed{position:fixed;right:calc(min(178px,25vw) + 18px);top:max(10px,env(safe-area-inset-top));z-index:27;width:min(245px,39vw);display:none;flex-direction:column;align-items:stretch;gap:5px;pointer-events:none}
+#sh-team-chat-feed{position:fixed;left:4px;top:4px;right:auto;z-index:27;width:min(210px,32vw);display:none;flex-direction:column;align-items:stretch;gap:5px;pointer-events:none}
 .sh-chat-line{align-self:flex-end;max-width:100%;padding:6px 10px;border:1px solid #dce9f2aa;border-radius:7px;background:linear-gradient(110deg,rgba(28,47,66,.97),rgba(12,24,38,.96));box-shadow:0 3px 12px #0009;color:#fff;font-size:11px;line-height:1.35;overflow-wrap:anywhere;animation:none!important}
 .sh-chat-line:after{content:"";position:absolute}
 .sh-chat-speaker{display:block;margin-bottom:2px;color:#b9d8f0;font-size:9px;font-weight:900}
 @keyframes shChatPop{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
-body.ui-smartphone #sh-team-chat-feed{right:calc(min(132px,34vw) + 12px);width:min(185px,43vw);top:5px;gap:3px}
+body.ui-smartphone #sh-team-chat-feed{width:min(165px,38vw);top:4px;gap:3px}
 body.ui-smartphone .sh-chat-line{font-size:10px;padding:5px 7px}
 body.ui-smartphone #sh-team-chat-toggle{top:104px;width:43px;height:38px;padding:3px;font-size:9px}
 body.ui-smartphone #sh-team-chat-panel{top:146px;width:min(205px,56vw);gap:4px;padding:5px}
@@ -6774,6 +6774,37 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
  const phrases=['解読に集中して！','手を貸して、早く！','私が救助に行く！','解読をお願い！','治療して！','ハンターが近くにいる！','先に行くよ！','ありがとう！'];
  phrases.forEach((phrase,i)=>{const b=document.createElement('button');b.type='button';b.textContent=phrase;b.dataset.chat=phrase;panel.appendChild(b);});
  document.body.appendChild(panel);
+ function findSpeakerCard(message){
+  if(!message)return null;
+  if(message.actorId!=null){
+   const cards=document.querySelectorAll('#ui31-roster .ui77-player');
+   for(const card of cards){
+    const head=card.querySelector('.ui77-head span');
+    if(head&&head.textContent===message.name)return card;
+   }
+  }
+  if(message.actorIsPlayer)return document.getElementById('ui31-left');
+  const cards=document.querySelectorAll('#ui31-roster .ui77-player');
+  for(const card of cards){
+   const head=card.querySelector('.ui77-head span');
+   if(head&&head.textContent===message.name)return card;
+  }
+  return null;
+ }
+ function positionBubble(){
+  const m=chat.messages[0];
+  const line=roster.firstElementChild;
+  if(!m||!line||!isPlayerSurvivor()){roster.style.display='none';return;}
+  const card=findSpeakerCard(m);
+  if(!card){roster.style.display='none';return;}
+  const rect=card.getBoundingClientRect();
+  const width=Math.min(210,Math.max(130,window.innerWidth*.32));
+  roster.style.display='flex';
+  roster.style.width=width+'px';
+  roster.style.left=Math.max(4,rect.left-width-8)+'px';
+  roster.style.right='auto';
+  roster.style.top=Math.max(4,Math.min(window.innerHeight-line.offsetHeight-4,rect.top))+'px';
+ }
  function render(){
   const visible=chat.messages.filter(m=>now()-m.time<TTL).slice(-LIMIT);
   const m=visible[0]||null;
@@ -6788,10 +6819,10 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
    }
    chat.renderKey=key;
   }
-  roster.style.display=isPlayerSurvivor()&&m?'flex':'none';
+  positionBubble();
  }
  function addMessage(actor,text){
-  chat.messages=[{name:nameOf(actor||S),text:String(text).slice(0,60),time:now()}];
+  chat.messages=[{name:nameOf(actor||S),actorId:(actor||S)?.id??null,actorIsPlayer:(actor||S)===S,text:String(text).slice(0,60),time:now()}];
   render();
  }
  function reset(){chat.messages=[];chat.command=null;chat.playerRescueTargetId=null;chat.aiRescue=null;chat.aiHeal=null;chat.nextSendAt=0;chat.lastAiChatAt=now();chat.renderKey='';render();panel.classList.remove('open');}
@@ -6882,6 +6913,7 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
   if(!active){panel.classList.remove('open');roster.style.display='none';document.body.classList.add('sh-chat-hidden');}
   else{document.body.classList.remove('sh-chat-hidden');maybeAIChat();render();}
   if(chat.command&&chat.command.until<=now()){chat.command=null;chat.playerRescueTargetId=null;chat.aiRescue=null;chat.aiHeal=null;}
+  if(chat.messages.length&&now()-chat.messages[0].time<TTL)positionBubble();
  }
  setInterval(sync,250);
  window.__shSendTeamChat=send;
