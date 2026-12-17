@@ -3924,6 +3924,35 @@ body.ui-smartphone.hunter-player #ui78-hunter-roster{
   max-height:min(17vh,128px)!important;
   width:min(150px,38vw)!important;
 }
+/* Survivor-side ally roster uses a separate node (#ui31-roster); reserve the same top-right item HUD strip. */
+body.survivor-player #ui31-roster{
+  top:max(116px,calc(env(safe-area-inset-top) + 104px))!important;
+  right:max(10px,env(safe-area-inset-right))!important;
+  width:min(188px,25vw)!important;
+  max-width:min(188px,25vw)!important;
+  height:min(20vh,184px)!important;
+  max-height:min(20vh,184px)!important;
+  display:flex!important;
+  flex-direction:column!important;
+  align-items:stretch!important;
+  justify-content:flex-start!important;
+  overflow-x:hidden!important;
+  overflow-y:auto!important;
+  overscroll-behavior:contain!important;
+  -webkit-overflow-scrolling:touch!important;
+  touch-action:pan-y!important;
+  pointer-events:auto!important;
+  z-index:28!important;
+}
+body.ui-smartphone.survivor-player #ui31-roster{
+  top:max(96px,calc(env(safe-area-inset-top) + 88px))!important;
+  right:max(7px,env(safe-area-inset-right))!important;
+  width:min(150px,38vw)!important;
+  max-width:min(150px,38vw)!important;
+  height:min(17vh,128px)!important;
+  max-height:min(17vh,128px)!important;
+}
+.ui77-player{width:100%!important;flex:0 0 auto!important;box-sizing:border-box!important;}
 /* Action buttons must remain the topmost interactive HUD layer. */
 body.survivor-player.soul-hunt-in-match #sh-selfheal-action,
 body.survivor-player.soul-hunt-in-match #sh-heal-action,
