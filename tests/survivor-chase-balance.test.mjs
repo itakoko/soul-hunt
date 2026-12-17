@@ -55,9 +55,12 @@ test('Farmer Silas Hale is registered with isolated state and staged thorn-seed 
   assert.match(survivorSource, /farmer:\{name:'農家（サイラス・ヘイル）'/);
   assert.match(survivorSource, /ALL_IDS=\[[^\]]*'farmer'/);
   assert.match(survivorSource, /FARMER_VINE_RADIUS=105,FARMER_SENSOR_RADIUS=360/);
-  assert.match(survivorSource, /Math\.floor\(\(now-q\.plantedAt\)\/8\)/);
+  assert.match(survivorSource, /function farmerVineStage\(q,now\).*elapsed>=20\?2:elapsed>=8\?1:0/);
   assert.match(survivorSource, /v\.shFarmerCharges=3/);
-  assert.match(survivorSource, /v\.shFarmerCooldown=20/);
+  assert.match(survivorSource, /v\.shFarmerCooldown=10/);
+  assert.match(survivorSource, /v\.shFarmerRecharge=30/);
+  assert.match(survivorSource, /function installFarmerFieldDrawing\(\)/);
+  assert.match(survivorSource, /x\.translate\(W\/2,H\/2\);x\.scale\(cs\.zoom,cs\.zoom\)/);
   assert.match(survivorSource, /HN\.shFarmerSlowUntil=performance\.now\(\)\+1200/);
   assert.match(survivorSource, /window\.__shFarmerNoiseUntil=performance\.now\(\)\+1500/);
   assert.match(survivorSource, /multiplier\*=\.90/);
