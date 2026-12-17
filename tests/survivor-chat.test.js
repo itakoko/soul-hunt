@@ -22,6 +22,8 @@ test('chat understands rescue, decoding, refusal, harassment, healing and danger
   }
   assert.match(source, /function classify\(raw\)/);
   assert.match(source, /if\(intent==='heal_request'\)/);
+  assert.match(source, /orderFor\(target,'heal_wait'\)/);
+  assert.match(source, /order\?\.type==='heal_wait'/);
   assert.match(source, /if\(intent==='decode_request'\)/);
   assert.match(source, /if\(intent==='rescue_offer'\)/);
   assert.match(source, /if\(intent==='rescue_request'\)/);
