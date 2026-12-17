@@ -34,7 +34,7 @@ test('vaulting survivors receive a slightly more forgiving attack hitbox', () =>
   assert.match(source, /const range=hunterNormalAttackRange\(\)\+\(vaulting\?26:0\)/);
   assert.match(source, /const angle=hunterAttackHalfAngle\(\)\+\(vaulting\?Math\.PI\/18:0\)/);
   assert.match(source, /hunterNormalAttackRange\(\)\+24\+\(vaulting\?24:0\)/);
-  assert.match(source, /forgivingAngle\+\(vaulting\?Math\.PI\/12:0\)/);
+  assert.match(source, /const forgivingAngle=hunterAttackHalfAngle\(\)\+Math\.PI\/18\+\(vaulting\?Math\.PI\/12:0\)/);
 });
 
 test('hunter attacks recheck a target at impact and can terror-hit either vault type', () => {
