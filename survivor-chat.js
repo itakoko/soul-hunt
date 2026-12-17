@@ -16,11 +16,16 @@ const distance=(a,b)=>Math.hypot((Number(a?.x)||0)-(Number(b?.x)||0),(Number(a?.
 function classify(raw){
  const t=String(raw||'').replace(/\s/g,'');
  if(/今はだめ|無理|待って|まだだめ|危険|やめて/.test(t))return 'decline';
- if(/救助|助けに行|椅子|拘束/.test(t))return 'rescue';
- if(/解読|暗号機/.test(t))return 'decode';
+ if(/救助に行く|救助向かう/.test(t))return 'rescue_offer';
+ if(/救助をお願い|救助して|救助頼む|助けに来て/.test(t))return 'rescue_request';
+ if(/救助|椅子|拘束/.test(t))return 'rescue_offer';
+ if(/解読する|暗号機を解読中/.test(t))return 'decode_offer';
+ if(/解読して|ここを解読|暗号機お願い/.test(t))return 'decode_request';
+ if(/暗号機|解読/.test(t))return 'decode_offer';
  if(/治療して|治療お願い|回復して|治して/.test(t))return 'heal_request';
  if(/治療するよ|治療する|回復するよ|治すよ/.test(t))return 'heal_offer';
- if(/粘着|妨害|援護|サポート/.test(t))return 'harass';
+ if(/粘着して|妨害して|援護して/.test(t))return 'harass_request';
+ if(/粘着|妨害|援護|サポート/.test(t))return 'harass_offer';
  if(/ハンター.*近|ハンター.*いる|危ない|見つかった|追われ/.test(t))return 'danger';
  if(/ありがとう|助かった|ナイス/.test(t))return 'thanks';
  return 'general';
@@ -64,8 +69,10 @@ function deliver(text){
  record(player,text,intent);
  if(intent==='decline'){allies.forEach(clearOrder);return true;}
  if(intent==='danger'){allies.forEach(a=>{a.ai._shChatThreatUntil=now()+5000;a.ai._hitFleeTimer=Math.max(Number(a.ai._hitFleeTimer)||0,2.5);});return true;}
- if(intent==='decode'){allies.forEach(a=>{orderFor(a,'decode');a.ai.mode='decode';a.ai.decodeTarget=null;});return true;}
- if(intent==='rescue'){
+ if(intent==='decode_offer'){allies.slice(0,1).forEach(a=>reply(a,'了解、別の暗号機を探すよ','reply'));return true;}
+ if(intent==='decode_request'){allies.forEach(a=>{orderFor(a,'decode');a.ai.mode='decode';a.ai.decodeTarget=null;});return true;}
+ if(intent==='rescue_offer'){allies.forEach(a=>{if(a.ai?._shChatOrder?.type==='rescue')clearOrder(a);});allies.slice(0,1).forEach(a=>reply(a,'了解、救助は任せるよ','reply'));return true;}
+ if(intent==='rescue_request'){
   const candidates=allies.filter(a=>safeForAction(a,330)).sort((a,b)=>distance(a,player)-distance(b,player));
   if(!candidates.length){const nearest=allies.slice().sort((a,b)=>distance(a,player)-distance(b,player))[0];reply(nearest||player,'今はだめだ','decline');return true;}
   orderFor(candidates[0],'rescue');return true;
@@ -81,7 +88,8 @@ function deliver(text){
   if(injured.length)reply(injured[0],'ありがとう、治療をお願い','reply');
   return true;
  }
- if(intent==='harass'){
+ if(intent==='harass_offer'){allies.slice(0,1).forEach(a=>reply(a,'了解、周囲を警戒するよ','reply'));return true;}
+ if(intent==='harass_request'){
   const candidates=allies.filter(a=>safeForAction(a,430)).sort((a,b)=>distance(a,HN)-distance(b,HN));
   if(!candidates.length){reply(player,'今はだめだ','decline');return true;}
   orderFor(candidates[0],'harass');return true;
