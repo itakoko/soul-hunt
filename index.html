@@ -6761,9 +6761,9 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
  if(window.__shSurvivorChatV2)return;
  window.__shSurvivorChatV2=true;
  const LIMIT=1,TTL=6500,CHAT_COOLDOWN=3000;
+ const now=()=>Date.now();
  const chat={messages:[],command:null,playerRescueTargetId:null,aiRescue:null,aiHeal:null,nextSendAt:0,renderKey:'',lastAiChatAt:now(),aiChatIndex:0};
  window.__shTeamChat=chat;
- const now=()=>Date.now();
  const survivors=()=>[S,ALLY2,ALLY3,ALLY4].filter(Boolean);
  const isPlayerSurvivor=()=>typeof state!=='undefined'&&state==='play'&&typeof playerRole!=='undefined'&&playerRole==='survivor';
  const nameOf=v=>{try{return typeof survivorName==='function'?survivorName(v):'サバイバー';}catch(e){return 'サバイバー';}};
