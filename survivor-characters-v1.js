@@ -295,6 +295,7 @@ function stepOffenseDash(v,dt){
  if(wallHit){
   // 自分が障害物へ衝突した場合はタックルを終了し、プレイヤー操作も一時停止する。
   v.hitStun=Math.max(Number(v.hitStun)||0,Math.min(2,Math.max(.5,(Number(v.shBallDistance)||0)/160)));
+  if(v===S)S.decodeTarget=null;
   stopOffenseDash(v,'壁・障害物に衝突！自身が硬直しました。');
  }else if(dist(v,hunter)<56){
   const run=Number(v.shBallDistance)||0,nx=hunter.x-v.x,ny=hunter.y-v.y,l=Math.hypot(nx,ny)||1;
