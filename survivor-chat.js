@@ -73,8 +73,9 @@ function deliver(text){
  if(intent==='danger'){allies.forEach(a=>{a.ai._shChatThreatUntil=now()+5000;a.ai._hitFleeTimer=Math.max(Number(a.ai._hitFleeTimer)||0,2.5);});return true;}
  if(intent==='decode_offer'){allies.slice(0,1).forEach(a=>reply(a,'了解、別の暗号機を探すよ','reply'));return true;}
  if(intent==='decode_request'){allies.forEach(a=>{orderFor(a,'decode');a.ai.mode='decode';a.ai.decodeTarget=null;});return true;}
- if(intent==='rescue_offer'){allies.forEach(a=>{if(a.ai?._shChatOrder?.type==='rescue')clearOrder(a);});allies.slice(0,1).forEach(a=>reply(a,'了解、救助は任せるよ','reply'));return true;}
+ if(intent==='rescue_offer'){player._shChatRescueIntentUntil=now()+ORDER_MS;allies.forEach(a=>{if(a.ai?._shChatOrder?.type==='rescue')clearOrder(a);});allies.slice(0,1).forEach(a=>reply(a,'了解、救助は任せるよ','reply'));return true;}
  if(intent==='rescue_request'){
+  player._shChatRescueIntentUntil=0;
   const safe=allies.filter(a=>safeForAction(a,330));
   if(!safe.length){const nearest=allies.slice().sort((a,b)=>distance(a,player)-distance(b,player))[0];reply(nearest||player,'今はだめだ','decline');return true;}
   const api=window.soulHuntTeamState,eligible=api?.getRescueTarget?safe.filter(a=>!!api.getRescueTarget(a)):safe;
@@ -142,6 +143,7 @@ function installTeamAPI(){
  };
  const originalRescue=api.getRescueTarget?.bind(api);
  if(originalRescue)api.getRescueTarget=function(actor){
+  if(Number(S?._shChatRescueIntentUntil)>now())return null;
   const result=originalRescue(actor),order=actor?.ai?._shChatOrder;
   if(order?.type==='rescue'&&order.until>now()){
    if(!safeForAction(actor,330)){reply(actor,'今はだめだ','decline');clearOrder(actor);return null;}
