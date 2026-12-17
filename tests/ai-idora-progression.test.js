@@ -19,10 +19,16 @@ test('AI local account initialization preserves purchased survivor and Idora own
   assert.ok(accounts.includes("[...hunters,'idora'].includes(a.equipped.hunterCharacter)"));
 });
 
-test('AI survivor accounts can purchase and periodically use Farmer after ownership', () => {
+test('AI survivor accounts rotate only through characters they own, with a stable per-account offset', () => {
   assert.ok(accounts.includes("const newSurvivorChars=['traveler','helper','magician','collector','offense','farmer']"));
-  assert.ok(accounts.includes("const farmerCycle=owned.includes('farmer')"));
-  assert.ok(accounts.includes("entity.role=farmerCycle?'farmer'"));
+  assert.ok(accounts.includes('const validSurvivors=new Set([...chars,...newSurvivorChars])'));
+  assert.ok(accounts.includes("const owned=Array.from(new Set((account.inventory?.characters?.survivor||[]).filter(id=>validSurvivors.has(id))))"));
+  assert.ok(accounts.includes('const start=hash%pool.length;entity.role=pool[(start+matches)%pool.length]'));
+  assert.ok(!accounts.includes('farmerCycle'));
+  const roster = ['doctor', 'farmer', 'offense'];
+  const stableOffset = 1;
+  assert.deepEqual([0, 1, 2, 3, 4, 5].map(matches => roster[(stableOffset + matches) % roster.length]),
+    ['farmer', 'offense', 'doctor', 'farmer', 'offense', 'doctor']);
 });
 
 test('AI accounts receive 50 clues per match and buy every missing survivor at 3508', () => {
