@@ -8,7 +8,7 @@
   const Idora = root.SoulHuntIdora;
   if (!Idora) throw new Error('Idora subsystem must load before its integration');
 
-  const game = { state: null, removalTask: null, parasiteMode: false, wallAngle: 0, wallPlacementActive: false, ui: null, conveyBlockedUntil: 0, attack: null, updateTicks: 0, lastUpdateDt: 0, attackAdvanceTicks: 0, lastAttackAdvance: null, lastUiRefreshAt: 0 };
+  const game = { state: null, removalTask: null, parasiteMode: false, wallAngle: 0, wallPlacementActive: false, ui: null, conveyBlockedUntil: 0, attack: null, updateTicks: 0, lastUpdateDt: 0, attackAdvanceTicks: 0, lastAttackAdvance: null, lastUiRefreshAt: 0, pathSearchesThisTick: 0 };
   const legacyControlDisplay = new Map();
   const legacyCoreControlState = new Map();
   const legacyButtonLayout = new Map();
@@ -94,7 +94,11 @@
       Math.hypot(target.x - path.targetX, target.y - path.targetY) > 84;
     const needsPath = !Array.isArray(path.points) || path.index >= path.points.length ||
       targetShifted || now >= path.repathAt || path.stuckFor > .45;
-    if (needsPath && typeof root.aiFindPath === 'function') {
+    // A* can be expensive on the large map. Spread follower/body replans
+    // across frames instead of allowing every actor to search in one frame.
+    // Existing waypoints remain active while this actor waits for its turn.
+    if (needsPath && typeof root.aiFindPath === 'function' && game.pathSearchesThisTick < 2) {
+      game.pathSearchesThisTick++;
       path.points = root.aiFindPath(proxy, target, proxy) || [];
       path.index = 0;
       path.targetX = target.x; path.targetY = target.y;
@@ -437,11 +441,14 @@
     // Do not advance it here as well: the previous double tick made AI followers
     // move twice as fast and exhausted their range grace period twice as quickly.
     const all = Idora.allFollowers(s).filter(f => f.alive && f.kind !== 'body');
-    const best = all.slice().sort((a, b) => {
-      const da = nearestSurvivor(a, a.kind === 'parasite' ? a.hostId : null)?.distance ?? Infinity;
-      const db = nearestSurvivor(b, b.kind === 'parasite' ? b.hostId : null)?.distance ?? Infinity;
-      return da - db;
-    })[0];
+    // Evaluate each follower's nearest prey once. Sorting with a distance
+    // callback repeated the full survivor scan several times per AI decision.
+    let best = null, bestDistance = Infinity;
+    for (const follower of all) {
+      const nearest = nearestSurvivor(follower, follower.kind === 'parasite' ? follower.hostId : null);
+      const distance = nearest?.distance ?? Infinity;
+      if (distance < bestDistance) { best = follower; bestDistance = distance; }
+    }
     if (best && best.id !== s.controlledId) Idora.switchControl(s, best.id);
     const controlled = actor();
     if (controlled) {
@@ -1127,6 +1134,7 @@
       return oldUpdate.apply(this, arguments);
     }
     game.updateTicks++;
+    game.pathSearchesThisTick = 0;
     game.lastUpdateDt=Number(dt)||0;
     Idora.tick(game.state, dt);
     if (playerRole === 'hunter') syncHunterFromActor();
