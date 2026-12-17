@@ -120,3 +120,16 @@ test('hunter roster is moved below the top-right item HUD and survivor action bu
   assert.match(fix, /pointer-events:auto!important/);
   assert.match(source, /右上味方UIと操作ボタンの重なり修正/);
 });
+
+ 
+test('survivor item status panel is lowered on tablet, smartphone, and phone landscape', () => {
+  assert.match(source, /id="soul-hunt-item-status-lower-v94"/);
+  const start = source.indexOf('<style id="soul-hunt-item-status-lower-v94">');
+  const end = source.indexOf('</style>', start);
+  const fix = source.slice(start, end);
+  assert.match(fix, /#survivorAbilityStatus\{bottom:152px!important/);
+  assert.match(fix, /ui-smartphone\.survivor-player[^}]*#survivorAbilityStatus\{bottom:124px!important/);
+  assert.match(fix, /orientation:landscape/);
+  assert.match(fix, /#survivorAbilityStatus\{bottom:88px!important/);
+  assert.match(source, /アイテム情報UIの位置調整/);
+});
