@@ -44,7 +44,7 @@ function renderBubbles(){
   const entry=latest.get(actorId(actor));
   if(!entry||now()-entry.at>DISPLAY_MS){if(bubble)bubble.remove();return;}
   if(!bubble){bubble=document.createElement('span');bubble.className='sh-chat-bubble';head.insertBefore(bubble,name);}
-  bubble.textContent=entry.text;bubble.title=entry.name+'：'+entry.text;
+  if(bubble.textContent!==entry.text)bubble.textContent=entry.text;if(bubble.title!==entry.name+'：'+entry.text)bubble.title=entry.name+'：'+entry.text;
  });
 }
 function reply(actor,text,kind){record(actor,text,kind);}
@@ -63,7 +63,7 @@ function deliver(text){
  const intent=classify(text),player=S,allies=getAll().filter(v=>v&&v!==player&&v.ai&&v.alive!==false&&!v.escaped);
  record(player,text,intent);
  if(intent==='decline'){allies.forEach(clearOrder);return true;}
- if(intent==='danger'){allies.forEach(a=>{a.ai._shChatThreatUntil=now()+5000;});return true;}
+ if(intent==='danger'){allies.forEach(a=>{a.ai._shChatThreatUntil=now()+5000;a.ai._hitFleeTimer=Math.max(Number(a.ai._hitFleeTimer)||0,2.5);});return true;}
  if(intent==='decode'){allies.forEach(a=>{orderFor(a,'decode');a.ai.mode='decode';a.ai.decodeTarget=null;});return true;}
  if(intent==='rescue'){
   const candidates=allies.filter(a=>safeForAction(a,330)).sort((a,b)=>distance(a,player)-distance(b,player));
@@ -149,7 +149,7 @@ function installAIHooks(){
     const order=actor.ai._shChatOrder;
     if(order.until<=now())clearOrder(actor);
     else if(order.type==='decode'){actor.ai.mode='decode';actor.ai.decodeTarget=null;}
-    else if((order.type==='heal_request'||order.type==='rescue')&&!safeForAction(actor,order.type==='rescue'?330:260)){
+    else if((order.type==='heal_request'||order.type==='rescue'||order.type==='harass')&&!safeForAction(actor,order.type==='rescue'?330:order.type==='harass'?380:260)){
      reply(actor,'今はだめだ','decline');clearOrder(actor);
     }
    }
