@@ -72,6 +72,7 @@
   }
   function followerMovementLocked(a) {
     if (!a) return true;
+    if (followerTraversalLocked(a)) return true;
     if (Number(a.hitStun) > 0 || Number(a.attackCooldown) > 0) return true;
     const attack = game.attack;
     if (attack && attack.actorId === a.id &&
@@ -340,6 +341,52 @@
     return true;
   }
 
+  function followerTraversalLocked(f) { return !!(f && (f._idoraPalletBreaking || f._idoraVaulting)); }
+  function followerObstacleBoard(f, target) {
+    if (!Array.isArray(boards) || !f || !target) return null;
+    const p = actorPosition(f), dx = target.x-p.x, dy = target.y-p.y, len2=dx*dx+dy*dy;
+    if (len2<1) return null;
+    let best=null, score=Infinity;
+    for (const b of boards) {
+      if (!b || !b.down || b.broken || b.falling || b.breaking) continue;
+      const cx=b.x+b.w/2, cy=b.y+b.h/2;
+      const t=Math.max(0,Math.min(1,((cx-p.x)*dx+(cy-p.y)*dy)/len2));
+      if(t<=.04||t>=.98)continue;
+      const side=Math.hypot(cx-(p.x+dx*t),cy-(p.y+dy*t)), distance=Math.hypot(cx-p.x,cy-p.y);
+      if(side<=34&&distance<190&&distance<score){best={board:b,x:cx,y:cy,distance};score=distance;}
+    }
+    return best;
+  }
+  function beginFollowerPalletBreak(f, board) {
+    if(!f||!board||followerMovementLocked(f)||followerTraversalLocked(f))return false;
+    board.breaking=true;board.breakElapsed=0;f._idoraPalletBreaking=board;f._idoraPathState=null;return true;
+  }
+  function beginFollowerWindowVault(f) {
+    if(!f||followerMovementLocked(f)||followerTraversalLocked(f)||typeof root.windowVaultInfo!=='function')return false;
+    const info=root.windowVaultInfo(f);if(!info)return false;
+    const p=actorPosition(f);
+    f._idoraVaulting={sx:p.x,sy:p.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration:.92,window:info.window};
+    f._idoraPathState=null;return true;
+  }
+  function updateFollowerTraversal(dt) {
+    Idora.allFollowers(game.state).forEach(f=>{
+      const b=f._idoraPalletBreaking;
+      if(b){
+        if(!b.down||b.broken||!b.breaking)f._idoraPalletBreaking=null;
+        else{
+          b.breakElapsed=(Number(b.breakElapsed)||0)+dt;
+          if(b.breakElapsed>=1.65){b.broken=true;b.breaking=false;b.down=false;f._idoraPalletBreaking=null;f._idoraPathState=null;}
+        }
+      }
+      const q=f._idoraVaulting;
+      if(q){
+        q.elapsed=Math.min(q.duration,q.elapsed+dt);const t=q.elapsed/q.duration,e=t*t*(3-2*t);
+        const x=q.sx+(q.ex-q.sx)*e,y=q.sy+(q.ey-q.sy)*e;
+        if(f.soulActive){f.soulX=x;f.soulY=y;}else{f.x=x;f.y=y;}
+        if(t>=1){f._idoraVaulting=null;f._idoraPathState=null;}
+      }
+    });
+  }
   function aiDecision(dt) {
     if (!active() || playerRole !== 'survivor') return;
     const s = game.state, body = s.body;
@@ -404,8 +451,17 @@
         // placed beyond the survivor's position and has a per-match cooldown.
         maybeCreateAIWall(s, controlled, prey);
         if (controlled.kind !== 'body') {
-          // AI must actively path the selected follower toward its prey.
-          if (prey.distance > Idora.CONFIG.attackRange && !followerMovementLocked(controlled)) {
+          const obstacle = followerObstacleBoard(controlled, prey.v);
+          if (followerTraversalLocked(controlled)) {
+            // Finish the follower-owned traversal before resuming chase.
+          } else if (obstacle && obstacle.distance <= 92) {
+            beginFollowerPalletBreak(controlled, obstacle.board);
+          } else if (obstacle && obstacle.distance <= 190) {
+            const p=actorPosition(controlled),dx=prey.v.x-p.x,dy=prey.v.y-p.y,len=Math.hypot(dx,dy)||1;
+            moveActor(controlled,{x:obstacle.x-dx/len*52,y:obstacle.y-dy/len*52},Idora.CONFIG.followerSpeed,dt);
+          } else if ((controlled._idoraPathState?.stuckFor||0)>.35 && beginFollowerWindowVault(controlled)) {
+            // The vault animation owns movement until landing.
+          } else if (prey.distance > Idora.CONFIG.attackRange && !followerMovementLocked(controlled)) {
             moveActor(controlled, prey.v, Idora.CONFIG.followerSpeed, dt);
           } else if (controlled.attackCooldown <= 0 && prey.distance <= Idora.CONFIG.attackRange &&
                      (!game.attack || (game.attack.phase !== 'windup' && game.attack.phase !== 'recovery'))) {
@@ -1086,6 +1142,7 @@
       HN.soul = false;
     }
     const result = oldUpdate.apply(this, arguments);
+    updateFollowerTraversal(Math.max(0, Number(dt) || 0));
     trackEliminations();
     if (playerRole === 'hunter') {
       input.x = oldX; input.y = oldY;
