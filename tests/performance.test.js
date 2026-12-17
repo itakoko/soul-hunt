@@ -41,12 +41,15 @@ test('stuck hunter path replanning backs off instead of retrying immediately', (
 });
 
 
-test('right-side survivor roster stays inside the viewport and accepts touch scrolling', () => {
+test('right-side survivor roster keeps its compact frame and scrolls contents inside it', () => {
   assert.match(source, /id="soul-hunt-roster-scroll-v91"/);
-  assert.match(source, /max-height:calc\(100dvh - max\(/);
+  assert.match(source, /max-height:43vh!important/);
+  assert.match(source, /max-height:38vh!important/);
   assert.match(source, /overflow-y:auto!important/);
   assert.match(source, /touch-action:pan-y!important/);
   assert.match(source, /pointer-events:auto!important/);
+});
+
 });
 
 test('Idora A-star path searches are spread across frames without lowering AI update frequency', () => {
@@ -71,12 +74,15 @@ test('Idora follower pallet break owns its progress and always completes despite
   assert.match(idoraSource, /_idoraPalletBreakState \|\| f\._idoraPalletBreaking/);
 });
 
-test('survivor roster touch scrolling is not overridden by pointer-events none or a short fixed height', () => {
+test('survivor roster keeps the prior fixed-size frame while allowing inner touch scroll', () => {
   const rosterStart = source.indexOf('<style id="soul-hunt-survivor-roster-restore-v1">');
   const rosterEnd = source.indexOf('</style>', rosterStart);
   const rosterFix = source.slice(rosterStart, rosterEnd);
   assert.match(rosterFix, /pointer-events:auto!important/);
   assert.match(rosterFix, /touch-action:pan-y!important/);
-  assert.match(rosterFix, /max-height:calc\(100dvh - max\(/);
+  assert.match(rosterFix, /max-height:43vh!important/);
+  assert.match(rosterFix, /max-height:38vh!important/);
+  assert.match(rosterFix, /overflow-y:auto!important/);
   assert.doesNotMatch(rosterFix, /pointer-events:none!important/);
+});
 });
