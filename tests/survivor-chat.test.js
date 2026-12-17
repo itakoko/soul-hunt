@@ -39,6 +39,9 @@ test('AI teammate chat orders use live safety checks before healing, rescue or h
   assert.match(source, /api\.getHealTarget=function\(actor\)/);
   assert.match(source, /api\.getRescueTarget=function\(actor\)/);
   assert.match(source, /__shUpdateSecondSurvivorAIImpl/);
+  assert.match(source, /__shUpdateSecondSurvivorAIOriginal/);
+  assert.match(page, /window\.__shUpdateSecondSurvivorAIOriginal=updateSecondSurvivorAI/);
+  assert.match(page, /if\(typeof window\.__shUpdateSecondSurvivorAIOriginal==='function'\)window\.__shUpdateSecondSurvivorAIImpl=window\.__shUpdateSecondSurvivorAIOriginal/);
   assert.match(source, /今はだめだ/);
   assert.match(source, /window\.aiMoveSmart=wrappedMove/);
 });
