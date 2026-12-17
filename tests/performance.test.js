@@ -120,3 +120,8 @@ test('hunter roster is moved below the top-right item HUD and survivor action bu
   assert.match(fix, /pointer-events:auto!important/);
   assert.match(source, /右上味方UIと操作ボタンの重なり修正/);
 });
+
+test('survivor item status HUD is lowered to separate it from the upper-right roster', () => {
+  assert.match(survivorSource, /#sh-new-status\\{position:fixed;right:12px;bottom:228px;/);
+  assert.match(source, /アイテム情報UIの位置調整/);
+});
