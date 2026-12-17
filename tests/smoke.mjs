@@ -23,7 +23,7 @@ async function checkHomeCharacterShop() {
   const shopWallet = await page.locator("#sh-shop-wallet").textContent();
   if (shopWallet !== "🧩 所持手掛かり：3,508") throw new Error("Shop clue wallet label/balance mismatch: " + shopWallet);
   const count = await page.locator("#sh-shop-grid .sh-shop-card").count();
-  if (count !== 9) throw new Error("Home shop should show all 9 survivors, got " + count);
+  if (count !== 10) throw new Error("Home shop should show all 10 survivors, got " + count);
   await page.locator('[data-sh-shop-action="gambler"]').click();
   await page.waitForFunction(() => localStorage.getItem("soulHunt.equippedSurvivor.v1") === "gambler");
   await page.locator('[data-sh-shop-action="traveler"]').click();
