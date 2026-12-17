@@ -156,7 +156,7 @@ function installTeamAPI(){
  api.__shChatWrapped=true;
 }
 function installAIHooks(){
- const original=window.__shUpdateSecondSurvivorAIImpl;
+ const original=window.__shUpdateSecondSurvivorAIOriginal||window.__shUpdateSecondSurvivorAIImpl;
  if(typeof original==='function'&&!original.__shChatWrapped){
   const wrapped=function(dt,actor){
    if(isSurvivor()&&actor&&actor!==S&&actor.ai?._shChatOrder){
@@ -183,7 +183,7 @@ function installAIHooks(){
    }
    return result;
   };
-  wrapped.__shChatWrapped=true;window.__shUpdateSecondSurvivorAIImpl=wrapped;
+  wrapped.__shChatWrapped=true;window.__shUpdateSecondSurvivorAIOriginal=wrapped;window.__shUpdateSecondSurvivorAIImpl=wrapped;
  }
  const move=window.aiMoveSmart;
  if(typeof move==='function'&&!move.__shChatWrapped){
