@@ -93,8 +93,11 @@ function deliver(text){
  }
  if(intent==='heal_offer'){
   const injured=allies.filter(a=>a.down||Number(a.hp)===1).sort((a,b)=>distance(a,player)-distance(b,player));
-  if(injured.length)reply(injured[0],'ありがとう、治療をお願い','reply');
-  return true;
+  if(!injured.length){reply(player,'治療が必要な味方はいないよ','reply');return true;}
+  const target=injured[0];
+  if(target.down){reply(target,'ありがとう、ここにいるよ','reply');return true;}
+  if(!safeForHealing(target)){reply(target,'今はだめだ','decline');return true;}
+  orderFor(target,'heal_wait');reply(target,'ありがとう、近くで待つね','reply');return true;
  }
  if(intent==='harass_offer'){allies.slice(0,1).forEach(a=>reply(a,'了解、周囲を警戒するよ','reply'));return true;}
  if(intent==='harass_request'){
