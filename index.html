@@ -2536,11 +2536,11 @@ function startMatch(h){hunterVisual=h;const characterRuntime=window.SoulHuntChar
 for(const id of ['miniFlab','miniIvy']){const el=document.getElementById(id);if(el){el.style.display='flex';el.style.alignItems='center';el.style.justifyContent='center';el.style.fontSize='24px';el.style.letterSpacing='0.12em';el.style.color=id==='miniFlab'?'#d7b4e8':'#ead7d2';}}
 function pickSurvivor(role){survivorVisual=role;window.SoulHuntCharacterRuntime?.activate('survivor',role);syncSurvivorPair();updateSurvivorSelection();}
 function invokeCharacterControl(side,id,fallback,...args){const runtime=window.SoulHuntCharacterRuntime;const active=runtime?.getActive();if(active)return runtime.invokeActiveControl(side,id,...args);if(typeof state==='string'&&state==='play')return false;if(typeof fallback==='function'){fallback(...args);return true;}return false;}
-function invokeSurvivorSkill(){const runtime=window.SoulHuntCharacterRuntime,id=survivorVisual;if(playerRole==='survivor'&&['traveler','helper','magician','collector','offense'].includes(id)&&runtime)return runtime.invokeActiveCharacterControl('survivor',id,'newSkill');return invokeCharacterControl('survivor','skill',ability);}
+function invokeSurvivorSkill(){const runtime=window.SoulHuntCharacterRuntime,id=survivorVisual;if(playerRole==='survivor'&&['traveler','helper','magician','collector','offense','farmer'].includes(id)&&runtime)return runtime.invokeActiveCharacterControl('survivor',id,'newSkill');return invokeCharacterControl('survivor','skill',ability);}
 (function registerCharacterControls(){
  const runtime=window.SoulHuntCharacterRuntime;if(!runtime)return;
  // Materialize a distinct runtime scope for every playable character, including Idora.
- const survivorIds=['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense'];
+ const survivorIds=['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer'];
  const hunterIds=['flab','ivy','idora'];
  survivorIds.forEach(id=>runtime.scope('survivor',id));
  hunterIds.forEach(id=>runtime.scope('hunter',id));
