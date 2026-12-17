@@ -43,17 +43,16 @@ test('AI teammate chat orders use live safety checks before healing, rescue or h
   assert.match(source, /function safeForAction\(actor,range=310\)/);
   assert.match(source, /api\.getHealTarget=function\(actor\)/);
   assert.match(source, /api\.getRescueTarget=function\(actor\)/);
-  assert.match(source, /window\.aiMoveSmart=wrappedMove/);
   assert.match(page, /window\.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI/);
   assert.match(page, /\(target\.hp<=0&&!target\.down\)/);
   assert.match(source, /今はだめだ/);
   assert.match(source, /window\.aiMoveSmart=wrappedMove/);
 });
 
-test('AI teammates send concise status updates without replacing the existing AI loop', () => {
+test('AI teammates acknowledge requests without replacing the existing AI loop', () => {
   assert.match(source, /救助に向かうよ/);
-  assert.match(source, /ここを解読するよ/);
+  assert.match(source, /了解、解読するよ/);
   assert.match(source, /治療するよ/);
-  assert.match(source, /6500/);
+  assert.match(source, /今はだめだ/);
   assert.match(page, /新機能｜2026年12月17日（サバイバーチームチャット）/);
 });
