@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
 const survivorSource = readFileSync(new URL('../survivor-characters-v1.js', import.meta.url), 'utf8');
+const farmerMigration = readFileSync(new URL('../supabase/migrations/20261218000000_soul_hunt_farmer_survivor.sql', import.meta.url), 'utf8');
 
 test('survivor and hunter movement are gently rebalanced through shared constants', () => {
   assert.match(source, /survivor:\{baseMove:116,/);
@@ -61,4 +62,7 @@ test('Farmer Silas Hale is registered with isolated state and staged thorn-seed 
   assert.match(survivorSource, /window\.__shFarmerNoiseUntil=performance\.now\(\)\+1500/);
   assert.match(survivorSource, /multiplier\*=\.90/);
   assert.match(source, /'offense','farmer'\]\);/);
+  assert.match(farmerMigration, /'offense','farmer'/);
+  assert.match(farmerMigration, /sync_soul_hunt_ai_farmer_purchase/);
+  assert.match(farmerMigration, /buy_soul_hunt_survivor_character/);
 });
