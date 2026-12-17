@@ -133,10 +133,10 @@ toggle.addEventListener('click',()=>{if(!isSurvivor())return;panel.style.display
 panel.querySelector('#sh-chat-send').addEventListener('click',()=>{const value=panel.querySelector('#sh-chat-input').value.trim();if(value){deliver(value);panel.querySelector('#sh-chat-input').value='';panel.style.display='none';}});
 panel.querySelector('#sh-chat-input').addEventListener('keydown',e=>{if(e.key==='Enter')panel.querySelector('#sh-chat-send').click();});
 panel.querySelector('.sh-chat-close').addEventListener('click',()=>{panel.style.display='none';});
-function updateVisibility(){const visible=isSurvivor();toggle.style.display=visible?'block':'none';if(!visible)panel.style.display='none';renderBubbles();}
+function updateVisibility(){startObserver();const visible=isSurvivor();toggle.style.display=visible?'block':'none';if(!visible)panel.style.display='none';renderBubbles();}
 const observer=new MutationObserver(()=>renderBubbles());
 const startObserver=()=>{const r=roster();if(r&&!observer.__shObserved){observer.observe(r,{childList:true,subtree:true});observer.__shObserved=true;}};
-startObserver();if(document.body)new MutationObserver(startObserver).observe(document.body,{childList:true,subtree:true});
+startObserver();
 setInterval(updateVisibility,300);
 function installTeamAPI(){
  const api=window.soulHuntTeamState;if(!api||api.__shChatWrapped)return;
