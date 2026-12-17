@@ -100,3 +100,23 @@ test('Offense is movement-locked after colliding with a wall during a tackle', (
   assert.match(source, /S\.palletDropLock<=0&&S\.hitStun<=0/);
   assert.match(source, /S\.soul\|\|S\.hitStun>0\|\|movingForDecode/);
 });
+
+
+test('hunter roster is moved below the top-right item HUD and survivor action buttons stay tappable above HUD layers', () => {
+  assert.match(source, /id="soul-hunt-roster-item-safe-zone-v93"/);
+  const start = source.indexOf('<style id="soul-hunt-roster-item-safe-zone-v93">');
+  const end = source.indexOf('</style>', start);
+  const fix = source.slice(start, end);
+  assert.match(fix, /body\.hunter-player #ui78-hunter-roster/);
+  assert.match(fix, /body\.survivor-player #ui31-roster/);
+  assert.match(fix, /body\.ui-smartphone\.survivor-player #ui31-roster/);
+  assert.match(fix, /flex-direction:column!important/);
+  assert.match(fix, /top:max\(116px,calc\(env\(safe-area-inset-top\) \+ 104px\)\)!important/);
+  assert.match(fix, /height:min\(20vh,184px\)!important/);
+  assert.match(fix, /body\.ui-smartphone\.hunter-player #ui78-hunter-roster/);
+  assert.match(fix, /top:max\(96px,calc\(env\(safe-area-inset-top\) \+ 88px\)\)!important/);
+  assert.match(fix, /#sh-selfheal-action/);
+  assert.match(fix, /z-index:1200!important/);
+  assert.match(fix, /pointer-events:auto!important/);
+  assert.match(source, /右上味方UIと操作ボタンの重なり修正/);
+});
