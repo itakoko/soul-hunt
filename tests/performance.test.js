@@ -103,7 +103,7 @@ test('Offense is movement-locked after colliding with a wall during a tackle', (
 
 
 test('survivor character item and cooldown status is shifted 40px lower without changing roster layout', () => {
-  assert.match(survivorSource, /#sh-new-status\\{position:fixed;right:12px;bottom:220px;z-index:48;/);
+  assert.match(survivorSource, /#sh-new-status\{position:fixed;right:12px;bottom:220px;z-index:48;/);
   assert.match(source, /アイテム情報UIの位置調整/);
 });
 
