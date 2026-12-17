@@ -33,7 +33,7 @@ test('chat bubbles are attached before the speaker name in the right-side roster
   assert.match(source, /head\.insertBefore\(bubble,name\)/);
   assert.match(source, /latest\.get\(actorId\(actor\)\)/);
   assert.match(source, /DISPLAY_MS=10000/);
-  assert.match(source, /id=\\\"sh-chat-input\\\"/);
+  assert.match(source, /id="sh-chat-input"/);
   assert.match(source, /sh-chat-send/);
 });
 
