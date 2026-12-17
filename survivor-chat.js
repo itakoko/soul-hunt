@@ -176,10 +176,10 @@ function processOrders(){
   const order=actor.ai._shChatOrder;if(!order)return;
   if(order.until<=now()){clearOrder(actor);return;}
   if(order.type==='heal_wait'){
-   if(!safeForHealing(actor)){reply(actor,'今はだめだ','decline');clearOrder(actor);return;}
+   if(order._shUnsafe||!safeForHealing(actor)){reply(actor,'今はだめだ','decline');clearOrder(actor);return;}
    if(distance(actor,S)<=110&&!order.reached){order.reached=true;reply(actor,'ここで待つね','reply');}
   }else if(order.type==='harass'){
-   if(!safeForHarass(actor)){reply(actor,'今はだめだ','decline');clearOrder(actor);return;}
+   if(order._shUnsafe||!safeForHarass(actor)){reply(actor,'今はだめだ','decline');clearOrder(actor);return;}
    if(distance(actor,HN)<=360){reply(actor,'援護位置についたよ','reply');clearOrder(actor);}
   }
  });
