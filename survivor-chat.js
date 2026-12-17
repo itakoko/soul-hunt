@@ -73,9 +73,11 @@ function deliver(text){
  if(intent==='decode_request'){allies.forEach(a=>{orderFor(a,'decode');a.ai.mode='decode';a.ai.decodeTarget=null;});return true;}
  if(intent==='rescue_offer'){allies.forEach(a=>{if(a.ai?._shChatOrder?.type==='rescue')clearOrder(a);});allies.slice(0,1).forEach(a=>reply(a,'了解、救助は任せるよ','reply'));return true;}
  if(intent==='rescue_request'){
-  const candidates=allies.filter(a=>safeForAction(a,330)).sort((a,b)=>distance(a,player)-distance(b,player));
-  if(!candidates.length){const nearest=allies.slice().sort((a,b)=>distance(a,player)-distance(b,player))[0];reply(nearest||player,'今はだめだ','decline');return true;}
-  orderFor(candidates[0],'rescue');return true;
+  const safe=allies.filter(a=>safeForAction(a,330));
+  if(!safe.length){const nearest=allies.slice().sort((a,b)=>distance(a,player)-distance(b,player))[0];reply(nearest||player,'今はだめだ','decline');return true;}
+  const api=window.soulHuntTeamState,eligible=api?.getRescueTarget?safe.filter(a=>!!api.getRescueTarget(a)):safe;
+  if(!eligible.length){reply(safe[0],'救助対象を確認できないよ','reply');return true;}
+  eligible.sort((a,b)=>distance(a,player)-distance(b,player));orderFor(eligible[0],'rescue');return true;
  }
  if(intent==='heal_request'){
   if(!eligibleHealTarget(player)){reply(player,'治療が必要な状態ではありません','reply');return true;}
