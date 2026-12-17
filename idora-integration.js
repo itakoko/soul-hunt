@@ -1039,6 +1039,41 @@
     if (gaugeFill && gaugeFill.style.width !== gaugeValue + '%') gaugeFill.style.width = gaugeValue + '%';
     if (gaugeText) gaugeText.textContent = Math.floor(gaugeValue) + '%';
   }
+  // Lightweight synthesized one-shot sounds: no external audio assets or per-frame nodes.
+  const idoraAudio = { context: null, lastAt: 0 };
+  function playIdoraSpawnSound(kind) {
+    try {
+      const Audio = root.AudioContext || root.webkitAudioContext;
+      if (!Audio) return;
+      const nowMs = Date.now();
+      if (nowMs - idoraAudio.lastAt < 90) return;
+      idoraAudio.lastAt = nowMs;
+      const ctx = idoraAudio.context || (idoraAudio.context = new Audio());
+      if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+      const now = ctx.currentTime;
+      const master = ctx.createGain(); master.gain.setValueAtTime(0.0001, now);
+      master.gain.exponentialRampToValueAtTime(kind === 'wall' ? 0.11 : 0.075, now + 0.035);
+      master.gain.exponentialRampToValueAtTime(0.0001, now + (kind === 'wall' ? 0.52 : 0.42));
+      master.connect(ctx.destination);
+      const osc = ctx.createOscillator();
+      osc.type = kind === 'wall' ? 'triangle' : 'sine';
+      osc.frequency.setValueAtTime(kind === 'wall' ? 118 : 185, now);
+      osc.frequency.exponentialRampToValueAtTime(kind === 'wall' ? 48 : 72, now + (kind === 'wall' ? 0.46 : 0.36));
+      const toneGain = ctx.createGain(); toneGain.gain.value = 0.72;
+      osc.connect(toneGain); toneGain.connect(master); osc.start(now); osc.stop(now + 0.55);
+      if (kind === 'follower') {
+        const shimmer = ctx.createOscillator(), shimmerGain = ctx.createGain();
+        shimmer.type = 'sine'; shimmer.frequency.setValueAtTime(620, now);
+        shimmer.frequency.exponentialRampToValueAtTime(240, now + 0.32);
+        shimmerGain.gain.setValueAtTime(0.0001, now);
+        shimmerGain.gain.exponentialRampToValueAtTime(0.025, now + 0.04);
+        shimmerGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.34);
+        shimmer.connect(shimmerGain); shimmerGain.connect(master); shimmer.start(now); shimmer.stop(now + 0.36);
+      }
+      master.gain.setValueAtTime(master.gain.value, now);
+    } catch (_) { /* Audio may be unavailable until the player interacts with the page. */ }
+  }
+  root.SoulHuntIdoraFX = { play: playIdoraSpawnSound };
   function installUI() {
     const choices = document.querySelector('.hunterChoices');
     if (choices && !document.getElementById('pickIdora')) {
@@ -1299,23 +1334,39 @@
       x.restore();
     }
     game.state.walls.forEach(w => {
+      const age = Math.max(0, (Number(game.state.elapsed) || 0) - (Number(w.formedAt) || 0));
+      const progress = Math.max(0, Math.min(1, age / (Number(w.formDuration) || 0.78)));
+      const rise = 1 - Math.pow(1 - progress, 3);
       x.save(); x.translate(w.x,w.y); x.rotate(w.angle);
+      // A low ground seal appears first; the stone barrier rises out of it.
+      if (progress < 1) {
+        x.save(); x.scale(1 + progress * 0.12, 1);
+        x.beginPath(); x.ellipse(0, 0, w.width * (0.24 + progress * 0.34), 12 + progress * 7, 0, 0, Math.PI * 2);
+        x.strokeStyle = 'rgba(211,190,255,' + (0.72 * (1-progress) + 0.12) + ')'; x.lineWidth = 3; x.stroke();
+        x.restore();
+      }
+      x.translate(0, 10 * (1-rise)); x.scale(1, Math.max(0.025, rise));
       x.fillStyle = '#a7a0bd'; x.strokeStyle = '#f1eaff'; x.lineWidth = 3;
+      x.shadowColor = progress < 1 ? '#c7a9ff' : 'transparent'; x.shadowBlur = progress < 1 ? 18 * (1-progress) : 0;
       x.fillRect(-w.width/2,-w.thickness/2,w.width,w.thickness); x.strokeRect(-w.width/2,-w.thickness/2,w.width,w.thickness);
-      x.restore();
+      x.shadowBlur = 0; x.restore();
     });
     // Ground marks are gameplay markers only; do not render the confusing
     // floating circles around Idora/followers. Their underlying state remains.
 
     function drawActorModel(a, isBody, spirit = false) {
       const p = spirit ? { x: a.soulX, y: a.soulY } : { x: a.x, y: a.y };
-      const scale = isBody ? 1.24 : 0.96;
+      const spawnAge = Math.max(0, (Number(game.state.elapsed) || 0) - (Number(a.spawnStartedAt) || -999));
+      const spawnProgress = spirit || !(a.spawnDuration > 0) ? 1 : Math.max(0, Math.min(1, spawnAge / a.spawnDuration));
+      const easedSpawn = 1 - Math.pow(1 - spawnProgress, 3);
+      const scale = (isBody ? 1.24 : 0.96) * (spirit ? 1 : (0.24 + 0.76 * easedSpawn));
       // Keep the portrait-facing sprite fixed like the other hunters.
       // Movement direction is used for aiming and controls, not to rotate the artwork.
       x.save();
       x.translate(p.x, p.y);
       x.scale(scale, scale);
-      x.globalAlpha = spirit ? 0.78 : (a.soulActive ? 0.38 : 1);
+      x.globalAlpha = spirit ? 0.78 : (a.soulActive ? 0.38 : (0.25 + 0.75 * spawnProgress));
+      if (!spirit && spawnProgress < 1) x.translate(0, 30 * (1 - easedSpawn));
 
       // Grounding and aura are kept separate from the silhouette so each actor
       // remains readable at phone scale and never merges with another actor.

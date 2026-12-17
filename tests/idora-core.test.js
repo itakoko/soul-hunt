@@ -35,6 +35,26 @@ test('start creates a separately positioned original follower', () => {
   assert.notEqual(state.companion.id, state.body.id);
 });
 
+test('followers receive a bounded emergence animation window when created', () => {
+  const state = freshState();
+  assert.equal(state.companion.spawnStartedAt, state.elapsed);
+  assert.ok(state.companion.spawnDuration > 0.5 && state.companion.spawnDuration <= 1.2);
+  Idora.tick(state, 45);
+  const follower = Idora.createParasite(state, { id: 'spawn-host', x: 180, y: 140 });
+  assert.ok(follower);
+  assert.equal(follower.spawnStartedAt, state.elapsed);
+  assert.ok(follower.spawnDuration > 0.5 && follower.spawnDuration <= 1.2);
+});
+
+test('created walls include a short formation animation without changing lifetime', () => {
+  const state = freshState();
+  const wall = Idora.createWall(state, state.body.id, 240, 260, 0);
+  assert.ok(wall);
+  assert.equal(wall.formedAt, state.elapsed);
+  assert.ok(wall.formDuration > 0.5 && wall.formDuration <= 1);
+  assert.equal(wall.expiresAt - state.elapsed, Idora.CONFIG.idoraWallDuration);
+});
+
 test('soul separation is independent for body and follower', () => {
   const state = freshState();
   const bodyBefore = { x: state.body.x, y: state.body.y };
