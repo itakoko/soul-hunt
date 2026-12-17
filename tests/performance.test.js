@@ -85,4 +85,3 @@ test('survivor roster keeps the prior fixed-size frame while allowing inner touc
   assert.match(rosterFix, /overflow-y:auto!important/);
   assert.doesNotMatch(rosterFix, /pointer-events:none!important/);
 });
-});
