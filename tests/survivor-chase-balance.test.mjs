@@ -18,7 +18,7 @@ test('two new window loops and three additional pallets are present in the map',
   assert.match(source, /\{x:990,y:680,w:90,h:44\}/);
   assert.match(source, /\{x:570,y:1120,w:90,h:44\}/);
   assert.match(source, /\{x:1040,y:900,w:140,h:24\}/);
-  assert.match(source, /\{x:520,y:1360,w:140,h:24\}/);
+  assert.match(source, /\{x:520,y:1450,w:140,h:24\}/);
   assert.match(source, /\{x:2240,y:1180,w:24,h:140\}/);
 });
 
