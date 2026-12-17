@@ -6830,6 +6830,7 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
   if(!isPlayerSurvivor()||now()<chat.nextSendAt)return;
   const text=String(raw||'').trim().slice(0,60);if(!text)return;
   chat.nextSendAt=now()+CHAT_COOLDOWN;
+  chat.lastAiChatAt=now();
   addMessage(S,text);executeIntent(parse(text));panel.classList.remove('open');
  }
  function maybeAIChat(){
