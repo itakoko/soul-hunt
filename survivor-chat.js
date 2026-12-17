@@ -74,7 +74,7 @@ function deliver(text){
  if(intent==='decline'){player._shChatRescueIntentUntil=0;allies.forEach(clearOrder);return true;}
  if(intent==='danger'){player._shChatRescueIntentUntil=0;allies.forEach(a=>{a.ai._shChatThreatUntil=now()+5000;a.ai._hitFleeTimer=Math.max(Number(a.ai._hitFleeTimer)||0,2.5);});allies.slice(0,1).forEach(a=>reply(a,'了解、離れるよ','reply'));return true;}
  if(intent==='decode_offer'){allies.slice(0,1).forEach(a=>reply(a,'了解、別の暗号機を探すよ','reply'));return true;}
- if(intent==='gate_request'){if(typeof ciphersReady==='function'&&ciphersReady()){allies.forEach(a=>{orderFor(a,'gate');a.ai.mode='gate';});}else allies.slice(0,1).forEach(a=>reply(a,'まだ暗号機が必要だよ','reply'));return true;}
+ if(intent==='gate_request'){if(typeof ciphersReady==='function'&&ciphersReady()){allies.forEach(a=>{a.ai.mode='gate';reply(a,'ゲートへ向かうよ','reply');});}else allies.slice(0,1).forEach(a=>reply(a,'まだ暗号機が必要だよ','reply'));return true;}
  if(intent==='decode_request'){allies.forEach(a=>{a.ai.mode='decode';a.ai.decodeTarget=null;reply(a,'了解、解読するよ','reply');});return true;}
  if(intent==='rescue_offer'){player._shChatRescueIntentUntil=now()+ORDER_MS;allies.forEach(a=>{if(a.ai?._shChatOrder?.type==='rescue')clearOrder(a);});allies.slice(0,1).forEach(a=>reply(a,'了解、救助は任せるよ','reply'));return true;}
  if(intent==='rescue_request'){
@@ -143,22 +143,27 @@ function installTeamAPI(){
  const originalHeal=api.getHealTarget?.bind(api);
  if(originalHeal)api.getHealTarget=function(actor){
   const order=actor?.ai?._shChatOrder;
-  if(order?.type==='heal_request'&&order.until>now()){
-   if(!safeForHealing(actor)){reply(actor,'今はだめだ','decline');clearOrder(actor);return null;}
-   if(eligibleHealTarget(S))return{x:S.x,y:S.y,target:S};
-   reply(actor,'治療は必要なさそうだよ','reply');clearOrder(actor);
+  if(order?.type==='heal_request'){
+   if(order.until<=now()){clearOrder(actor);}
+   else if(actor.healingTarget===S){reply(actor,'治療するよ','reply');clearOrder(actor);return originalHeal(actor);}
+   else if(!safeForHealing(actor)){reply(actor,'今はだめだ','decline');clearOrder(actor);return null;}
+   else if(eligibleHealTarget(S))return{x:S.x,y:S.y,target:S};
+   else{reply(actor,'治療は必要なさそうだよ','reply');clearOrder(actor);}
   }
   return originalHeal?originalHeal(actor):null;
  };
  const originalRescue=api.getRescueTarget?.bind(api);
  if(originalRescue)api.getRescueTarget=function(actor){
   if(isSurvivor()&&Number(S?._shChatRescueIntentUntil)>now())return null;
-  const result=originalRescue(actor),order=actor?.ai?._shChatOrder;
-  if(order?.type==='rescue'&&order.until>now()){
-   if(!safeForAction(actor,330)){reply(actor,'今はだめだ','decline');clearOrder(actor);return null;}
+  const order=actor?.ai?._shChatOrder;
+  if(order?.type==='rescue'){
+   if(order.until<=now())clearOrder(actor);
+   else if(!safeForAction(actor,330)){reply(actor,'今はだめだ','decline');clearOrder(actor);return null;}
+  }
+  const result=originalRescue(actor);
+  if(order?.type==='rescue'&&actor?.ai?._shChatOrder===order){
    if(result){reply(actor,'救助に向かうよ','reply');clearOrder(actor);return result;}
-   const waiting=getAll().some(v=>v!==actor&&v.down);
-   if(!waiting){reply(actor,'救助対象が見つからないよ','reply');clearOrder(actor);}
+   if(!getAll().some(v=>v!==actor&&v.down)){reply(actor,'救助対象が見つからないよ','reply');clearOrder(actor);}
   }
   return result;
  };
