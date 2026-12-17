@@ -6742,7 +6742,7 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
 #sh-team-chat-panel button{position:static;min-width:0;min-height:34px;height:auto;padding:6px 4px;border:1px solid #ffffff35;border-radius:6px;background:linear-gradient(180deg,#536d86,#30465e);color:#fff;font-size:10px;font-weight:800;line-height:1.2;white-space:normal;touch-action:manipulation}
 #sh-team-chat-panel button:active{background:#7894ad}
 #sh-team-chat-feed{position:fixed;right:calc(min(178px,25vw) + 18px);top:max(10px,env(safe-area-inset-top));z-index:27;width:min(245px,39vw);display:none;flex-direction:column;align-items:stretch;gap:5px;pointer-events:none}
-.sh-chat-line{align-self:flex-end;max-width:100%;padding:6px 10px;border:1px solid #dce9f2aa;border-radius:7px;background:linear-gradient(110deg,rgba(28,47,66,.97),rgba(12,24,38,.96));box-shadow:0 3px 12px #0009;color:#fff;font-size:11px;line-height:1.35;overflow-wrap:anywhere;animation:shChatPop .16s ease-out}
+.sh-chat-line{align-self:flex-end;max-width:100%;padding:6px 10px;border:1px solid #dce9f2aa;border-radius:7px;background:linear-gradient(110deg,rgba(28,47,66,.97),rgba(12,24,38,.96));box-shadow:0 3px 12px #0009;color:#fff;font-size:11px;line-height:1.35;overflow-wrap:anywhere;animation:none!important}
 .sh-chat-line:after{content:"";position:absolute}
 .sh-chat-speaker{display:block;margin-bottom:2px;color:#b9d8f0;font-size:9px;font-weight:900}
 @keyframes shChatPop{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
@@ -6760,8 +6760,8 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
  'use strict';
  if(window.__shSurvivorChatV2)return;
  window.__shSurvivorChatV2=true;
- const LIMIT=4,TTL=6500;
- const chat={messages:[],command:null,playerRescueTargetId:null,aiRescue:null,aiHeal:null};
+ const LIMIT=1,TTL=6500,CHAT_COOLDOWN=3000;
+ const chat={messages:[],command:null,playerRescueTargetId:null,aiRescue:null,aiHeal:null,nextSendAt:0,renderKey:'',lastAiChatAt:now(),aiChatIndex:0};
  window.__shTeamChat=chat;
  const now=()=>Date.now();
  const survivors=()=>[S,ALLY2,ALLY3,ALLY4].filter(Boolean);
@@ -6776,21 +6776,25 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
  document.body.appendChild(panel);
  function render(){
   const visible=chat.messages.filter(m=>now()-m.time<TTL).slice(-LIMIT);
-  roster.replaceChildren();
-  visible.forEach(m=>{
-   const line=document.createElement('div');line.className='sh-chat-line';
-   const speaker=document.createElement('span');speaker.className='sh-chat-speaker';speaker.textContent=m.name;
-   const body=document.createElement('span');body.textContent=m.text;
-   line.append(speaker,body);roster.appendChild(line);
-  });
-  roster.style.display=isPlayerSurvivor()&&visible.length?'flex':'none';
+  const m=visible[0]||null;
+  const key=m?`${m.name}|${m.text}|${m.time}`:'';
+  if(key!==chat.renderKey){
+   roster.replaceChildren();
+   if(m){
+    const line=document.createElement('div');line.className='sh-chat-line';
+    const speaker=document.createElement('span');speaker.className='sh-chat-speaker';speaker.textContent=m.name;
+    const body=document.createElement('span');body.textContent=m.text;
+    line.append(speaker,body);roster.appendChild(line);
+   }
+   chat.renderKey=key;
+  }
+  roster.style.display=isPlayerSurvivor()&&m?'flex':'none';
  }
- function addMessage(text){
-  chat.messages.push({name:nameOf(S),text:String(text).slice(0,60),time:now()});
-  if(chat.messages.length>12)chat.messages.splice(0,chat.messages.length-12);
+ function addMessage(actor,text){
+  chat.messages=[{name:nameOf(actor||S),text:String(text).slice(0,60),time:now()}];
   render();
  }
- function reset(){chat.messages=[];chat.command=null;chat.playerRescueTargetId=null;chat.aiRescue=null;chat.aiHeal=null;render();panel.classList.remove('open');}
+ function reset(){chat.messages=[];chat.command=null;chat.playerRescueTargetId=null;chat.aiRescue=null;chat.aiHeal=null;chat.nextSendAt=0;chat.lastAiChatAt=now();chat.renderKey='';render();panel.classList.remove('open');}
  function parse(text){
   const t=String(text||'').replace(/[\s　]/g,'');
   if(/手を貸して|救助をお願い|救助して|救助頼む|助けに行って/.test(t))return 'ai_rescue';
@@ -6823,9 +6827,25 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
   if(kind==='ai_decode'){survivors().filter(v=>v!==S&&v.ai&&!v.down&&!v.escaped).forEach(v=>{v.ai.mode='decode';v.ai.decodeTarget=null;});return;}
  }
  function send(raw){
-  if(!isPlayerSurvivor())return;
+  if(!isPlayerSurvivor()||now()<chat.nextSendAt)return;
   const text=String(raw||'').trim().slice(0,60);if(!text)return;
-  addMessage(text);executeIntent(parse(text));panel.classList.remove('open');
+  chat.nextSendAt=now()+CHAT_COOLDOWN;
+  addMessage(S,text);executeIntent(parse(text));panel.classList.remove('open');
+ }
+ function maybeAIChat(){
+  if(!isPlayerSurvivor()||now()-chat.lastAiChatAt<12500)return;
+  const bots=survivors().filter(v=>v&&v!==S&&v.ai&&!v.down&&!v.escaped&&v.hp>0);
+  if(!bots.length)return;
+  const modes=['rescue','heal','flee','decode'];
+  const preferred=modes[chat.aiChatIndex++%modes.length];
+  const actor=bots.find(v=>v.ai?.mode===preferred)||bots.find(v=>v.ai?.mode==='decode')||bots[0];
+  const mode=actor.ai?.mode;
+  const lines=mode==='rescue'?['私が救助に行く！','救助に向かっているよ！']:
+   mode==='heal'?['治療するね！','回復を手伝うよ！']:
+   mode==='flee'?['ハンターが近くにいる！','気をつけて！']:
+   ['解読中だよ！','解読を進めているよ！'];
+  addMessage(actor,lines[chat.aiChatIndex%lines.length]);
+  chat.lastAiChatAt=now();
  }
  toggle.addEventListener('click',()=>{if(!isPlayerSurvivor())return;panel.classList.toggle('open');});
  panel.querySelectorAll('[data-chat]').forEach(button=>button.addEventListener('click',()=>send(button.dataset.chat)));
@@ -6854,9 +6874,12 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
  if(typeof oldStart==='function'&&!oldStart.__shChatWrapped){const wrapped=function(){reset();return oldStart.apply(this,arguments);};wrapped.__shChatWrapped=true;window.startMatch=wrapped;}
  function sync(){
   const active=isPlayerSurvivor();toggle.style.display=active?'block':'none';
+  const cooling=now()<chat.nextSendAt;
+  toggle.textContent=cooling?`定型文 ${Math.ceil((chat.nextSendAt-now())/1000)}`:'定型文';
+  panel.querySelectorAll('button').forEach(b=>{b.disabled=cooling;b.style.opacity=cooling?'.45':'1';});
   panel.style.display=active&&panel.classList.contains('open')?'grid':'none';
   if(!active){panel.classList.remove('open');roster.style.display='none';document.body.classList.add('sh-chat-hidden');}
-  else{document.body.classList.remove('sh-chat-hidden');render();}
+  else{document.body.classList.remove('sh-chat-hidden');maybeAIChat();render();}
   if(chat.command&&chat.command.until<=now()){chat.command=null;chat.playerRescueTargetId=null;chat.aiRescue=null;chat.aiHeal=null;}
  }
  setInterval(sync,250);
