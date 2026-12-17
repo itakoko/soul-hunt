@@ -75,7 +75,7 @@ test('Idora follower pallet break owns its progress and always completes despite
 });
 
 test('survivor roster keeps the prior fixed-size frame while allowing inner touch scroll', () => {
-  const rosterStart = source.indexOf('<style id="soul-hunt-survivor-roster-restore-v1">');
+  const rosterStart = source.indexOf('<style id="soul-hunt-roster-scroll-v91">');
   const rosterEnd = source.indexOf('</style>', rosterStart);
   const rosterFix = source.slice(rosterStart, rosterEnd);
   assert.match(rosterFix, /pointer-events:auto!important/);
