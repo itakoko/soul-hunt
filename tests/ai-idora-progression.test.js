@@ -19,6 +19,12 @@ test('AI local account initialization preserves purchased survivor and Idora own
   assert.ok(accounts.includes("[...hunters,'idora'].includes(a.equipped.hunterCharacter)"));
 });
 
+test('AI survivor accounts can purchase and periodically use Farmer after ownership', () => {
+  assert.ok(accounts.includes("const newSurvivorChars=['traveler','helper','magician','collector','offense','farmer']"));
+  assert.ok(accounts.includes("const farmerCycle=owned.includes('farmer')"));
+  assert.ok(accounts.includes("entity.role=farmerCycle?'farmer'"));
+});
+
 test('AI accounts receive 50 clues per match and buy every missing survivor at 3508', () => {
   assert.ok(migration.includes("(account_row.stats->>'matches')::integer * 50"));
   assert.ok(migration.includes("array['traveler','helper','magician','collector','offense']"));

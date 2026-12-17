@@ -202,13 +202,13 @@ async function checkNewSurvivors() {
     aiCount: window.SoulHuntAIAccounts?.accounts?.length || 0,
     aiPurchased: (window.SoulHuntAIAccounts?.accounts || []).every(account => {
       const owned = account.inventory?.characters?.survivor || [];
-      return ["traveler","helper","magician","collector","offense"].some(id => owned.includes(id)) &&
-        ["traveler","helper","magician","collector","offense"].includes(account.equipped?.survivorCharacter) &&
+      return ["traveler","helper","magician","collector","offense","farmer"].some(id => owned.includes(id)) &&
+        ["traveler","helper","magician","collector","offense","farmer"].includes(account.equipped?.survivorCharacter) &&
         owned.includes(account.equipped.survivorCharacter);
     }),
     activeAiEquipped: (window.SoulHuntAIAccounts?.getActive?.() || [])
       .filter(item => item.role === "survivor")
-      .every(item => ["traveler","helper","magician","collector","offense"].includes(item.entity?.role) &&
+      .every(item => ["traveler","helper","magician","collector","offense","farmer"].includes(item.entity?.role) &&
         (item.account.inventory?.characters?.survivor || []).includes(item.entity.role))
   }));
   if (!state.lore.includes("オフェンス") || state.clues !== 0 ||
