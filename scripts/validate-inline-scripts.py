@@ -193,7 +193,7 @@ def main():
         "__shHasPersonalityFinal",
         "soul-hunt-arrogance-presence-v1",
         "soul-hunt-ai-updater-bridge-v1",
-        "window.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI",
+        "window.__shUpdateSecondSurvivorAIOriginal=updateSecondSurvivorAI",
         "AI.hunter",
         "aiHunter.aiPersonalityBuild||aiHunter.profile?.personalityBuild",
         "soul-hunt-current-identityv-talents-v1",
