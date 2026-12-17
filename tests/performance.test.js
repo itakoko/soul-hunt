@@ -72,7 +72,9 @@ test('Idora follower pallet break owns its progress and always completes despite
 });
 
 test('survivor roster touch scrolling is not overridden by pointer-events none or a short fixed height', () => {
-  const rosterFix = source.slice(source.indexOf('soul-hunt-survivor-roster-restore-v1'));
+  const rosterStart = source.indexOf('<style id="soul-hunt-survivor-roster-restore-v1">');
+  const rosterEnd = source.indexOf('</style>', rosterStart);
+  const rosterFix = source.slice(rosterStart, rosterEnd);
   assert.match(rosterFix, /pointer-events:auto!important/);
   assert.match(rosterFix, /touch-action:pan-y!important/);
   assert.match(rosterFix, /max-height:calc\(100dvh - max\(/);
