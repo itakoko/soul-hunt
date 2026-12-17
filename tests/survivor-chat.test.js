@@ -43,6 +43,10 @@ test('AI teammate chat orders use live safety checks before healing, rescue or h
   assert.match(source, /function safeForAction\(actor,range=310\)/);
   assert.match(source, /api\.getHealTarget=function\(actor\)/);
   assert.match(source, /api\.getRescueTarget=function\(actor\)/);
+  assert.match(source, /function processOrders\(\)/);
+  assert.match(source, /order\._shUnsafe\|\|!safeForHealing\(actor\)/);
+  assert.match(page, /if\(state==='play'&&playerRole==='survivor'&&o!==S&&a\?\._shChatOrder\)/);
+  assert.match(page, /_shUnsafe=true/);
   assert.match(page, /window\.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI/);
   assert.match(page, /\(target\.hp<=0&&!target\.down\)/);
   assert.match(source, /今はだめだ/);
