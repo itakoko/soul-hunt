@@ -1941,7 +1941,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
   const traits=a.profile?.traits||{caution:.5,teamwork:.5,efficiency:.5,skillUse:.5};
   a._hitFleeTimer=Math.max(0,(Number(a._hitFleeTimer)||0)-dt);
   const hitFlee=a._hitFleeTimer>0;
-  const threat=hitFlee || threatDistance<(255+(Number(traits.caution)||.5)*90) || HN.attack>0 || A.bindTimer>0;
+  const threat=hitFlee || threatDistance<(210+(Number(traits.caution)||.5)*55) || HN.attack>0 || A.bindTimer>0;
   if(threat&&bodyDist<390&&typeof window.beginWindowVault==='function'&&window.beginWindowVault(A)){a.mode='flee';return;}if(threat&&window.beginSoulHuntPalletVault&&window.beginSoulHuntPalletVault(A)){a.mode='flee';return;}
 
   // 呪縛：Sと同じく本体をハンター方向へ引き寄せる。
@@ -4816,7 +4816,7 @@ window.soulHuntTeamState={
  tryHunterPickup(){if(state!=='play'||playerRole!=='survivor'||HN.soul||carried)return false;const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q)));if(!v||d(HN,v)>=105)return false;carried=v;v.carried=true;v.struggleProgress=struggleOf(v);say(survivorName(v)+'を掴みました');return true;},
  tryHunterSeat(){if(state!=='play'||playerRole!=='survivor'||!carried)return false;const ch=near(HN,chairs.filter(q=>!q.occupant));if(!ch||d(HN,ch)>=115)return false;const v=carried;seatOnChair(v,ch);carried=null;return true;},
  tryRescue(v){if(state!=='play'||!v||v.down||v.carried)return false;const ch=near(v,chairs.filter(q=>q.occupant));if(!ch||ch.occupant===v||d(v,ch)>=120)return false;return rescue(ch,v);},
- tryHeal(v,target){if(state!=='play'||!v||!v.ai||!target||d(v,target)>=88||v.down||v.carried||v._hitFleeTimer>0||target.hp<=0||target.escaped||target.carried||chairOf(target)||target.selfHealing||target.beingHealed)return false;if(!(target.down||target.hp===1))return false;target.beingHealed=true;target.healBy='ai';target.healerId=v.id;target.healProgress=Number(target.healProgress)||0;target._healProgressHp=target.hp;v.healingTarget=target;v.healAnchorX=v.x;v.healAnchorY=v.y;return true;},
+ tryHeal(v,target){if(state!=='play'||!v||!v.ai||!target||d(v,target)>=88||v.down||v.carried||v._hitFleeTimer>0||(target.hp<=0&&!target.down)||target.escaped||target.carried||chairOf(target)||target.selfHealing||target.beingHealed)return false;if(!(target.down||target.hp===1))return false;target.beingHealed=true;target.healBy='ai';target.healerId=v.id;target.healProgress=Number(target.healProgress)||0;target._healProgressHp=target.hp;v.healingTarget=target;v.healAnchorX=v.x;v.healAnchorY=v.y;return true;},
  getDownTarget(v){const q=near(v,all().filter(t=>t!==v&&t.down&&!chairOf(t)&&!t.carried&&!t.selfHealing));return q?{x:q.x,y:q.y,target:q}:null;},
  rescueCarriedByTackle(actor){if(state!=='play'||!carried||!actor)return false;const v=carried;carried=null;v.carried=false;v.down=false;v.hp=1;v.selfHealing=true;v.beingHealed=false;v.healProgress=0;v.hitInvuln=Math.max(Number(v.hitInvuln)||0,.45);actor.shRescueDecode=Math.min(2,(Number(actor.shRescueDecode)||0)+1);say('タックル成功！運搬中の味方を救出しました。');return true;}
 };
@@ -6890,15 +6890,21 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
   if(!isPlayerSurvivor()||now()-chat.lastAiChatAt<12500)return;
   const bots=survivors().filter(v=>v&&v!==S&&v.ai&&!v.down&&!v.escaped&&v.hp>0);
   if(!bots.length)return;
-  const modes=['rescue','heal','flee','decode'];
-  const preferred=modes[chat.aiChatIndex++%modes.length];
-  const actor=bots.find(v=>v.ai?.mode===preferred)||bots.find(v=>v.ai?.mode==='decode')||bots[0];
-  const mode=actor.ai?.mode;
-  const lines=mode==='rescue'?['私が救助に行く！','救助に向かっているよ！']:
-   mode==='heal'?['治療するね！','回復を手伝うよ！']:
-   mode==='flee'?['ハンターが近くにいる！','気をつけて！']:
-   ['解読中だよ！','解読を進めているよ！'];
-  addMessage(actor,lines[chat.aiChatIndex%lines.length]);
+  const hunterPoint=HN?.soul?{x:HN.sx,y:HN.sy}:HN;
+  const dangerBots=bots.filter(v=>Math.hypot(v.x-hunterPoint.x,v.y-hunterPoint.y)<360||HN.attack>0||(Number(v.ai?._hitFleeTimer)||0)>0);
+  let actor=null,lines=[];
+  if(dangerBots.length){
+   actor=dangerBots.sort((a,b)=>Math.hypot(a.x-hunterPoint.x,a.y-hunterPoint.y)-Math.hypot(b.x-hunterPoint.x,b.y-hunterPoint.y))[0];
+   lines=['ハンターが近くにいる！','気をつけて！'];
+  }else{
+   actor=bots.find(v=>v.ai?.mode==='rescue')||bots.find(v=>v.ai?.mode==='heal')||bots.find(v=>v.ai?.mode==='decode')||bots[0];
+   const mode=actor.ai?.mode;
+   lines=mode==='rescue'?['私が救助に行く！','救助に向かっているよ！']:
+    mode==='heal'?['治療するね！','回復を手伝うよ！']:
+    mode==='decode'?['解読中だよ！','解読を進めているよ！']:
+    ['先に行くよ！'];
+  }
+  addMessage(actor,lines[chat.aiChatIndex++%lines.length]);
   chat.lastAiChatAt=now();
  }
  toggle.addEventListener('click',()=>{if(!isPlayerSurvivor())return;panel.classList.toggle('open');});
