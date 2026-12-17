@@ -507,7 +507,6 @@ function tickOffense(v,dt){
  if(v.shBallDash>0)stepOffenseDash(v,dt);
 }
 const NEW_CHARACTER_TICK_HANDLERS=Object.freeze({
- farmer:(v,dt)=>{updateFarmerVines(dt);},
  traveler:tickTraveler,
  helper:tickHelper,
  magician:tickMagician,
