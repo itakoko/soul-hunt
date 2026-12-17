@@ -169,32 +169,22 @@ function installTeamAPI(){
  };
  api.__shChatWrapped=true;
 }
-function installMovementHook(){
- const move=window.aiMoveSmart;
- if(typeof move==='function'&&!move.__shChatWrapped){
-  const wrappedMove=function(actor,target,speed,dt,ai){
-   const args=Array.from(arguments),order=ai?._shChatOrder;
-   if(!isSurvivor()||!actor||actor===S||!order)return move.apply(this,args);
-   if(order.until<=now()){clearOrder(actor);return move.apply(this,args);}
-   if(order.type==='heal_wait'){
-    if(!safeForHealing(actor)){reply(actor,'今はだめだ','decline');clearOrder(actor);}
-    else if(distance(actor,S)>110)args[1]={x:S.x,y:S.y};
-    else if(!order.reached){args[1]={x:actor.x,y:actor.y};order.reached=true;reply(actor,'ここで待つね','reply');}
-    else args[1]={x:actor.x,y:actor.y};
-   }else if(order.type==='harass'){
-    if(!safeForHarass(actor)){reply(actor,'今はだめだ','decline');clearOrder(actor);}
-    else{
-     const dx=actor.x-HN.x,dy=actor.y-HN.y,len=Math.hypot(dx,dy)||1;
-     args[1]={x:HN.x+dx/len*360,y:HN.y+dy/len*360};
-     if(distance(actor,HN)<=360){reply(actor,'援護位置についたよ','reply');clearOrder(actor);}
-    }
-   }
-   return move.apply(this,args);
-  };
-  wrappedMove.__shChatWrapped=true;window.aiMoveSmart=wrappedMove;
- }
+function processOrders(){
+ if(!isSurvivor())return;
+ getAll().forEach(actor=>{
+  if(!actor||actor===S||!actor.ai)return;
+  const order=actor.ai._shChatOrder;if(!order)return;
+  if(order.until<=now()){clearOrder(actor);return;}
+  if(order.type==='heal_wait'){
+   if(!safeForHealing(actor)){reply(actor,'今はだめだ','decline');clearOrder(actor);return;}
+   if(distance(actor,S)<=110&&!order.reached){order.reached=true;reply(actor,'ここで待つね','reply');}
+  }else if(order.type==='harass'){
+   if(!safeForHarass(actor)){reply(actor,'今はだめだ','decline');clearOrder(actor);return;}
+   if(distance(actor,HN)<=360){reply(actor,'援護位置についたよ','reply');clearOrder(actor);}
+  }
+ });
 }
-function tick(){if(state!=='play'&&typeof S!=='undefined'&&S)S._shChatRescueIntentUntil=0;if(!isSurvivor())return;installTeamAPI();installMovementHook();}
+function tick(){if(state!=='play'&&typeof S!=='undefined'&&S)S._shChatRescueIntentUntil=0;if(!isSurvivor())return;installTeamAPI();processOrders();}
 window.SoulHuntTeamChat={send(text){return deliver(text);},classify,getMessages(){return messages.slice();},getLatest(actor){return latest.get(actorId(actor))||null;}};
-installMovementHook();setInterval(tick,250);tick();
+setInterval(tick,250);tick();
 })();
