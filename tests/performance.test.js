@@ -1,7 +1,4 @@
 import test from 'node:test';
-  assert.match(fix, /body\\.survivor-player #ui31-roster/);
-  assert.match(fix, /body\\.ui-smartphone\\.survivor-player #ui31-roster/);
-  assert.match(fix, /flex-direction:column!important/);
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
@@ -111,6 +108,9 @@ test('hunter roster is moved below the top-right item HUD and survivor action bu
   const end = source.indexOf('</style>', start);
   const fix = source.slice(start, end);
   assert.match(fix, /body\.hunter-player #ui78-hunter-roster/);
+  assert.match(fix, /body\.survivor-player #ui31-roster/);
+  assert.match(fix, /body\.ui-smartphone\.survivor-player #ui31-roster/);
+  assert.match(fix, /flex-direction:column!important/);
   assert.match(fix, /top:max\(116px,calc\(env\(safe-area-inset-top\) \+ 104px\)\)!important/);
   assert.match(fix, /height:min\(20vh,184px\)!important/);
   assert.match(fix, /body\.ui-smartphone\.hunter-player #ui78-hunter-roster/);
