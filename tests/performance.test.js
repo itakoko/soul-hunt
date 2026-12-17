@@ -1,4 +1,7 @@
 import test from 'node:test';
+  assert.match(fix, /body\\.survivor-player #ui31-roster/);
+  assert.match(fix, /body\\.ui-smartphone\\.survivor-player #ui31-roster/);
+  assert.match(fix, /flex-direction:column!important/);
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
