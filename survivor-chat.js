@@ -165,34 +165,39 @@ function installTeamAPI(){
  api.__shChatWrapped=true;
 }
 function installAIHooks(){
- const original=window.__shUpdateSecondSurvivorAIOriginal||window.__shUpdateSecondSurvivorAIImpl;
- if(typeof original==='function'&&!original.__shChatWrapped){
-  const wrapped=function(dt,actor){
-   if(isSurvivor()&&actor&&actor!==S&&actor.ai?._shChatOrder){
-    const order=actor.ai._shChatOrder;
-    if(order.until<=now())clearOrder(actor);
-    else if(order.type==='decode'){actor.ai.mode='decode';actor.ai.decodeTarget=null;reply(actor,'了解、解読するよ','reply');clearOrder(actor);}
-    else if((order.type==='heal_request'||order.type==='heal_wait'||order.type==='rescue'||order.type==='harass')&&!(order.type==='rescue'?safeForAction(actor,330):order.type==='harass'?safeForHarass(actor):safeForHealing(actor))){
-     reply(actor,'今はだめだ','decline');clearOrder(actor);
-    }
-   }
-   const before=actor?.ai?.mode,result=original.apply(this,arguments);
-   if(isSurvivor()&&actor&&actor!==S&&actor.alive!==false){
-    const a=actor.ai||{},order=a._shChatOrder;
-    if(order?.type==='harass'&&order.until>now()&&a.mode!=='flee'&&distance(actor,HN)<=360){reply(actor,'援護位置についたよ','reply');clearOrder(actor);}
-    const mode=a.mode;
-    if(mode&&mode!==before){
-     const last=Number(a._shChatLastAt)||0;
-     if(now()-last>6500){
-      const line=mode==='rescue'?'救助に向かうよ':mode==='heal'?'治療するよ':mode==='decode'?'ここを解読するよ':mode==='flee'?'ハンターが近い、離れる！':mode==='gate'?'ゲートへ向かうよ':'';
-      if(line){reply(actor,line,'status');a._shChatLastAt=now();}
+ if(typeof window.__shWrapSurvivorAIUpdater!=='function'||!window.__shWrapSurvivorAIUpdater.__shChatFactory){
+  const cache=new WeakMap();
+  const factory=function(original){
+   if(typeof original!=='function')return original;
+   const cached=cache.get(original);if(cached)return cached;
+   const wrapped=function(dt,actor){
+    if(isSurvivor()&&actor&&actor!==S&&actor.ai?._shChatOrder){
+     const order=actor.ai._shChatOrder;
+     if(order.until<=now())clearOrder(actor);
+     else if(order.type==='decode'){actor.ai.mode='decode';actor.ai.decodeTarget=null;reply(actor,'了解、解読するよ','reply');clearOrder(actor);}
+     else if((order.type==='heal_request'||order.type==='heal_wait'||order.type==='rescue'||order.type==='harass')&&!(order.type==='rescue'?safeForAction(actor,330):order.type==='harass'?safeForHarass(actor):safeForHealing(actor))){
+      reply(actor,'今はだめだ','decline');clearOrder(actor);
      }
     }
-    if(order?.type==='heal_request'&&order.until>now()&&a.mode==='heal'&&actor.healingTarget===S){reply(actor,'治療するよ','reply');clearOrder(actor);}
-   }
-   return result;
+    const before=actor?.ai?.mode,result=original.apply(this,arguments);
+    if(isSurvivor()&&actor&&actor!==S&&actor.alive!==false){
+     const a=actor.ai||{},order=a._shChatOrder;
+     if(order?.type==='harass'&&order.until>now()&&a.mode!=='flee'&&distance(actor,HN)<=360){reply(actor,'援護位置についたよ','reply');clearOrder(actor);}
+     const mode=a.mode;
+     if(mode&&mode!==before){
+      const last=Number(a._shChatLastAt)||0;
+      if(now()-last>6500){
+       const line=mode==='rescue'?'救助に向かうよ':mode==='heal'?'治療するよ':mode==='decode'?'ここを解読するよ':mode==='flee'?'ハンターが近い、離れる！':mode==='gate'?'ゲートへ向かうよ':'';
+       if(line){reply(actor,line,'status');a._shChatLastAt=now();}
+      }
+     }
+     if(order?.type==='heal_request'&&order.until>now()&&a.mode==='heal'&&actor.healingTarget===S){reply(actor,'治療するよ','reply');clearOrder(actor);}
+    }
+    return result;
+   };
+   wrapped.__shChatWrapped=true;cache.set(original,wrapped);return wrapped;
   };
-  wrapped.__shChatWrapped=true;window.__shUpdateSecondSurvivorAIOriginal=wrapped;window.__shUpdateSecondSurvivorAIImpl=wrapped;
+  factory.__shChatFactory=true;window.__shWrapSurvivorAIUpdater=factory;
  }
  const move=window.aiMoveSmart;
  if(typeof move==='function'&&!move.__shChatWrapped){
@@ -213,5 +218,5 @@ function installAIHooks(){
 function installStartGuard(){const start=window.startMatch;if(typeof start==='function'&&!start.__shChatResetWrapped){const wrapped=function(){if(typeof S!=='undefined'&&S)S._shChatRescueIntentUntil=0;return start.apply(this,arguments);};wrapped.__shChatResetWrapped=true;window.startMatch=wrapped;}}
 function tick(){if(!isSurvivor())return;installTeamAPI();installAIHooks();}
 window.SoulHuntTeamChat={send(text){return deliver(text);},classify,getMessages(){return messages.slice();},getLatest(actor){return latest.get(actorId(actor))||null;}};
-installStartGuard();setInterval(tick,250);tick();
+installStartGuard();installAIHooks();setInterval(tick,250);tick();
 })();
