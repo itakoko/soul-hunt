@@ -6800,7 +6800,7 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
   if(/救助をお願い|救助して|救助頼む|助けに行って|救助頼/.test(t))return 'ai_rescue';
   if(/救助に行く|私が救助|自分が救助|救助向かう/.test(t))return 'player_rescue';
   if(/治療して|治療お願い|回復して|治して/.test(t))return 'ai_heal';
-  if(/ハンターが近い|ハンター接近|ハンター来た|危ない|追われて/.test(t))return 'danger';
+  if(/ハンターが近い|ハンター接近|ハンター(?:が)?来た|危ない|追われて/.test(t))return 'danger';
   if(/解読をお願い|解読して|暗号機お願い|解読頼む/.test(t))return 'ai_decode';
   if(/解読する|私が解読|暗号機に行く/.test(t))return 'player_decode';
   if(/救助/.test(t))return 'player_rescue';
