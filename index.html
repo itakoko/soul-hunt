@@ -6731,3 +6731,177 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
  setInterval(align,250);
 })();
 </script>
+
+
+<!-- SOUL HUNT UPDATE LOG 2026-12-17: survivor-only team chat and AI intent handling. -->
+<style id="sh-survivor-chat-v1">
+#sh-team-chat-toggle{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(112px,calc(env(safe-area-inset-top) + 104px));z-index:91;border:1px solid #ffffff55;border-radius:10px;background:#17283eeF;color:#fff;padding:8px 11px;font-size:12px;font-weight:900;pointer-events:auto;touch-action:manipulation}
+#sh-team-chat-panel{position:fixed;left:max(10px,env(safe-area-inset-left));top:max(154px,calc(env(safe-area-inset-top) + 146px));z-index:92;width:min(290px,44vw);max-height:38dvh;display:none;flex-direction:column;gap:7px;padding:9px;border:1px solid #ffffff40;border-radius:12px;background:rgba(9,15,25,.96);box-shadow:0 8px 28px #0009;box-sizing:border-box;pointer-events:auto}
+#sh-team-chat-panel.open{display:flex}
+#sh-team-chat-quick{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+#sh-team-chat-quick button,#sh-team-chat-send{position:static;z-index:auto;min-width:0;min-height:34px;border:1px solid #ffffff35;border-radius:8px;background:#263b55;color:#fff;padding:5px;font-size:11px;font-weight:800;touch-action:manipulation}
+#sh-team-chat-compose{display:flex;gap:5px;min-width:0}
+#sh-team-chat-input{position:static;z-index:auto;flex:1;min-width:0;width:0;height:36px;box-sizing:border-box;border:1px solid #ffffff55;border-radius:8px;background:#fff;color:#111;padding:0 8px;font-size:13px;touch-action:auto}
+#sh-team-chat-send{width:52px;background:#246b58}
+#sh-team-chat-feed{position:fixed;right:calc(min(178px,25vw) + 18px);top:max(10px,env(safe-area-inset-top));z-index:27;width:min(245px,39vw);display:none;flex-direction:column;align-items:stretch;gap:5px;pointer-events:none}
+.sh-chat-line{align-self:flex-end;max-width:100%;padding:6px 9px;border:1px solid #ffffff38;border-radius:10px;background:rgba(12,20,31,.94);box-shadow:0 3px 12px #0007;color:#fff;font-size:11px;line-height:1.35;overflow-wrap:anywhere}
+.sh-chat-line.ai{align-self:flex-start;background:rgba(25,48,57,.96);border-color:#80c9b588}
+.sh-chat-speaker{display:block;margin-bottom:2px;color:#a9d9ff;font-size:9px;font-weight:900}
+.sh-chat-line.ai .sh-chat-speaker{color:#a8efc8}
+body.ui-smartphone #sh-team-chat-feed{right:calc(min(132px,34vw) + 12px);width:min(185px,43vw);top:5px;gap:3px}
+body.ui-smartphone .sh-chat-line{font-size:10px;padding:5px 7px}
+body.ui-smartphone #sh-team-chat-toggle{top:104px;padding:7px 9px}
+body.ui-smartphone #sh-team-chat-panel{top:145px;width:min(250px,58vw);max-height:34dvh}
+body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-toggle,
+body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-panel,
+body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important}
+</style>
+<script id="sh-survivor-chat-v1-js">
+(function(){
+ 'use strict';
+ if(window.__shSurvivorChatV1)return;
+ window.__shSurvivorChatV1=true;
+ const LIMIT=5,TTL=14000;
+ const chat={messages:[],command:null,playerRescueTargetId:null,aiRescue:null,aiHeal:null};
+ window.__shTeamChat=chat;
+ const now=()=>Date.now();
+ const survivors=()=>[S,ALLY2,ALLY3,ALLY4].filter(Boolean);
+ const isPlayerSurvivor=()=>typeof state!=='undefined'&&state==='play'&&typeof playerRole!=='undefined'&&playerRole==='survivor';
+ const nameOf=v=>{try{return typeof survivorName==='function'?survivorName(v):'サバイバー';}catch(e){return 'サバイバー';}};
+ const distance=(a,b)=>Math.hypot((Number(a?.x)||0)-(Number(b?.x)||0),(Number(a?.y)||0)-(Number(b?.y)||0));
+ const roster=document.createElement('div');roster.id='sh-team-chat-feed';document.body.appendChild(roster);
+ const toggle=document.createElement('button');toggle.id='sh-team-chat-toggle';toggle.type='button';toggle.textContent='💬 チャット';document.body.appendChild(toggle);
+ const panel=document.createElement('section');panel.id='sh-team-chat-panel';panel.setAttribute('aria-label','サバイバー連携チャット');
+ panel.innerHTML='<div style="font-size:12px;font-weight:900;color:#eaf2ff">サバイバー連携チャット</div><div id="sh-team-chat-quick"><button type="button" data-chat="救助に行く">救助に行く</button><button type="button" data-chat="救助をお願い">救助をお願い</button><button type="button" data-chat="解読する">解読する</button><button type="button" data-chat="解読をお願い">解読をお願い</button><button type="button" data-chat="治療して">治療して</button><button type="button" data-chat="ハンターが近い">ハンターが近い</button></div><div id="sh-team-chat-compose"><input id="sh-team-chat-input" maxlength="60" autocomplete="off" placeholder="メッセージ（60文字まで）"><button id="sh-team-chat-send" type="button">送信</button></div>';
+ document.body.appendChild(panel);
+ const input=panel.querySelector('#sh-team-chat-input');
+ function render(){
+  const visible=chat.messages.filter(m=>now()-m.time<TTL).slice(-LIMIT);
+  roster.replaceChildren();
+  visible.forEach(m=>{
+   const line=document.createElement('div');line.className='sh-chat-line'+(m.ai?' ai':'');
+   const speaker=document.createElement('span');speaker.className='sh-chat-speaker';speaker.textContent=m.name;
+   const body=document.createElement('span');body.textContent=m.text;
+   line.append(speaker,body);roster.appendChild(line);
+  });
+  roster.style.display=isPlayerSurvivor()&&visible.length?'flex':'none';
+ }
+ function addMessage(actor,text,ai=false){
+  chat.messages.push({name:actor==='player'?nameOf(S):nameOf(actor),text:String(text).slice(0,60),ai,time:now()});
+  if(chat.messages.length>20)chat.messages.splice(0,chat.messages.length-20);
+  render();
+ }
+ function reset(){
+  chat.messages=[];chat.command=null;chat.playerRescueTargetId=null;chat.aiRescue=null;chat.aiHeal=null;render();
+  panel.classList.remove('open');
+ }
+ function parse(text){
+  const t=String(text||'').replace(/[\s　]/g,'');
+  if(/救助をお願い|救助して|救助頼む|助けに行って|救助頼/.test(t))return 'ai_rescue';
+  if(/救助に行く|私が救助|自分が救助|救助向かう/.test(t))return 'player_rescue';
+  if(/治療して|治療お願い|回復して|治して/.test(t))return 'ai_heal';
+  if(/ハンターが近い|ハンター接近|ハンター来た|危ない|追われて/.test(t))return 'danger';
+  if(/解読をお願い|解読して|暗号機お願い|解読頼む/.test(t))return 'ai_decode';
+  if(/解読する|私が解読|暗号機に行く/.test(t))return 'player_decode';
+  if(/救助/.test(t))return 'player_rescue';
+  if(/解読|暗号機/.test(t))return 'player_decode';
+  return 'general';
+ }
+ function chooseAIRescue(){
+  const api=window.soulHuntTeamState,original=api&&api.getRescueTarget;
+  if(typeof original!=='function')return null;
+  for(const actor of survivors().filter(v=>v!==S&&v.ai&&!v.down&&!v.escaped)){
+   try{const target=original.call(api,actor);if(target)return {actorId:actor.id,target};}catch(e){}
+  }
+  return null;
+ }
+ function chooseAIHealer(){
+  if(!S||S.hp!==1||S.down||S.beingHealed||S.selfHealing)return null;
+  return survivors().filter(v=>v!==S&&v.ai&&!v.down&&!v.escaped&&!v.beingHealed)
+   .sort((a,b)=>distance(a,S)-distance(b,S))[0]||null;
+ }
+ function executeIntent(kind){
+  const until=now()+22000;
+  chat.command={kind,until};
+  chat.playerRescueTargetId=null;chat.aiRescue=null;chat.aiHeal=null;
+  if(kind==='ai_rescue'){
+   chat.aiRescue=chooseAIRescue();
+   if(chat.aiRescue)return '了解。救助に向かうね。ほかの人は解読を続けて！';
+   return '了解。救助できる仲間を確認するね。';
+  }
+  if(kind==='player_rescue'){
+   const assigned=chooseAIRescue();
+   if(assigned?.target?.occupant)chat.playerRescueTargetId=assigned.target.occupant.id;
+   return '了解。救助は任せるね。こちらは解読を進めるよ。';
+  }
+  if(kind==='ai_heal'){
+   chat.aiHeal=chooseAIHealer();
+   return chat.aiHeal?'了解。近くの仲間が治療に向かうね。':'了解。安全を確認してから治療するね。';
+  }
+  if(kind==='danger'){
+   survivors().filter(v=>v!==S&&v.ai).forEach(v=>{v._hitFleeTimer=Math.max(Number(v._hitFleeTimer)||0,4);if(v.ai)v.ai.mode='flee';});
+   return '了解！ハンターから距離を取るね。';
+  }
+  if(kind==='ai_decode'){
+   survivors().filter(v=>v!==S&&v.ai&&!v.down&&!v.escaped).forEach(v=>{v.ai.mode='decode';v.ai.decodeTarget=null;});
+   return '了解。暗号機を分担して解読するね。';
+  }
+  if(kind==='player_decode')return '了解。こちらは別の暗号機を分担して進めるね。';
+  return '了解。状況を確認するね。';
+ }
+ function send(raw){
+  if(!isPlayerSurvivor())return;
+  const text=String(raw||'').trim().slice(0,60);if(!text)return;
+  addMessage('player',text,false);
+  const kind=parse(text),reply=executeIntent(kind);
+  if(reply){
+   const responder=kind==='ai_rescue'&&chat.aiRescue?survivors().find(v=>String(v.id)===String(chat.aiRescue.actorId)):
+    kind==='ai_heal'&&chat.aiHeal?chat.aiHeal:survivors().find(v=>v!==S&&v.ai&&!v.down&&!v.escaped);
+   if(responder)addMessage(responder,reply,true);
+  }
+  input.value='';
+ }
+ toggle.addEventListener('click',()=>{if(!isPlayerSurvivor())return;panel.classList.toggle('open');if(panel.classList.contains('open'))input.focus();});
+ panel.querySelectorAll('[data-chat]').forEach(button=>button.addEventListener('click',()=>send(button.dataset.chat)));
+ panel.querySelector('#sh-team-chat-send').addEventListener('click',()=>send(input.value));
+ input.addEventListener('keydown',event=>{if(event.key==='Enter'){event.preventDefault();send(input.value);}});
+ const api=window.soulHuntTeamState;
+ if(api&&typeof api.getRescueTarget==='function'){
+  const original=api.getRescueTarget;
+  api.getRescueTarget=function(actor){
+   const active=chat.command&&chat.command.until>now();
+   if(active&&chat.command.kind==='ai_rescue'&&chat.aiRescue&&String(actor?.id)===String(chat.aiRescue.actorId)&&chat.aiRescue.target)return chat.aiRescue.target;
+   if(active&&chat.command.kind==='player_rescue'&&chat.playerRescueTargetId&&actor!==S){
+    const target=original.call(this,actor);
+    if(target&&String(target.occupant?.id)===String(chat.playerRescueTargetId))return null;
+   }
+   return original.call(this,actor);
+  };
+ }
+ if(api&&typeof api.getHealTarget==='function'){
+  const original=api.getHealTarget;
+  api.getHealTarget=function(actor){
+   const active=chat.command&&chat.command.until>now();
+   if(active&&chat.command.kind==='ai_heal'&&chat.aiHeal&&String(actor?.id)===String(chat.aiHeal.id)&&S&&S.hp===1&&!S.down&&!S.beingHealed&&!S.selfHealing){
+    return {x:S.x,y:S.y,target:S};
+   }
+   return original.call(this,actor);
+  };
+ }
+ const oldStart=window.startMatch;
+ if(typeof oldStart==='function'&&!oldStart.__shChatWrapped){
+  const wrapped=function(){reset();return oldStart.apply(this,arguments);};
+  wrapped.__shChatWrapped=true;window.startMatch=wrapped;
+ }
+ function sync(){
+  const active=isPlayerSurvivor();
+  toggle.style.display=active?'block':'none';
+  panel.style.display=active&&panel.classList.contains('open')?'flex':'none';
+  if(!active){panel.classList.remove('open');roster.style.display='none';document.body.classList.add('sh-chat-hidden');}
+  else{document.body.classList.remove('sh-chat-hidden');render();}
+  if(chat.command&&chat.command.until<=now()){chat.command=null;chat.playerRescueTargetId=null;chat.aiRescue=null;chat.aiHeal=null;}
+ }
+ setInterval(sync,350);
+ window.__shSendTeamChat=send;
+})();
+</script>
