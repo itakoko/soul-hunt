@@ -123,7 +123,7 @@ test('hunter roster is moved below the top-right item HUD and survivor action bu
 
  
 test('survivor item count and cooldown HUD is shifted 40px lower without changing its behavior', () => {
-  assert.match(survivorSource, /#sh-new-status\\{position:fixed;right:12px;bottom:220px;z-index:48;/);
+  assert.match(survivorSource, /#sh-new-status\{position:fixed;right:12px;bottom:220px;z-index:48;/);
   assert.match(source, /所持数・クールタイム情報UIを40px下へ移動/);
 });
 
