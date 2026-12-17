@@ -6895,12 +6895,13 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
    const mode=String(actor.ai?.mode||'');
    if(!id||!mode)continue;
    if(!Object.prototype.hasOwnProperty.call(chat.aiModes,id)){chat.aiModes[id]=mode;continue;}
-   if(chat.aiModes[id]!==mode){chat.aiModes[id]=mode;changed.push({actor,mode});}
+   if(chat.aiModes[id]!==mode)changed.push({actor,mode,id});
   }
   if(!changed.length||now()-chat.lastAiChatAt<12500)return;
   const priority={flee:0,rescue:1,heal:2,decode:3};
   changed.sort((a,b)=>(priority[a.mode]??9)-(priority[b.mode]??9));
-  const {actor,mode}=changed[0];
+  const {actor,mode,id}=changed[0];
+  chat.aiModes[id]=mode;
   const phrase={flee:'ハンターが近くにいる！',rescue:'私が救助に行く！',heal:'治療して！',decode:'解読に集中して！'}[mode];
   if(!phrase||!phrases.includes(phrase))return;
   addMessage(actor,phrase);
