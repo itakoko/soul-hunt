@@ -1779,7 +1779,7 @@ function runSurvivorAIUpdate(updateFn,dt,actor){
 }
 function update(dt){
  aiPathGridFrame++;
- if(typeof updateSecondSurvivorAI==='function')window.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI;
+ if(typeof window.__shUpdateSecondSurvivorAIOriginal==='function')window.__shUpdateSecondSurvivorAIImpl=window.__shUpdateSecondSurvivorAIOriginal;
  flabUpdateAreas(dt);
 if(state!=='play')return;
  if(hunterVisual==='ivy'&&Array.isArray(HN.stones)){HN.stones.forEach(st=>{st.ttl-=dt;st.age+=dt;});HN.stones=HN.stones.filter(st=>st.ttl>0);}
@@ -2085,7 +2085,7 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
   if(A.decoy){A.decoy.x+=A.decoy.dx*100*dt;A.decoy.y+=A.decoy.dy*100*dt;A.decoy.ttl-=dt;if(A.decoy.ttl<=0)A.decoy=null;}
 }
 // Export the AI updater explicitly so the main frame loop and later AI wrappers share one stable entry point.
-window.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI;
+window.__shUpdateSecondSurvivorAIOriginal=updateSecondSurvivorAI;window.__shUpdateSecondSurvivorAIImpl=window.__shUpdateSecondSurvivorAIOriginal;
 
 if(playerRole==='survivor'&&S.decoy){S.decoy.x+=S.decoy.dx*100*dt;S.decoy.y+=S.decoy.dy*100*dt;S.decoy.ttl-=dt;if(S.decoy.ttl<=0)S.decoy=null;}
 if(playerRole==='survivor'){
