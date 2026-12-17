@@ -61,3 +61,22 @@ test('Idora follower target selection scans each follower once instead of sortin
   assert.match(idoraSource, /const nearest = nearestSurvivor\(follower/);
   assert.doesNotMatch(idoraSource, /all\.slice\(\)\.sort\(\(a, b\) =>\s*\{\s*const da = nearestSurvivor/);
 });
+
+
+test('Idora follower pallet break owns its progress and always completes despite shared board flags', () => {
+  assert.match(idoraSource, /_idoraPalletBreakState=breakState/);
+  assert.match(idoraSource, /breakState\.elapsed=Math\.min\(1\.65/);
+  assert.match(idoraSource, /b\.down=true;b\.falling=false;b\.breaking=true;b\.breakElapsed=breakState\.elapsed/);
+  assert.match(idoraSource, /if\(breakState\.elapsed>=1\.65\)\{[\s\S]*?b\.broken=true;b\.breaking=false;b\.down=false/);
+  assert.match(idoraSource, /_idoraPalletBreakState \|\| f\._idoraPalletBreaking/);
+});
+
+test('survivor roster touch scrolling is not overridden by pointer-events none or a short fixed height', () => {
+  const rosterStart = source.indexOf('<style id="soul-hunt-survivor-roster-restore-v1">');
+  const rosterEnd = source.indexOf('</style>', rosterStart);
+  const rosterFix = source.slice(rosterStart, rosterEnd);
+  assert.match(rosterFix, /pointer-events:auto!important/);
+  assert.match(rosterFix, /touch-action:pan-y!important/);
+  assert.match(rosterFix, /max-height:calc\(100dvh - max\(/);
+  assert.doesNotMatch(rosterFix, /pointer-events:none!important/);
+});

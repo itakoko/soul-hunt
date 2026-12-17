@@ -345,7 +345,7 @@
     return true;
   }
 
-  function followerTraversalLocked(f) { return !!(f && (f._idoraPalletBreaking || f._idoraVaulting)); }
+  function followerTraversalLocked(f) { return !!(f && (f._idoraPalletBreakState || f._idoraPalletBreaking || f._idoraVaulting)); }
   function followerObstacleBoard(f, target) {
     if (!Array.isArray(boards) || !f || !target) return null;
     const p = actorPosition(f), dx = target.x-p.x, dy = target.y-p.y, len2=dx*dx+dy*dy;
@@ -363,7 +363,12 @@
   }
   function beginFollowerPalletBreak(f, board) {
     if(!f||!board||followerMovementLocked(f)||followerTraversalLocked(f))return false;
-    board.breaking=true;board.breakElapsed=0;f._idoraPalletBreaking=board;f._idoraPathState=null;return true;
+    const breakState={board,elapsed:0};
+    f._idoraPalletBreakState=breakState;
+    f._idoraPalletBreaking=board;
+    board.down=true;board.falling=false;board.breaking=true;board.breakElapsed=0;
+    f._idoraPathState=null;
+    return true;
   }
   function beginFollowerWindowVault(f) {
     if(!f||followerMovementLocked(f)||followerTraversalLocked(f)||typeof root.windowVaultInfo!=='function')return false;
@@ -374,13 +379,26 @@
   }
   function updateFollowerTraversal(dt) {
     Idora.allFollowers(game.state).forEach(f=>{
-      const b=f._idoraPalletBreaking;
-      if(b){
-        if(!b.down||b.broken||!b.breaking)f._idoraPalletBreaking=null;
-        else{
-          b.breakElapsed=(Number(b.breakElapsed)||0)+dt;
-          if(b.breakElapsed>=1.65){b.broken=true;b.breaking=false;b.down=false;f._idoraPalletBreaking=null;f._idoraPathState=null;}
+      const breakState=f._idoraPalletBreakState;
+      if(breakState){
+        const b=breakState.board;
+        if(!b||b.broken){
+          f._idoraPalletBreakState=null;f._idoraPalletBreaking=null;
+        }else{
+          // This follower-owned timer is authoritative. Shared hunter pallet
+          // handlers may update/reset board.breaking, so do not cancel a
+          // follower break merely because those shared flags changed.
+          breakState.elapsed=Math.min(1.65,(Number(breakState.elapsed)||0)+Math.max(0,Number(dt)||0));
+          b.down=true;b.falling=false;b.breaking=true;b.breakElapsed=breakState.elapsed;
+          if(breakState.elapsed>=1.65){
+            b.broken=true;b.breaking=false;b.down=false;
+            f._idoraPalletBreakState=null;f._idoraPalletBreaking=null;
+            f._idoraPathState=null;
+          }
         }
+      }else if(f._idoraPalletBreaking){
+        // Compatibility cleanup for an older in-flight state.
+        f._idoraPalletBreaking=null;
       }
       const q=f._idoraVaulting;
       if(q){
