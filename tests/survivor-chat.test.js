@@ -26,12 +26,15 @@ test('chat understands rescue, decoding, refusal, harassment, healing and danger
   assert.match(source, /if\(intent==='rescue_offer'\)/);
   assert.match(source, /if\(intent==='rescue_request'\)/);
   assert.match(source, /if\(intent==='harass_request'\)/);
+  assert.match(source, /if\(intent==='gate_request'\)/);
 });
 
 test('chat bubbles are attached before the speaker name in the right-side roster', () => {
   assert.match(source, /head\.insertBefore\(bubble,name\)/);
   assert.match(source, /latest\.get\(actorId\(actor\)\)/);
   assert.match(source, /DISPLAY_MS=10000/);
+  assert.match(source, /id=\\\"sh-chat-input\\\"/);
+  assert.match(source, /sh-chat-send/);
 });
 
 test('AI teammate chat orders use live safety checks before healing, rescue or harassment', () => {
