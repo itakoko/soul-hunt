@@ -143,7 +143,7 @@ function installTeamAPI(){
  };
  const originalRescue=api.getRescueTarget?.bind(api);
  if(originalRescue)api.getRescueTarget=function(actor){
-  if(Number(S?._shChatRescueIntentUntil)>now())return null;
+  if(isSurvivor()&&Number(S?._shChatRescueIntentUntil)>now())return null;
   const result=originalRescue(actor),order=actor?.ai?._shChatOrder;
   if(order?.type==='rescue'&&order.until>now()){
    if(!safeForAction(actor,330)){reply(actor,'今はだめだ','decline');clearOrder(actor);return null;}
@@ -198,7 +198,8 @@ function installAIHooks(){
   wrappedMove.__shChatWrapped=true;window.aiMoveSmart=wrappedMove;
  }
 }
+function installStartGuard(){const start=window.startMatch;if(typeof start==='function'&&!start.__shChatResetWrapped){const wrapped=function(){if(typeof S!=='undefined'&&S)S._shChatRescueIntentUntil=0;return start.apply(this,arguments);};wrapped.__shChatResetWrapped=true;window.startMatch=wrapped;}}
 function tick(){if(!isSurvivor())return;installTeamAPI();installAIHooks();}
 window.SoulHuntTeamChat={send(text){return deliver(text);},classify,getMessages(){return messages.slice();},getLatest(actor){return latest.get(actorId(actor))||null;}};
-setInterval(tick,250);tick();
+installStartGuard();setInterval(tick,250);tick();
 })();
