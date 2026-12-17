@@ -460,7 +460,7 @@ test('Itako soul entry and Gambler soul energy are dispatched through individual
 test('shared survivor AI core contains no role-specific character branches',()=>{
  const index=fs.readFileSync(path.join(__dirname,'..','index.html'),'utf8');
  const start=index.indexOf('function updateSecondSurvivorAI');
- const end=index.indexOf('window.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI',start);
+ const end=index.indexOf('window.__shUpdateSecondSurvivorAIOriginal=updateSecondSurvivorAI',start);
  assert.ok(start>=0&&end>start,'shared survivor AI core must be present');
  const core=index.slice(start,end);
  assert.doesNotMatch(core,/if\s*\([^)]*\.role\s*===\s*['"](?:itako|gambler|doctor|mercenary|traveler|helper|magician|collector|offense)['"]\)/);
