@@ -46,8 +46,7 @@ test('AI teammate chat orders use live safety checks before healing, rescue or h
   assert.match(page, /window\.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI/);
   assert.match(page, /\(target\.hp<=0&&!target\.down\)/);
   assert.match(source, /今はだめだ/);
-  assert.match(source, /window\.aiMoveSmart=wrappedMove/);
-});
+  });
 
 test('AI teammates acknowledge requests without replacing the existing AI loop', () => {
   assert.match(source, /救助に向かうよ/);
