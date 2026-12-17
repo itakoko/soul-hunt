@@ -15,7 +15,7 @@
   fourAreaRadius:97.5,fourMoveTargets:null,fourOffsets:[],
   hunterVaulting:null,ivySoulStoneFx:null,ivyTransferFx:null,palletBreaking:null,
   possessTarget:null,possessed:null,possessedTarget:null,range:180,shOffenseKnockback:null,aiAccountName:'',
-  supplementaryImmunity:0,vaultLand:0
+  supplementaryImmunity:0,vaultLand:0,shFarmerSlowUntil:0
  });
  const HUNTER_RUNTIME_FIELDS=Object.freeze([...new Set([...Object.keys(HUNTER_RUNTIME_DEFAULTS),...Object.keys(HUNTER_RUNTIME_DYNAMIC_DEFAULTS),'aiAccountName','supplementaryTrait','type'])]);
  const HUNTER_RUNTIME_INITIAL_STATE=Object.fromEntries(Object.entries({...HUNTER_RUNTIME_DEFAULTS,...HUNTER_RUNTIME_DYNAMIC_DEFAULTS}).filter(([key])=>!HUNTER_RUNTIME_POSITION_FIELDS.includes(key)));
