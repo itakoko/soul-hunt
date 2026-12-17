@@ -102,6 +102,11 @@ test('Offense is movement-locked after colliding with a wall during a tackle', (
 });
 
 
+test('survivor character item and cooldown status is shifted 40px lower without changing roster layout', () => {
+  assert.match(survivorSource, /#sh-new-status\\{position:fixed;right:12px;bottom:220px;z-index:48;/);
+  assert.match(source, /アイテム情報UIの位置調整/);
+});
+
 test('hunter roster is moved below the top-right item HUD and survivor action buttons stay tappable above HUD layers', () => {
   assert.match(source, /id="soul-hunt-roster-item-safe-zone-v93"/);
   const start = source.indexOf('<style id="soul-hunt-roster-item-safe-zone-v93">');
