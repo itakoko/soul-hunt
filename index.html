@@ -1686,6 +1686,7 @@ function aiSteerAround(o,target,speed,dt,a){
   if(nearBlock && a.waypoint){a.sideUntil=Math.min(a.sideUntil,now+0.28);}
 }
 function aiMoveSmart(o,target,speed,dt,a){
+  if(state==='play'&&playerRole==='survivor'&&o!==S&&a?._shChatOrder){const order=a._shChatOrder;if(order.until<=Date.now())a._shChatOrder=null;else if(order.type==='heal_wait')target=Math.hypot(o.x-S.x,o.y-S.y)>110?{x:S.x,y:S.y}:{x:o.x,y:o.y};else if(order.type==='harass'){const dx=o.x-HN.x,dy=o.y-HN.y,len=Math.hypot(dx,dy)||1;target={x:HN.x+dx/len*360,y:HN.y+dy/len*360};}}
   if(!target)return;
   target={x:clamp(target.x,25,M.w-25),y:clamp(target.y,25,M.h-25)};
   aiSteerAround(o,target,speed,dt,a);
