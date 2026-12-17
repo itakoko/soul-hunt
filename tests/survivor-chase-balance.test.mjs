@@ -22,12 +22,10 @@ test('two new window loops and three additional pallets are present in the map',
   assert.match(source, /\{x:2240,y:1180,w:24,h:140\}/);
 });
 
-test('the same window or dropped pallet cannot be vaulted repeatedly by one actor', () => {
-  assert.match(source, /const SH_VAULT_REPEAT_MS=6500/);
-  assert.match(source, /shVaultReady\(v,'windows',w\)/);
-  assert.match(source, /window\.__shCanUseVault\?\.\(actor,'boards',b\)/);
-  assert.match(source, /shVaultMark\(v,'windows',info\.window\)/);
-  assert.match(source, /window\.__shMarkVault\)window\.__shMarkVault\(actor,'boards',b\)/);
+test('windows and dropped pallets remain reusable without a repeat-vault cooldown', () => {
+  assert.doesNotMatch(source, /SH_VAULT_REPEAT_MS|shVaultReady|shVaultMark|__shCanUseVault|__shMarkVault/);
+  assert.match(source, /function windowVaultInfo\(v\)/);
+  assert.match(source, /function nearestDownPallet\(actor\)/);
 });
 
 test('vaulting survivors receive a slightly more forgiving attack hitbox', () => {
