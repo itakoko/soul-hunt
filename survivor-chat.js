@@ -49,7 +49,7 @@ function renderBubbles(){
 }
 function reply(actor,text,kind){record(actor,text,kind);}
 function safeForAction(actor,range=310){
- return !!actor&&actor.alive!==false&&!actor.down&&!actor.carried&&distance(actor,typeof HN!=='undefined'?HN:null)>range&&!(typeof HN!=='undefined'&&(HN.attack>0||HN.stun>0));
+ return !!actor&&actor.alive!==false&&!actor.down&&!actor.carried&&!(typeof HN!=='undefined'&&(HN.attack>0||HN.stun>0))&&(distance(actor,typeof HN!=='undefined'?HN:null)>range||Number(HN?.attackRecovery)>0);
 }
 function clearOrder(actor){if(actor?.ai)actor.ai._shChatOrder=null;}
 function orderFor(actor,type){if(!actor?.ai)return;actor.ai._shChatOrder={type,until:now()+ORDER_MS,from:'player'};}
@@ -67,13 +67,13 @@ function deliver(text){
  if(intent==='decode'){allies.forEach(a=>{orderFor(a,'decode');a.ai.mode='decode';a.ai.decodeTarget=null;});return true;}
  if(intent==='rescue'){
   const candidates=allies.filter(a=>safeForAction(a,330)).sort((a,b)=>distance(a,player)-distance(b,player));
-  if(!candidates.length){reply(player,'救助に向かえる味方がいません','reply');return true;}
+  if(!candidates.length){const nearest=allies.slice().sort((a,b)=>distance(a,player)-distance(b,player))[0];reply(nearest||player,'今はだめだ','decline');return true;}
   orderFor(candidates[0],'rescue');return true;
  }
  if(intent==='heal_request'){
   if(!eligibleHealTarget(player)){reply(player,'治療が必要な状態ではありません','reply');return true;}
   const candidates=allies.filter(a=>safeForAction(a,260)).sort((a,b)=>distance(a,player)-distance(b,player));
-  if(!candidates.length){reply(player,'今はだめだ','decline');return true;}
+  if(!candidates.length){const nearest=allies.slice().sort((a,b)=>distance(a,player)-distance(b,player))[0];reply(nearest||player,'今はだめだ','decline');return true;}
   orderFor(candidates[0],'heal_request');return true;
  }
  if(intent==='heal_offer'){
