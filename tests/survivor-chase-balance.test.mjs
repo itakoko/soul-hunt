@@ -45,5 +45,5 @@ test('hunter attacks recheck a target at impact and can terror-hit either vault 
 
 test('the update log describes the survivor chase rebalance', () => {
   assert.match(source, /サバイバー側チェイス調整/);
-  assert.match(source, /6\.5秒の再使用制限/);
+  assert.match(source, /同じ場所の再使用制限は設けない/);
 });
