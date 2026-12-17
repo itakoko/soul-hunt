@@ -282,8 +282,10 @@ async function checkNewCharacterRuntime(id) {
   }
   if (id === "offense") {
     await page.evaluate(() => {
-      HN.soul=false; HN.x=1700; HN.y=900; HN.stun=0; HN.attack=0; HN.attackRecovery=0;
-      S.x=1550; S.y=900; S.shBall=100; S.shBallCD=0; S.shBallDash=1;
+      // Place the hunter near the map edge so the offense knockback is
+      // guaranteed to collide with the boundary and exercise the stun path.
+      HN.soul=false; HN.x=M.w-220; HN.y=900; HN.stun=0; HN.attack=0; HN.attackRecovery=0;
+      S.x=HN.x-150; S.y=900; S.shBall=100; S.shBallCD=0; S.shBallDash=1;
       S.shBallDir={x:1,y:0}; S.shBallSteer=null; S.shBallDistance=370;
     });
     await page.waitForTimeout(950);
