@@ -2633,6 +2633,7 @@ j.addEventListener('pointerup',endJoy);j.addEventListener('pointercancel',endJoy
  const controls=ids.map(id=>document.getElementById(id)).filter(Boolean);
  controls.push(...document.querySelectorAll('[data-sh-multitouch="1"]'));
  controls.forEach(el=>{
+   el.dataset.shMultiTouchBound='1';
    el.addEventListener('pointerdown',e=>{
      if(e.pointerType==='mouse'&&e.button!==0)return;
      if(el.disabled||el.style.display==='none'||el.hidden)return;
@@ -2649,6 +2650,27 @@ j.addEventListener('pointerup',endJoy);j.addEventListener('pointercancel',endJoy
    el.style.touchAction='none';
    el.style.pointerEvents='auto';
  });
+ // Delegate independent-finger activation to controls created after this
+ // initializer, including quick-chat toggle and phrase buttons.
+ document.addEventListener('pointerdown',e=>{
+   const el=e.target&&e.target.closest?e.target.closest('button'):null;
+   if(!el||el.dataset.shMultiTouchBound==='1'||!document.body.classList.contains('soul-hunt-in-match'))return;
+   if(e.pointerType==='mouse'&&e.button!==0)return;
+   if(el.disabled||el.hidden||getComputedStyle(el).display==='none')return;
+   e.preventDefault();e.stopPropagation();
+   el.style.touchAction='none';
+   el.dataset.shDelegatedTouchAt=String(Date.now());
+   el.click();
+ },{capture:true,passive:false});
+ document.addEventListener('click',e=>{
+   const el=e.target&&e.target.closest?e.target.closest('button'):null;
+   if(!el||!e.isTrusted||e.detail===0)return;
+   const at=Number(el.dataset.shDelegatedTouchAt)||0;
+   if(at&&Date.now()-at<800){
+     delete el.dataset.shDelegatedTouchAt;
+     e.preventDefault();e.stopImmediatePropagation();
+   }
+ },true);
 })();
 
 // v25 unified Ivy possession -> emotion stone fallback.
@@ -5217,7 +5239,8 @@ body.ui-smartphone .ui78-chair-label,body.ui-smartphone .ui78-condition{font-siz
    treatmentUI='<div class="ui78-treatment"><div class="ui78-treatment-label">治療進度 '+pct+'% ・ 残り '+Math.ceil(max-progress)+'秒</div><div class="ui78-treatment-track"><div class="ui78-treatment-fill" style="width:'+pct+'%"></div></div></div>';
   }
   const chairUI=isChair?'<div class="ui78-chair-wrap"><div class="ui78-chair-label">椅子耐久 '+Math.round(chair/60*100)+'% ・ 脱落まで '+Math.ceil(Math.max(0,60-chair))+'秒</div><div class="ui78-chair-track"><div class="ui78-chair-fill" style="width:'+Math.max(0,Math.min(100,chair/60*100))+'%"></div></div></div>':'';
-  return '<section class="ui78-card"><div class="ui78-head"><span>'+name+'</span><span>'+hp+'/2 HP</span></div><div class="ui78-bar"><i class="ui78-fill" style="display:block;width:'+(hp/2*100)+'%"></i></div><div class="ui78-meta">状態：'+status+'</div>'+details+treatmentUI+chairUI+'</section>';
+  const rosterId=String(v.id??'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  return '<section class="ui78-card" data-survivor-id="'+rosterId+'" data-survivor-player="'+(v===S?'1':'0')+'"><div class="ui78-head"><span>'+name+'</span><span>'+hp+'/2 HP</span></div><div class="ui78-bar"><i class="ui78-fill" style="display:block;width:'+(hp/2*100)+'%"></i></div><div class="ui78-meta">状態：'+status+'</div>'+details+treatmentUI+chairUI+'</section>';
  }
  let lastMarkup='';
  function update(){
@@ -6776,18 +6799,15 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
  document.body.appendChild(panel);
  function findSpeakerCard(message){
   if(!message)return null;
+  // The active shared survivor list is ui78-hunter-roster in survivor view too.
+  // Match stable ids, not display names (which may be duplicated or decorated).
+  const cards=document.querySelectorAll('#ui78-hunter-roster .ui78-card[data-survivor-id]');
   if(message.actorId!=null){
-   const cards=document.querySelectorAll('#ui31-roster .ui77-player');
-   for(const card of cards){
-    const head=card.querySelector('.ui77-head span');
-    if(head&&head.textContent===message.name)return card;
-   }
+   const id=String(message.actorId);
+   for(const card of cards)if(card.dataset.survivorId===id)return card;
   }
-  if(message.actorIsPlayer)return document.getElementById('ui31-left');
-  const cards=document.querySelectorAll('#ui31-roster .ui77-player');
-  for(const card of cards){
-   const head=card.querySelector('.ui77-head span');
-   if(head&&head.textContent===message.name)return card;
+  if(message.actorIsPlayer){
+   for(const card of cards)if(card.dataset.survivorPlayer==='1')return card;
   }
   return null;
  }
@@ -6798,12 +6818,14 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
   const card=findSpeakerCard(m);
   if(!card){roster.style.display='none';return;}
   const rect=card.getBoundingClientRect();
-  const width=Math.min(210,Math.max(130,window.innerWidth*.32));
+  const width=Math.min(190,Math.max(112,window.innerWidth*.27));
   roster.style.display='flex';
   roster.style.width=width+'px';
-  roster.style.left=Math.max(4,rect.left-width-8)+'px';
   roster.style.right='auto';
-  roster.style.top=Math.max(4,Math.min(window.innerHeight-line.offsetHeight-4,rect.top))+'px';
+  roster.style.left=Math.max(4,rect.left-width-8)+'px';
+  const top=rect.top+(rect.height-line.offsetHeight)/2;
+  roster.style.top=Math.max(4,Math.min(window.innerHeight-line.offsetHeight-4,top))+'px';
+  roster.style.zIndex='30';
  }
  function render(){
   const visible=chat.messages.filter(m=>now()-m.time<TTL).slice(-LIMIT);
