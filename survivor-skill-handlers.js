@@ -6,7 +6,7 @@
 (function(root){
  'use strict';
  if(root.SoulHuntSurvivorSkillHandlers)return;
- const IDS=Object.freeze(['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer']);
+ const IDS=Object.freeze(['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense']);
  const LEGACY_IDS=Object.freeze(['itako','gambler','doctor','mercenary']);
  function create(deps){
   if(!deps||typeof deps.ability!=='function')throw new TypeError('Missing Itako ability handler');
