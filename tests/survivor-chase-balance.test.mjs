@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
 const source = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+const survivorSource = readFileSync(new URL('../survivor-characters-v1.js', import.meta.url), 'utf8');
 
 test('survivor and hunter movement are gently rebalanced through shared constants', () => {
   assert.match(source, /survivor:\{baseMove:116,/);
@@ -46,4 +47,18 @@ test('hunter attacks recheck a target at impact and can terror-hit either vault 
 test('the update log describes the survivor chase rebalance', () => {
   assert.match(source, /サバイバー側チェイス調整/);
   assert.match(source, /同じ場所の再使用制限は設けない/);
+});
+
+
+test('Farmer Silas Hale is registered with isolated state and staged thorn-seed mechanics', () => {
+  assert.match(survivorSource, /farmer:\{name:'農家（サイラス・ヘイル）'/);
+  assert.match(survivorSource, /ALL_IDS=\[[^\]]*'farmer'/);
+  assert.match(survivorSource, /FARMER_VINE_RADIUS=105,FARMER_SENSOR_RADIUS=360/);
+  assert.match(survivorSource, /Math\.floor\(\(now-q\.plantedAt\)\/8\)/);
+  assert.match(survivorSource, /v\.shFarmerCharges=3/);
+  assert.match(survivorSource, /v\.shFarmerCooldown=20/);
+  assert.match(survivorSource, /HN\.shFarmerSlowUntil=performance\.now\(\)\+1200/);
+  assert.match(survivorSource, /window\.__shFarmerNoiseUntil=performance\.now\(\)\+1500/);
+  assert.match(survivorSource, /multiplier\*=\.90/);
+  assert.match(source, /'offense','farmer'\]\);/);
 });
