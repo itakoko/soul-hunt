@@ -197,7 +197,7 @@ function installAIHooks(){
  const move=window.aiMoveSmart;
  if(typeof move==='function'&&!move.__shChatWrapped){
   const wrappedMove=function(actor,target,speed,dt,ai){
-   const order=ai?._shChatOrder;
+   const args=Array.from(arguments),order=ai?._shChatOrder;
    if(isSurvivor()&&actor&&actor!==S&&order?.type==='heal_wait'&&order.until>now()&&safeForHealing(actor)){
     if(distance(actor,S)>110)target={x:S.x,y:S.y};
     else{target={x:actor.x,y:actor.y};if(!order.reached){order.reached=true;reply(actor,'ここで待つね','reply');}}
@@ -205,7 +205,7 @@ function installAIHooks(){
     const dx=actor.x-HN.x,dy=actor.y-HN.y,len=Math.hypot(dx,dy)||1;
     target={x:HN.x+dx/len*360,y:HN.y+dy/len*360};
    }
-   return move.call(this,actor,target,speed,dt,ai);
+   args[1]=target;return move.apply(this,args);
   };
   wrappedMove.__shChatWrapped=true;window.aiMoveSmart=wrappedMove;
  }
