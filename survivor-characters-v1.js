@@ -23,7 +23,7 @@ const SURVIVOR_RUNTIME_FIELDS=Object.freeze({
  magician:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shMagicCharges','shMagicCD','shMagicMark','shInvisibleUntil','shMagicSpeedUntil'],
  collector:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shFragments','shCollectibleTargetId'],
  offense:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shBall','shBallCD','shBallDash','shBallDistance','shBallDir','shBallSteer','shRescueDecode'],
- farmer:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shFarmerCharges','shFarmerCooldown','shFarmerRecharge','shFarmerSpeedUntil','shFarmerSlowUntil']
+ farmer:['x','y','prevX','prevY','faceX','faceY','soul','sx','sy','en','range','soulTarget','soulInitialized','ai','shFarmerCharges','shFarmerCooldown','shFarmerRecharge','shFarmerSpeedUntil','shFarmerSlowUntil','shFarmerSensorAt']
 });
 function bindSurvivorRuntimeState(v){
  const runtime=window.SoulHuntCharacterRuntime;
