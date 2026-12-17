@@ -169,7 +169,7 @@ function installAIHooks(){
     const order=actor.ai._shChatOrder;
     if(order.until<=now())clearOrder(actor);
     else if(order.type==='decode'){actor.ai.mode='decode';actor.ai.decodeTarget=null;reply(actor,'了解、解読するよ','reply');clearOrder(actor);}
-    else if((order.type==='heal_request'||order.type==='rescue'||order.type==='harass')&&!(order.type==='rescue'?safeForAction(actor,330):order.type==='harass'?safeForHarass(actor):safeForHealing(actor))){
+    else if((order.type==='heal_request'||order.type==='heal_wait'||order.type==='rescue'||order.type==='harass')&&!(order.type==='rescue'?safeForAction(actor,330):order.type==='harass'?safeForHarass(actor):safeForHealing(actor))){
      reply(actor,'今はだめだ','decline');clearOrder(actor);
     }
    }
@@ -195,7 +195,10 @@ function installAIHooks(){
  if(typeof move==='function'&&!move.__shChatWrapped){
   const wrappedMove=function(actor,target,speed,dt,ai){
    const order=ai?._shChatOrder;
-   if(isSurvivor()&&actor&&actor!==S&&order?.type==='harass'&&order.until>now()&&safeForHarass(actor)){
+   if(isSurvivor()&&actor&&actor!==S&&order?.type==='heal_wait'&&order.until>now()&&safeForHealing(actor)){
+    if(distance(actor,S)>110)target={x:S.x,y:S.y};
+    else{target={x:actor.x,y:actor.y};if(!order.reached){order.reached=true;reply(actor,'ここで待つね','reply');}}
+   }else if(isSurvivor()&&actor&&actor!==S&&order?.type==='harass'&&order.until>now()&&safeForHarass(actor)){
     const dx=actor.x-HN.x,dy=actor.y-HN.y,len=Math.hypot(dx,dy)||1;
     target={x:HN.x+dx/len*360,y:HN.y+dy/len*360};
    }
