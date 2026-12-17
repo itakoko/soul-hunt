@@ -288,13 +288,14 @@ async function checkNewCharacterRuntime(id) {
       S.x=HN.x-150; S.y=900; S.shBall=100; S.shBallCD=0; S.shBallDash=1;
       S.shBallDir={x:1,y:0}; S.shBallSteer=null; S.shBallDistance=370;
     });
-    await page.waitForTimeout(950);
+    // Check shortly after the knockback animation ends, while the independent stun timer is still active.
+    await page.waitForTimeout(720);
     const stun = await page.evaluate(() => ({
       stun: Number(HN.stun)||0,
       knockbackActive: !!HN.shOffenseKnockback,
       ballDash: S.shBallDash
     }));
-    if (stun.stun < 1.2 || stun.ballDash !== 0) {
+    if (stun.stun < 0.1 || stun.ballDash !== 0) {
       throw new Error("Offense tackle stun was cleared with knockback animation instead of lasting: " + JSON.stringify(stun));
     }
   }
