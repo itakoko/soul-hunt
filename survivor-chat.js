@@ -39,7 +39,7 @@ function record(actor,text,kind='general'){
 function renderBubbles(){
  const root=roster();if(!root)return;
  if(!isSurvivor()){root.querySelectorAll('.sh-chat-bubble').forEach(n=>n.remove());return;}
- const actors=getAll();
+ const actors=[];if(typeof S!=='undefined'&&S)actors.push(S);getAll().forEach(v=>{if(v&&v!==S&&!actors.includes(v))actors.push(v);});
  Array.from(root.children).forEach((card,i)=>{
   const actor=actors[i];if(!actor)return;
   const head=card.querySelector('.ui78-head');if(!head)return;
@@ -156,7 +156,7 @@ function installAIHooks(){
    if(isSurvivor()&&actor&&actor!==S&&actor.ai?._shChatOrder){
     const order=actor.ai._shChatOrder;
     if(order.until<=now())clearOrder(actor);
-    else if(order.type==='decode'){actor.ai.mode='decode';actor.ai.decodeTarget=null;}
+    else if(order.type==='decode'){actor.ai.mode='decode';actor.ai.decodeTarget=null;reply(actor,'了解、解読するよ','reply');clearOrder(actor);}
     else if((order.type==='heal_request'||order.type==='rescue'||order.type==='harass')&&!safeForAction(actor,order.type==='rescue'?330:order.type==='harass'?380:260)){
      reply(actor,'今はだめだ','decline');clearOrder(actor);
     }
