@@ -50,7 +50,8 @@
     movementState: kind === 'body' ? 'controlled' : 'idle',
     moveIntentX: 0, moveIntentY: 0, rangeOutsideTime: 0,
     attackCooldown: 0, hitStun: 0, supportCooldown: 0,
-    createdAt: 0, lastAttackAt: 0, removalProgress: 0
+    createdAt: 0, lastAttackAt: 0, removalProgress: 0,
+    spawnStartedAt: -999, spawnDuration: 0.9
   });
 
   function createState() {
@@ -107,6 +108,8 @@
     const follower = makeActor(id, companion ? 'companion' : 'parasite', x, y, clamp(gauge, 0, 100));
     follower.hostId = hostId || null;
     follower.createdAt = state.elapsed;
+    follower.spawnStartedAt = state.elapsed;
+    follower.spawnDuration = companion ? 0.82 : 1.05;
     if (companion) state.companion = follower;
     else state.followers.push(follower);
     return follower;
@@ -147,6 +150,7 @@
     state.parasitizedCount = Math.min(CONFIG.maxFollowers, state.parasitizedCount + 1);
     state.marks.push({ id: 'idora-mark-' + f.id, hostId: resolvedHostId, x: survivor.x, y: survivor.y, followerId: f.id, active: true, createdAt: now });
     emit(state, 'parasite-created', { followerId: f.id, hostId: survivor.id });
+    root.SoulHuntIdoraFX?.play('follower');
     return f;
   }
 
@@ -272,9 +276,10 @@
       ? (state.presence >= 2 ? CONFIG.presence2IdoraWallDuration : CONFIG.idoraWallDuration)
       : (state.presence >= 1 ? CONFIG.presence1FollowerWallDuration : CONFIG.followerWallDuration);
     owner._usingSkill = true; owner._skillLock = Math.max(Number(owner._skillLock) || 0, 0.35);
-    const wall = { id: 'idora-wall-' + state.nextId++, ownerId, x, y, angle: Number(angle) || 0, width: 112, thickness: 22, expiresAt: now + duration, solidFor: ['survivor', 'hunter'] };
+    const wall = { id: 'idora-wall-' + state.nextId++, ownerId, x, y, angle: Number(angle) || 0, width: 112, thickness: 22, formedAt: now, formDuration: 0.78, expiresAt: now + duration, solidFor: ['survivor', 'hunter'] };
     state.walls.push(wall);
     emit(state, 'wall-created', { wallId: wall.id, ownerId, duration });
+    root.SoulHuntIdoraFX?.play('wall');
     return wall;
   }
 
