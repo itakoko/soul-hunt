@@ -72,10 +72,10 @@ function deliver(text){
  const intent=classify(text),player=S,allies=getAll().filter(v=>v&&v!==player&&v.ai&&v.alive!==false&&!v.escaped);
  record(player,text,intent);
  if(intent==='decline'){player._shChatRescueIntentUntil=0;allies.forEach(clearOrder);return true;}
- if(intent==='danger'){player._shChatRescueIntentUntil=0;allies.forEach(a=>{a.ai._shChatThreatUntil=now()+5000;a.ai._hitFleeTimer=Math.max(Number(a.ai._hitFleeTimer)||0,2.5);});return true;}
+ if(intent==='danger'){player._shChatRescueIntentUntil=0;allies.forEach(a=>{a.ai._shChatThreatUntil=now()+5000;a.ai._hitFleeTimer=Math.max(Number(a.ai._hitFleeTimer)||0,2.5);});allies.slice(0,1).forEach(a=>reply(a,'了解、離れるよ','reply'));return true;}
  if(intent==='decode_offer'){allies.slice(0,1).forEach(a=>reply(a,'了解、別の暗号機を探すよ','reply'));return true;}
  if(intent==='gate_request'){if(typeof ciphersReady==='function'&&ciphersReady()){allies.forEach(a=>{orderFor(a,'gate');a.ai.mode='gate';});}else allies.slice(0,1).forEach(a=>reply(a,'まだ暗号機が必要だよ','reply'));return true;}
- if(intent==='decode_request'){allies.forEach(a=>{orderFor(a,'decode');a.ai.mode='decode';a.ai.decodeTarget=null;});return true;}
+ if(intent==='decode_request'){allies.forEach(a=>{a.ai.mode='decode';a.ai.decodeTarget=null;reply(a,'了解、解読するよ','reply');});return true;}
  if(intent==='rescue_offer'){player._shChatRescueIntentUntil=now()+ORDER_MS;allies.forEach(a=>{if(a.ai?._shChatOrder?.type==='rescue')clearOrder(a);});allies.slice(0,1).forEach(a=>reply(a,'了解、救助は任せるよ','reply'));return true;}
  if(intent==='rescue_request'){
   player._shChatRescueIntentUntil=0;
@@ -164,59 +164,32 @@ function installTeamAPI(){
  };
  api.__shChatWrapped=true;
 }
-function installAIHooks(){
- if(typeof window.__shWrapSurvivorAIUpdater!=='function'||!window.__shWrapSurvivorAIUpdater.__shChatFactory){
-  const cache=new WeakMap();
-  const factory=function(original){
-   if(typeof original!=='function')return original;
-   const cached=cache.get(original);if(cached)return cached;
-   const wrapped=function(dt,actor){
-    if(isSurvivor()&&actor&&actor!==S&&actor.ai?._shChatOrder){
-     const order=actor.ai._shChatOrder;
-     if(order.until<=now())clearOrder(actor);
-     else if(order.type==='decode'){actor.ai.mode='decode';actor.ai.decodeTarget=null;reply(actor,'了解、解読するよ','reply');clearOrder(actor);}
-     else if((order.type==='heal_request'||order.type==='heal_wait'||order.type==='rescue'||order.type==='harass')&&!(order.type==='rescue'?safeForAction(actor,330):order.type==='harass'?safeForHarass(actor):safeForHealing(actor))){
-      reply(actor,'今はだめだ','decline');clearOrder(actor);
-     }
-    }
-    const before=actor?.ai?.mode,result=original.apply(this,arguments);
-    if(isSurvivor()&&actor&&actor!==S&&actor.alive!==false){
-     const a=actor.ai||{},order=a._shChatOrder;
-     if(order?.type==='harass'&&order.until>now()&&a.mode!=='flee'&&distance(actor,HN)<=360){reply(actor,'援護位置についたよ','reply');clearOrder(actor);}
-     const mode=a.mode;
-     if(mode&&mode!==before){
-      const last=Number(a._shChatLastAt)||0;
-      if(now()-last>6500){
-       const line=mode==='rescue'?'救助に向かうよ':mode==='heal'?'治療するよ':mode==='decode'?'ここを解読するよ':mode==='flee'?'ハンターが近い、離れる！':mode==='gate'?'ゲートへ向かうよ':'';
-       if(line){reply(actor,line,'status');a._shChatLastAt=now();}
-      }
-     }
-     if(order?.type==='heal_request'&&order.until>now()&&a.mode==='heal'&&actor.healingTarget===S){reply(actor,'治療するよ','reply');clearOrder(actor);}
-    }
-    return result;
-   };
-   wrapped.__shChatWrapped=true;cache.set(original,wrapped);return wrapped;
-  };
-  factory.__shChatFactory=true;window.__shWrapSurvivorAIUpdater=factory;
- }
+function installMovementHook(){
  const move=window.aiMoveSmart;
  if(typeof move==='function'&&!move.__shChatWrapped){
   const wrappedMove=function(actor,target,speed,dt,ai){
    const args=Array.from(arguments),order=ai?._shChatOrder;
-   if(isSurvivor()&&actor&&actor!==S&&order?.type==='heal_wait'&&order.until>now()&&safeForHealing(actor)){
-    if(distance(actor,S)>110)target={x:S.x,y:S.y};
-    else{target={x:actor.x,y:actor.y};if(!order.reached){order.reached=true;reply(actor,'ここで待つね','reply');}}
-   }else if(isSurvivor()&&actor&&actor!==S&&order?.type==='harass'&&order.until>now()&&safeForHarass(actor)){
-    const dx=actor.x-HN.x,dy=actor.y-HN.y,len=Math.hypot(dx,dy)||1;
-    target={x:HN.x+dx/len*360,y:HN.y+dy/len*360};
+   if(!isSurvivor()||!actor||actor===S||!order)return move.apply(this,args);
+   if(order.until<=now()){clearOrder(actor);return move.apply(this,args);}
+   if(order.type==='heal_wait'){
+    if(!safeForHealing(actor)){reply(actor,'今はだめだ','decline');clearOrder(actor);}
+    else if(distance(actor,S)>110)args[1]={x:S.x,y:S.y};
+    else if(!order.reached){args[1]={x:actor.x,y:actor.y};order.reached=true;reply(actor,'ここで待つね','reply');}
+    else args[1]={x:actor.x,y:actor.y};
+   }else if(order.type==='harass'){
+    if(!safeForHarass(actor)){reply(actor,'今はだめだ','decline');clearOrder(actor);}
+    else{
+     const dx=actor.x-HN.x,dy=actor.y-HN.y,len=Math.hypot(dx,dy)||1;
+     args[1]={x:HN.x+dx/len*360,y:HN.y+dy/len*360};
+     if(distance(actor,HN)<=360){reply(actor,'援護位置についたよ','reply');clearOrder(actor);}
+    }
    }
-   args[1]=target;return move.apply(this,args);
+   return move.apply(this,args);
   };
   wrappedMove.__shChatWrapped=true;window.aiMoveSmart=wrappedMove;
  }
 }
-function installStartGuard(){const start=window.startMatch;if(typeof start==='function'&&!start.__shChatResetWrapped){const wrapped=function(){if(typeof S!=='undefined'&&S)S._shChatRescueIntentUntil=0;return start.apply(this,arguments);};wrapped.__shChatResetWrapped=true;window.startMatch=wrapped;}}
-function tick(){if(!isSurvivor())return;installTeamAPI();installAIHooks();}
+function tick(){if(state!=='play'&&typeof S!=='undefined'&&S)S._shChatRescueIntentUntil=0;if(!isSurvivor())return;installTeamAPI();installMovementHook();}
 window.SoulHuntTeamChat={send(text){return deliver(text);},classify,getMessages(){return messages.slice();},getLatest(actor){return latest.get(actorId(actor))||null;}};
-installStartGuard();installAIHooks();setInterval(tick,250);tick();
+installMovementHook();setInterval(tick,250);tick();
 })();
