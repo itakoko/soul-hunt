@@ -1941,7 +1941,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
   const traits=a.profile?.traits||{caution:.5,teamwork:.5,efficiency:.5,skillUse:.5};
   a._hitFleeTimer=Math.max(0,(Number(a._hitFleeTimer)||0)-dt);
   const hitFlee=a._hitFleeTimer>0;
-  const threat=hitFlee || threatDistance<(255+(Number(traits.caution)||.5)*90) || HN.attack>0 || A.bindTimer>0;
+  const threat=hitFlee || threatDistance<(235+(Number(traits.caution)||.5)*55) || (HN.attack>0&&threatDistance<420) || A.bindTimer>0;
   if(threat&&bodyDist<390&&typeof window.beginWindowVault==='function'&&window.beginWindowVault(A)){a.mode='flee';return;}if(threat&&window.beginSoulHuntPalletVault&&window.beginSoulHuntPalletVault(A)){a.mode='flee';return;}
 
   // 呪縛：Sと同じく本体をハンター方向へ引き寄せる。
@@ -2002,7 +2002,7 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
     // 救助対象を見つけたAIはキャンプ中も救助任務を維持する。攻撃硬直がない間は射程外で待機。
     const rescueCommit=!!rescueTarget && d(A,rescueTarget)<520 && !hitFlee && (bodyDist>310 || HN.attackRecovery>0) && HN.attack<=0;
     const rescueWait=false;
-    if(threat&&!rescueCommit){
+    if(threat&&threatDistance<190&&!rescueCommit){
       a.mode='flee';
       let dx=A.x-hunterPoint.x,dy=A.y-hunterPoint.y,l=Math.hypot(dx,dy),side=a.turn||1;
       if(l<1){const seed=String(A.id??'ai').split('').reduce((n,ch)=>n+ch.charCodeAt(0),0);const angle=(seed%8)*Math.PI/4;dx=Math.cos(angle);dy=Math.sin(angle);l=1;}
@@ -2026,7 +2026,7 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
       target=choices.length?choices[0].q:null;a.mode='decode';
     }
     // 解読対象は完了・危険・対象消失まで固定し、毎フレーム選び直さない。
-    if(!threat&&!rescueTarget&&!healTarget&&!ciphersReady()){
+    if(!(threat&&threatDistance<190)&&!hitFlee&&!A.bindTimer&&!rescueTarget&&!healTarget&&!ciphersReady()){
       if(a.decodeTarget&&a.decodeTarget.done)a.decodeTarget=null;
       if(a.decodeTarget&&!cps.includes(a.decodeTarget))a.decodeTarget=null;
       if(a.decodeTarget)target=a.decodeTarget;
@@ -2066,7 +2066,7 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
     if(allyUseSpiritSkillFor(A,skillOptions)&&a.autoSkillCD<=0)a.autoSkillCD=5;
 
     // 霊回収・解読・ゲート操作もSと同じルールで独立処理。
-    if(!threat){
+    if(!(threat&&threatDistance<190)&&!hitFlee&&!A.bindTimer){
       const spirit=spirits.find(q=>!q.got&&d({x:A.x,y:A.y},q)<55 && A.en>7);
       if(spirit){spirit.got=true;A.have.push(spirit.t);A.eq=spirit.t;A.en=Math.max(0,A.en-7);}
       const q=a.mode==='decode'?((a.decodeTarget&&!a.decodeTarget.done)?a.decodeTarget:cps.filter(z=>!z.done).sort((u,v)=>Math.hypot(A.x-u.x,A.y-u.y)-Math.hypot(A.x-v.x,A.y-v.y))[0]):null;
@@ -4807,7 +4807,7 @@ window.soulHuntTeamState={
  getChairProgress(v){const c=chairOf(v);return c?Math.max(0,Math.min(60,Number(v.chairProgress)||0)):null;},
  getChairInAttack(originX,originY,dirX,dirY,maxRange,halfAngle,closeRadius){const len=Math.hypot(dirX,dirY)||1,fx=dirX/len,fy=dirY/len;return chairs.filter(ch=>!!ch.occupant).filter(ch=>{const dx=ch.x-originX,dy=ch.y-originY,dist=Math.hypot(dx,dy);if(!Number.isFinite(dist))return false;if(dist<=closeRadius)return true;const forward=dx*fx+dy*fy,side=Math.abs(dx*fy-dy*fx);return forward>=0&&forward<=maxRange&&side<=Math.max(5,forward*Math.tan(halfAngle));}).sort((a,b)=>Math.hypot(a.x-originX,a.y-originY)-Math.hypot(b.x-originX,b.y-originY))[0]||null;},
  getRescueTarget(v){const c=chairs.filter(q=>q.occupant&&q.occupant!==v).sort((a,b)=>d(v,a)-d(v,b))[0];if(!c)return null;const candidates=all().filter(a=>(a!==S||playerRole==='hunter')&&!a.down&&a.hp>0&&!a.escaped&&!a.carried&&(!a.rescueProgress||a===v)).sort((a,b)=>d(a,c)-d(b,c));if(!candidates.includes(v))return null;const primary=candidates[0];const primaryCaution=Number(primary?.ai?.profile?.traits?.caution)||.5;const primaryThreat=!!(primary&&((Number(primary._hitFleeTimer)||0)>0||(d(primary,HN)<(255+primaryCaution*90)&&HN.attackRecovery<=0)||HN.attack>0));const primaryStalled=!!(primary?.ai&&((Number(primary.ai._shPathStuck)||0)>.8||(Number(primary.ai._rescueNoProgress)||0)>1.5));if(primary===v&&primaryStalled)return null;if(primary!==v&&!((primaryThreat||primaryStalled)&&candidates[1]===v))return null;return{x:c.x,y:c.y,chairProgress:Number(c.occupant.chairProgress)||0,occupant:c.occupant,backup:primary!==v};},
- getHealTarget(v){const locked=v?.healingTarget;if(locked&&all().includes(locked)&&locked.hp>0&&!locked.escaped&&!locked.carried&&!chairOf(locked)&&locked.beingHealed&&locked.healerId===v.id)return{x:locked.x,y:locked.y,target:locked};
+ getHealTarget(v){const locked=v?.healingTarget;if(locked&&all().includes(locked)&&(locked.hp>0||locked.down)&&!locked.escaped&&!locked.carried&&!chairOf(locked)&&locked.beingHealed&&locked.healerId===v.id)return{x:locked.x,y:locked.y,target:locked};
  const q=all().filter(t=>t!==v&&!t.escaped&&!t.carried&&!chairOf(t)&&!t.selfHealing&&!t.beingHealed&&((t.down&&t.hp<=0)||(t.hp===1&&!t.down))).sort((a,b)=>{const priority=t=>t.down?0:1;return priority(a)-priority(b)||d(v,a)-d(v,b);})[0];if(!q||d(HN,v)<175)return null;return{x:q.x,y:q.y,target:q};},
  getDownStatus(v){const c=chairOf(v);if(c){const duration=60*(v.role==='traveler'?1.1:1);return{kind:'chair',progress:Math.max(0,Math.min(duration,v.chairProgress||0)),remaining:Math.max(0,duration-(v.chairProgress||0)),next:Math.max(0,30-(v.chairProgress||0))};}if(v.down)return{kind:v.selfHealing?'self':v.beingHealed?'ally':'down',progress:v.selfHealing?v.healProgress||0:v.beingHealed?v.healProgress||0:0,remaining:v.selfHealing?Math.max(0,20-(v.healProgress||0)):v.beingHealed?Math.max(0,12-(v.healProgress||0)):20};return null;},
  getHunterObjective(){if(carried){const ch=near(HN,chairs.filter(q=>!q.occupant));return ch?{kind:'chair',x:ch.x,y:ch.y}:null;}const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q)));return v?{kind:'pickup',x:v.x,y:v.y,target:v}:null;},
@@ -4816,7 +4816,7 @@ window.soulHuntTeamState={
  tryHunterPickup(){if(state!=='play'||playerRole!=='survivor'||HN.soul||carried)return false;const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q)));if(!v||d(HN,v)>=105)return false;carried=v;v.carried=true;v.struggleProgress=struggleOf(v);say(survivorName(v)+'を掴みました');return true;},
  tryHunterSeat(){if(state!=='play'||playerRole!=='survivor'||!carried)return false;const ch=near(HN,chairs.filter(q=>!q.occupant));if(!ch||d(HN,ch)>=115)return false;const v=carried;seatOnChair(v,ch);carried=null;return true;},
  tryRescue(v){if(state!=='play'||!v||v.down||v.carried)return false;const ch=near(v,chairs.filter(q=>q.occupant));if(!ch||ch.occupant===v||d(v,ch)>=120)return false;return rescue(ch,v);},
- tryHeal(v,target){if(state!=='play'||!v||!v.ai||!target||d(v,target)>=88||v.down||v.carried||v._hitFleeTimer>0||target.hp<=0||target.escaped||target.carried||chairOf(target)||target.selfHealing||target.beingHealed)return false;if(!(target.down||target.hp===1))return false;target.beingHealed=true;target.healBy='ai';target.healerId=v.id;target.healProgress=Number(target.healProgress)||0;target._healProgressHp=target.hp;v.healingTarget=target;v.healAnchorX=v.x;v.healAnchorY=v.y;return true;},
+ tryHeal(v,target){if(state!=='play'||!v||!v.ai||!target||d(v,target)>=88||v.down||v.carried||v._hitFleeTimer>0||(target.hp<=0&&!target.down)||target.escaped||target.carried||chairOf(target)||target.selfHealing||target.beingHealed)return false;if(!(target.down||target.hp===1))return false;target.beingHealed=true;target.healBy='ai';target.healerId=v.id;target.healProgress=Number(target.healProgress)||0;target._healProgressHp=target.hp;v.healingTarget=target;v.healAnchorX=v.x;v.healAnchorY=v.y;return true;},
  getDownTarget(v){const q=near(v,all().filter(t=>t!==v&&t.down&&!chairOf(t)&&!t.carried&&!t.selfHealing));return q?{x:q.x,y:q.y,target:q}:null;},
  rescueCarriedByTackle(actor){if(state!=='play'||!carried||!actor)return false;const v=carried;carried=null;v.carried=false;v.down=false;v.hp=1;v.selfHealing=true;v.beingHealed=false;v.healProgress=0;v.hitInvuln=Math.max(Number(v.hitInvuln)||0,.45);actor.shRescueDecode=Math.min(2,(Number(actor.shRescueDecode)||0)+1);say('タックル成功！運搬中の味方を救出しました。');return true;}
 };
@@ -6890,15 +6890,26 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
   if(!isPlayerSurvivor()||now()-chat.lastAiChatAt<12500)return;
   const bots=survivors().filter(v=>v&&v!==S&&v.ai&&!v.down&&!v.escaped&&v.hp>0);
   if(!bots.length)return;
-  const modes=['rescue','heal','flee','decode'];
-  const preferred=modes[chat.aiChatIndex++%modes.length];
-  const actor=bots.find(v=>v.ai?.mode===preferred)||bots.find(v=>v.ai?.mode==='decode')||bots[0];
-  const mode=actor.ai?.mode;
-  const lines=mode==='rescue'?['私が救助に行く！','救助に向かっているよ！']:
-   mode==='heal'?['治療するね！','回復を手伝うよ！']:
-   mode==='flee'?['ハンターが近くにいる！','気をつけて！']:
-   ['解読中だよ！','解読を進めているよ！'];
-  addMessage(actor,lines[chat.aiChatIndex%lines.length]);
+  // AIはプレイヤーと同じ定型文だけを使う。チェイス発言は距離・攻撃状態から直接判定する。
+  const chased=bots.filter(v=>{
+   const d=Math.hypot((Number(v.x)||0)-(Number(HN.x)||0),(Number(v.y)||0)-(Number(HN.y)||0));
+   return d<340||((HN.attack>0||v.bindTimer>0||(Number(v.ai?._hitFleeTimer)||0)>0)&&d<460);
+  }).sort((a,b)=>Math.hypot(a.x-HN.x,a.y-HN.y)-Math.hypot(b.x-HN.x,b.y-HN.y));
+  let actor=chased[0],phrase='ハンターが近くにいる！';
+  if(!actor){
+   actor=bots.find(v=>v.ai?.mode==='rescue');
+   if(actor)phrase='私が救助に行く！';
+   else{
+    actor=bots.find(v=>v.ai?.mode==='heal');
+    if(actor)phrase='治療して！';
+    else{
+     actor=bots.find(v=>v.ai?.mode==='decode');
+     if(actor)phrase='解読に集中して！';
+    }
+   }
+  }
+  if(!actor)return;
+  addMessage(actor,phrase);
   chat.lastAiChatAt=now();
  }
  toggle.addEventListener('click',()=>{if(!isPlayerSurvivor())return;panel.classList.toggle('open');});
