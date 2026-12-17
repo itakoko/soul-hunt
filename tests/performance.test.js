@@ -95,4 +95,5 @@ test('Offense only stuns a hunter when knockback is blocked by an obstacle, with
 test('Offense is movement-locked after colliding with a wall during a tackle', () => {
   assert.match(survivorSource, /if\(wallHit\)\{[\s\S]*?v\.hitStun=Math\.max/);
   assert.match(source, /S\.palletDropLock<=0&&S\.hitStun<=0/);
+  assert.match(source, /S\.soul\|\|S\.hitStun>0\|\|movingForDecode/);
 });
