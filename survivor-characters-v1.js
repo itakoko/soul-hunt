@@ -240,9 +240,10 @@ function beginHunterOffenseKnockback(push,dirX,dirY){
  const targetX=startX+dirX*allowed,targetY=startY+dirY*allowed;
  // ノックバック移動の演出時間と、ハンターが行動不能になる時間を分離する。
  const duration=Math.max(.28,Math.min(.68,.24+allowed/650));
- const stunDuration=Math.max(.9,Math.min(2.5,.9+allowed/160));
+ // ハンターのスタンは、押し戻し先に実際の障害物がある場合だけ発生する。
+ const stunDuration=blocked?Math.max(1.2,Math.min(4.0,1.2+allowed/95)):0;
  HN.shOffenseKnockback={soul,startX,startY,targetX,targetY,elapsed:0,duration};
- HN.stun=Math.max(Number(HN.stun)||0,stunDuration);
+ if(stunDuration>0)HN.stun=Math.max(Number(HN.stun)||0,stunDuration);
  return {blocked:blocked||allowed<push-.5,distance:allowed,duration};
 }
 function updateHunterOffenseKnockback(dt){
@@ -291,7 +292,12 @@ function stepOffenseDash(v,dt){
  v.shBallDistance=(Number(v.shBallDistance)||0)+moved;
  v.shBall=Math.max(0,(Number(v.shBall)||0)-step*9);
  const hunter=HN.soul?{x:HN.sx,y:HN.sy}:HN;
- if(dist(v,hunter)<56){
+ if(wallHit){
+  // 自分が障害物へ衝突した場合はタックルを終了し、プレイヤー操作も一時停止する。
+  v.hitStun=Math.max(Number(v.hitStun)||0,Math.min(2,Math.max(.5,(Number(v.shBallDistance)||0)/160)));
+  if(v===S)S.decodeTarget=null;
+  stopOffenseDash(v,'壁・障害物に衝突！自身が硬直しました。');
+ }else if(dist(v,hunter)<56){
   const run=Number(v.shBallDistance)||0,nx=hunter.x-v.x,ny=hunter.y-v.y,l=Math.hypot(nx,ny)||1;
   const dirX=nx/l,dirY=ny/l,push=Math.min(260,Math.max(55,run*.7));
   const idoraRuntime=window.__SH_IDORA_INTEGRATION__;
@@ -299,11 +305,8 @@ function stepOffenseDash(v,dt){
     ? (idoraRuntime.applyOffenseTackle?.(push,dirX,dirY)||beginHunterOffenseKnockback(push,dirX,dirY))
     : beginHunterOffenseKnockback(push,dirX,dirY);
   const rescued=knockback.blocked?!!window.soulHuntTeamState?.rescueCarriedByTackle?.(v):false;
-  if(!rescued&&v===S)say(knockback.blocked?'タックル成功！ハンターが壁際でのけぞりました。':'タックル成功！ハンターを押し戻しました。');
+  if(!rescued&&v===S)say(knockback.blocked?'タックル成功！障害物への衝突でハンターをスタンさせました。':'タックル成功！ハンターを押し戻しました。');
   stopOffenseDash(v);
- }else if(wallHit){
-  v.hitStun=Math.max(Number(v.hitStun)||0,Math.min(2,Math.max(.25,(Number(v.shBallDistance)||0)/300)));
-  stopOffenseDash(v,'壁・障害物に衝突！タックルを中断しました。');
  }else if(v.shBall<=0){
   stopOffenseDash(v,'ボールの耐久がなくなり、タックル終了！');
  }else{

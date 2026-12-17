@@ -1769,7 +1769,7 @@ updateDecodeSpeedHUD();
 if(playerRole==='survivor'&&S.decodeTarget){
  const decoding=S.decodeTarget;
  const movingForDecode=Math.hypot(input.x,input.y)>.08;
- if(S.soul||movingForDecode||decoding.done||d(S,decoding)>=75||Number(decoding._shSealedUntil||0)>performance.now()/1000){
+ if(S.soul||S.hitStun>0||movingForDecode||decoding.done||d(S,decoding)>=75||Number(decoding._shSealedUntil||0)>performance.now()/1000){
    S.decodeTarget=null;
  }else{
    const bal=window.SOUL_HUNT_BALANCE.survivor;const effectiveDecodeRate=playerDecodeRateMultiplier();decoding.p=Math.min(100,(Number(decoding.p)||0)+(100/bal.decodeBaseSeconds)*effectiveDecodeRate*dt);
@@ -1783,7 +1783,7 @@ if(playerRole==='survivor'){
   if(d({x:S.sx,y:S.sy},S)>S.range){S.soul=false;S.en=Math.max(0,S.en-12);document.getElementById('soul').textContent='魂化';say('魂が離れすぎたため本体へ帰還！魂はその場に残ります');}
   if(S.en<=0){S.soul=false;document.getElementById('soul').textContent='魂化';say('魂力切れ！魂はその場に残ります');}
   }
- }else if(S.bindTimer<=0&&!S.down&&!S.vaulting&&!S.palletVaulting&&S.palletDropLock<=0){if(S.elbowDash>0){/* 肘当ての移動は専用処理 */}else{let base=(S.eq==='走者'&&S.cd>0?165:112.5);if((S.hitBoost||0)>0)base*=1.22;
+ }else if(S.bindTimer<=0&&!S.down&&!S.vaulting&&!S.palletVaulting&&S.palletDropLock<=0&&S.hitStun<=0){if(S.elbowDash>0){/* 肘当ての移動は専用処理 */}else{let base=(S.eq==='走者'&&S.cd>0?165:112.5);if((S.hitBoost||0)>0)base*=1.22;
 if(Number(S.borrowedTimeUntil)>performance.now())base*=1.5;
 if(Number(S.kneeJerkBoostUntil)>performance.now())base*=Number(S.kneeJerkMultiplier)||1.5;
 else if(Number(S.kneeJerkTailUntil)>performance.now())base*=1.08;if(survivorVisual==='gambler'){base*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)base*=0.8;}if(survivorVisual==='doctor')base*=0.95;if(survivorVisual==='mercenary')base*=1+(S.adrenaline>0?0.18:0);if(hunterVisual==='flab'&&flabColorAt(S)==='red')base*=0.75;if(HN.possession>0||S.possessedByIvy)base*=0.8;let moving=Math.hypot(input.x,input.y)>.08;if(moving){S.faceX=input.x;S.faceY=input.y;}if(survivorVisual==='gambler'&&moving)S.en=Math.max(0,S.en-(S.gamblerFailure>0?5:1.5)*dt);if(survivorVisual==='gambler'&&S.en<=0){input.x=0;input.y=0;}else moveSmart(S,input.x,input.y,base*(window.__shPersonaEffects?.speed||1)*(window.__shMiddleSpeed||1),dt);}}
@@ -5004,7 +5004,7 @@ body.ui-smartphone .sh84-status{font-size:8px}
 #sh-update-log .sh-update-back{width:100%;min-height:44px;margin-top:12px;border:0;border-radius:11px;background:#344d70;color:#fff;font-weight:800;font-size:15px}
 @media(max-width:520px){#sh-update-log{padding:8px}#sh-update-log .sh-update-panel{max-height:90vh;padding:16px}#sh-update-log .sh-update-entry{padding:11px}}
 </style>
-<div id="sh-update-log" role="dialog" aria-modal="true" aria-label="アップデートログ"><div class="sh-update-panel"><h2>📢 アップデートログ</h2><p class="sh-update-lead">SOUL HUNT の更新内容・修正履歴</p><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上HP一覧の枠内スクロール）</h3><ul><li>右上サバイバー情報UIの枠の位置・幅・高さの上限を従来の大きさに戻し、一覧が増えても枠自体が縦に広がらないよう修正。</li><li>情報が枠の下端に達したら、枠の内側を指で上下にスワイプして続きを確認できる仕様に変更。体験版と同じく、枠は固定して中身だけをスクロール。</li><li>タッチスクロールを妨げる pointer-events の上書きは引き続き防止。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上情報UI・原初の母AI軽量化）</h3><ul><li>右上のサバイバー情報一覧を画面内の固定スクロール領域に変更し、人数や情報量が増えても画面下へ押し出されないよう調整。</li><li>右上の一覧でタッチによる上下スクロールを有効化し、サバイバー4を含む全員のHP・状態を確認できるよう修正。</li><li>原初の母の信者AIによるA*経路探索を1フレームあたり最大2回に分散し、複数の信者が同時に経路を再計算する際の処理集中を緩和。</li><li>信者AIの追跡対象選択で同じ距離計算を繰り返す処理を整理。AIの判断頻度や移動速度は削減しない。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（原初の母・信者AI）</h3><ul><li>AI信者が追跡経路上の倒れた板を認識し、接近して破壊する行動を追加。</li><li>AI信者が窓の前で経路停止した場合、窓乗り越えを行う行動を追加。</li><li>板破壊・窓乗り越え中は通常移動や攻撃と競合しないよう、信者単位で行動状態を管理。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日</h3><ul><li>暗号機の基本解読時間を74秒から69秒に短縮し、サバイバー側の試合進行を少し速く調整。</li><li>ハンターの攻撃硬直中であることだけを理由に、AIサバイバーが危険判定して解読などを中断し続ける挙動を緩和。</li><li>ハンターの攻撃硬直中にも救助へ向かえるよう、救助判断と救助担当の切り替え条件を調整。</li><li>ハンター本体の攻撃性能・攻撃硬直時間は今回変更せず、サバイバー側の行動判断を中心に調整。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月14日</h3><ul><li>サバイバーの魂化状態に応じて魂マーカーを個別判定するよう変更。魂化していないキャラクターに古い座標から魂マーカーが表示される問題を防止。</li><li>サバイバー魂化時の画面全体の色変化・点滅表示を停止。</li><li>キャラクターごとの状態・操作・更新処理を分離するためのランタイム基盤を追加。既存処理の個別移行は継続作業。</li><li>AIサバイバーの思考状態を、使用キャラクターと個体IDの組み合わせで個別管理する処理を追加。既存のAI行動ロジックは維持し、段階的な移行として適用。</li><li>AIサバイバーの使用キャラクターが切り替わった場合、前のキャラクターの思考状態を引き継がないよう修正。同じキャラクターへ戻った場合は、そのキャラクター・個体専用の思考状態を復元。</li></ul></section><section class="sh-update-entry"><h3>2026年12月5日｜操作安定性の修正</h3><ul><li>ハンター操作中、AIサバイバー1がダウンした際にハンターの移動入力まで停止する問題を修正。</li><li>サバイバー1のダウン時に入力をリセットする処理を、サバイバーを操作している場合だけ実行するよう変更。</li></ul></section><section class="sh-update-entry"><h3>V73｜攻撃・カメラ関連の修正</h3><ul><li>攻撃状態の管理を整理。</li><li>サバイバー2の状態がサバイバー1のカメラ制御へ干渉しにくいよう分離。</li></ul></section><section class="sh-update-entry"><h3>今後の更新について</h3><ul><li>攻撃ヒット時の硬直・攻撃後の操作復帰を調整。</li><li>サバイバーを降ろした後のもがき処理を確認・改善。</li><li>AIサバイバーの行動とハンター操作の安定性を継続改善。</li></ul></section><button type="button" class="sh-update-back" id="sh-update-back">← ホーム画面へ戻る</button></div></div>
+<div id="sh-update-log" role="dialog" aria-modal="true" aria-label="アップデートログ"><div class="sh-update-panel"><h2>📢 アップデートログ</h2><p class="sh-update-lead">SOUL HUNT の更新内容・修正履歴</p><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（オフェンスタックル・右上UI）</h3><ul><li>右上サバイバー情報UIの表示高さをさらに縮小し、アイテム数・クールタイム表示と重なりにくく調整。枠内スクロールは維持。</li><li>オフェンスのタックルは、吹き飛ばし先に壁・障害物がある場合だけハンターをスタンさせるよう修正。障害物がない場合はノックバックのみ。</li><li>障害物衝突時のハンターの最大スタン時間を2.5秒から最大4.0秒へ延長。</li><li>タックル中にオフェンス自身が壁・障害物へ衝突した場合、自身に最大2秒の操作硬直を付与し、その間は移動入力を受け付けないよう修正。</li><li>原初の母の操作対象・信者へのタックル判定も同じ衝突条件に統一。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上HP一覧の枠内スクロール）</h3><ul><li>右上サバイバー情報UIの枠の位置・幅・高さの上限を従来の大きさに戻し、一覧が増えても枠自体が縦に広がらないよう修正。</li><li>情報が枠の下端に達したら、枠の内側を指で上下にスワイプして続きを確認できる仕様に変更。体験版と同じく、枠は固定して中身だけをスクロール。</li><li>タッチスクロールを妨げる pointer-events の上書きは引き続き防止。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上情報UI・原初の母AI軽量化）</h3><ul><li>右上のサバイバー情報一覧を画面内の固定スクロール領域に変更し、人数や情報量が増えても画面下へ押し出されないよう調整。</li><li>右上の一覧でタッチによる上下スクロールを有効化し、サバイバー4を含む全員のHP・状態を確認できるよう修正。</li><li>原初の母の信者AIによるA*経路探索を1フレームあたり最大2回に分散し、複数の信者が同時に経路を再計算する際の処理集中を緩和。</li><li>信者AIの追跡対象選択で同じ距離計算を繰り返す処理を整理。AIの判断頻度や移動速度は削減しない。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（原初の母・信者AI）</h3><ul><li>AI信者が追跡経路上の倒れた板を認識し、接近して破壊する行動を追加。</li><li>AI信者が窓の前で経路停止した場合、窓乗り越えを行う行動を追加。</li><li>板破壊・窓乗り越え中は通常移動や攻撃と競合しないよう、信者単位で行動状態を管理。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日</h3><ul><li>暗号機の基本解読時間を74秒から69秒に短縮し、サバイバー側の試合進行を少し速く調整。</li><li>ハンターの攻撃硬直中であることだけを理由に、AIサバイバーが危険判定して解読などを中断し続ける挙動を緩和。</li><li>ハンターの攻撃硬直中にも救助へ向かえるよう、救助判断と救助担当の切り替え条件を調整。</li><li>ハンター本体の攻撃性能・攻撃硬直時間は今回変更せず、サバイバー側の行動判断を中心に調整。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月14日</h3><ul><li>サバイバーの魂化状態に応じて魂マーカーを個別判定するよう変更。魂化していないキャラクターに古い座標から魂マーカーが表示される問題を防止。</li><li>サバイバー魂化時の画面全体の色変化・点滅表示を停止。</li><li>キャラクターごとの状態・操作・更新処理を分離するためのランタイム基盤を追加。既存処理の個別移行は継続作業。</li><li>AIサバイバーの思考状態を、使用キャラクターと個体IDの組み合わせで個別管理する処理を追加。既存のAI行動ロジックは維持し、段階的な移行として適用。</li><li>AIサバイバーの使用キャラクターが切り替わった場合、前のキャラクターの思考状態を引き継がないよう修正。同じキャラクターへ戻った場合は、そのキャラクター・個体専用の思考状態を復元。</li></ul></section><section class="sh-update-entry"><h3>2026年12月5日｜操作安定性の修正</h3><ul><li>ハンター操作中、AIサバイバー1がダウンした際にハンターの移動入力まで停止する問題を修正。</li><li>サバイバー1のダウン時に入力をリセットする処理を、サバイバーを操作している場合だけ実行するよう変更。</li></ul></section><section class="sh-update-entry"><h3>V73｜攻撃・カメラ関連の修正</h3><ul><li>攻撃状態の管理を整理。</li><li>サバイバー2の状態がサバイバー1のカメラ制御へ干渉しにくいよう分離。</li></ul></section><section class="sh-update-entry"><h3>今後の更新について</h3><ul><li>攻撃ヒット時の硬直・攻撃後の操作復帰を調整。</li><li>サバイバーを降ろした後のもがき処理を確認・改善。</li><li>AIサバイバーの行動とハンター操作の安定性を継続改善。</li></ul></section><button type="button" class="sh-update-back" id="sh-update-back">← ホーム画面へ戻る</button></div></div>
 <script id="soul-hunt-update-log-v1">
 (function(){const open=document.getElementById('sh-menu-updates'),log=document.getElementById('sh-update-log'),back=document.getElementById('sh-update-back');if(!open||!log||!back)return;open.addEventListener('click',()=>{log.style.display='flex';});back.addEventListener('click',()=>{log.style.display='none';});log.addEventListener('click',e=>{if(e.target===log)log.style.display='none';});})();
 </script>
@@ -5168,7 +5168,7 @@ body.ui-smartphone .ui78-treatment-label{font-size:8px}
   bottom:auto!important;
   box-sizing:border-box!important;
   height:auto!important;
-  max-height:43vh!important;
+  max-height:30vh!important;
   overflow-y:auto!important;
   overflow-x:hidden!important;
   overscroll-behavior:contain!important;
@@ -5178,7 +5178,7 @@ body.ui-smartphone .ui78-treatment-label{font-size:8px}
   scrollbar-width:thin;
 }
 body.ui-smartphone #ui78-hunter-roster{
-  max-height:38vh!important;
+  max-height:26vh!important;
   touch-action:pan-y!important;
   pointer-events:auto!important;
 }
