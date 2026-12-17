@@ -609,7 +609,11 @@ const M={w:3200,h:2000}, walls=[
 {x:940,y:1120,w:420,h:44},{x:940,y:1120,w:44,h:250},{x:1316,y:1120,w:44,h:250},{x:1040,y:1326,w:180,h:44},{x:1240,y:1326,w:120,h:44},{x:1480,y:1030,w:420,h:44},{x:1480,y:1030,w:44,h:270},{x:1856,y:1030,w:44,h:270},{x:1580,y:1256,w:190,h:44},{x:1800,y:1256,w:100,h:44},
 {x:220,y:1330,w:520,h:44},{x:220,y:1330,w:44,h:300},{x:696,y:1330,w:44,h:180},{x:420,y:1586,w:320,h:44},{x:80,y:1740,w:360,h:44},{x:80,y:1740,w:44,h:170},{x:396,y:1740,w:44,h:170},
 {x:2160,y:1390,w:620,h:44},{x:2160,y:1390,w:44,h:300},{x:2736,y:1390,w:44,h:300},{x:2280,y:1646,w:220,h:44},{x:2520,y:1646,w:260,h:44},{x:1460,y:1540,w:360,h:44},{x:1460,y:1540,w:44,h:230},{x:1776,y:1540,w:44,h:230},{x:1540,y:1726,w:160,h:44},
-{x:820,y:430,w:44,h:170},{x:820,y:430,w:190,h:44},{x:820,y:920,w:44,h:180},{x:820,y:1056,w:180,h:44},{x:1980,y:420,w:44,h:190},{x:1980,y:566,w:190,h:44},{x:2020,y:920,w:44,h:190},{x:2020,y:920,w:190,h:44},{x:860,y:1540,w:44,h:190},{x:860,y:1540,w:190,h:44},{x:1960,y:1540,w:44,h:190},{x:1810,y:1540,w:194,h:44}];
+{x:820,y:430,w:44,h:170},{x:820,y:430,w:190,h:44},{x:820,y:920,w:44,h:180},{x:820,y:1056,w:180,h:44},{x:1980,y:420,w:44,h:190},{x:1980,y:566,w:190,h:44},{x:2020,y:920,w:44,h:190},{x:2020,y:920,w:190,h:44},{x:860,y:1540,w:44,h:190},{x:860,y:1540,w:190,h:44},{x:1960,y:1540,w:44,h:190},{x:1810,y:1540,w:194,h:44},
+// 追加チェイスポジションA：中央西の小型ループ（上辺に窓）。
+{x:920,y:680,w:70,h:44},{x:1080,y:680,w:70,h:44},{x:920,y:680,w:44,h:180},{x:1106,y:680,w:44,h:180},{x:920,y:816,w:230,h:44},
+// 追加チェイスポジションB：西側下部の小型ループ（上辺に窓）。
+{x:500,y:1120,w:70,h:44},{x:660,y:1120,w:70,h:44},{x:500,y:1120,w:44,h:180},{x:686,y:1120,w:44,h:180},{x:500,y:1256,w:230,h:44}];
 const boards=[
  // 各エリアの壁の切れ目・通路入口に沿って配置したパレット
  {x:320,y:616,w:140,h:24},   // 北西小屋の出口
@@ -623,7 +627,10 @@ const boards=[
  {x:1360,y:1140,w:24,h:140},// 中央南の縦通路
  {x:860,y:1740,w:24,h:140}, // 南西の縦通路
  {x:1960,y:1740,w:24,h:140},// 南東の縦通路
- {x:1700,y:1660,w:24,h:140} // 南中央の抜け道
+ {x:1700,y:1660,w:24,h:140}, // 南中央の抜け道
+{x:1040,y:900,w:140,h:24}, // 中央西の追加チェイス板
+{x:520,y:1360,w:140,h:24}, // 西側下部の追加チェイス板
+{x:2240,y:1180,w:24,h:140} // 東側通路の追加チェイス板
 ];
 // 窓はすべて実際の壁面に合わせて配置。w/hは壁の厚み44pxを含む開口部。
 const wins=[
@@ -634,7 +641,9 @@ const wins=[
 {x:2676,y:970,w:44,h:90},{x:940,y:1144,w:44,h:90},{x:1316,y:1200,w:44,h:90},
 {x:1480,y:1054,w:44,h:90},{x:1856,y:1140,w:44,h:90},{x:220,y:1384,w:44,h:90},
 {x:696,y:1420,w:44,h:90},{x:2160,y:1474,w:44,h:90},{x:2736,y:1500,w:44,h:90},
-{x:860,y:1554,w:44,h:90},{x:1960,y:1600,w:44,h:90}
+{x:860,y:1554,w:44,h:90},{x:1960,y:1600,w:44,h:90},
+{x:990,y:680,w:90,h:44}, // 追加チェイスポジションA
+{x:570,y:1120,w:90,h:44} // 追加チェイスポジションB
 ];
 const cps=[{x:420,y:430},{x:1020,y:300},{x:1450,y:500},{x:2320,y:360},{x:2880,y:430},{x:180,y:920},{x:620,y:980},{x:1120,y:980},{x:1740,y:900},{x:2500,y:760},{x:900,y:1500},{x:1280,y:1500},{x:1700,y:1450},{x:2320,y:1250},{x:2920,y:1510}];
 window.__shCipherMachines=cps;
@@ -699,8 +708,8 @@ const SURVIVOR_INFO={
  mercenary:{name:'傭兵',lore:'崩壊した施設の警備を担っていた元傭兵。壁際を利用した短距離機動で追跡を振り切る。',buff:'壁沿いで肘当てを使い前方へ高速ダッシュ。被弾後2.5秒は移動速度+18%。',debuff:'肘当ては3回限り。暗号解読速度-15%。'}
 };
 window.SOUL_HUNT_BALANCE={
- survivor:{baseMove:112.5,decodeBaseSeconds:69,decodeRate:{itako:1,gambler:1,doctor:1.05,mercenary:.85},doctorMove:.95,gamblerStackMove:.04,gamblerMaxStacks:3,gamblerFailureMove:.8,gamblerFailureSeconds:5,hitMove:1.22,mercenaryHitMove:1.18,mercenaryHitSeconds:2.5,mercenaryElbowCharges:3,soulMove:185,soulDrainPerSecond:1.5},
- hunter:{baseMove:165,boostMove:190,soulMove:180,soulBoostMove:205,flabRange:76,ivyRange:80,flabFullAngle:360/5.5,ivyFullAngle:360/7,closeAttackRadius:34,flabWindup:.05,ivyWindup:.2,recovery:1,ivyHitRecovery:1.85,ivyCurseRadius:150,ivyCurseRate:3,ivyStoneCurse:25,ivyStoneCooldown:30,ivySoulDependRange:300,ivySoulDependCooldown:22,ivyTransferCooldown:35,ivyPossessRange:115,ivyMaxStonesPerSurvivor:2,ivyClosedFieldRate:1.25}
+ survivor:{baseMove:116,decodeBaseSeconds:69,decodeRate:{itako:1,gambler:1,doctor:1.05,mercenary:.85},doctorMove:.95,gamblerStackMove:.04,gamblerMaxStacks:3,gamblerFailureMove:.8,gamblerFailureSeconds:5,hitMove:1.22,mercenaryHitMove:1.18,mercenaryHitSeconds:2.5,mercenaryElbowCharges:3,soulMove:185,soulDrainPerSecond:1.5},
+ hunter:{baseMove:160,boostMove:184,soulMove:180,soulBoostMove:205,flabRange:76,ivyRange:80,flabFullAngle:360/5.5,ivyFullAngle:360/7,closeAttackRadius:34,flabWindup:.05,ivyWindup:.2,recovery:1,ivyHitRecovery:1.85,ivyCurseRadius:150,ivyCurseRate:3,ivyStoneCurse:25,ivyStoneCooldown:30,ivySoulDependRange:300,ivySoulDependCooldown:22,ivyTransferCooldown:35,ivyPossessRange:115,ivyMaxStonesPerSurvivor:2,ivyClosedFieldRate:1.25}
 };
 function updateSurvivorSelection(){
  const el=document.getElementById('survivorLore'),q=SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako,b=window.SOUL_HUNT_BALANCE.survivor;
@@ -1140,12 +1149,19 @@ function applyHunterDamage(victim,amount=1){
  if(victim.hp<=0){victim.hp=0;victim.down=true;victim.soul=false;victim.doctorActive=false;victim.healProgress=0;}
  return true;
 }
+// 同じ窓・板の連続往復だけでチェイス時間を稼げないよう、使用者ごとに再使用待ちを管理。
+const SH_VAULT_REPEAT_MS=6500;
+const shVaultCooldowns={windows:new WeakMap(),boards:new WeakMap()};
+function shVaultReady(actor,kind,object){const byObject=shVaultCooldowns[kind]?.get(actor);return !byObject||(Number(byObject.get(object))||0)<=performance.now();}
+function shVaultMark(actor,kind,object){let byObject=shVaultCooldowns[kind].get(actor);if(!byObject){byObject=new WeakMap();shVaultCooldowns[kind].set(actor,byObject);}byObject.set(object,performance.now()+SH_VAULT_REPEAT_MS);}
+window.__shCanUseVault=shVaultReady;window.__shMarkVaultUsed=shVaultMark;
 // 窓乗り越え：開始・移動・着地を時間をかけて行う。途中で攻撃されると恐怖の一撃になる。
 function windowVaultInfo(v){
  if(!v||v.down||v.soul||v.carried||v.vaulting)return null;
  let best=null,bestScore=Infinity,side=0,along=0,horizontal=false;
  for(const w of wins){
   if(v!==HN&&window.__shClosedSpaceWindows?.get(w)>performance.now())continue;
+  if(!shVaultReady(v,'windows',w))continue;
   const h=w.w>w.h,cx=w.x+w.w/2,cy=w.y+w.h/2;
   const sd=h?v.y-cy:v.x-cx,ad=h?v.x-cx:v.y-cy;
   const score=Math.hypot(sd,ad);
@@ -1161,6 +1177,7 @@ function windowVaultInfo(v){
 function beginWindowVault(v){
  if(state!=='play'||!v||v.down||v.soul||v.carried||v.vaulting)return false;
  const info=windowVaultInfo(v);if(!info)return false;
+ shVaultMark(v,'windows',info.window);
  const defenseRank=window.__shGetPersonalityRank?.('survivor','left_0',v)||0;
  const defenseBonus=Number(v.hp)===1?([0,.06,.09,.12][defenseRank]||0):0;
  const vaultDuration=.82*(1-defenseBonus);
@@ -1192,11 +1209,15 @@ function hunterAttackGeometry(target,originX,originY,dirX,dirY){
   // 密着・座標重複時は向きに関係なく至近距離攻撃を許可する。
   // 角や障害物際でサバイバーがハンターの懐に入り、扇形の背面側へ回り込んでも
   // 通常攻撃が当たらなくなる状態を防ぐ。候補選択と命中確定の両方で共通使用。
-  if(distance<=window.SOUL_HUNT_BALANCE.hunter.closeAttackRadius)return true;
+  const vaulting=!!(target.vaulting||target.palletVaulting);
+  const closeRadius=window.SOUL_HUNT_BALANCE.hunter.closeAttackRadius+(vaulting?8:0);
+  if(distance<=closeRadius)return true;
   const forward=dx*dirX+dy*dirY,side=Math.abs(dx*dirY-dy*dirX);
-  if(!Number.isFinite(forward)||!Number.isFinite(side)||forward<0)return false;
-  // 通常距離では従来どおり正面の扇形（三角形）判定を維持する。
-  return forward<=hunterNormalAttackRange() && side<=Math.max(5,forward*Math.tan(hunterAttackHalfAngle()));
+  if(!Number.isFinite(forward)||!Number.isFinite(side)||forward<(vaulting?-18:0))return false;
+  // 乗り越え中は移動軌道を考慮して少し広い攻撃判定を使う。
+  const range=hunterNormalAttackRange()+(vaulting?26:0);
+  const angle=hunterAttackHalfAngle()+(vaulting?Math.PI/18:0);
+  return forward<=range && side<=Math.max(5,Math.max(0,forward)*Math.tan(angle)+(vaulting?18:0));
 }
 function hunterControlledPosition(){
   const hx=HN.soul?HN.sx:HN.x, hy=HN.soul?HN.sy:HN.y;
@@ -1244,18 +1265,19 @@ function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
   const dx=target.x-originX,dy=target.y-originY,distance=Math.hypot(dx,dy);
   const forward=dx*fx+dy*fy,side=Math.abs(dx*fy-dy*fx);
   const closeRadius=Number(window.SOUL_HUNT_BALANCE.hunter.closeAttackRadius)||0;
-  const forgivingAngle=hunterAttackHalfAngle()+Math.PI/18;
+  const vaulting=!!(target.vaulting||target.palletVaulting);
+  const forgivingAngle=hunterAttackHalfAngle()+Math.PI/18+(vaulting?Math.PI/12:0);
   const impactHit=hunterAttackGeometry(target,originX,originY,fx,fy)||
-    (Number.isFinite(distance)&&distance<=hunterNormalAttackRange()+24&&
-      (distance<=closeRadius||forward>=-closeRadius&&
-       side<=Math.max(5,Math.max(0,forward)*Math.tan(forgivingAngle))));
+    (Number.isFinite(distance)&&distance<=hunterNormalAttackRange()+24+(vaulting?24:0)&&
+      (distance<=closeRadius+(vaulting?8:0)||forward>=(vaulting?-18:-closeRadius)&&
+       side<=Math.max(5,Math.max(0,forward)*Math.tan(forgivingAngle)+(vaulting?20:0))));
   if(!impactHit)return false;
   if((Number(target.rescueProgress)||0)>0||((target.vaulting||target.palletVaulting)&&hunterVisual!=='flab')){
-    const wasVaulting=!!target.vaulting;
+    const wasVaulting=!!target.vaulting,wasPalletVaulting=!!target.palletVaulting;
     target.rescueProgress=0;target.rescueChairId=null;target.rescueTarget=null;
     target.vaulting=null;target.vaultLand=0;target.hitInvuln=0;
     const terror=applyHunterDamage(target,2);
-    if(terror){HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say(wasVaulting?'恐怖の一撃！窓の乗り越え中に攻撃が命中！ '+survivorName(target):'恐怖の一撃！救助中に被弾し2ダメージ！ '+survivorName(target));return true;}
+    if(terror){HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say((wasVaulting||wasPalletVaulting)?'恐怖の一撃！窓・板の乗り越え中に攻撃が命中！ '+survivorName(target):'恐怖の一撃！救助中に被弾し2ダメージ！ '+survivorName(target));return true;}
   }
   if(hunterVisual==='flab'){const marked=flabApplyColor(target)===true;if(marked)target.hitBoost=Math.max(Number(target.hitBoost)||0,3);return marked;}
   if(applyHunterDamage(target,1)){
@@ -1281,8 +1303,14 @@ function updateHunterAttack(dt){
     if(a.elapsed>=a.duration){
       a.phase='recovery'; a.elapsed=0; a.recovery*=window.__shPersonaEffects?.recovery||1;
       HN.attackHit=true;
-      const hitTarget=a.targetId?SURVIVORS().find(v=>String(v.id)===String(a.targetId)):null;
-      if(a.targetId)a.hitConfirmed=!!resolveHunterAttack(a.targetId,a.originX,a.originY,a.dirX,a.dirY);
+      let hitTarget=a.targetId?SURVIVORS().find(v=>String(v.id)===String(a.targetId)):null;
+      // 攻撃開始時に対象がいなくても、振り終わりまでに窓・板を乗り越えた相手を再判定。
+      if(!a.targetId){
+        hitTarget=SURVIVORS().filter(v=>!v.down&&v.hp>0&&hunterAttackGeometry(v,a.originX,a.originY,a.dirX,a.dirY))
+          .sort((u,v)=>Math.hypot(u.x-a.originX,u.y-a.originY)-Math.hypot(v.x-a.originX,v.y-a.originY))[0]||null;
+        if(hitTarget){a.targetId=survivorId(hitTarget);HN.attackTargetId=a.targetId;}
+      }
+      if(a.targetId){hitTarget=SURVIVORS().find(v=>String(v.id)===String(a.targetId))||hitTarget;a.hitConfirmed=!!resolveHunterAttack(a.targetId,a.originX,a.originY,a.dirX,a.dirY);}
       if(a.hitConfirmed&&hitTarget&&(hitTarget.role==='magician'||(hitTarget===S&&playerRole==='survivor'&&survivorVisual==='magician'))&&SURVIVORS().some(v=>v!==hitTarget&&Number(v.chairProgress)>0))a.recovery+=.7;
       if(playerRole==='hunter'&&window.__shHunterRecoveryMultiplier<1)a.recovery*=window.__shHunterRecoveryMultiplier||1;
       if(playerRole==='hunter'&&Number(window.__shHunterPermanentRecoveryBonus)>0)a.recovery*=1-Number(window.__shHunterPermanentRecoveryBonus);
@@ -1813,7 +1841,7 @@ if(playerRole==='survivor'){
   if(d({x:S.sx,y:S.sy},S)>S.range){S.soul=false;S.en=Math.max(0,S.en-12);document.getElementById('soul').textContent='魂化';say('魂が離れすぎたため本体へ帰還！魂はその場に残ります');}
   if(S.en<=0){S.soul=false;document.getElementById('soul').textContent='魂化';say('魂力切れ！魂はその場に残ります');}
   }
- }else if(S.bindTimer<=0&&!S.down&&!S.vaulting&&!S.palletVaulting&&S.palletDropLock<=0&&S.hitStun<=0){if(S.elbowDash>0){/* 肘当ての移動は専用処理 */}else{let base=(S.eq==='走者'&&S.cd>0?165:112.5);if((S.hitBoost||0)>0)base*=1.22;
+ }else if(S.bindTimer<=0&&!S.down&&!S.vaulting&&!S.palletVaulting&&S.palletDropLock<=0&&S.hitStun<=0){if(S.elbowDash>0){/* 肘当ての移動は専用処理 */}else{let base=(S.eq==='走者'&&S.cd>0?165:window.SOUL_HUNT_BALANCE.survivor.baseMove);if((S.hitBoost||0)>0)base*=1.22;
 if(Number(S.borrowedTimeUntil)>performance.now())base*=1.5;
 if(Number(S.kneeJerkBoostUntil)>performance.now())base*=Number(S.kneeJerkMultiplier)||1.5;
 else if(Number(S.kneeJerkTailUntil)>performance.now())base*=1.08;if(survivorVisual==='gambler'){base*=1+0.04*S.gamblerStacks;if(S.gamblerFailure>0)base*=0.8;}if(survivorVisual==='doctor')base*=0.95;if(survivorVisual==='mercenary')base*=1+(S.adrenaline>0?0.18:0);if(hunterVisual==='flab'&&flabColorAt(S)==='red')base*=0.75;if(HN.possession>0||S.possessedByIvy)base*=0.8;let moving=Math.hypot(input.x,input.y)>.08;if(moving){S.faceX=input.x;S.faceY=input.y;}if(survivorVisual==='gambler'&&moving)S.en=Math.max(0,S.en-(S.gamblerFailure>0?5:1.5)*dt);if(survivorVisual==='gambler'&&S.en<=0){input.x=0;input.y=0;}else moveSmart(S,input.x,input.y,base*(window.__shPersonaEffects?.speed||1)*(window.__shMiddleSpeed||1),dt);}}
@@ -1982,7 +2010,7 @@ function updateSecondSurvivorAI(dt,target=ALLY2){
     // Character-owned soul-entry decision; no Itako-only branch remains in the shared AI loop.
     if(runtime&&characterId)runtime.invokeFor('survivor',characterId,'aiSoulStart',A,{threat,dt});
     // 通常本体：Sと同じ移動速度基準を独立適用。
-    let speed=112.5;
+    let speed=window.SOUL_HUNT_BALANCE.survivor.baseMove;
     if((A.hitBoost||0)>0)speed*=1.22;
 if(Number(A.borrowedTimeUntil)>performance.now())speed*=1.5;
 if(Number(A.kneeJerkBoostUntil)>performance.now())speed*=Number(A.kneeJerkMultiplier)||1.5;
@@ -2169,7 +2197,7 @@ if(HN.skillTimer<=0 && !HN.soul){
      const near=d(HN,target);
      const closeRadius=Math.max(1,Number(window.SOUL_HUNT_BALANCE?.hunter?.closeAttackRadius)||0);
      const attackRange=Math.max(closeRadius,hunterNormalAttackRange()-8);
-     const speed=HN.fourActive?190:(HN.boost>0?190:165);
+     const hunterBalance=window.SOUL_HUNT_BALANCE.hunter;const speed=HN.fourActive?hunterBalance.boostMove:(HN.boost>0?hunterBalance.boostMove:hunterBalance.baseMove);
      if(carrying){
        const dx=target.x-HN.x,dy=target.y-HN.y,len=Math.hypot(dx,dy)||1;
        HN.dirX=dx/len;HN.dirY=dy/len;
@@ -5129,7 +5157,7 @@ body.ui-smartphone .sh84-status{font-size:8px}
 #sh-update-log .sh-update-back{width:100%;min-height:44px;margin-top:12px;border:0;border-radius:11px;background:#344d70;color:#fff;font-weight:800;font-size:15px}
 @media(max-width:520px){#sh-update-log{padding:8px}#sh-update-log .sh-update-panel{max-height:90vh;padding:16px}#sh-update-log .sh-update-entry{padding:11px}}
 </style>
-<div id="sh-update-log" role="dialog" aria-modal="true" aria-label="アップデートログ"><div class="sh-update-panel"><h2>📢 アップデートログ</h2><p class="sh-update-lead">SOUL HUNT の更新内容・修正履歴</p><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（AIサバイバーの解読・治療・連携チャット）</h3><ul><li>ハンターの攻撃中という情報だけで遠くのAI全員が危険判定にならないよう、距離を組み合わせて判断。危険が近い場合だけ回避し、それ以外は解読・救助・治療を継続。</li><li>ダウン中の味方を治療対象に選んだ後、HPが0であることを理由に治療開始を拒否してしまう矛盾を修正。ダウン中の味方への治療と、AIからプレイヤーへの治療進行も有効化。</li><li>AIチャットの文章をプレイヤーも選べる定型文に統一し、治療・解読・救助・危険通知を実際のAI行動に合わせて表示。発言間隔を見直し、同じAIの連続発言も抑制。</li><li>チャット定型文の送信クールタイム3秒、最新発言の上書き表示、ハンター視点で非表示の仕様は維持。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（サバイバー連携チャット）</h3><ul><li>サバイバー視点専用のチャットを追加。発言内容は右上の味方情報UIの左側に、発言者名と一緒に表示。</li><li>ハンター視点ではチャットボタン・入力欄・発言表示を非表示。</li><li>救助・解読・治療・ハンター接近などの定型文と自由入力に対応。AIサバイバーが内容を判定し、救助担当の優先、治療への応答、解読分担、危険時の離脱に反映。</li><li>チャットは1試合内のローカルAI連携用。オンライン対戦・別端末間のリアルタイム同期は未接続。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（所持数・クールタイム情報UIを40px下へ移動）</h3><ul><li>サバイバーの所持数・クールタイム情報UIを従来位置から40px下へ移動。</li><li>キャラクター能力、所持数、クールタイム、右上の味方情報UI、操作ボタンの処理と配置は変更しない。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（アイテム情報UIの位置調整）</h3><ul><li>医師の治療状況・傭兵の肘当て残数などを表示するアイテム情報UIを、右上の味方情報一覧と重なりにくいよう少し下へ移動。</li><li>タブレット・スマートフォン・スマートフォン横画面でそれぞれ位置を調整し、表示内容や使用回数・クールタイムの処理は変更しない。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上味方UIと操作ボタンの重なり修正）</h3><ul><li>ハンター視点の右上味方情報UIをアイテム数・クールタイム表示より下へ移動し、表示領域を分離。</li><li>味方情報UIの高さを画面サイズに合わせて制限し、一覧の続きは枠内スクロールで確認できる仕様を維持。</li><li>自己治療・味方治療・救助などの操作ボタンを味方情報UIより前面に配置し、タップを妨げないよう修正。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上味方UIの固定表示）</h3><ul><li>アイヴィなど情報量の多いハンター戦で、味方がロケットチェアに拘束された際も右上UIの外枠が縦に伸びないよう、表示領域の高さを固定。</li><li>右上UIは画面上端の位置を維持し、増えた状態・侵食度・椅子耐久の情報は枠内スクロールで確認する方式に統一。</li><li>アイテム数・クールタイム表示と重ならないよう、通常画面では高さを最大22vh、スマートフォンでは最大19vhに制限。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（オフェンスタックル・右上UI）</h3><ul><li>右上サバイバー情報UIの表示高さをさらに縮小し、アイテム数・クールタイム表示と重なりにくく調整。枠内スクロールは維持。</li><li>オフェンスのタックルは、吹き飛ばし先に壁・障害物がある場合だけハンターをスタンさせるよう修正。障害物がない場合はノックバックのみ。</li><li>障害物衝突時のハンターの最大スタン時間を2.5秒から最大4.0秒へ延長。</li><li>タックル中にオフェンス自身が壁・障害物へ衝突した場合、自身に最大2秒の操作硬直を付与し、その間は移動入力を受け付けないよう修正。</li><li>原初の母の操作対象・信者へのタックル判定も同じ衝突条件に統一。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上HP一覧の枠内スクロール）</h3><ul><li>右上サバイバー情報UIの枠の位置・幅・高さの上限を従来の大きさに戻し、一覧が増えても枠自体が縦に広がらないよう修正。</li><li>情報が枠の下端に達したら、枠の内側を指で上下にスワイプして続きを確認できる仕様に変更。体験版と同じく、枠は固定して中身だけをスクロール。</li><li>タッチスクロールを妨げる pointer-events の上書きは引き続き防止。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上情報UI・原初の母AI軽量化）</h3><ul><li>右上のサバイバー情報一覧を画面内の固定スクロール領域に変更し、人数や情報量が増えても画面下へ押し出されないよう調整。</li><li>右上の一覧でタッチによる上下スクロールを有効化し、サバイバー4を含む全員のHP・状態を確認できるよう修正。</li><li>原初の母の信者AIによるA*経路探索を1フレームあたり最大2回に分散し、複数の信者が同時に経路を再計算する際の処理集中を緩和。</li><li>信者AIの追跡対象選択で同じ距離計算を繰り返す処理を整理。AIの判断頻度や移動速度は削減しない。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（原初の母・信者AI）</h3><ul><li>AI信者が追跡経路上の倒れた板を認識し、接近して破壊する行動を追加。</li><li>AI信者が窓の前で経路停止した場合、窓乗り越えを行う行動を追加。</li><li>板破壊・窓乗り越え中は通常移動や攻撃と競合しないよう、信者単位で行動状態を管理。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日</h3><ul><li>暗号機の基本解読時間を74秒から69秒に短縮し、サバイバー側の試合進行を少し速く調整。</li><li>ハンターの攻撃硬直中であることだけを理由に、AIサバイバーが危険判定して解読などを中断し続ける挙動を緩和。</li><li>ハンターの攻撃硬直中にも救助へ向かえるよう、救助判断と救助担当の切り替え条件を調整。</li><li>ハンター本体の攻撃性能・攻撃硬直時間は今回変更せず、サバイバー側の行動判断を中心に調整。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月14日</h3><ul><li>サバイバーの魂化状態に応じて魂マーカーを個別判定するよう変更。魂化していないキャラクターに古い座標から魂マーカーが表示される問題を防止。</li><li>サバイバー魂化時の画面全体の色変化・点滅表示を停止。</li><li>キャラクターごとの状態・操作・更新処理を分離するためのランタイム基盤を追加。既存処理の個別移行は継続作業。</li><li>AIサバイバーの思考状態を、使用キャラクターと個体IDの組み合わせで個別管理する処理を追加。既存のAI行動ロジックは維持し、段階的な移行として適用。</li><li>AIサバイバーの使用キャラクターが切り替わった場合、前のキャラクターの思考状態を引き継がないよう修正。同じキャラクターへ戻った場合は、そのキャラクター・個体専用の思考状態を復元。</li></ul></section><section class="sh-update-entry"><h3>2026年12月5日｜操作安定性の修正</h3><ul><li>ハンター操作中、AIサバイバー1がダウンした際にハンターの移動入力まで停止する問題を修正。</li><li>サバイバー1のダウン時に入力をリセットする処理を、サバイバーを操作している場合だけ実行するよう変更。</li></ul></section><section class="sh-update-entry"><h3>V73｜攻撃・カメラ関連の修正</h3><ul><li>攻撃状態の管理を整理。</li><li>サバイバー2の状態がサバイバー1のカメラ制御へ干渉しにくいよう分離。</li></ul></section><section class="sh-update-entry"><h3>今後の更新について</h3><ul><li>攻撃ヒット時の硬直・攻撃後の操作復帰を調整。</li><li>サバイバーを降ろした後のもがき処理を確認・改善。</li><li>AIサバイバーの行動とハンター操作の安定性を継続改善。</li></ul></section><button type="button" class="sh-update-back" id="sh-update-back">← ホーム画面へ戻る</button></div></div>
+<div id="sh-update-log" role="dialog" aria-modal="true" aria-label="アップデートログ"><div class="sh-update-panel"><h2>📢 アップデートログ</h2><p class="sh-update-lead">SOUL HUNT の更新内容・修正履歴</p><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（サバイバー側チェイス調整）</h3><ul><li>サバイバーの基本移動速度を112.5から116へ小幅上昇。ハンターの通常・強化移動速度を165/190から160/184へ小幅低下。</li><li>中央西・西側下部に窓付きのチェイスポジションを2か所追加し、追加の板も3か所配置。</li><li>窓・板の同じ場所を連続で往復できないよう、使用者ごと・障害物ごとに6.5秒の再使用制限を追加。</li><li>窓・板の乗り越え中は攻撃判定を少し広げ、攻撃開始後に乗り越え始めた相手も攻撃終了時に再判定。恐怖の一撃メッセージも板に対応。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（AIサバイバーの解読・治療・連携チャット）</h3><ul><li>ハンターの攻撃中という情報だけで遠くのAI全員が危険判定にならないよう、距離を組み合わせて判断。危険が近い場合だけ回避し、それ以外は解読・救助・治療を継続。</li><li>ダウン中の味方を治療対象に選んだ後、HPが0であることを理由に治療開始を拒否してしまう矛盾を修正。ダウン中の味方への治療と、AIからプレイヤーへの治療進行も有効化。</li><li>AIチャットの文章をプレイヤーも選べる定型文に統一し、治療・解読・救助・危険通知を実際のAI行動に合わせて表示。発言間隔を見直し、同じAIの連続発言も抑制。</li><li>チャット定型文の送信クールタイム3秒、最新発言の上書き表示、ハンター視点で非表示の仕様は維持。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（サバイバー連携チャット）</h3><ul><li>サバイバー視点専用のチャットを追加。発言内容は右上の味方情報UIの左側に、発言者名と一緒に表示。</li><li>ハンター視点ではチャットボタン・入力欄・発言表示を非表示。</li><li>救助・解読・治療・ハンター接近などの定型文と自由入力に対応。AIサバイバーが内容を判定し、救助担当の優先、治療への応答、解読分担、危険時の離脱に反映。</li><li>チャットは1試合内のローカルAI連携用。オンライン対戦・別端末間のリアルタイム同期は未接続。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（所持数・クールタイム情報UIを40px下へ移動）</h3><ul><li>サバイバーの所持数・クールタイム情報UIを従来位置から40px下へ移動。</li><li>キャラクター能力、所持数、クールタイム、右上の味方情報UI、操作ボタンの処理と配置は変更しない。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（アイテム情報UIの位置調整）</h3><ul><li>医師の治療状況・傭兵の肘当て残数などを表示するアイテム情報UIを、右上の味方情報一覧と重なりにくいよう少し下へ移動。</li><li>タブレット・スマートフォン・スマートフォン横画面でそれぞれ位置を調整し、表示内容や使用回数・クールタイムの処理は変更しない。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上味方UIと操作ボタンの重なり修正）</h3><ul><li>ハンター視点の右上味方情報UIをアイテム数・クールタイム表示より下へ移動し、表示領域を分離。</li><li>味方情報UIの高さを画面サイズに合わせて制限し、一覧の続きは枠内スクロールで確認できる仕様を維持。</li><li>自己治療・味方治療・救助などの操作ボタンを味方情報UIより前面に配置し、タップを妨げないよう修正。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上味方UIの固定表示）</h3><ul><li>アイヴィなど情報量の多いハンター戦で、味方がロケットチェアに拘束された際も右上UIの外枠が縦に伸びないよう、表示領域の高さを固定。</li><li>右上UIは画面上端の位置を維持し、増えた状態・侵食度・椅子耐久の情報は枠内スクロールで確認する方式に統一。</li><li>アイテム数・クールタイム表示と重ならないよう、通常画面では高さを最大22vh、スマートフォンでは最大19vhに制限。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（オフェンスタックル・右上UI）</h3><ul><li>右上サバイバー情報UIの表示高さをさらに縮小し、アイテム数・クールタイム表示と重なりにくく調整。枠内スクロールは維持。</li><li>オフェンスのタックルは、吹き飛ばし先に壁・障害物がある場合だけハンターをスタンさせるよう修正。障害物がない場合はノックバックのみ。</li><li>障害物衝突時のハンターの最大スタン時間を2.5秒から最大4.0秒へ延長。</li><li>タックル中にオフェンス自身が壁・障害物へ衝突した場合、自身に最大2秒の操作硬直を付与し、その間は移動入力を受け付けないよう修正。</li><li>原初の母の操作対象・信者へのタックル判定も同じ衝突条件に統一。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上HP一覧の枠内スクロール）</h3><ul><li>右上サバイバー情報UIの枠の位置・幅・高さの上限を従来の大きさに戻し、一覧が増えても枠自体が縦に広がらないよう修正。</li><li>情報が枠の下端に達したら、枠の内側を指で上下にスワイプして続きを確認できる仕様に変更。体験版と同じく、枠は固定して中身だけをスクロール。</li><li>タッチスクロールを妨げる pointer-events の上書きは引き続き防止。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上情報UI・原初の母AI軽量化）</h3><ul><li>右上のサバイバー情報一覧を画面内の固定スクロール領域に変更し、人数や情報量が増えても画面下へ押し出されないよう調整。</li><li>右上の一覧でタッチによる上下スクロールを有効化し、サバイバー4を含む全員のHP・状態を確認できるよう修正。</li><li>原初の母の信者AIによるA*経路探索を1フレームあたり最大2回に分散し、複数の信者が同時に経路を再計算する際の処理集中を緩和。</li><li>信者AIの追跡対象選択で同じ距離計算を繰り返す処理を整理。AIの判断頻度や移動速度は削減しない。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（原初の母・信者AI）</h3><ul><li>AI信者が追跡経路上の倒れた板を認識し、接近して破壊する行動を追加。</li><li>AI信者が窓の前で経路停止した場合、窓乗り越えを行う行動を追加。</li><li>板破壊・窓乗り越え中は通常移動や攻撃と競合しないよう、信者単位で行動状態を管理。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日</h3><ul><li>暗号機の基本解読時間を74秒から69秒に短縮し、サバイバー側の試合進行を少し速く調整。</li><li>ハンターの攻撃硬直中であることだけを理由に、AIサバイバーが危険判定して解読などを中断し続ける挙動を緩和。</li><li>ハンターの攻撃硬直中にも救助へ向かえるよう、救助判断と救助担当の切り替え条件を調整。</li><li>ハンター本体の攻撃性能・攻撃硬直時間は今回変更せず、サバイバー側の行動判断を中心に調整。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月14日</h3><ul><li>サバイバーの魂化状態に応じて魂マーカーを個別判定するよう変更。魂化していないキャラクターに古い座標から魂マーカーが表示される問題を防止。</li><li>サバイバー魂化時の画面全体の色変化・点滅表示を停止。</li><li>キャラクターごとの状態・操作・更新処理を分離するためのランタイム基盤を追加。既存処理の個別移行は継続作業。</li><li>AIサバイバーの思考状態を、使用キャラクターと個体IDの組み合わせで個別管理する処理を追加。既存のAI行動ロジックは維持し、段階的な移行として適用。</li><li>AIサバイバーの使用キャラクターが切り替わった場合、前のキャラクターの思考状態を引き継がないよう修正。同じキャラクターへ戻った場合は、そのキャラクター・個体専用の思考状態を復元。</li></ul></section><section class="sh-update-entry"><h3>2026年12月5日｜操作安定性の修正</h3><ul><li>ハンター操作中、AIサバイバー1がダウンした際にハンターの移動入力まで停止する問題を修正。</li><li>サバイバー1のダウン時に入力をリセットする処理を、サバイバーを操作している場合だけ実行するよう変更。</li></ul></section><section class="sh-update-entry"><h3>V73｜攻撃・カメラ関連の修正</h3><ul><li>攻撃状態の管理を整理。</li><li>サバイバー2の状態がサバイバー1のカメラ制御へ干渉しにくいよう分離。</li></ul></section><section class="sh-update-entry"><h3>今後の更新について</h3><ul><li>攻撃ヒット時の硬直・攻撃後の操作復帰を調整。</li><li>サバイバーを降ろした後のもがき処理を確認・改善。</li><li>AIサバイバーの行動とハンター操作の安定性を継続改善。</li></ul></section><button type="button" class="sh-update-back" id="sh-update-back">← ホーム画面へ戻る</button></div></div>
 <script id="soul-hunt-update-log-v1">
 (function(){const open=document.getElementById('sh-menu-updates'),log=document.getElementById('sh-update-log'),back=document.getElementById('sh-update-back');if(!open||!log||!back)return;open.addEventListener('click',()=>{log.style.display='flex';});back.addEventListener('click',()=>{log.style.display='none';});log.addEventListener('click',e=>{if(e.target===log)log.style.display='none';});})();
 </script>
