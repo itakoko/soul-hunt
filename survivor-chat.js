@@ -71,8 +71,8 @@ function deliver(text){
  if(!isSurvivor())return false;
  const intent=classify(text),player=S,allies=getAll().filter(v=>v&&v!==player&&v.ai&&v.alive!==false&&!v.escaped);
  record(player,text,intent);
- if(intent==='decline'){allies.forEach(clearOrder);return true;}
- if(intent==='danger'){allies.forEach(a=>{a.ai._shChatThreatUntil=now()+5000;a.ai._hitFleeTimer=Math.max(Number(a.ai._hitFleeTimer)||0,2.5);});return true;}
+ if(intent==='decline'){player._shChatRescueIntentUntil=0;allies.forEach(clearOrder);return true;}
+ if(intent==='danger'){player._shChatRescueIntentUntil=0;allies.forEach(a=>{a.ai._shChatThreatUntil=now()+5000;a.ai._hitFleeTimer=Math.max(Number(a.ai._hitFleeTimer)||0,2.5);});return true;}
  if(intent==='decode_offer'){allies.slice(0,1).forEach(a=>reply(a,'了解、別の暗号機を探すよ','reply'));return true;}
  if(intent==='gate_request'){if(typeof ciphersReady==='function'&&ciphersReady()){allies.forEach(a=>{orderFor(a,'gate');a.ai.mode='gate';});}else allies.slice(0,1).forEach(a=>reply(a,'まだ暗号機が必要だよ','reply'));return true;}
  if(intent==='decode_request'){allies.forEach(a=>{orderFor(a,'decode');a.ai.mode='decode';a.ai.decodeTarget=null;});return true;}
@@ -92,7 +92,7 @@ function deliver(text){
   orderFor(candidates[0],'heal_request');return true;
  }
  if(intent==='heal_offer'){
-  const injured=allies.filter(a=>a.down||Number(a.hp)===1).sort((a,b)=>distance(a,player)-distance(b,player));
+  const injured=allies.filter(a=>(a.down||Number(a.hp)===1)&&!a.beingHealed).sort((a,b)=>distance(a,player)-distance(b,player));
   if(!injured.length){reply(player,'治療が必要な味方はいないよ','reply');return true;}
   const target=injured[0];
   if(target.down){reply(target,'ありがとう、ここにいるよ','reply');return true;}
