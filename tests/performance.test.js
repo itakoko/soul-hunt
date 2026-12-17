@@ -73,16 +73,19 @@ test('Idora follower pallet break owns its progress and always completes despite
   assert.match(idoraSource, /_idoraPalletBreakState \|\| f\._idoraPalletBreaking/);
 });
 
-test('survivor roster keeps the prior fixed-size frame while allowing inner touch scroll', () => {
-  const rosterStart = source.indexOf('<style id="soul-hunt-roster-scroll-v91">');
+test('right-side roster stays anchored in a fixed compact viewport when chair details expand', () => {
+  const rosterStart = source.indexOf('<style id="soul-hunt-roster-viewport-lock-v92">');
   const rosterEnd = source.indexOf('</style>', rosterStart);
   const rosterFix = source.slice(rosterStart, rosterEnd);
-  assert.match(rosterFix, /pointer-events:auto!important/);
-  assert.match(rosterFix, /touch-action:pan-y!important/);
-  assert.match(rosterFix, /max-height:30vh!important/);
-  assert.match(rosterFix, /max-height:26vh!important/);
+  assert.notEqual(rosterStart, -1);
+  assert.match(rosterFix, /position:fixed!important/);
+  assert.match(rosterFix, /top:max\(8px,env\(safe-area-inset-top\)\)!important/);
+  assert.match(rosterFix, /height:min\(22vh,220px\)!important/);
+  assert.match(rosterFix, /max-height:min\(22vh,220px\)!important/);
   assert.match(rosterFix, /overflow-y:auto!important/);
-  assert.doesNotMatch(rosterFix, /pointer-events:none!important/);
+  assert.match(rosterFix, /touch-action:pan-y!important/);
+  assert.match(rosterFix, /height:min\(19vh,150px\)!important/);
+  assert.match(rosterFix, /#ui78-hunter-roster>\.ui78-card\{flex:0 0 auto!important/);
 });
 
 test('Offense only stuns a hunter when knockback is blocked by an obstacle, with a longer cap', () => {
