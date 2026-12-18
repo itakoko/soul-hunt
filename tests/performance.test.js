@@ -138,3 +138,21 @@ test('survivor item status panel is lowered on tablet, smartphone, and phone lan
   assert.match(fix, /#survivorAbilityStatus\{bottom:88px!important/);
   assert.match(source, /アイテム情報UIの位置調整/);
 });
+
+
+test('menu and hidden-canvas frames skip gameplay simulation and full-map rendering', () => {
+  assert.match(source, /function update\\(dt\\)\\{\\s*if\\(state!==\x27play\x27\\)return;\\s*aiPathGridFrame\\+\\+/);
+  assert.match(source, /function draw\\(\\)\\{\\s*if\\(state!==\x27play\x27\\|\\|c\\.style\\.display===\x27none\x27\\)return;/);
+  assert.match(source, /if\\(state===\x27play\x27&&c\\.style\\.display!==\x27none\x27\\)/);
+});
+
+test('decode speed HUD is throttled and avoids rewriting unchanged text every frame', () => {
+  assert.match(source, /let decodeSpeedHudLastAt=0,decodeSpeedHudLastText=\x27\x27/);
+  assert.match(source, /now-decodeSpeedHudLastAt<100/);
+  assert.match(source, /if\\(nextText!==decodeSpeedHudLastText\\)\\{el\\.textContent=nextText/);
+});
+
+test('starting a match closes previous menu and editor overlays before showing the match UI', () => {
+  assert.match(source, /state=\x27play\x27;\[\x27sh-home-menu\x27,\x27sh-character-shop\x27,\x27sh-encyclopedia\x27,\x27sh-persona-overlay\x27,\x27sh-layout-screen\x27,\x27sh-story-overlay\x27,\x27sh-balance-overlay\x27\]/);
+  assert.match(source, /document\.body\.classList\.add\(\x27soul-hunt-in-match\x27\)/);
+});
