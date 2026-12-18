@@ -16,6 +16,17 @@ async function checkHomeCharacterShop() {
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-menu-shop:not([disabled])");
   await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
+  await page.waitForSelector("#sh-menu-beginner-quests");
+  await page.click("#sh-menu-beginner-quests");
+  await page.waitForSelector("#sh-beginner-quests", { state: "visible" });
+  const beginnerQuestCount = await page.locator("#sh-bq-list .sh-bq-item").count();
+  if (beginnerQuestCount !== 6) throw new Error("Beginner quest screen should show six quests, got " + beginnerQuestCount);
+  const ticketChoices = await page.locator("#sh-bq-character option").evaluateAll(options => options.map(option => option.value).filter(Boolean));
+  if (ticketChoices.length !== 8 || !ticketChoices.includes("dopagagi") || !ticketChoices.includes("idora")) {
+    throw new Error("Ticket selector should list all unowned implemented characters, including Dopagagi and Idora: " + JSON.stringify(ticketChoices));
+  }
+  await page.click("#sh-bq-back");
+  await page.waitForFunction(() => getComputedStyle(document.getElementById("sh-home-menu")).display !== "none");
   const homeWallet = await page.locator("#sh-clue-wallet").textContent();
   if (homeWallet !== "🧩 手掛かり：3,508") throw new Error("Home clue wallet label/balance mismatch: " + homeWallet);
   await page.click("#sh-menu-shop");
