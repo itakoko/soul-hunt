@@ -156,3 +156,14 @@ test('starting a match closes previous menu and editor overlays before showing t
   assert.match(source, /state='play';\['sh-home-menu','sh-character-shop','sh-encyclopedia','sh-persona-overlay','sh-layout-screen','sh-story-overlay','sh-balance-overlay'\]/);
   assert.match(source, /document\.body\.classList\.add\('soul-hunt-in-match'\)/);
 });
+
+
+test('in-match diagnostics record frame, update, draw, long-task, and timer drift costs without changing simulation dt', () => {
+  assert.match(source, /window\.__shPerfDiagnostics=/);
+  assert.match(source, /PerformanceObserver/);
+  assert.match(source, /kind:'longtask'/);
+  assert.match(source, /kind:'timer-drift'/);
+  assert.match(source, /const rawDt=Math\.max\(0,\(t-last\)\/1000\),dt=Math\.min\(\.04,rawDt\)/);
+  assert.match(source, /updateMsMax=Math\.max\(perf\.updateMsMax,updateCost\)/);
+  assert.match(source, /drawMsMax=Math\.max\(perf\.drawMsMax,drawCost\)/);
+});
