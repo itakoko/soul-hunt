@@ -212,5 +212,6 @@
  };
  document.addEventListener('DOMContentLoaded',()=>{install();if(root.__SH_PLAYER_CLOUD__)refresh();});
  root.addEventListener('sh-player-account-ready',()=>{install();if(root.__SH_PLAYER_CLOUD__)refresh();});
+ root.addEventListener('sh-player-account-updated',()=>{if(root.__SH_PLAYER_CLOUD__)refresh();});
  const poll=setInterval(()=>{if(install())clearInterval(poll);},300);
 })(window);

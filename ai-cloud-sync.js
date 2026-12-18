@@ -62,6 +62,9 @@
       if (!session || !session.user) throw new Error('Anonymous session was not created');
       cloudState.authenticated = !!session.user.is_anonymous;
       cloudState.userId = session.user.id;
+      window.__SH_PLAYER_CLOUD__ = supabaseClient;
+      window.__SH_PLAYER_ACCOUNT_ID__ = session.user.id;
+      window.dispatchEvent(new Event('sh-player-account-ready'));
       cloudState.authError = null;
       return session;
     })();
@@ -216,6 +219,7 @@
   }
 
   window.SoulHuntAICloud = {
+    getPlayerClient: async function () { await ensureAnonymousSession(); return supabaseClient; },
     sync,
     recordPlayerMatch,
     ensureAnonymousSession,
