@@ -1166,16 +1166,9 @@ function windowVaultInfo(v){
  if(dest.x<24||dest.x>M.w-24||dest.y<24||dest.y>M.h-24||block(dest.x,dest.y))return null;
  return {window:best,side,along,horizontal,dest,label:horizontal?(side<0?'窓を乗り越える ↓':'窓を乗り越える ↑'):(side<0?'窓を乗り越える →':'窓を乗り越える ←')};
 }
-function aiObstacleUseAllowed(actor,obstacle){
- if(!actor?.ai||!obstacle)return true;
- const now=performance.now();
- const recent=(Array.isArray(actor.ai._shRecentVaults)?actor.ai._shRecentVaults:[]).filter(q=>now-q.at<28000);
- if(recent.some(q=>q.obstacle===obstacle))return false;
- recent.push({obstacle,at:now});actor.ai._shRecentVaults=recent.slice(-8);return true;
-}
 function beginWindowVault(v){
  if(state!=='play'||!v||v.down||v.soul||v.carried||v.vaulting)return false;
- const info=windowVaultInfo(v);if(!info||!aiObstacleUseAllowed(v,info.window))return false;
+ const info=windowVaultInfo(v);if(!info)return false;
  
  const defenseRank=window.__shGetPersonalityRank?.('survivor','left_0',v)||0;
  const defenseBonus=Number(v.hp)===1?([0,.06,.09,.12][defenseRank]||0):0;
@@ -3391,7 +3384,7 @@ window.__soulHuntPalletVaultHealV2=true;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function nearestDownPallet(actor){if(state!=='play'||!actor||actor.down||actor.soul||actor.carried||actor.vaulting||actor.palletVaulting||actor.palletDropLock>0)return null;let best=null,bestDistance=Infinity;for(const b of boards){if(!b.down||b.broken||b.falling||b.breaking)continue;const c={x:b.x+b.w/2,y:b.y+b.h/2,horizontal:b.w>=b.h};const along=c.horizontal?Math.abs(actor.x-c.x):Math.abs(actor.y-c.y);const across=c.horizontal?Math.abs(actor.y-c.y):Math.abs(actor.x-c.x);if(along>52||across<18||across>68)continue;const distance=dist(actor,c);if(distance<bestDistance){bestDistance=distance;best={b,c};}}return best;}
 function palletVaultInfo(actor){const found=nearestDownPallet(actor);if(!found)return null;const b=found.b,c=found.c,horizontal=c.horizontal;const side=horizontal?Math.sign(actor.y-c.y):Math.sign(actor.x-c.x);if(!side)return null;const dest=horizontal?{x:actor.x,y:c.y-side*58}:{x:c.x-side*58,y:actor.y};if(block(dest.x,dest.y,actor))return null;return{found,dest,label:horizontal?(side>0?'板を乗り越える ↑':'板を乗り越える ↓'):(side>0?'板を乗り越える ←':'板を乗り越える →')};}
-function beginPalletVault(actor){const info=palletVaultInfo(actor);if(!info||!aiObstacleUseAllowed(actor,info.found.b))return false;const b=info.found.b;const talentRank=window.__shGetPersonalityRank?.('survivor','left_2',actor)||0;const duration=.72*(1-.035*talentRank);actor.palletVaulting={board:b,sx:actor.x,sy:actor.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration,arc:0};actor.decodeTarget=null;actor.beingHealed=false;actor.selfHealing=false;if(typeof say==='function'&&actor===S)say('倒れた板を乗り越え中…');return true;}
+function beginPalletVault(actor){const info=palletVaultInfo(actor);if(!info)return false;const b=info.found.b;const talentRank=window.__shGetPersonalityRank?.('survivor','left_2',actor)||0;const duration=.72*(1-.035*talentRank);actor.palletVaulting={board:b,sx:actor.x,sy:actor.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration,arc:0};actor.decodeTarget=null;actor.beingHealed=false;actor.selfHealing=false;if(typeof say==='function'&&actor===S)say('倒れた板を乗り越え中…');return true;}
 window.nearestSoulHuntDownPallet=nearestDownPallet;window.beginSoulHuntPalletVault=beginPalletVault;
 window.updateSoulHuntPalletVaulting=function(dt){for(const actor of SURVIVORS()){const q=actor&&actor.palletVaulting;if(!q)continue;q.elapsed=Math.min(q.duration,q.elapsed+dt);const t=q.elapsed/q.duration,e=t*t*(3-2*t);actor.x=q.sx+(q.ex-q.sx)*e;actor.y=q.sy+(q.ey-q.sy)*e;q.arc=Math.sin(Math.PI*t)*24;if(t>=1){actor.x=q.ex;actor.y=q.ey;actor.palletVaulting=null;actor.vaultLand=.2;if(actor===S&&typeof say==='function')say('板を乗り越えました');}}};
 const btn=document.createElement('button');btn.id='sh-survivor-pallet-vault';btn.type='button';btn.textContent='板を乗り越える';Object.assign(btn.style,{display:'none',position:'fixed',left:'50%',bottom:'calc(178px + env(safe-area-inset-bottom))',transform:'translateX(-50%)',zIndex:47,width:'138px',height:'48px',borderRadius:'12px',background:'linear-gradient(145deg,#b77b42,#704326)',border:'2px solid #ffe1a8',color:'#fff',fontWeight:900,textShadow:'0 1px 3px #000',boxShadow:'0 4px 16px #0008',pointerEvents:'auto'});document.body.appendChild(btn);btn.addEventListener('click',()=>{if(!beginPalletVault(S)&&typeof say==='function')say('板の正面近くに移動してください');});setInterval(()=>{const info=palletVaultInfo(S);btn.style.display=playerRole==='survivor'&&info?'block':'none';if(info)btn.textContent=info.label;if(S&&S.palletVaulting)btn.style.display='none';},300);
