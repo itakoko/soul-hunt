@@ -72,7 +72,7 @@ test('Farmer Silas Hale is registered with isolated state and staged thorn-seed 
   assert.match(survivorSource, /HN\.shFarmerSlowUntil=performance\.now\(\)\+1200/);
   assert.match(survivorSource, /window\.__shFarmerNoiseUntil=performance\.now\(\)\+1500/);
   assert.match(survivorSource, /multiplier\*=\.90/);
-  assert.match(source, /const survivorIds=\[[^\]]*'farmer'\]/);
+  assert.match(source, /const survivorIds=\[[^\]]*'farmer'(?:,'dopagagi')?\]/);
   assert.match(farmerMigration, /'offense','farmer'/);
   assert.match(farmerMigration, /sync_soul_hunt_ai_farmer_purchase/);
   assert.match(farmerMigration, /buy_soul_hunt_survivor_character/);
