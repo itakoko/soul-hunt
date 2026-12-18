@@ -20,7 +20,7 @@ test('AI local account initialization preserves purchased survivor and Idora own
 });
 
 test('AI survivor accounts rotate only through characters they own, with a stable per-account offset', () => {
-  assert.ok(accounts.includes("const newSurvivorChars=['traveler','helper','magician','collector','offense','farmer']"));
+  assert.ok(accounts.includes("const newSurvivorChars=['traveler','helper','magician','collector','offense','farmer','dopagagi']"));
   assert.ok(accounts.includes('const validSurvivors=new Set([...chars,...newSurvivorChars])'));
   assert.ok(accounts.includes("const owned=Array.from(new Set((account.inventory?.characters?.survivor||[]).filter(id=>validSurvivors.has(id))))"));
   assert.ok(accounts.includes('const start=hash%pool.length;entity.role=pool[(start+matches)%pool.length]'));
