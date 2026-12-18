@@ -44,10 +44,15 @@ function updateUI(){
 }
 async function getClient(){
  if(client&&accountId)return client;
- const api=window.SoulHuntAICloud;if(!api||typeof api.getPlayerClient!=='function')throw new Error('クラウドアカウント機能を読み込めません');
- client=await api.getPlayerClient();
+ const existing=window.__SH_PLAYER_CLOUD__;
+ if(existing&&typeof existing.rpc==='function'&&typeof existing.from==='function'){
+  client=existing;
+ }else{
+  const api=window.SoulHuntAICloud;if(!api||typeof api.getPlayerClient!=='function')throw new Error('クラウドアカウント機能を読み込めません');
+  client=await api.getPlayerClient();
+ }
  const {data,error}=await client.auth.getSession();if(error)throw error;
- accountId=data?.session?.user?.id||null;if(!accountId)throw new Error('プレイヤーIDを取得できません');
+ accountId=data?.session?.user?.id||window.__SH_PLAYER_ACCOUNT_ID__||null;if(!accountId)throw new Error('プレイヤーIDを取得できません');
  window.__SH_PLAYER_CLOUD__=client;window.__SH_PLAYER_ACCOUNT_ID__=accountId;
  window.dispatchEvent(new Event('sh-player-account-ready'));
  return client;
