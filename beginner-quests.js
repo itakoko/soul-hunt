@@ -21,7 +21,7 @@ const CHARACTERS=[
  {id:'idora',name:'原初の母（イドーラ）',side:'hunter'}
 ];
 const defaults=()=>Object.fromEntries(QUESTS.map(q=>[q.id,0]));
-let client=null,accountId=null,progress=defaults(),tickets=0,claimed=false,loading=false,matchToken='none',sampled={cipher:0,hit:0,chairs:{},rescue:0,hp:null},lastError='';
+let client=null,accountId=null,progress=defaults(),tickets=0,claimed=false,loading=false,matchToken='none',sampled={cipher:0,hit:0,chairs:{},rescue:0,hp:null},lastError='',flushing=false;
 const pendingKey='soulHunt.beginnerQuestPending.v1';
 const pending=(()=>{try{const x=JSON.parse(localStorage.getItem(pendingKey)||'[]');return Array.isArray(x)?x:[];}catch(_){return [];}})();
 function persistPending(){try{localStorage.setItem(pendingKey,JSON.stringify(pending));}catch(_){}}
@@ -73,7 +73,9 @@ async function sendEvent(type,id=eventId(type)){
  await flushPending();
 }
 async function flushPending(){
- if(!pending.length)return;
+ if(!pending.length||flushing)return;
+ flushing=true;
+ try{
  const c=await getClient();
  while(pending.length){
   const item=pending[0];
@@ -83,6 +85,7 @@ async function flushPending(){
   pending.shift();persistPending();
  }
  updateUI();
+ }finally{flushing=false;}
 }
 async function claimReward(){
  if(loading||claimed||!allDone())return;
@@ -155,6 +158,5 @@ const oldStart=window.startMatch;
 if(typeof oldStart==='function'&&!oldStart.__shBeginnerQuestStart){const wrapped=function(){matchToken=eventId('match');sampled={cipher:0,hit:0,chairs:{},rescue:typeof S!=='undefined'?(Number(S._shRescuedAt)||0):0,hp:typeof S!=='undefined'?Number(S.hp):null};return oldStart.apply(this,arguments);};wrapped.__shBeginnerQuestStart=true;window.startMatch=wrapped;}
 const oldUpdate=window.update;
 if(typeof oldUpdate==='function'&&!oldUpdate.__shBeginnerQuestUpdate){const wrapped=function(){const result=oldUpdate.apply(this,arguments);try{sample();if(matchToken!=='none'&&typeof state!=='undefined'&&['win','lose','draw'].includes(state)){const token=matchToken;matchToken='none';sendEvent('match_finished',token+':finished').catch(()=>{});}}catch(e){}return result;};wrapped.__shBeginnerQuestUpdate=true;window.update=wrapped;}
-window.addEventListener('sh-player-account-ready',()=>{if(client)refresh().catch(()=>{});});
 if(!install())document.addEventListener('DOMContentLoaded',install,{once:true});
 })();
