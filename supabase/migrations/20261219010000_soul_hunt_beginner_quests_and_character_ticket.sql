@@ -1,10 +1,20 @@
 -- Beginner quests and one-time all-character unlock ticket.
 alter table public.soul_hunt_player_accounts
+  drop constraint if exists soul_hunt_player_accounts_equipped_survivor_character_check;
+alter table public.soul_hunt_player_accounts
   add column if not exists beginner_quest_progress jsonb not null default
     '{"match_finished":0,"cipher_completed":0,"rescue_completed":0,"heal_completed":0,"hunter_hit":0,"hunter_chair":0}'::jsonb,
   add column if not exists character_unlock_tickets integer not null default 0
     check (character_unlock_tickets >= 0),
   add column if not exists beginner_reward_claimed boolean not null default false;
+
+alter table public.soul_hunt_player_accounts
+  add constraint soul_hunt_player_accounts_equipped_survivor_character_check
+  check (equipped_survivor_character = any (array[
+    'itako'::text, 'gambler'::text, 'doctor'::text, 'mercenary'::text,
+    'traveler'::text, 'helper'::text, 'magician'::text, 'collector'::text,
+    'offense'::text, 'farmer'::text, 'dopagagi'::text
+  ]));
 
 create table if not exists private.soul_hunt_beginner_quest_events (
   user_id uuid not null references auth.users(id) on delete cascade,
