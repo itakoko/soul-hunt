@@ -15,7 +15,7 @@ test('AI pathfinding shares a collision grid within each simulation frame', () =
 });
 
 test('AI path grid is invalidated at the beginning of each simulation update', () => {
-  assert.match(source, /function update\(dt\)\{\s*aiPathGridFrame\+\+/);
+  assert.match(source, /function update\(dt\)\{\s*if\(state!=='play'\)return;\s*aiPathGridFrame\+\+/);
 });
 
 test('an individual survivor AI exception cannot abort updates for the remaining survivors', () => {
