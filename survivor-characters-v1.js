@@ -441,7 +441,7 @@ const AI_DECODE_HANDLERS=Object.freeze({
  farmer:(v,q,ctx)=>{ctx.multiplier*=.90;}
 });
 const AI_SKILL_HANDLERS=Object.freeze({
- dopagagi:(v,ctx)=>{const now=performance.now();if(v.decodeTarget&&!v.decodeTarget.done&&!v.soul&&v.shDopaBottleUses<3&&!(v.shDopaBottleUntil>now)&&Math.random()<Math.min(.08,Math.max(0,ctx.dt||0)*.08)){v.shDopaBottleUses=(v.shDopaBottleUses||0)+1;v.shDopaBottleUntil=now+12000;return true;}if(!v.decodeTarget||v.decodeTarget.done||v.soul||v.shDopaOverdriveCD>0)return false;v.shDopaOverdriveUntil=now+3000;v.shDopaOverdriveCD=28;v._shDopaReveal={x:v.x,y:v.y,until:now+3000};window.__shDopaHunterReveal=v._shDopaReveal;ctx.cooldown=28;return true;},
+ dopagagi:(v,ctx)=>{const now=performance.now(),target=v.ai?.decodeTarget||v.decodeTarget;if(target&&!target.done&&!v.soul&&(v.shDopaBottleUses||0)<3&&!(v.shDopaBottleUntil>now)&&Math.random()<Math.min(.08,Math.max(0,ctx.dt||0)*.08)){v.shDopaBottleUses=(v.shDopaBottleUses||0)+1;v.shDopaBottleUntil=now+12000;return true;}if(!target||target.done||v.soul||v.shDopaOverdriveCD>0)return false;v.shDopaOverdriveUntil=now+3000;v.shDopaOverdriveCD=28;v._shDopaReveal={x:v.x,y:v.y,until:now+3000};window.__shDopaHunterReveal=v._shDopaReveal;ctx.cooldown=28;return true;},
  itako:(v,ctx)=>{
   if(v.soul||!v.eq||(hunterVisual==='flab'&&HN.survivorSkillLocked)||(!ctx.useRangeChecks&&(ctx.autoSkillCD>0||!ctx.threat)))return false;
   const near=Number.isFinite(Number(ctx.near??ctx.bodyDist))?Number(ctx.near??ctx.bodyDist):Infinity,skillUse=Number.isFinite(Number(ctx.skillUse))?Number(ctx.skillUse):.5;
