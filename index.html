@@ -2813,7 +2813,7 @@ function updateFlabalooControlVisibility(){
   try{
     const hunter=(typeof playerRole!=='undefined' && playerRole==='hunter');
     document.body.classList.toggle('flabaloo-mode',hunter && typeof HN!=='undefined' && HN && HN.type==='flab');
-    if(!hunter) return;
+    if(!document.body.classList.contains('flabaloo-mode')) return;
     const nodes=document.querySelectorAll('button,.skill,.control,.action,.ability,.panel');
     nodes.forEach(el=>{
       const t=(el.textContent||'').replace(/\s+/g,'');
@@ -3256,11 +3256,14 @@ setInterval(()=>{if(typeof state==='undefined'||state!=='play')return;updateFlab
 (function(){
  const controlIds=['soul','act','skill','spirit','mirror','gate','interact','stoneBreak','gamblerGiveUp','hSoul','hSoulMove','hFormation','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];
  controlIds.forEach((id,index)=>{const el=document.getElementById(id);if(el){el.dataset.shControl=id;el.style.setProperty('--sh-control-index',String(index));}});
+ let lastPlaying=null,lastSurvivor=null;
  function syncMatchUI(){
   const playing=(typeof state!=='undefined'&&state==='play');
+  const isSurvivor=(typeof playerRole!=='undefined'&&playerRole==='survivor');
+  if(playing===lastPlaying&&isSurvivor===lastSurvivor)return;
+  lastPlaying=playing;lastSurvivor=isSurvivor;
   document.body.classList.toggle('soul-hunt-in-match',playing);
   const hp=document.getElementById('ui31-hp'), stamina=document.getElementById('ui31-soul');
-  const isSurvivor=(typeof playerRole!=='undefined'&&playerRole==='survivor');
   if(hp)hp.style.display=playing&&isSurvivor?'block':'none';
   if(stamina)stamina.style.display=playing&&isSurvivor?'block':'none';
   const oldHud=document.getElementById('hud');
@@ -6600,7 +6603,7 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
   wrapped.__shCurrentIdentityVTalentsWrapped=true;
   window.startMatch=wrapped;
  }
- setInterval(()=>{try{updateAftereffect();}catch(e){window.__shAftereffectError=String(e);}},100);
+ // updateAftereffect is already called by the main update wrapper; do not poll it a second time.
  // AIハンターの停滞回復：同じ障害物ルートに張り付いた場合、短い安全な迂回を試して経路を再構築する。
  const shOriginalAIMoveForRecovery=window.aiMoveSmart;
  if(typeof shOriginalAIMoveForRecovery==='function'&&!shOriginalAIMoveForRecovery.__shStuckRecoveryWrapped){
