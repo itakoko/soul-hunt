@@ -22,10 +22,20 @@ test('weak repeated small-loop positions are removed while additional pallets re
   assert.match(source, /\{x:2240,y:1180,w:24,h:140\}/);
 });
 
-test('windows and dropped pallets remain reusable without a repeat-vault cooldown', () => {
-  assert.doesNotMatch(source, /SH_VAULT_REPEAT_MS|shVaultReady|shVaultMark|__shCanUseVault|__shMarkVault/);
+test('AI survivors and player survivors can reuse windows and dropped pallets without a cooldown', () => {
+  assert.doesNotMatch(source, /aiObstacleUseAllowed|_shRecentVaults|now-q\\.at<28000/);
   assert.match(source, /function windowVaultInfo\(v\)/);
   assert.match(source, /function nearestDownPallet\(actor\)/);
+});
+
+test('AI healing excludes teammates currently in an active chase', () => {
+  assert.match(source, /const isBeingChased=t=>!!t&&\(Number\(t\._hitFleeTimer\)>0\|\|\(d\(t,HN\)<300&&\(HN\.attack>0\|\|HN\.attackRecovery>0\|\|t\.ai\?\.mode==='flee'\)\)\)/);
+  assert.match(source, /!isBeingChased\(t\)/);
+});
+
+test('AI hunter begins breaking a nearby dropped pallet', () => {
+  assert.match(source, /AI hunter prioritizes a nearby dropped pallet over circling it/);
+  assert.match(source, /b\.breaking=true;b\.breakElapsed=0;HN\.palletBreaking=b/);
 });
 
 test('vaulting survivors receive a slightly more forgiving attack hitbox', () => {
