@@ -8,6 +8,14 @@ alter table public.soul_hunt_player_accounts
     check (character_unlock_tickets >= 0),
   add column if not exists beginner_reward_claimed boolean not null default false;
 
+alter table public.soul_hunt_player_accounts
+  add constraint soul_hunt_player_accounts_equipped_survivor_character_check
+  check (equipped_survivor_character = any (array[
+    'itako'::text, 'gambler'::text, 'doctor'::text, 'mercenary'::text,
+    'traveler'::text, 'helper'::text, 'magician'::text, 'collector'::text,
+    'offense'::text, 'farmer'::text, 'dopagagi'::text
+  ]));
+
 create table if not exists private.soul_hunt_beginner_quest_events (
   user_id uuid not null references auth.users(id) on delete cascade,
   event_id text not null,
