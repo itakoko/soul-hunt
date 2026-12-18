@@ -22,13 +22,10 @@ test('weak repeated small-loop positions are removed while additional pallets re
   assert.match(source, /\{x:2240,y:1180,w:24,h:140\}/);
 });
 
-test('AI survivors avoid farming the same window or pallet while player vault controls remain available', () => {
-  assert.match(source, /function aiObstacleUseAllowed\(actor,obstacle\)/);
-  assert.match(source, /now-q\.at<28000/);
-  assert.match(source, /aiObstacleUseAllowed\(v,info\.window\)/);
-  assert.match(source, /aiObstacleUseAllowed\(actor,info\.found\.b\)/);
-  assert.match(source, /function windowVaultInfo\(v\)/);
-  assert.match(source, /function nearestDownPallet\(actor\)/);
+test('AI survivors and player survivors can reuse windows and dropped pallets without a cooldown', () => {
+  assert.doesNotMatch(source, /aiObstacleUseAllowed|_shRecentVaults|now-q\\.at<28000/);
+  assert.match(source, /function windowVaultInfo\\(v\\)/);
+  assert.match(source, /function nearestDownPallet\\(actor\\)/);
 });
 
 test('AI healing excludes teammates currently in an active chase', () => {
