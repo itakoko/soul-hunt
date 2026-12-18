@@ -33,3 +33,10 @@ test('Dopagagi skips calibration checks and applies stated interaction penalties
   assert.match(index, /rescuer\.rescueDuration=.*?1\.8:1\.5/);
   assert.match(characters, /shDopaBottlePenaltyUntil\)>now\)m\*=\.85/);
 });
+
+test('Dopagagi ability activations play a dedicated boost sound', () => {
+  assert.match(index, /dopagagiBoost\(\)\{noiseSweep\(\.28,\.075,520,4200\);glide\(165,1180,\.34,'sawtooth'/);
+  assert.match(characters, /useDopagagiBottle\(\)[\s\S]*?window\.soulHuntAudio\?\.play\('dopagagiBoost'\)/);
+  assert.match(characters, /shDopaPeekCD=25;window\.soulHuntAudio\?\.play\('dopagagiBoost'\)/);
+  assert.match(characters, /shDopaOverdriveCD=28;[\s\S]*?window\.soulHuntAudio\?\.play\('dopagagiBoost'\)/);
+});
