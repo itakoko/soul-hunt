@@ -1166,9 +1166,16 @@ function windowVaultInfo(v){
  if(dest.x<24||dest.x>M.w-24||dest.y<24||dest.y>M.h-24||block(dest.x,dest.y))return null;
  return {window:best,side,along,horizontal,dest,label:horizontal?(side<0?'窓を乗り越える ↓':'窓を乗り越える ↑'):(side<0?'窓を乗り越える →':'窓を乗り越える ←')};
 }
+function aiObstacleUseAllowed(actor,obstacle){
+ if(!actor?.ai||!obstacle)return true;
+ const now=performance.now();
+ const recent=(Array.isArray(actor.ai._shRecentVaults)?actor.ai._shRecentVaults:[]).filter(q=>now-q.at<28000);
+ if(recent.some(q=>q.obstacle===obstacle))return false;
+ recent.push({obstacle,at:now});actor.ai._shRecentVaults=recent.slice(-8);return true;
+}
 function beginWindowVault(v){
  if(state!=='play'||!v||v.down||v.soul||v.carried||v.vaulting)return false;
- const info=windowVaultInfo(v);if(!info)return false;
+ const info=windowVaultInfo(v);if(!info||!aiObstacleUseAllowed(v,info.window))return false;
  
  const defenseRank=window.__shGetPersonalityRank?.('survivor','left_0',v)||0;
  const defenseBonus=Number(v.hp)===1?([0,.06,.09,.12][defenseRank]||0):0;
@@ -1779,6 +1786,11 @@ function aiHunterDecision(dt){
   }).sort((x,y)=>x.score-y.score);
   const target=scored[0]?.v||survivors[0];
   const near=d(controlled,target);
+  // AI hunter prioritizes a nearby dropped pallet over circling it.
+  if(!HN.soul&&!HN.fourControl&&!HN.hunterVaulting&&!HN.palletBreaking){
+    const downBoard=boards.filter(b=>b.down&&!b.broken&&!b.falling&&!b.breaking).map(b=>({b,dist:d(controlled,boardCenter(b))})).filter(q=>q.dist<86).sort((x,y)=>x.dist-y.dist)[0];
+    if(downBoard){const b=downBoard.b;b.breaking=true;b.breakElapsed=0;HN.palletBreaking=b;if(HN.attackState){HN.attackState.phase='idle';HN.attackState.elapsed=0;HN.attackState.targetId=null;}return;}
+  }
   memory.lastTargetId=survivorId(target);memory.lastTargetUntil=1.8;
   if(HN.stun>0||HN.attack>0||HN.attackRecovery>0)return;
   if(near<=hunterNormalAttackRange()+12&&a.attackCD<=0){const dx=target.x-controlled.x,dy=target.y-controlled.y,l=Math.hypot(dx,dy)||1;HN.dirX=dx/l;HN.dirY=dy/l;if(hunterAttack()){a.attackCD=1.15;return;}}
@@ -3379,7 +3391,7 @@ window.__soulHuntPalletVaultHealV2=true;
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
 function nearestDownPallet(actor){if(state!=='play'||!actor||actor.down||actor.soul||actor.carried||actor.vaulting||actor.palletVaulting||actor.palletDropLock>0)return null;let best=null,bestDistance=Infinity;for(const b of boards){if(!b.down||b.broken||b.falling||b.breaking)continue;const c={x:b.x+b.w/2,y:b.y+b.h/2,horizontal:b.w>=b.h};const along=c.horizontal?Math.abs(actor.x-c.x):Math.abs(actor.y-c.y);const across=c.horizontal?Math.abs(actor.y-c.y):Math.abs(actor.x-c.x);if(along>52||across<18||across>68)continue;const distance=dist(actor,c);if(distance<bestDistance){bestDistance=distance;best={b,c};}}return best;}
 function palletVaultInfo(actor){const found=nearestDownPallet(actor);if(!found)return null;const b=found.b,c=found.c,horizontal=c.horizontal;const side=horizontal?Math.sign(actor.y-c.y):Math.sign(actor.x-c.x);if(!side)return null;const dest=horizontal?{x:actor.x,y:c.y-side*58}:{x:c.x-side*58,y:actor.y};if(block(dest.x,dest.y,actor))return null;return{found,dest,label:horizontal?(side>0?'板を乗り越える ↑':'板を乗り越える ↓'):(side>0?'板を乗り越える ←':'板を乗り越える →')};}
-function beginPalletVault(actor){const info=palletVaultInfo(actor);if(!info)return false;const b=info.found.b;const talentRank=window.__shGetPersonalityRank?.('survivor','left_2',actor)||0;const duration=.72*(1-.035*talentRank);actor.palletVaulting={board:b,sx:actor.x,sy:actor.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration,arc:0};actor.decodeTarget=null;actor.beingHealed=false;actor.selfHealing=false;if(typeof say==='function'&&actor===S)say('倒れた板を乗り越え中…');return true;}
+function beginPalletVault(actor){const info=palletVaultInfo(actor);if(!info||!aiObstacleUseAllowed(actor,info.found.b))return false;const b=info.found.b;const talentRank=window.__shGetPersonalityRank?.('survivor','left_2',actor)||0;const duration=.72*(1-.035*talentRank);actor.palletVaulting={board:b,sx:actor.x,sy:actor.y,ex:info.dest.x,ey:info.dest.y,elapsed:0,duration,arc:0};actor.decodeTarget=null;actor.beingHealed=false;actor.selfHealing=false;if(typeof say==='function'&&actor===S)say('倒れた板を乗り越え中…');return true;}
 window.nearestSoulHuntDownPallet=nearestDownPallet;window.beginSoulHuntPalletVault=beginPalletVault;
 window.updateSoulHuntPalletVaulting=function(dt){for(const actor of SURVIVORS()){const q=actor&&actor.palletVaulting;if(!q)continue;q.elapsed=Math.min(q.duration,q.elapsed+dt);const t=q.elapsed/q.duration,e=t*t*(3-2*t);actor.x=q.sx+(q.ex-q.sx)*e;actor.y=q.sy+(q.ey-q.sy)*e;q.arc=Math.sin(Math.PI*t)*24;if(t>=1){actor.x=q.ex;actor.y=q.ey;actor.palletVaulting=null;actor.vaultLand=.2;if(actor===S&&typeof say==='function')say('板を乗り越えました');}}};
 const btn=document.createElement('button');btn.id='sh-survivor-pallet-vault';btn.type='button';btn.textContent='板を乗り越える';Object.assign(btn.style,{display:'none',position:'fixed',left:'50%',bottom:'calc(178px + env(safe-area-inset-bottom))',transform:'translateX(-50%)',zIndex:47,width:'138px',height:'48px',borderRadius:'12px',background:'linear-gradient(145deg,#b77b42,#704326)',border:'2px solid #ffe1a8',color:'#fff',fontWeight:900,textShadow:'0 1px 3px #000',boxShadow:'0 4px 16px #0008',pointerEvents:'auto'});document.body.appendChild(btn);btn.addEventListener('click',()=>{if(!beginPalletVault(S)&&typeof say==='function')say('板の正面近くに移動してください');});setInterval(()=>{const info=palletVaultInfo(S);btn.style.display=playerRole==='survivor'&&info?'block':'none';if(info)btn.textContent=info.label;if(S&&S.palletVaulting)btn.style.display='none';},300);
@@ -4827,8 +4839,8 @@ window.soulHuntTeamState={
  getChairProgress(v){const c=chairOf(v);return c?Math.max(0,Math.min(60,Number(v.chairProgress)||0)):null;},
  getChairInAttack(originX,originY,dirX,dirY,maxRange,halfAngle,closeRadius){const len=Math.hypot(dirX,dirY)||1,fx=dirX/len,fy=dirY/len;return chairs.filter(ch=>!!ch.occupant).filter(ch=>{const dx=ch.x-originX,dy=ch.y-originY,dist=Math.hypot(dx,dy);if(!Number.isFinite(dist))return false;if(dist<=closeRadius)return true;const forward=dx*fx+dy*fy,side=Math.abs(dx*fy-dy*fx);return forward>=0&&forward<=maxRange&&side<=Math.max(5,forward*Math.tan(halfAngle));}).sort((a,b)=>Math.hypot(a.x-originX,a.y-originY)-Math.hypot(b.x-originX,b.y-originY))[0]||null;},
  getRescueTarget(v){const c=chairs.filter(q=>q.occupant&&q.occupant!==v).sort((a,b)=>d(v,a)-d(v,b))[0];if(!c)return null;const candidates=all().filter(a=>(a!==S||playerRole==='hunter')&&!a.down&&a.hp>0&&!a.escaped&&!a.carried&&(!a.rescueProgress||a===v)).sort((a,b)=>d(a,c)-d(b,c));if(!candidates.includes(v))return null;const primary=candidates[0];const primaryCaution=Number(primary?.ai?.profile?.traits?.caution)||.5;const primaryThreat=!!(primary&&((Number(primary._hitFleeTimer)||0)>0||(d(primary,HN)<(235+primaryCaution*55)&&HN.attackRecovery<=0)||(HN.attack>0&&d(primary,HN)<420)));const primaryStalled=!!(primary?.ai&&((Number(primary.ai._shPathStuck)||0)>.8||(Number(primary.ai._rescueNoProgress)||0)>1.5));if(primary===v&&primaryStalled)return null;if(primary!==v&&!((primaryThreat||primaryStalled)&&candidates[1]===v))return null;return{x:c.x,y:c.y,chairProgress:Number(c.occupant.chairProgress)||0,occupant:c.occupant,backup:primary!==v};},
- getHealTarget(v){const locked=v?.healingTarget;if(locked&&all().includes(locked)&&(locked.hp>0||locked.down)&&!locked.escaped&&!locked.carried&&!chairOf(locked)&&locked.beingHealed&&locked.healerId===v.id)return{x:locked.x,y:locked.y,target:locked};
- const q=all().filter(t=>t!==v&&!t.escaped&&!t.carried&&!chairOf(t)&&!t.selfHealing&&!t.beingHealed&&((t.down&&t.hp<=0)||(t.hp===1&&!t.down))).sort((a,b)=>{const priority=t=>t.down?0:1;return priority(a)-priority(b)||d(v,a)-d(v,b);})[0];if(!q||d(HN,v)<175)return null;return{x:q.x,y:q.y,target:q};},
+ getHealTarget(v){const isBeingChased=t=>!!t&&(Number(t._hitFleeTimer)>0||((HN.attack>0||HN.attackRecovery<=0)&&d(t,HN)<360));const locked=v?.healingTarget;if(locked&&all().includes(locked)&&(locked.hp>0||locked.down)&&!locked.escaped&&!locked.carried&&!chairOf(locked)&&locked.beingHealed&&locked.healerId===v.id&&!isBeingChased(locked))return{x:locked.x,y:locked.y,target:locked};
+ const q=all().filter(t=>t!==v&&!t.escaped&&!t.carried&&!chairOf(t)&&!t.selfHealing&&!t.beingHealed&&!isBeingChased(t)&&((t.down&&t.hp<=0)||(t.hp===1&&!t.down))).sort((a,b)=>{const priority=t=>t.down?0:1;return priority(a)-priority(b)||d(v,a)-d(v,b);})[0];if(!q||d(HN,v)<175)return null;return{x:q.x,y:q.y,target:q};},
  getDownStatus(v){const c=chairOf(v);if(c){const duration=60*(v.role==='traveler'?1.1:1);return{kind:'chair',progress:Math.max(0,Math.min(duration,v.chairProgress||0)),remaining:Math.max(0,duration-(v.chairProgress||0)),next:Math.max(0,30-(v.chairProgress||0))};}if(v.down)return{kind:v.selfHealing?'self':v.beingHealed?'ally':'down',progress:v.selfHealing?v.healProgress||0:v.beingHealed?v.healProgress||0:0,remaining:v.selfHealing?Math.max(0,20-(v.healProgress||0)):v.beingHealed?Math.max(0,12-(v.healProgress||0)):20};return null;},
  getHunterObjective(){if(carried){const ch=near(HN,chairs.filter(q=>!q.occupant));return ch?{kind:'chair',x:ch.x,y:ch.y}:null;}const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q)));return v?{kind:'pickup',x:v.x,y:v.y,target:v}:null;},
  getHunterChairTarget(){const ch=near(HN,chairs.filter(q=>!q.occupant));return ch?{x:ch.x,y:ch.y}:null;},
