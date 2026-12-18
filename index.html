@@ -703,7 +703,7 @@ const SURVIVOR_INFO={
  itako:{name:'いたこ',lore:'廃病院に残された声を聞き続ける霊媒師。魂を分離して霊を集め、仲間の道を切り開く。',buff:'魂の探索・霊の収集が得意。',debuff:'魂力を使い切ると本体へ戻される。'},
  gambler:{name:'ギャンブラー',lore:'運命を賭けて仲間を救おうとする勝負師。成功を積み重ねるほど力を増す。',buff:'賭けに成功すると能力が恒久強化。',debuff:'失敗すると一時的に移動・魂力効率が低下。'},
  doctor:{name:'医師',lore:'閉鎖された研究棟で負傷者を治療していた医師。最後の鎮静剤を自分のために使う決断をした。',buff:'負傷中に鎮静剤で最大4回、0.5 HPずつ自己回復。解読速度+5%。',debuff:'治療中も移動できるが、移動すると治療が中断され進行がリセット。移動速度-5%。'},
- mercenary:{name:'傭兵',lore:'崩壊した施設の警備を担っていた元傭兵。壁際を利用した短距離機動で追跡を振り切る。',buff:'壁沿いで肘当てを使い前方へ高速ダッシュ。被弾後2.5秒は移動速度+18%。',debuff:'肘当ては3回限り。暗号解読速度-15%。'}
+ mercenary:{name:'傭兵',lore:'崩壊した施設の警備を担っていた元傭兵。壁際を利用した短距離機動で追跡を振り切る。',buff:'壁沿いで肘当てを使い前方へ高速ダッシュ。被弾後2.5秒は移動速度+18%。',debuff:'肘当ては3回限り。暗号解読速度-15%。'},
  dopagagi:{name:'ドパガギ（ノア・ショート）',lore:'歯車と火花に夢中な少年。退屈な反復作業が苦手で、確認手順を飛ばしてでも暗号機を一気に完成させようとする。報酬よりも、騒がしく忙しい場所に惹かれて屋敷の招待を受けた。',buff:'通常解読速度+45%。エナジー小瓶：追加+45%を12秒間、3回使用可能。オーバードライブ：追加+90%を3秒間、CT28秒。魂の覗き見：魂化中に最も近いハンターの方角を5秒間表示、CT25秒。解読チェック免除。',debuff:'負傷中・ロケットチェア付近・ハンター接近中は解読速度+10%に低下。板・窓操作速度-15%、救助時間+20%。魂化中に本体が攻撃されると帰還後の硬直が延長。'}
 };
 window.SOUL_HUNT_BALANCE={
@@ -3939,7 +3939,7 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
  setInterval(()=>{try{update();}catch(e){window.__shMissingIdentityVTalentsError=String(e);}},100);
 })();
 </script>
-<script src="./survivor-characters-v1.js?v=20261218-22"></script>
+<script src="./survivor-characters-v1.js?v=20261219-1"></script>
 <script src="./hunter-characters-v1.js?v=20261215-10"></script>
 <script src="./idora.js?v=20261213-1"></script>
 
@@ -7049,6 +7049,7 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
  window.__shDecodeProgress=function(actor,machine,amount,dt,isPlayer){
   if(!actor||!machine)return Math.min(100,(Number(machine&&machine.p)||0)+(Number(amount)||0));
   const current=Math.max(0,Math.min(100,Number(machine.p)||0));
+  if((isPlayer&&playerRole==='survivor'&&survivorVisual==='dopagagi')||actor.role==='dopagagi')return Math.min(100,current+(Number(amount)||0));
   if(isPlayer){
    if(active&&active.actor===actor&&active.machine===machine){
     if(actor.decodeTarget!==machine||actor.soul||actor.down||Math.hypot(input.x,input.y)>.08){hide();actor._shDecodeCheckPending=false;actor._shDecodeCheckNext=now()+7000;}
