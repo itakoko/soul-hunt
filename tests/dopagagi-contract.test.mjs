@@ -14,6 +14,17 @@ test('Dopagagi is registered as a purchasable survivor', () => {
   assert.match(migration, /clue_fragments >= 3508/);
 });
 
+test('Dopagagi appears in the survivor encyclopedia with current ability details', () => {
+  const bookStart = index.indexOf("const chars=[");
+  const bookEnd = index.indexOf("const grid=overlay.querySelector('#sh-encyclopedia-grid')", bookStart);
+  assert.ok(bookStart >= 0 && bookEnd > bookStart, 'encyclopedia character list must exist');
+  const book = index.slice(bookStart, bookEnd);
+  assert.match(book, /name:'⚡ ドパガキ（ノア・ショート）'/);
+  assert.match(book, /エナジー小瓶：追加\+45%・12秒・最大3回/);
+  assert.match(book, /オーバードライブ：追加\+90%・3秒・クールタイム28秒/);
+  assert.match(book, /魂の覗き見/);
+});
+
 test('Dopagagi decode bonuses and time windows are present', () => {
   assert.match(index, /dopagagi:1\.45/);
   assert.match(characters, /S\.shDopaBottleUntil=now\+12000/);
