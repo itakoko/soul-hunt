@@ -164,6 +164,36 @@
       } catch (_) {}
 
       const mapped = rows.map(mapAccount);
+      // Keep the one-time local AI launch purchase when the cloud seed predates
+      // the survivor-purchase migration. Cloud-owned purchases remain authoritative
+      // and are unioned rather than overwritten.
+      let launchSeed = [];
+      try {
+        const backup = JSON.parse(localStorage.getItem(BACKUP_KEY) || 'null');
+        if (backup && Array.isArray(backup.accounts)) launchSeed = backup.accounts;
+      } catch (_) {}
+      const seedById = new Map(launchSeed.map(account => [account.id, account]));
+      const initialSurvivors = new Set(['itako','gambler','doctor','mercenary']);
+      mapped.forEach(account => {
+        const seed = seedById.get(account.id);
+        if (!seed) return;
+        account.inventory = account.inventory || {};
+        account.inventory.characters = account.inventory.characters || {};
+        const cloudOwned = Array.isArray(account.inventory.characters.survivor)
+          ? account.inventory.characters.survivor : [];
+        const seedOwned = Array.isArray(seed.inventory?.characters?.survivor)
+          ? seed.inventory.characters.survivor : [];
+        const launchOwned = seedOwned.filter(id => !initialSurvivors.has(id));
+        account.inventory.characters.survivor = Array.from(new Set([...cloudOwned, ...launchOwned]));
+        account.equipped = account.equipped || {};
+        const seedEquipped = seed.equipped?.survivorCharacter;
+        if (launchOwned.includes(seedEquipped) &&
+            account.inventory.characters.survivor.includes(seedEquipped)) {
+          account.equipped.survivorCharacter = seedEquipped;
+        } else if (!account.inventory.characters.survivor.includes(account.equipped.survivorCharacter)) {
+          account.equipped.survivorCharacter = launchOwned[0] || cloudOwned[0] || 'itako';
+        }
+      });
       api.accounts.splice(0, api.accounts.length, ...mapped);
       if (typeof api.save === 'function') api.save();
 
