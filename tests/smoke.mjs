@@ -209,7 +209,19 @@ async function checkNewSurvivors() {
     activeAiEquipped: (window.SoulHuntAIAccounts?.getActive?.() || [])
       .filter(item => item.role === "survivor")
       .every(item => ["traveler","helper","magician","collector","offense","farmer"].includes(item.entity?.role) &&
-        (item.account.inventory?.characters?.survivor || []).includes(item.entity.role))
+        (item.account.inventory?.characters?.survivor || []).includes(item.entity.role)),
+    invalidAiAccounts: (window.SoulHuntAIAccounts?.accounts || []).filter(account => {
+      const owned = account.inventory?.characters?.survivor || [];
+      return !["traveler","helper","magician","collector","offense","farmer"].some(id => owned.includes(id)) ||
+        !["traveler","helper","magician","collector","offense","farmer"].includes(account.equipped?.survivorCharacter) ||
+        !owned.includes(account.equipped?.survivorCharacter);
+    }).slice(0, 8).map(account => ({
+      id: account.id, clues: account.clueFragments, owned: account.inventory?.characters?.survivor,
+      equipped: account.equipped?.survivorCharacter, history: account.history?.[0]
+    })),
+    activeSurvivors: (window.SoulHuntAIAccounts?.getActive?.() || [])
+      .filter(item => item.role === "survivor")
+      .map(item => ({id:item.account?.id, role:item.entity?.role, owned:item.account?.inventory?.characters?.survivor}))
   }));
   if (!state.lore.includes("オフェンス") || state.clues !== 0 ||
       !ids.every(id => state.owned.includes(id)) ||
