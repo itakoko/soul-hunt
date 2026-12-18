@@ -167,3 +167,14 @@ test('in-match diagnostics record frame, update, draw, long-task, and timer drif
   assert.match(source, /updateMsMax=Math\.max\(perf\.updateMsMax,updateCost\)/);
   assert.match(source, /drawMsMax=Math\.max\(perf\.drawMsMax,drawCost\)/);
 });
+
+
+test('aftereffect is updated by the main match tick without a duplicate 100ms polling timer', () => {
+  assert.match(source, /updateAftereffect\(\);updateStreetSweeper\(\);updateMutualSupport\(\)/);
+  assert.doesNotMatch(source, /setInterval\(\(\)=>\{try\{updateAftereffect\(\)/);
+});
+
+test('Flab-only control scan is skipped for other hunters and unchanged match HUD state', () => {
+  assert.match(source, /if\(!document\.body\.classList\.contains\('flabaloo-mode'\)\) return;/);
+  assert.match(source, /if\(playing===lastPlaying&&isSurvivor===lastSurvivor\)return;/);
+});
