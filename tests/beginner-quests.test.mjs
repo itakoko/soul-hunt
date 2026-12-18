@@ -15,7 +15,7 @@ test('beginner quests expose the six gameplay milestones and persistent account 
   assert.match(index, /初心者クエスト・キャラクター解放チケット/);
   assert.match(quests, /record_soul_hunt_beginner_quest_event/);
   assert.match(migration, /beginner_quest_progress jsonb/);
-  assert.match(migration, /equipped_survivor_character_check[\\s\\S]*dopagagi/);
+  assert.match(migration, /equipped_survivor_character_check[\s\S]*dopagagi/);
 });
 
 test('final reward grants a single ticket only after all milestones', () => {
