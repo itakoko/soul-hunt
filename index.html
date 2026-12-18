@@ -3939,7 +3939,7 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
  setInterval(()=>{try{update();}catch(e){window.__shMissingIdentityVTalentsError=String(e);}},100);
 })();
 </script>
-<script src="./survivor-characters-v1.js?v=20261219-1"></script>
+<script src="./survivor-characters-v1.js?v=20261219-2"></script>
 <script src="./hunter-characters-v1.js?v=20261215-10"></script>
 <script src="./idora.js?v=20261213-1"></script>
 
@@ -5452,7 +5452,8 @@ body.soul-hunt-in-match #sh-audio-open{opacity:.82}
   gamblerWin(){[659.25,830.61,987.77,1318.51].forEach((f,i)=>tone(f,.16,'sine',.065,.006,.11));glide(520,1320,.25,'triangle',.035,.02,.18);}, 
   gamblerLose(){glide(480,210,.24,'triangle',.065,.008,.18);tone(310,.14,'sine',.035,.025,.10);}, 
   doctorHeal(){noiseSweep(.32,.025,900,2400);tone(659.25,.22,'sine',.055,.035,.16);tone(880,.28,'sine',.045,.09,.18);}, 
-  mercDash(){noiseSweep(.22,.105,3800,420);glide(260,880,.20,'sawtooth',.045,.004,.13);}, 
+  mercDash(){noiseSweep(.22,.105,3800,420);glide(260,880,.20,'sawtooth',.045,.004,.13);},
+  dopagagiBoost(){noiseSweep(.28,.075,520,4200);glide(165,1180,.34,'sawtooth',.052,.006,.20);glide(330,1480,.22,'triangle',.032,.018,.15);tone(659.25,.11,'sine',.035,.008,.08);tone(987.77,.16,'sine',.028,.025,.11);}, 
   ivyPossess(){noiseSweep(.30,.045,420,1900);glide(180,390,.28,'triangle',.065,.025,.20);tone(587.33,.22,'sine',.035,.055,.14);}, 
   ivyDepend(){tone(440,.10,'sine',.045,.006,.07);tone(440,.10,'sine',.045,.006,.07);glide(360,540,.26,'triangle',.045,.04,.17);}, 
   ivyStone(){noiseSweep(.12,.07,3000,520);glide(410,170,.18,'triangle',.08,.004,.13);tone(740,.13,'sine',.035,.012,.09);}, 
