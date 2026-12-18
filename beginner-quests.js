@@ -140,23 +140,21 @@ function install(){
 }
 function sample(){
  if(typeof state!=='string'||state!=='play')return;
- const cipher=typeof window.ciphersDoneCount==='function'?Number(window.ciphersDoneCount()):null;
+ const cipher=typeof ciphersDoneCount==='function'?Number(ciphersDoneCount()):null;
  if(Number.isFinite(cipher)&&cipher>sampled.cipher){for(let i=sampled.cipher;i<cipher;i++)if(typeof playerRole==='undefined'||playerRole==='survivor')sendEvent('cipher_completed').catch(()=>{});sampled.cipher=cipher;}
- if(typeof playerRole!=='undefined'&&playerRole==='hunter'&&window.HN){const hits=Number(window.HN.hitCount)||0;if(hits>sampled.hit){for(let i=sampled.hit;i<hits;i++)sendEvent('hunter_hit').catch(()=>{});sampled.hit=hits;}}
- if(typeof playerRole!=='undefined'&&playerRole==='survivor'&&window.S){
-  const rescue=Number(window.S._shRescuedAt)||0;if(rescue>sampled.rescue){sampled.rescue=rescue;sendEvent('rescue_completed').catch(()=>{});}
-  const hp=Number(window.S.hp);if(sampled.hp!==null&&hp>sampled.hp)sendEvent('heal_completed').catch(()=>{});sampled.hp=hp;
+ if(typeof playerRole!=='undefined'&&playerRole==='hunter'&&typeof HN!=='undefined'&&HN){const hits=Number(HN.hitCount)||0;if(hits>sampled.hit){for(let i=sampled.hit;i<hits;i++)sendEvent('hunter_hit').catch(()=>{});sampled.hit=hits;}}
+ if(typeof playerRole!=='undefined'&&playerRole==='survivor'&&typeof S!=='undefined'&&S){
+  const rescue=Number(S._shRescuedAt)||0;if(rescue>sampled.rescue){sampled.rescue=rescue;sendEvent('rescue_completed').catch(()=>{});}
+  const hp=Number(S.hp);if(sampled.hp!==null&&hp>sampled.hp)sendEvent('heal_completed').catch(()=>{});sampled.hp=hp;
  }
  if(typeof playerRole!=='undefined'&&playerRole==='hunter'&&window.soulHuntTeamState){
   const roster=window.soulHuntTeamState.survivors||[];roster.forEach(v=>{const id=String(v.id);if(v.chair&&!sampled.chairs[id])sendEvent('hunter_chair').catch(()=>{});sampled.chairs[id]=!!v.chair;});
  }
 }
 const oldStart=window.startMatch;
-if(typeof oldStart==='function'&&!oldStart.__shBeginnerQuestStart){const wrapped=function(){matchToken=eventId('match');sampled={cipher:0,hit:0,chairs:{},rescue:0,hp:typeof S!=='undefined'?Number(S.hp):null};return oldStart.apply(this,arguments);};wrapped.__shBeginnerQuestStart=true;window.startMatch=wrapped;}
-const oldResult=window.showResult;
-if(typeof oldResult==='function'&&!oldResult.__shBeginnerQuestResult){const wrapped=function(){if(matchToken!=='none'){const token=matchToken;matchToken='none';sendEvent('match_finished',token+':finished').catch(()=>{});}return oldResult.apply(this,arguments);};wrapped.__shBeginnerQuestResult=true;window.showResult=wrapped;}
+if(typeof oldStart==='function'&&!oldStart.__shBeginnerQuestStart){const wrapped=function(){matchToken=eventId('match');sampled={cipher:0,hit:0,chairs:{},rescue:typeof S!=='undefined'?(Number(S._shRescuedAt)||0):0,hp:typeof S!=='undefined'?Number(S.hp):null};return oldStart.apply(this,arguments);};wrapped.__shBeginnerQuestStart=true;window.startMatch=wrapped;}
 const oldUpdate=window.update;
-if(typeof oldUpdate==='function'&&!oldUpdate.__shBeginnerQuestUpdate){const wrapped=function(){const result=oldUpdate.apply(this,arguments);try{sample();}catch(e){}return result;};wrapped.__shBeginnerQuestUpdate=true;window.update=wrapped;}
+if(typeof oldUpdate==='function'&&!oldUpdate.__shBeginnerQuestUpdate){const wrapped=function(){const result=oldUpdate.apply(this,arguments);try{sample();if(matchToken!=='none'&&typeof state!=='undefined'&&['win','lose','draw'].includes(state)){const token=matchToken;matchToken='none';sendEvent('match_finished',token+':finished').catch(()=>{});}}catch(e){}return result;};wrapped.__shBeginnerQuestUpdate=true;window.update=wrapped;}
 window.addEventListener('sh-player-account-ready',()=>{if(client)refresh().catch(()=>{});});
 if(!install())document.addEventListener('DOMContentLoaded',install,{once:true});
 })();
