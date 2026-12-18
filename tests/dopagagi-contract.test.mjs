@@ -24,7 +24,7 @@ test('Dopagagi decode bonuses and time windows are present', () => {
   assert.match(characters, /ctx\.multiplier\+=\.45/);
   assert.match(characters, /ctx\.multiplier\+=\.90/);
   assert.match(characters, /v\.ai\.dopaHunterDirection/);
-  assert.match(characters, /cps\.some\(q=>Math\.hypot\(S\.sx-q\.x,S\.sy-q\.y\)<180\)m\*=\.90/);
+  assert.match(characters, /cps\.some\(q=>Math\.hypot\(S\.sx-q\.x,S\.sy-q\.y\)<180\)\)m\*=\.90/);
 });
 
 test('Dopagagi skips calibration checks and applies stated interaction penalties', () => {
