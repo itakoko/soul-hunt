@@ -24,8 +24,8 @@ test('weak repeated small-loop positions are removed while additional pallets re
 
 test('AI survivors and player survivors can reuse windows and dropped pallets without a cooldown', () => {
   assert.doesNotMatch(source, /aiObstacleUseAllowed|_shRecentVaults|now-q\\.at<28000/);
-  assert.match(source, /function windowVaultInfo\\(v\\)/);
-  assert.match(source, /function nearestDownPallet\\(actor\\)/);
+  assert.match(source, /function windowVaultInfo\(v\)/);
+  assert.match(source, /function nearestDownPallet\(actor\)/);
 });
 
 test('AI healing excludes teammates currently in an active chase', () => {
