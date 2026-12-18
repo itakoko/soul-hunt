@@ -6,7 +6,7 @@ const QUESTS=[
  {id:'match_finished',name:'試合を3回完了する',desc:'サバイバー・ハンターどちらの陣営でも達成できます。',goal:3},
  {id:'cipher_completed',name:'暗号機を1台完成させる',desc:'サバイバー陣営で暗号機を完成させましょう。',goal:1},
  {id:'rescue_completed',name:'仲間を1回救助する',desc:'ロケットチェアに拘束された仲間を救助しましょう。',goal:1},
- {id:'heal_completed',name:'仲間または自分を1回治療する',desc:'治療を最後まで完了させましょう。',goal:1},
+ {id:'heal_completed',name:'自分を1回治療する',desc:'負傷またはダウン状態から回復しましょう。',goal:1},
  {id:'hunter_hit',name:'ハンターで攻撃を1回命中させる',desc:'ハンター陣営でサバイバーに攻撃を当てましょう。',goal:1},
  {id:'hunter_chair',name:'ハンターで1回拘束する',desc:'ダウンしたサバイバーをロケットチェアに拘束しましょう。',goal:1}
 ];
