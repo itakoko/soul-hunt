@@ -1832,7 +1832,7 @@ if(playerRole==='survivor'&&S.decodeTarget){
  if(S.soul||S.hitStun>0||movingForDecode||decoding.done||d(S,decoding)>=75||Number(decoding._shSealedUntil||0)>performance.now()/1000){
    S.decodeTarget=null;
  }else{
-   const bal=window.SOUL_HUNT_BALANCE.survivor;const effectiveDecodeRate=playerDecodeRateMultiplier();decoding.p=Math.min(100,(Number(decoding.p)||0)+(100/bal.decodeBaseSeconds)*effectiveDecodeRate*dt);
+   const bal=window.SOUL_HUNT_BALANCE.survivor;const effectiveDecodeRate=playerDecodeRateMultiplier();decoding.p=window.__shDecodeProgress(S,decoding,(100/bal.decodeBaseSeconds)*effectiveDecodeRate*dt,dt,true);
    if(decoding.p>=100){decoding.p=100;decoding.done=true;S.decodeTarget=null;grantWellEarned(S);say('暗号機完成！');}
  }
 }
@@ -2100,7 +2100,7 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
       const spirit=spirits.find(q=>!q.got&&d({x:A.x,y:A.y},q)<55 && A.en>7);
       if(spirit){spirit.got=true;A.have.push(spirit.t);A.eq=spirit.t;A.en=Math.max(0,A.en-7);}
       const q=a.mode==='decode'?((a.decodeTarget&&!a.decodeTarget.done)?a.decodeTarget:cps.filter(z=>!z.done).sort((u,v)=>Math.hypot(A.x-u.x,A.y-u.y)-Math.hypot(A.x-v.x,A.y-v.y))[0]):null;
-      if(q&&d(A,q)<82&&Number(q._shSealedUntil||0)<=performance.now()/1000){const bal=window.SOUL_HUNT_BALANCE.survivor;const rate=bal.decodeRate[characterId]||1,decodeContext={multiplier:1,now:performance.now()};if(runtime&&characterId)runtime.invokeFor('survivor',characterId,'aiDecode',A,q,decodeContext);let characterDecode=decodeContext.multiplier;if(Number(A.shSupportDecodeUntil)>decodeContext.now&&characterId!=='helper')characterDecode*=1.10;q.p=Math.min(100,(q.p||0)+(100/bal.decodeBaseSeconds)*dt*rate*characterDecode*(A.aiPersonalityEffects?.decode||1)*(window.__shHunterDecodePenalty||1)*((Number(A.hp)===1&&!A.down)?([1,.97,.96,.95][Number(window.__shHunterDeteriorateRank)||0]||1):1)*(window.__shMiddleDecode||1));if(q.p>=100){q.p=100;q.done=true;grantWellEarned(A);if(a.decodeTarget===q)a.decodeTarget=null;}}
+      if(q&&d(A,q)<82&&Number(q._shSealedUntil||0)<=performance.now()/1000){const bal=window.SOUL_HUNT_BALANCE.survivor;const rate=bal.decodeRate[characterId]||1,decodeContext={multiplier:1,now:performance.now()};if(runtime&&characterId)runtime.invokeFor('survivor',characterId,'aiDecode',A,q,decodeContext);let characterDecode=decodeContext.multiplier;if(Number(A.shSupportDecodeUntil)>decodeContext.now&&characterId!=='helper')characterDecode*=1.10;q.p=window.__shDecodeProgress(A,q,(100/bal.decodeBaseSeconds)*dt*rate*characterDecode*(A.aiPersonalityEffects?.decode||1)*(window.__shHunterDecodePenalty||1)*((Number(A.hp)===1&&!A.down)?([1,.97,.96,.95][Number(window.__shHunterDeteriorateRank)||0]||1):1)*(window.__shMiddleDecode||1),dt,false);if(q.p>=100){q.p=100;q.done=true;grantWellEarned(A);if(a.decodeTarget===q)a.decodeTarget=null;}}
       if(a.mode==='gate'&&ciphersReady()&&d(A,nearestGateTo(A))<120){if((Number(A.gate)||0)<100){A.gate=Math.min(100,(Number(A.gate)||0)+6.25*dt);if(A.gate>=100){A.gate=100;A.gateOpened=true;}}else{A.escaped=true;A.alive=false;}}
     }
   }
@@ -7003,3 +7003,74 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
 
 <script src="./story-archive.js?v=20261217-2"></script>
 
+
+<script id="soul-hunt-identityv-decode-check-v1">
+(function(){
+ 'use strict';
+ if(window.__shIdentityVDecodeCheckV1)return;
+ window.__shIdentityVDecodeCheckV1=true;
+ const style=document.createElement('style');
+ style.textContent=`
+ #sh-decode-check{position:fixed;z-index:120;left:50%;top:50%;transform:translate(-50%,-50%);width:min( min(82vw,420px),calc(100vw - 28px));padding:16px 14px 14px;border:1px solid #d9c18a;border-radius:14px;background:linear-gradient(145deg,#171c27f5,#080b12f5);box-shadow:0 12px 38px #000b;color:#fff;text-align:center;display:none;box-sizing:border-box;touch-action:manipulation}
+ #sh-decode-check .shdc-title{font-weight:800;font-size:16px;letter-spacing:.08em;margin-bottom:7px}
+ #sh-decode-check .shdc-sub{font-size:12px;color:#d9d4c6;margin-bottom:12px}
+ #sh-decode-check .shdc-track{height:28px;border-radius:8px;background:#343a46;position:relative;overflow:hidden;border:1px solid #ffffff55}
+ #sh-decode-check .shdc-zone{position:absolute;left:68%;width:13%;top:0;bottom:0;background:#4bbd83aa;border-left:2px solid #a7ffd0;border-right:2px solid #a7ffd0}
+ #sh-decode-check .shdc-marker{position:absolute;left:0;top:2px;bottom:2px;width:5px;border-radius:4px;background:#fff4bd;box-shadow:0 0 9px #ffe7a0;will-change:transform}
+ #sh-decode-check .shdc-hit{width:100%;margin-top:12px;min-height:46px;border:0;border-radius:10px;background:#b98b48;color:#17120a;font-size:16px;font-weight:800;touch-action:manipulation}
+ #sh-decode-check .shdc-hit:active{filter:brightness(1.18);transform:scale(.99)}
+ #sh-decode-check .shdc-time{font-size:11px;color:#c4c9d2;margin-top:8px}
+ @media(max-height:500px){#sh-decode-check{top:48%;padding:10px 12px}#sh-decode-check .shdc-title{font-size:14px;margin-bottom:4px}#sh-decode-check .shdc-sub{margin-bottom:7px}#sh-decode-check .shdc-hit{min-height:40px;margin-top:8px}}
+ `;
+ document.head.appendChild(style);
+ const panel=document.createElement('section');panel.id='sh-decode-check';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','解読チェック');
+ panel.innerHTML='<div class="shdc-title">解読チェック</div><div class="shdc-sub">白い針が緑の範囲に来たらタップ！</div><div class="shdc-track"><div class="shdc-zone"></div><div class="shdc-marker"></div></div><button type="button" class="shdc-hit">判定する</button><div class="shdc-time">制限時間 3.5秒</div>';
+ document.body.appendChild(panel);
+ const marker=panel.querySelector('.shdc-marker'),hit=panel.querySelector('.shdc-hit'),timeLabel=panel.querySelector('.shdc-time');
+ let active=null;
+ const now=()=>performance.now();
+ function hide(){panel.style.display='none';active=null;}
+ function resolve(success){
+  if(!active)return;
+  const q=active.machine,actor=active.actor;
+  if(success){q.p=Math.min(100,(Number(q.p)||0)+1.2);actor._shDecodePerfectCount=(actor._shDecodePerfectCount||0)+1;if(actor===S&&typeof say==='function')say('解読チェック成功！ 解読進捗 +1.2%');}
+  else{q.p=Math.max(0,(Number(q.p)||0)-2.5);q._shDecodeNoiseUntil=now()+4500;q._shDecodeNoiseX=q.x;q._shDecodeNoiseY=q.y;if(actor===S&&typeof say==='function')say('解読チェック失敗！進捗が後退し、ハンターに通知されました');}
+  actor._shDecodeCheckPending=false;actor._shDecodeCheckNext=now()+(success?10500:8500)+Math.random()*6500;
+  hide();
+ }
+ function open(actor,machine){
+  if(active)return false;
+  active={actor,machine,started:now()};
+  panel.style.display='block';
+  return true;
+ }
+ hit.addEventListener('pointerdown',e=>{e.preventDefault();if(!active)return;const elapsed=(now()-active.started)%1400;const pos=elapsed/1400;resolve(pos>=.68&&pos<=.81);});
+ window.__shDecodeProgress=function(actor,machine,amount,dt,isPlayer){
+  if(!actor||!machine)return Math.min(100,(Number(machine&&machine.p)||0)+(Number(amount)||0));
+  const current=Math.max(0,Math.min(100,Number(machine.p)||0));
+  if(isPlayer){
+   if(active&&active.actor===actor&&active.machine===machine){
+    if(actor.decodeTarget!==machine||actor.soul||actor.down||Math.hypot(input.x,input.y)>.08){hide();actor._shDecodeCheckPending=false;actor._shDecodeCheckNext=now()+7000;}
+    else{const left=Math.max(0,3500-(now()-active.started));timeLabel.textContent='制限時間 '+(left/1000).toFixed(1)+'秒';if(left<=0)resolve(false);return current;}
+   }
+   if(!actor._shDecodeCheckNext)actor._shDecodeCheckNext=now()+9000+Math.random()*7000;
+   if(now()>=actor._shDecodeCheckNext&&!actor._shDecodeCheckPending){actor._shDecodeCheckPending=true;open(actor,machine);return current;}
+   if(actor._shDecodeCheckPending)return current;
+   return Math.min(100,current+(Number(amount)||0));
+  }
+  actor._shDecodeElapsed=(Number(actor._shDecodeElapsed)||0)+(Number(dt)||0);
+  if(!actor._shDecodeCheckNext)actor._shDecodeCheckNext=actor._shDecodeElapsed+10+Math.random()*7;
+  if(actor._shDecodeElapsed>=actor._shDecodeCheckNext){
+   const personality=Number(actor.aiPersonalityEffects?.decodeCheck)||0;
+   const chance=Math.max(.68,Math.min(.96,.86+personality));
+   if(Math.random()<chance){machine.p=Math.min(100,current+1.0);actor._shDecodePerfectCount=(actor._shDecodePerfectCount||0)+1;}
+   else{machine.p=Math.max(0,current-1.5);machine._shDecodeNoiseUntil=now()+3500;machine._shDecodeNoiseX=machine.x;machine._shDecodeNoiseY=machine.y;}
+   actor._shDecodeCheckNext=actor._shDecodeElapsed+10+Math.random()*8;
+  }
+  return Math.min(100,Math.max(0,Number(machine.p)||0)+(Number(amount)||0));
+ };
+ const oldStart=window.startMatch;
+ if(typeof oldStart==='function'&&!oldStart.__shDecodeCheckWrapped){const wrapped=function(){hide();return oldStart.apply(this,arguments);};wrapped.__shDecodeCheckWrapped=true;window.startMatch=wrapped;}
+ window.__shCloseDecodeCheck=hide;
+})();
+</script>
