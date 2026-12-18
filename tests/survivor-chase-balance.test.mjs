@@ -14,11 +14,9 @@ test('survivor and hunter movement are gently rebalanced through shared constant
   assert.match(source, /const hunterBalance=window\.SOUL_HUNT_BALANCE\.hunter;const speed=HN\.fourActive\?hunterBalance\.boostMove/);
 });
 
-test('two new window loops and three additional pallets are present in the map', () => {
-  assert.match(source, /追加チェイスポジションA/);
-  assert.match(source, /追加チェイスポジションB/);
-  assert.match(source, /\{x:990,y:680,w:90,h:44\}/);
-  assert.match(source, /\{x:570,y:1120,w:90,h:44\}/);
+test('weak repeated small-loop positions are removed while additional pallets remain', () => {
+  assert.doesNotMatch(source, /追加チェイスポジションA|追加チェイスポジションB/);
+  assert.doesNotMatch(source, /\{x:990,y:680,w:90,h:44\}|\{x:570,y:1120,w:90,h:44\}/);
   assert.match(source, /\{x:1040,y:900,w:140,h:24\}/);
   assert.match(source, /\{x:520,y:1450,w:140,h:24\}/);
   assert.match(source, /\{x:2240,y:1180,w:24,h:140\}/);
