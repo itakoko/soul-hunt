@@ -215,7 +215,9 @@
     }
   }
 
+  window.__SH_PLAYER_CLOUD__ = supabaseClient;
   window.SoulHuntAICloud = {
+    getPlayerClient: async function () { await ensureAnonymousSession(); return supabaseClient; },
     sync,
     recordPlayerMatch,
     ensureAnonymousSession,
