@@ -27,13 +27,12 @@ declare
   inserted_count integer;
   progress jsonb;
   target_count integer;
-  current_count integer;
 begin
   if uid is null then raise exception 'authentication required'; end if;
   if p_event_id is null or length(p_event_id) < 8 or length(p_event_id) > 100 then
     raise exception 'invalid event id';
   end if;
-  if p_event_type not in ('match_finished','cipher_completed','rescue_completed','heal_completed','hunter_hit','hunter_chair') then
+  if p_event_type is null or p_event_type not in ('match_finished','cipher_completed','rescue_completed','heal_completed','hunter_hit','hunter_chair') then
     raise exception 'invalid quest event';
   end if;
   target_count := case when p_event_type = 'match_finished' then 3 else 1 end;
@@ -138,7 +137,7 @@ declare
   hunter_ids constant text[] := array['flab','ivy','idora'];
 begin
   if uid is null then raise exception 'authentication required'; end if;
-  if not (p_character_id = any(survivor_ids) or p_character_id = any(hunter_ids)) then
+  if p_character_id is null or not (p_character_id = any(survivor_ids) or p_character_id = any(hunter_ids)) then
     raise exception 'character is not implemented';
   end if;
   select * into account_row from public.soul_hunt_player_accounts
