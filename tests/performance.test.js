@@ -15,7 +15,7 @@ test('AI pathfinding shares a collision grid within each simulation frame', () =
 });
 
 test('AI path grid is invalidated at the beginning of each simulation update', () => {
-  assert.match(source, /function update\(dt\)\{\s*aiPathGridFrame\+\+/);
+  assert.match(source, /function update\(dt\)\{\s*if\(state!=='play'\)return;\s*aiPathGridFrame\+\+/);
 });
 
 test('an individual survivor AI exception cannot abort updates for the remaining survivors', () => {
@@ -137,4 +137,44 @@ test('survivor item status panel is lowered on tablet, smartphone, and phone lan
   assert.match(fix, /orientation:landscape/);
   assert.match(fix, /#survivorAbilityStatus\{bottom:88px!important/);
   assert.match(source, /アイテム情報UIの位置調整/);
+});
+
+
+test('menu and hidden-canvas frames skip gameplay simulation and full-map rendering', () => {
+  assert.match(source, /function update\(dt\)\{\s*if\(state!=='play'\)return;\s*aiPathGridFrame\+\+/);
+  assert.match(source, /function draw\(\)\{\s*if\(state!=='play'\|\|c\.style\.display==='none'\)return;/);
+  assert.match(source, /if\(state==='play'&&c\.style\.display!=='none'\)/);
+});
+
+test('decode speed HUD is throttled and avoids rewriting unchanged text every frame', () => {
+  assert.match(source, /let decodeSpeedHudLastAt=0,decodeSpeedHudLastText=''/);
+  assert.match(source, /now-decodeSpeedHudLastAt<100/);
+  assert.match(source, /if\(nextText!==decodeSpeedHudLastText\)\{el\.textContent=nextText/);
+});
+
+test('starting a match closes previous menu and editor overlays before showing the match UI', () => {
+  assert.match(source, /state='play';\['sh-home-menu','sh-character-shop','sh-encyclopedia','sh-persona-overlay','sh-layout-screen','sh-story-overlay','sh-balance-overlay'\]/);
+  assert.match(source, /document\.body\.classList\.add\('soul-hunt-in-match'\)/);
+});
+
+
+test('in-match diagnostics record frame, update, draw, long-task, and timer drift costs without changing simulation dt', () => {
+  assert.match(source, /window\.__shPerfDiagnostics=/);
+  assert.match(source, /PerformanceObserver/);
+  assert.match(source, /kind:'longtask'/);
+  assert.match(source, /kind:'timer-drift'/);
+  assert.match(source, /const rawDt=Math\.max\(0,\(t-last\)\/1000\),dt=Math\.min\(\.04,rawDt\)/);
+  assert.match(source, /updateMsMax=Math\.max\(perf\.updateMsMax,updateCost\)/);
+  assert.match(source, /drawMsMax=Math\.max\(perf\.drawMsMax,drawCost\)/);
+});
+
+
+test('aftereffect is updated by the main match tick without a duplicate 100ms polling timer', () => {
+  assert.match(source, /updateAftereffect\(\);updateStreetSweeper\(\);updateMutualSupport\(\)/);
+  assert.doesNotMatch(source, /setInterval\(\(\)=>\{try\{updateAftereffect\(\)/);
+});
+
+test('Flab-only control scan is skipped for other hunters and unchanged match HUD state', () => {
+  assert.match(source, /if\(!document\.body\.classList\.contains\('flabaloo-mode'\)\) return;/);
+  assert.match(source, /if\(playing===lastPlaying&&isSurvivor===lastSurvivor\)return;/);
 });
