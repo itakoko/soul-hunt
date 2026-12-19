@@ -1228,16 +1228,15 @@ async function checkMarieSoldierFanAndDismantle() {
       fan.outsideTarget || !fan.insideTarget || !fan.outsideDirectionUnchanged || !fan.insideDirectionUnchanged) {
     throw new Error("Marie soldier fan is not a fixed 110-degree sector: " + JSON.stringify(fan));
   }
-  await page.locator("#maDismantle").dispatchEvent("pointerdown", {
-    pointerId: 77, pointerType: "mouse", isPrimary: true, buttons: 1
-  });
+  const dismantleBox = await page.locator("#maDismantle").boundingBox();
+  if (!dismantleBox) throw new Error("Marie dismantle button has no visible hit area");
+  await page.mouse.move(dismantleBox.x + dismantleBox.width / 2, dismantleBox.y + dismantleBox.height / 2);
+  await page.mouse.down();
   await page.waitForTimeout(500);
   const progress = await page.locator("#maDismantleFill").evaluate(el => parseFloat(el.style.width) || 0);
   if (progress <= 0) throw new Error("Marie dismantle progress gauge did not advance while held");
   await page.waitForTimeout(900);
-  await page.locator("#maDismantle").dispatchEvent("pointerup", {
-    pointerId: 77, pointerType: "mouse", isPrimary: true, buttons: 0
-  });
+  await page.mouse.up();
   const removed = await page.evaluate(() => HN.marie?.soldiers?.some(s => s.id === 901) === false);
   if (!removed) throw new Error("Marie soldier could not be dismantled after holding the progress button");
   if (errors.length) throw new Error("Marie soldier browser errors: " + errors.join("; "));
