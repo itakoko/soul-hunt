@@ -202,6 +202,8 @@ test('Marie soldiers never block their owning hunter and are placed clear of eve
   assert.match(marie, /const keepOut=aiControlled\?42:28/);
   assert.match(marie, /Math\.hypot\(x-s\.x,y-s\.y\)<keepOut/);
   assert.match(marie, /function findSoldierSpawn\(origin,direction\)/);
+  assert.match(marie, /for\(const radius of \[64,78,92,106,120,134\]\)/);
+  assert.match(marie, /Math\.hypot\(x-origin\.x,y-origin\.y\)<60/);
   assert.match(marie, /survivors\.some\(v=>Math\.hypot\(x-v\.x,y-v\.y\)<54\)/);
   assert.match(marie, /data\(\)\.soldiers\.some\(q=>Math\.hypot\(x-q\.x,y-q\.y\)<38\)/);
   assert.match(marie, /const p=findSoldierSpawn\(pos\(HN\),facing\(\)\)/);
