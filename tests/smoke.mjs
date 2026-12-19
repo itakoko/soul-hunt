@@ -1095,7 +1095,49 @@ async function checkAIMovementAndCarry() {
   }
 }
 
+
+async function checkHunterTouchStart() {
+  const hunters = [
+    ["flab", "#pickFlab", "四魂師 フラバルー"],
+    ["ivy", "#pickIvy", "魂葬師 アイヴィ"],
+    ["marie", "#pickMarie", "マリー・アントワネット"],
+    ["idora", "#pickIdora", "原初の母 イドーラ"]
+  ];
+  for (const [id, selector, label] of hunters) {
+    const page = await browser.newPage({
+      viewport: { width: 800, height: 1280 },
+      deviceScaleFactor: 1,
+      isMobile: true,
+      hasTouch: true
+    });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("https://esm.sh/**", route => route.abort());
+    await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+    await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+    await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#sh-home-menu");
+    await page.locator("#sh-menu-demo").click();
+    await page.waitForSelector("#hunterSelect", { state: "visible" });
+    await page.locator("#roleHunter").tap();
+    await page.waitForSelector(selector, { state: "visible" });
+    await page.locator(selector).tap();
+    await page.waitForFunction(() => {
+      const panel = document.getElementById("hunterSelect");
+      return document.body.classList.contains("soul-hunt-in-match") &&
+        panel && getComputedStyle(panel).display === "none";
+    }, null, { timeout: 8000 });
+    const roleText = await page.locator("#role").textContent();
+    if (!roleText.includes(label)) {
+      throw new Error(`Touch hunter launch selected the wrong hunter for ${id}: ${roleText}`);
+    }
+    if (errors.length) throw new Error(`Touch hunter launch browser errors for ${id}: ${errors.join("; ")}`);
+    await page.close();
+  }
+}
+
 try {
+  await checkHunterTouchStart();
   await checkRole("survivor");
   await checkRole("hunter");
   await checkHomeCharacterShop();
@@ -1110,6 +1152,7 @@ try {
   }
   if (failures.length) throw new Error("Browser runtime errors:\\n" + failures.join("\\n"));
   console.log("PASS: home character shop lists, purchases, and equips survivors.");
+  console.log("PASS: touch taps start matches for all four hunters.");
   console.log("PASS: survivor and hunter matches start in Chromium.");
   console.log("PASS: both 8-direction personality wheels render all 32 nodes.");
   console.log("PASS: no uncaught browser runtime exceptions.");
