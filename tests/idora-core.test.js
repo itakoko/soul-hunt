@@ -386,11 +386,11 @@ test('Idora uses one authoritative panel layout without a competing alignment lo
   assert.match(integrationSource, /setImportantStyle\(game\.ui, 'overflow-y', 'auto'\)/);
 });
 
-test('Idora range overlay uses the exact base-canvas camera transform without a second DPR scale', () => {
-  assert.match(integrationSource, /x\.setTransform\(camera\.zoom, 0, 0, camera\.zoom,/);
-  assert.match(integrationSource, /-camera\.cx \* camera\.zoom/);
-  assert.match(integrationSource, /-camera\.cy \* camera\.zoom/);
-  assert.doesNotMatch(integrationSource, /const dpr = Number\(root\.devicePixelRatio\)/);
+test('Idora range overlay matches the base canvas DPR and camera transform', () => {
+  assert.match(integrationSource, /const dpr = Math\.min\(2, Number\(root\.devicePixelRatio\) \|\| 1\)/);
+  assert.match(integrationSource, /x\.setTransform\(dpr \* camera\.zoom, 0, 0, dpr \* camera\.zoom,/);
+  assert.match(integrationSource, /-dpr \* camera\.cx \* camera\.zoom/);
+  assert.match(integrationSource, /-dpr \* camera\.cy \* camera\.zoom/);
 });
 
 test('Idora followers cannot move during attack cooldown, hit stun, windup, or recovery', () => {
