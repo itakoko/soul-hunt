@@ -847,7 +847,7 @@
     // Outside Idora, leave the panel display state to the original Flaballow/Ivy
     // startMatch flow; forcing `none` here hides every legacy hunter skill button.
     if (active()) game.ui.style.setProperty('display', show ? 'grid' : 'none', 'important');
-    // Idora's controls use a predictable two-column flow. Saved absolute button
+    // Idora's controls use one authoritative single-column layout. Saved absolute
     // positions from the layout editor must not make Attack overlap Convey.
     const panelProps = ['grid-template-columns','grid-auto-flow','grid-auto-rows','align-content','justify-items','position','right','bottom','left','top','width','height','min-height','max-height','overflow-y','overflow-x','gap','padding','box-sizing','overscroll-behavior','touch-action'];
     if (show) {
@@ -858,6 +858,7 @@
         });
       });
       setImportantStyle(game.ui, 'position', 'fixed');
+      setImportantStyle(game.ui, 'z-index', '80');
       setImportantStyle(game.ui, 'right', 'max(12px, env(safe-area-inset-right))');
       setImportantStyle(game.ui, 'left', 'auto');
       setImportantStyle(game.ui, 'top', 'auto');
@@ -1267,15 +1268,12 @@
     const camera = root.soulHuntCameraState;
     if (!camera) return result;
     x.save();
-    // Match the base renderer's centered camera transform exactly. Without the
-     // half-viewport translation, Idora/follower overlays appear displaced from
-     // their world positions even though the map camera itself is centered.
-     // The main renderer translates by the world-space camera origin. Use the
-     // same transform; canvas.width may be DPR-scaled and is not the CSS viewport.
-     const dpr = Number(root.devicePixelRatio) || 1;
-     x.setTransform(dpr * camera.zoom, 0, 0, dpr * camera.zoom,
-       -dpr * camera.cx * camera.zoom,
-       -dpr * camera.cy * camera.zoom);
+    // Match the base renderer exactly. Its canvas context already uses
+    // backing-store coordinates, so applying devicePixelRatio again shifts
+    // the overlay away from every actor on high-DPI Android tablets.
+    x.setTransform(camera.zoom, 0, 0, camera.zoom,
+      -camera.cx * camera.zoom,
+      -camera.cy * camera.zoom);
     const controlled = actor();
     if (playerRole === 'survivor' && controlled && controlled.kind !== 'body') {
       const radius = controlRangeUnits(controlled);
