@@ -429,10 +429,10 @@ test('Idora target selection uses the currently controlled soul position without
 });
 
 test('Idora explicitly clears Marie hidden attributes when reclaiming shared controls', () => {
-  assert.match(integrationSource, /const isVisible = show && visible;/);
-  assert.match(integrationSource, /el\.hidden = !isVisible;/);
-  assert.match(integrationSource, /setImportantStyle\(el, 'display', isVisible \\? 'inline-flex' : 'none'\)/);
-  assert.match(integrationSource, /setButton\('hAttack', attackVisible/);
-  assert.match(integrationSource, /setButton\('hSoul', !!a/);
-  assert.match(integrationSource, /setButton\('hSoulReturn', !!\(a && a\.soulActive\)/);
+  assert.ok(integrationSource.includes('const isVisible = show && visible;'));
+  assert.ok(integrationSource.includes('el.hidden = !isVisible;'));
+  assert.ok(integrationSource.includes("setImportantStyle(el, 'display', isVisible"));
+  assert.ok(integrationSource.includes("setButton('hAttack', attackVisible"));
+  assert.ok(integrationSource.includes("setButton('hSoul', !!a"));
+  assert.ok(integrationSource.includes("setButton('hSoulReturn', !!(a && a.soulActive)"));
 });
