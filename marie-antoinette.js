@@ -6,7 +6,7 @@
  'use strict';
  if(root.__SH_MARIE_ANTOINETTE_RUNTIME_V2__)return;
  root.__SH_MARIE_ANTOINETTE_RUNTIME_V2__=true;
- const ID='marie',MAX_SOLDIERS=5,RANGE=80,PRICE=4508;
+ const ID='marie',MAX_SOLDIERS=5,RANGE=80,ATTACK_HALF_ANGLE=140*Math.PI/180,MARCH_STOP_DISTANCE=38,PRICE=4508;
  const runtime=root.SoulHuntCharacterRuntime;
  const $=id=>document.getElementById(id);
  const fresh=()=>({soldiers:[],placeStock:2,placeCd:0,marchCd:0,rookCd:0,haste:0,nextId:1,rookSelecting:false});
@@ -23,17 +23,16 @@
   if(l<.05){const a=Number(HN.dir)||0;dx=Math.cos(a);dy=Math.sin(a);l=1;}
   return{x:dx/l,y:dy/l};
  }
- const ATTACK_HALF_ANGLE=55*Math.PI/180;
  function inFront(s,v){
-  const dx=v.x-s.x,dy=v.y-s.y,forward=dx*s.dx+dy*s.dy,side=Math.abs(dx*s.dy-dy*s.dx);
-  return forward>0&&forward<=RANGE&&side<=forward*Math.tan(ATTACK_HALF_ANGLE);
+  const dx=v.x-s.x,dy=v.y-s.y,forward=dx*s.dx+dy*s.dy,length=Math.hypot(dx,dy);
+  return length>0&&length<=RANGE&&forward/length>=Math.cos(ATTACK_HALF_ANGLE);
  }
  function targetFor(s){
   let best=null,bd=Infinity;
   for(const v of SURVIVORS()){
    if(!alive(v)||v.soul)continue;
    const p=pos(v),d0=dist(s,p);
-   // Target only survivors already inside the soldier's fixed 110-degree fan.
+   // Target survivors inside the soldier's fixed 280-degree fan.
    // Never rotate the soldier toward a nearby survivor automatically.
    if(d0<=RANGE&&d0<bd&&inFront(s,p)){best=v;bd=d0;}
   }
@@ -60,12 +59,14 @@
  }
  function makeSoldier(m,p){
   if(!p)return false;
+  // Keep at most five active soldiers; the oldest deployed soldier is retired first.
+  while(m.soldiers.length>=MAX_SOLDIERS)m.soldiers.shift();
   m.soldiers.push({_shMarieSoldier:true,id:m.nextId++,x:p.x,y:p.y,dx:p.dx,dy:p.dy,windup:0,cooldown:0,charge:0,chargeLeft:0,chargeHit:false,removeProgress:0,age:0});
   return true;
  }
  function place(){
   if(!human())return false;
-  const m=data();if(m.placeCd>0||m.placeStock<=0||m.soldiers.length>=MAX_SOLDIERS)return false;
+  const m=data();if(m.placeCd>0||m.placeStock<=0)return false;
   const p=findSoldierSpawn(pos(HN),facing());
   if(!makeSoldier(m,p)){saySafe('兵隊を安全に配置できる場所がありません');return false;}
   m.placeStock--;m.placeCd=14;saySafe('王妃：兵隊を配置しました');return true;
@@ -143,12 +144,14 @@
   for(const s of m.soldiers){
    s.cooldown=Math.max(0,(s.cooldown||0)-dt);
    if(s.charge){
-    const move=Math.min(s.chargeLeft,620*dt),nx=s.x+s.dx*move,ny=s.y+s.dy*move;
+    const victim=SURVIVORS().filter(v0=>alive(v0)&&!v0.soul).sort((a,b)=>dist(s,a)-dist(s,b))[0];
+    const move=Math.min(s.chargeLeft,620*dt);
+    const safeMove=victim?Math.min(move,Math.max(0,dist(s,pos(victim))-MARCH_STOP_DISTANCE)):move;
+    if(safeMove<=0){s.charge=0;s.chargeLeft=0;continue;}
+    const nx=s.x+s.dx*safeMove,ny=s.y+s.dy*safeMove;
     if(pointBlocked(nx,ny,13,s)){s.charge=0;s.chargeLeft=0;continue;}
-    s.x=nx;s.y=ny;s.chargeLeft-=move;
-    const victim=SURVIVORS().find(v0=>alive(v0)&&!v0.soul&&dist(s,pos(v0))<=24);
-    if(victim&&!s.chargeHit){hit(victim,s);s.chargeHit=true;s.charge=0;s.chargeLeft=0;}
-    else if(s.chargeLeft<=0)s.charge=0;
+    s.x=nx;s.y=ny;s.chargeLeft-=safeMove;
+    if(s.chargeLeft<=0)s.charge=0;
     continue;
    }
    const victim=targetFor(s);
@@ -158,7 +161,7 @@
  }
  function updateAI(dt){
   const m=data();
-  if(m.placeCd<=0&&m.soldiers.length<MAX_SOLDIERS){
+  if(m.placeCd<=0){
    const target=typeof nearestSurvivorToHunter==='function'?nearestSurvivorToHunter():null;
    if(target){const dx=target.x-HN.x,dy=target.y-HN.y,l=Math.hypot(dx,dy)||1;const p=findSoldierSpawn(pos(HN),{x:dx/l,y:dy/l});if(makeSoldier(m,p))m.placeCd=14;}
   }
@@ -169,12 +172,14 @@
   for(const s of m.soldiers){
    s.cooldown=Math.max(0,(s.cooldown||0)-dt);s.age=(s.age||0)+dt;
    if(s.charge){
-    const move=Math.min(s.chargeLeft,620*dt),nx=s.x+s.dx*move,ny=s.y+s.dy*move;
+    const victim=SURVIVORS().filter(v=>alive(v)&&!v.soul).sort((a,b)=>dist(s,a)-dist(s,b))[0];
+    const move=Math.min(s.chargeLeft,620*dt);
+    const safeMove=victim?Math.min(move,Math.max(0,dist(s,pos(victim))-MARCH_STOP_DISTANCE)):move;
+    if(safeMove<=0){s.charge=0;s.chargeLeft=0;continue;}
+    const nx=s.x+s.dx*safeMove,ny=s.y+s.dy*safeMove;
     if(pointBlocked(nx,ny,13)){s.charge=0;s.chargeLeft=0;continue;}
-    s.x=nx;s.y=ny;s.chargeLeft-=move;
-    const victim=SURVIVORS().find(v=>alive(v)&&!v.soul&&dist(s,pos(v))<=24);
-    if(victim&&!s.chargeHit){hit(victim,s);if(!pointBlocked(victim.x+s.dx*22,victim.y+s.dy*22,16)){victim.x+=s.dx*22;victim.y+=s.dy*22;}s.chargeHit=true;s.charge=0;s.chargeLeft=0;}
-    else if(s.chargeLeft<=0)s.charge=0;
+    s.x=nx;s.y=ny;s.chargeLeft-=safeMove;
+    if(s.chargeLeft<=0)s.charge=0;
    }else{
     const victim=targetFor(s);
     if(victim&&s.cooldown<=0){s.windup=(s.windup||0)+dt;if(s.windup>=.4)hit(victim,s);}
@@ -345,5 +350,5 @@
  const ready=()=>{installUI();refreshControls();};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});
  const poll=setInterval(()=>{ready();if($('maPlace')&&$('maDismantle'))clearInterval(poll);},300);
- root.__SH_MARIE_ANTOINETTE__={price:PRICE,refreshControls,place,march,swapWith,inFront,targetFor,attackSector:{halfAngleDegrees:55,totalAngleDegrees:110}};
+ root.__SH_MARIE_ANTOINETTE__={price:PRICE,refreshControls,place,march,swapWith,inFront,targetFor,attackSector:{halfAngleDegrees:140,totalAngleDegrees:280}};
 })(window);

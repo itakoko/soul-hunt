@@ -67,16 +67,16 @@ test('Hunter launch survives touch pointerup and native click sequencing', () =>
 });
 
 test('Marie and hunter module cache keys are bumped after the rebuild', () => {
-  assert.match(index, /marie-antoinette\.js\?v=20261219-6/);
+  assert.match(index, /marie-antoinette\.js\?v=20261219-7/);
   assert.match(index, /ai-accounts\.js\?v=20261219-3/);
   assert.match(index, /hunter-characters-v1\.js\?v=20261219-3/);
 });
 
-test('Marie soldiers show a fixed 110-degree attack fan and never auto-turn toward survivors', () => {
-  assert.match(hunter, /const ATTACK_HALF_ANGLE=55\*Math\.PI\/180/);
+test('Marie soldiers show a fixed 280-degree attack fan and never auto-turn toward survivors', () => {
+  assert.match(hunter, /ATTACK_HALF_ANGLE=140\*Math\.PI\/180/);
   assert.match(hunter, /const angle=Math\.atan2\(s\.dy,s\.dx\),half=ATTACK_HALF_ANGLE/);
   assert.match(hunter, /x\.arc\(s\.x,s\.y,RANGE,angle-half,angle\+half\)/);
-  assert.match(hunter, /side<=forward\*Math\.tan\(ATTACK_HALF_ANGLE\)/);
+  assert.match(hunter, /forward\/length>=Math\.cos\(ATTACK_HALF_ANGLE\)/);
   assert.match(hunter, /if\(d0<=RANGE&&d0<bd&&inFront\(s,p\)\)\{best=v;bd=d0;\}/);
   assert.doesNotMatch(hunter, /closest valid survivor in range/);
   assert.doesNotMatch(hunter, /if\(best\)\{const dx=best\.x-s\.x,dy=best\.y-s\.y,l=Math\.hypot\(dx,dy\)\|\|1;s\.dx=dx\/l;s\.dy=dy\/l;\}/);
