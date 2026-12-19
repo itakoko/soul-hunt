@@ -427,3 +427,12 @@ test('Idora target selection uses the currently controlled soul position without
     integrationSource.indexOf('  function followerMovementLocked')
   ), /\.map\(|\.sort\(/);
 });
+
+test('Idora explicitly clears Marie hidden attributes when reclaiming shared controls', () => {
+  assert.match(integrationSource, /const isVisible = show && visible;/);
+  assert.match(integrationSource, /el\\.hidden = !isVisible;/);
+  assert.match(integrationSource, /setImportantStyle\\(el, 'display', isVisible \\? 'inline-flex' : 'none'\\)/);
+  assert.match(integrationSource, /setButton\\('hAttack', attackVisible/);
+  assert.match(integrationSource, /setButton\\('hSoul', !!a/);
+  assert.match(integrationSource, /setButton\\('hSoulReturn', !!\\(a && a\\.soulActive\\)/);
+});
