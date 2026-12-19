@@ -9,7 +9,8 @@ on:
       - "survivor-skill-handlers.js"
       - "idora.js"
       - "idora-integration.js"
-      - "hunter-characters-v1.js"\n      - "marie-antoinette.js"
+      - "hunter-characters-v1.js"
+      - "marie-antoinette.js"
       - "survivor-characters-v1.js"
       - "scripts/**"
       - "tests/**"
@@ -37,9 +38,9 @@ jobs:
       - name: Validate inline JavaScript and personality contracts
         run: python3 scripts/validate-inline-scripts.py
       - name: Run character isolation and Idora regression tests
-        run: node --test tests/beginner-quests.test.mjs tests/character-runtime.test.js tests/idora-core.test.js tests/performance.test.js tests/ai-idora-progression.test.js tests/survivor-team-chat.test.mjs tests/survivor-chase-balance.test.mjs tests/dopagagi-contract.test.mjs
+        run: node --test tests/beginner-quests.test.mjs tests/character-runtime.test.js tests/idora-core.test.js tests/performance.test.js tests/ai-idora-progression.test.js tests/survivor-team-chat.test.mjs tests/survivor-chase-balance.test.mjs tests/dopagagi-contract.test.mjs tests/marie-antoinette.test.mjs
       - name: Check isolated character module syntax
-        run: node --check beginner-quests.js && node --check character-runtime.js && node --check survivor-skill-handlers.js && node --check survivor-characters-v1.js && node --check hunter-characters-v1.js && node --check idora.js && node --check idora-integration.js
+        run: node --check beginner-quests.js && node --check character-runtime.js && node --check survivor-skill-handlers.js && node --check survivor-characters-v1.js && node --check hunter-characters-v1.js && node --check idora.js && node --check idora-integration.js && node --check marie-antoinette.js
       - name: Install Playwright
         run: npm install --no-save --no-package-lock playwright@1.56.1
       - name: Install Chromium
