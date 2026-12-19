@@ -13,6 +13,7 @@ test('Marie is a separately scoped hunter runtime, not a global game-loop wrappe
   assert.match(hunter, /register\('hunter',ID,'collision'/);
   assert.doesNotMatch(hunter, /root\.startMatch\s*=|root\.update\s*=|root\.draw\s*=|root\.circleBlocked\s*=|root\.moveSolid\s*=/);
   assert.match(runtime, /queryActive/);
+  assert.match(runtime, /collision:new Set\(\)/);
   assert.match(index, /queryActive\('collision'/);
 });
 
