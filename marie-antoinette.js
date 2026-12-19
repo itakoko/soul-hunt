@@ -32,9 +32,12 @@
   for(const v of SURVIVORS()){
    if(!alive(v)||v.soul)continue;
    const p=pos(v),d0=dist(s,p);
-   if(d0<=RANGE&&d0<bd&&inFront(s,p)){best=v;bd=d0;}
+   if(d0<=RANGE&&d0<bd){best=v;bd=d0;}
   }
-  return best;
+  // Soldiers automatically turn toward the closest valid survivor in range.
+  // The hit still resolves only through the soldier's forward-facing attack.
+  if(best){const dx=best.x-s.x,dy=best.y-s.y,l=Math.hypot(dx,dy)||1;s.dx=dx/l;s.dy=dy/l;}
+  return best&&inFront(s,pos(best))?best:null;
  }
  function place(){
   if(!human())return false;
@@ -186,7 +189,16 @@
   const m=data(),cam=root.soulHuntCameraState;if(!cam)return;
   const z=Number(cam.zoom)||1,vw=(Number(W)||root.innerWidth)/z,vh=(Number(H)||root.innerHeight)/z;
   x.save();x.translate((Number(W)||root.innerWidth)/2,(Number(H)||root.innerHeight)/2);x.scale(z,z);x.translate(-(cam.cx+vw/2),-(cam.cy+vh/2));
-  drawQueen();m.soldiers.forEach(drawSoldier);
+  drawQueen();
+  // Keep the forward-facing fan-shaped attack area visible at all times.
+  m.soldiers.forEach(s=>{
+   const angle=Math.atan2(s.dy,s.dx),half=Math.atan(.55);
+   x.save();x.fillStyle='rgba(255,190,80,.10)';x.strokeStyle='rgba(255,210,112,.88)';x.lineWidth=2;
+   x.beginPath();x.moveTo(s.x,s.y);
+   x.arc(s.x,s.y,RANGE,angle-half,angle+half);
+   x.closePath();x.fill();x.stroke();x.restore();
+  });
+  m.soldiers.forEach(drawSoldier);
   if(m.rookSelecting){x.save();x.strokeStyle='#ffe2a0';x.lineWidth=3;x.beginPath();x.arc(HN.x,HN.y,38,0,Math.PI*2);x.stroke();x.restore();}
   x.restore();
  }
