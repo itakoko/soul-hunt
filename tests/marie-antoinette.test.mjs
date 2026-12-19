@@ -67,7 +67,7 @@ test('Hunter launch survives touch pointerup and native click sequencing', () =>
 });
 
 test('Marie and hunter module cache keys are bumped after the rebuild', () => {
-  assert.match(index, /marie-antoinette\.js\?v=20261219-5/);
+  assert.match(index, /marie-antoinette\.js\?v=20261219-6/);
   assert.match(index, /ai-accounts\.js\?v=20261219-3/);
   assert.match(index, /hunter-characters-v1\.js\?v=20261219-3/);
 });
@@ -86,7 +86,7 @@ test('Marie soldiers show a fixed 110-degree attack fan and never auto-turn towa
 test('Marie dismantle button exposes a visible hold-progress gauge and pointer capture', () => {
   assert.match(hunter, /id="maDismantleFill"/);
   assert.match(hunter, /fill\.style\.width=\(progress\*100\)/);
-  assert.match(hunter, /b\.setPointerCapture\(e\.pointerId\)/);
+  assert.match(hunter, /document\.addEventListener\('pointerdown',e=>/);
   assert.match(hunter, /removeProgress>=1\.2/);
 });
 
