@@ -70,3 +70,10 @@ test('Marie and hunter module cache keys are bumped after the rebuild', () => {
   assert.match(index, /marie-antoinette\.js\?v=20261219-3/);
   assert.match(index, /hunter-characters-v1\.js\?v=20261219-3/);
 });
+
+test('Marie is directly discoverable in the character encyclopedia', () => {
+  assert.match(index, /data-filter="marie">マリー<\/button>/);
+  assert.match(index, /filter==='marie'\?c\.name\.includes\('マリー'\)/);
+  assert.match(index, /filter==='hunter'\|\|filter==='marie'\)visible\.sort/);
+  assert.match(index, /\{type:'hunter',name:'♛ 王妃 マリー・アントワネット'/);
+});
