@@ -252,7 +252,8 @@ html,body{width:100%;height:100%;min-width:0;min-height:0}
 #ui31-soul-fill{background:linear-gradient(90deg,#287fc0,#70d7ff)}
 #ui31-presence{background:linear-gradient(145deg,rgba(42,31,68,.96),rgba(13,10,26,.92));border:1px solid rgba(201,164,255,.55);border-radius:12px;padding:7px 9px;box-shadow:0 5px 18px #0006}#ui31-presence .ui31-title{color:#d7bdff;font-size:10px}#ui31-presence .ui31-number{font-size:17px;color:#fff}
 #ui31-curse,#ui31-state,#ui31-survivors{font-size:11px;padding:6px 9px}
-body.ui-smartphone #ui31{transform:none!important}\nbody.ui-smartphone #ui31-left{right:max(7px,env(safe-area-inset-right))!important;left:auto!important;top:max(7px,env(safe-area-inset-top))!important;width:132px!important;transform:none!important}
+body.ui-smartphone #ui31{transform:none!important}
+body.ui-smartphone #ui31-left{right:max(7px,env(safe-area-inset-right))!important;left:auto!important;top:max(7px,env(safe-area-inset-top))!important;width:132px!important;transform:none!important}
 body.ui-smartphone #ui31-hp .ui31-number,body.ui-smartphone #ui31-soul .ui31-number{font-size:13px}
 body.ui-smartphone #ui31-hp .ui31-title,body.ui-smartphone #ui31-soul .ui31-title{font-size:10px}
 body.ui-smartphone #ui31-hp .ui31-track,body.ui-smartphone #ui31-soul .ui31-track{height:7px}
@@ -4944,7 +4945,8 @@ window.soulHuntTeamState={
     '🟣 四魂師 フラバルー':['通常移動：'+hb.baseMove+' units/s','強化移動：'+hb.boostMove+' units/s','通常攻撃：射程'+hb.flabRange+'／正面扇形 約'+hb.flabFullAngle.toFixed(1)+'°','至近距離：'+hb.closeAttackRadius+'以内は向きに関係なく命中判定','攻撃準備：'+hb.flabWindup.toFixed(2)+'秒／攻撃後硬直：'+hb.recovery.toFixed(2)+'秒'],
     '🌸 魂葬師 アイヴィ':['通常移動：'+hb.baseMove+' units/s','強化移動：'+hb.boostMove+' units/s','魂移動：'+hb.soulMove+' units/s（強化時'+hb.soulBoostMove+'）','通常攻撃：射程'+hb.ivyRange+'／正面扇形 約'+hb.ivyFullAngle.toFixed(1)+'°','至近距離：'+hb.closeAttackRadius+'以内は向きに関係なく命中判定','攻撃準備：'+hb.ivyWindup.toFixed(2)+'秒／通常硬直'+hb.recovery.toFixed(2)+'秒・命中時'+hb.ivyHitRecovery.toFixed(2)+'秒']
    }[c.name]||[]);
-   if(c.name==='♛ 王妃 マリー・アントワネット'){stats.push('購入価格：🧩 4,508個','通常攻撃：1ダメージ','人形：最大5体・索敵半径2.5キャラクター単位','人形攻撃：0.5ダメージ／予備動作0.4秒／再攻撃3秒','一斉行進：存在感1・クールタイム18秒','王妃の転位：存在感2・クールタイム22秒');}\n   if(c.name==='🌑 原初の母 イドーラ'){
+   if(c.name==='♛ 王妃 マリー・アントワネット'){stats.push('購入価格：🧩 4,508個','通常攻撃：1ダメージ','人形：最大5体・索敵半径2.5キャラクター単位','人形攻撃：0.5ダメージ／予備動作0.4秒／再攻撃3秒','一斉行進：存在感1・クールタイム18秒','王妃の転位：存在感2・クールタイム22秒');}
+   if(c.name==='🌑 原初の母 イドーラ'){
     const q=window.SoulHuntIdora?.CONFIG;
     if(q)stats.push('購入価格：🧩 '+q.clueCost.toLocaleString()+'個','本体移動：'+q.bodySpeed+' units/s','信者移動：'+q.followerSpeed+' units/s','通常攻撃：射程'+q.attackRange+' units／攻撃後硬直'+q.attackRecovery+'秒','寄生クールタイム：'+q.parasiteCooldown+'秒','創造ゲージ：本体+30%・寄生信者+15%／'+q.idoraGaugeInterval+'秒');
    }
