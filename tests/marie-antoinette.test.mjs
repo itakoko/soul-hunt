@@ -85,3 +85,20 @@ test('Marie is included in the regular hunter encyclopedia category', () => {
   assert.match(index, /chars\.filter\(c=>filter==='all'\|\|c\.type===filter\)/);
   assert.match(index, /\{type:'hunter',name:'♛ 王妃 マリー・アントワネット'/);
 });
+
+test('AI hunter accounts equip and send a purchased hunter into the match', () => {
+  const ai = readFileSync(new URL('../ai-accounts.js', import.meta.url), 'utf8');
+  assert.match(ai, /function chooseHunterCharacter\(a\)/);
+  assert.match(ai, /owned\.filter\(id=>!hunters\.includes\(id\)\)/);
+  assert.match(ai, /const chosen=preparedHunter\?chooseHunterCharacter\(preparedHunter\):h/);
+  assert.match(ai, /window\.__shAIHunterCharacter=chooseHunterCharacter\(h\)/);
+  assert.match(ai, /chooseHunterCharacter,bindMatch/);
+});
+
+test('Marie and her soldiers use detailed Rococo character drawing rather than placeholder shapes', () => {
+  assert.match(hunter, /Ornate clockwork guard/);
+  assert.match(hunter, /Layered Rococo silhouette/);
+  assert.match(hunter, /Elaborate powdered coiffure/);
+  assert.match(hunter, /Jeweled crown, pearl necklace and rose accent/);
+  assert.match(hunter, /Fan-shaped lace train/);
+});
