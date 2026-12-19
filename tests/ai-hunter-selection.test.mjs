@@ -38,3 +38,9 @@ test('trial match reasserts the selected AI hunter before each simulation tick',
   assert.ok(sync > updateStart && sync < tick, 'selected AI hunter is restored before the game simulation tick');
   for (const id of ['flab','ivy','idora','marie']) assert.ok(source.includes(id));
 });
+
+
+test('base AI hunters Flaballow and Ivy are accepted without purchase fallback', () => {
+  assert.match(source, /if\(valid\.includes\(requested\)\)\{if\(hunters\.includes\(requested\)\|\|ensureHunterCharacterOwned\(a,requested\)\)/);
+  assert.match(source, /a\.equipped\.hunterCharacter=requested;return requested/);
+});
