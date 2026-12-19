@@ -209,7 +209,7 @@ test('manual Ivy soul form does not auto-return at the legacy body-distance boun
 test('Idora hunter control panel is lifted clear of the bottom gesture edge', () => {
   assert.match(integrationSource, /safe-area-inset-bottom/);
   assert.ok(integrationSource.includes("'bottom', 'max(12px, env(safe-area-inset-bottom))'"));
-  assert.match(integrationSource, /setImportantStyle\\(el, 'display', isVisible/);
+  assert.match(integrationSource, /setImportantStyle\(el, 'display', isVisible/);
 });
 
 test('Idora AI uses the same wind-up attack cycle and supports chair pickup/seat objectives', () => {
