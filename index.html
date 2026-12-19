@@ -4943,7 +4943,7 @@ window.soulHuntTeamState={
  if(!open){open=document.createElement('button');open.id='sh-encyclopedia-open';open.type='button';open.textContent='📖 キャラクター能力図鑑';panel.appendChild(open);}
  const previous=document.getElementById('sh-encyclopedia');if(previous)previous.remove();
  const overlay=document.createElement('div');overlay.id='sh-encyclopedia';
- overlay.innerHTML='<div class="sh-book"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>キャラクター能力図鑑</h2><button class="sh-close" type="button" id="sh-encyclopedia-close">閉じる</button></div><div class="sh-intro">キャラクターの物語・能力・現行ゲーム内パラメーターを掲載しています。数値は試合処理と共通の設定値を参照します。</div><div class="sh-tabs"><button type="button" data-filter="all">すべて</button><button type="button" data-filter="survivor">サバイバー</button><button type="button" data-filter="hunter">ハンター</button></div><div class="sh-grid" id="sh-encyclopedia-grid"></div><p class="sh-note">※「物語」はSoul Hunt独自のキャラクター設定です。クールタイムの設定がない能力は「個別CDなし」と表記しています。通常攻撃の硬直など、共通仕様は各キャラクター欄に記載しています。</p></div>';
+ overlay.innerHTML='<div class="sh-book"><div style="display:flex;justify-content:space-between;align-items:center;gap:10px"><h2>キャラクター能力図鑑</h2><button class="sh-close" type="button" id="sh-encyclopedia-close">閉じる</button></div><div class="sh-intro">キャラクターの物語・能力・現行ゲーム内パラメーターを掲載しています。数値は試合処理と共通の設定値を参照します。</div><div class="sh-tabs"><button type="button" data-filter="all">すべて</button><button type="button" data-filter="survivor">サバイバー</button><button type="button" data-filter="hunter">ハンター</button><button type="button" data-filter="marie">マリー</button></div><div class="sh-grid" id="sh-encyclopedia-grid"></div><p class="sh-note">※「物語」はSoul Hunt独自のキャラクター設定です。クールタイムの設定がない能力は「個別CDなし」と表記しています。通常攻撃の硬直など、共通仕様は各キャラクター欄に記載しています。</p></div>';
  document.body.appendChild(overlay);
  const chars=[
  {type:'survivor',name:'👻 いたこ',subtitle:'魂と現世の境界を歩く霊媒師',story:'幼いころから、彼女には人のそばに寄り添う小さな影が見えていた。周囲の人々はそれを恐れ、彼女の話を信じようとしなかったが、影たちは彼女にだけ、伝えられなかった言葉や最後の願いを語ってくれた。彼女は霊たちを無理に従わせるのではなく、願いを聞き、互いに助け合う関係を築いていく。魂を本体から離す術も、危険を遠くから確かめるために磨いたものだ。走者の霊は逃げ道を切り開き、癒しの霊は仲間を守る力を貸し、欺きの霊は追っ手の目をそらす。彼女が霊を呼ぶのは、自分一人では届かない場所へ、誰かの思いを届けるためである。',profile:['役割：探索・支援・撹乱','得意：情報収集／状況対応','魂スタミナ：移動中に毎秒1.5消費（現行実装）'],passive:'魂と本体を別々に扱える。魂の位置を利用して探索や移動を行う一方、魂スタミナの管理が必要。',skills:[['魂化・本体帰還','魂化ボタンで魂を操作し、再度押すと本体へ戻る。魂操作中は魂の位置を移動させられる。','個別CD：なし／魂スタミナ：魂を移動中、毎秒1.5消費。'],['探索の霊','ハンターまでのおおよその距離を知り、危険を避けるための情報を得る。','索敵・情報収集用。距離は概算表示。'],['走者の霊','短時間の高速移動でチェイスや危険区域からの離脱を助ける。','現行実装：移動強化タイマー5秒。'],['癒しの霊','魂力20を消費して負傷した自身を回復し、HPを2まで戻す。','発動条件：HPが2未満、魂力20以上。本体状態。'],['欺きの霊','現在位置に偽物を作り、ハンターの判断を惑わせる。','効果時間：6秒。'],['魂鏡','魂状態で鏡に近づいて使用すると、魂を鏡の位置へ移動させる。','発動条件：魂状態かつ鏡から60以内。消費：魂力20。']]},
@@ -4968,7 +4968,9 @@ window.soulHuntTeamState={
  const grid=overlay.querySelector('#sh-encyclopedia-grid');
  function render(filter){
   grid.innerHTML='';
-  chars.filter(c=>filter==='all'||c.type===filter).forEach(c=>{
+  const visible=chars.filter(c=>filter==='marie'?c.name.includes('マリー'):(filter==='all'||c.type===filter));
+  if(filter==='hunter'||filter==='marie')visible.sort((a,b)=>Number(b.name.includes('マリー'))-Number(a.name.includes('マリー')));
+  visible.forEach(c=>{
    const el=document.createElement('article');el.className='sh-char';
    const h=document.createElement('h3');h.textContent=c.name;el.appendChild(h);
    const sub=document.createElement('p');sub.textContent=c.subtitle;sub.style.color='#e9c98b';el.appendChild(sub);
