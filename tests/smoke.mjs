@@ -832,6 +832,8 @@ async function checkIvyStoneTransferChase() {
   const { page, errors } = await openMatchAs("survivor");
   const before = await page.evaluate(() => {
     hunterVisual = "ivy";
+    window.__shAIHunterCharacter = "ivy";
+    window.__shApplyAIHunterCharacter?.("ivy");
     HN.x = 1100; HN.y = 900; HN.soul = false; HN.soulTimer = 30;
     HN.stun = 0; HN.attack = 0; HN.attackRecovery = 0;
     S.x = 1850; S.y = 900; S.prevX = S.x; S.prevY = S.y;
@@ -1105,6 +1107,51 @@ async function checkAIMovementAndCarry() {
 }
 
 
+async function checkTrialAIHunterCharacterSync() {
+  const hunters = [
+    ["flab", "#pickFlab"],
+    ["ivy", "#pickIvy"],
+    ["marie", "#pickMarie"],
+    ["idora", "#pickIdora"]
+  ];
+  for (const [id, selector] of hunters) {
+    const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("https://esm.sh/**", route => route.abort());
+    await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+    await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+    await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#sh-home-menu");
+    await page.locator("#sh-menu-demo").evaluate(el => el.click());
+    await page.waitForSelector("#hunterSelect");
+    await page.locator("#roleSurvivor").evaluate(el => el.click());
+    await page.locator("#pickItako").evaluate(el => el.click());
+    await page.locator(selector).evaluate(el => el.click());
+    await page.waitForFunction(() => state === "play" &&
+      playerRole === "survivor" &&
+      document.body.classList.contains("survivor-player"), null, { timeout: 8000 });
+    // Check again after several game ticks, not only at the instant of launch.
+    await page.waitForTimeout(700);
+    const result = await page.evaluate(() => ({
+      playerRole,
+      state,
+      selected: window.__shAIHunterCharacter,
+      visual: hunterVisual,
+      type: HN.type,
+      runtime: window.SoulHuntCharacterRuntime?.getActive("hunter")?.id,
+      accountCharacter: window.SoulHuntAIAccounts?.getActive()?.find(entry => entry.role === "hunter")?.account?.equipped?.hunterCharacter
+    }));
+    if (result.playerRole !== "survivor" || result.state !== "play" ||
+        result.selected !== id || result.visual !== id || result.type !== id ||
+        result.runtime !== id || result.accountCharacter !== id) {
+      throw new Error("Trial AI hunter character mismatch for " + id + ": " + JSON.stringify(result));
+    }
+    if (errors.length) throw new Error("Trial AI hunter browser errors for " + id + ": " + errors.join("; "));
+    await page.close();
+  }
+}
+
 async function checkHunterTouchStart() {
   const hunters = [
     ["flab", "#pickFlab", "四魂師 フラバルー"],
@@ -1171,6 +1218,7 @@ async function checkHunterTouchStart() {
 }
 
 try {
+  await checkTrialAIHunterCharacterSync();
   await checkHunterTouchStart();
   await checkRole("survivor");
   await checkRole("hunter");
@@ -1186,6 +1234,7 @@ try {
   }
   if (failures.length) throw new Error("Browser runtime errors:\\n" + failures.join("\\n"));
   console.log("PASS: home character shop lists, purchases, and equips survivors.");
+  console.log("PASS: trial survivor matches preserve all four selected AI hunter characters.");
   console.log("PASS: touch taps start matches for all four hunters.");
   console.log("PASS: survivor and hunter matches start in Chromium.");
   console.log("PASS: both 8-direction personality wheels render all 32 nodes.");

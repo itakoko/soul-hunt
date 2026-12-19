@@ -28,3 +28,19 @@ test('AI hunter runtime and visual character are synchronized after AI account b
   assert.match(index, /hunterVisual=id;HN\.type=id/);
   assert.match(source, /window\.__shApplyAIHunterCharacter\(window\.__shAIHunterCharacter\)/);
 });
+
+
+test('trial match reasserts the selected AI hunter before each simulation tick', () => {
+  const updateStart = source.indexOf("const oldUpdate=window.update;");
+  const sync = source.indexOf("window.__shApplyAIHunterCharacter(window.__shAIHunterCharacter)", updateStart);
+  const tick = source.indexOf("const out=oldUpdate.apply(this,arguments);", updateStart);
+  assert.ok(updateStart >= 0, 'AI update wrapper exists');
+  assert.ok(sync > updateStart && sync < tick, 'selected AI hunter is restored before the game simulation tick');
+  for (const id of ['flab','ivy','idora','marie']) assert.ok(source.includes(id));
+});
+
+
+test('base AI hunters Flaballow and Ivy are accepted without purchase fallback', () => {
+  assert.match(source, /if\(valid\.includes\(requested\)\)\{if\(hunters\.includes\(requested\)\|\|ensureHunterCharacterOwned\(a,requested\)\)/);
+  assert.match(source, /a\.equipped\.hunterCharacter=requested;return requested/);
+});
