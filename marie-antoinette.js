@@ -159,8 +159,7 @@
   if(!active())return false;
   const {x,y,actor}=context||{};
   if(!Number.isFinite(x)||!Number.isFinite(y))return false;
-  if(actor&&actor._shMarieSoldier)return false;
-  return data().soldiers.some(s=>Math.hypot(x-s.x,y-s.y)<28);
+  return data().soldiers.some(s=>s!==actor&&Math.hypot(x-s.x,y-s.y)<28);
  }
  function drawSoldier(s){
   x.save();x.translate(s.x,s.y);
