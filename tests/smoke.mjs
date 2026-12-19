@@ -1126,15 +1126,9 @@ async function checkTrialAIHunterCharacterSync() {
     await page.locator("#roleSurvivor").evaluate(el => el.click());
     await page.locator("#pickItako").evaluate(el => el.click());
     await page.locator(selector).evaluate(el => el.click());
-    await page.waitForFunction(expected => state === "play" &&
+    await page.waitForFunction(() => state === "play" &&
       playerRole === "survivor" &&
-      window.__shAIHunterCharacter === expected &&
-      hunterVisual === expected &&
-      HN.type === expected &&
-      window.SoulHuntCharacterRuntime?.getActive("hunter")?.id === expected &&
-      window.SoulHuntAIAccounts?.getActive()?.some(entry =>
-        entry.role === "hunter" && entry.account?.equipped?.hunterCharacter === expected
-      ), id, { timeout: 8000 });
+      document.body.classList.contains("survivor-player"), null, { timeout: 8000 });
     // Check again after several game ticks, not only at the instant of launch.
     await page.waitForTimeout(700);
     const result = await page.evaluate(() => ({
