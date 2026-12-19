@@ -43,6 +43,12 @@ const oldName=window.survivorName;
 if(typeof oldName==='function')window.survivorName=function(v){const a=v&&v.aiAccountId?get(v.aiAccountId):null;return a?a.name:oldName.apply(this,arguments);};
 const oldUpdate=window.update;
 if(typeof oldUpdate==='function')window.update=function(dt){
+ // Trial mode runs the AI hunter through the survivor-side match loop. Keep
+ // its selected character authoritative before every simulation tick so a
+ // later legacy/UI initializer cannot silently fall back to Flaballow.
+ if(playerRole==='survivor'&&state==='play'&&['flab','ivy','idora','marie'].includes(window.__shAIHunterCharacter)){
+  if(typeof window.__shApplyAIHunterCharacter==='function')window.__shApplyAIHunterCharacter(window.__shAIHunterCharacter);
+ }
  const out=oldUpdate.apply(this,arguments);
  if(window.__shMatchResult&&!recorded)recordMatch(window.__shMatchResult);
  return out;
