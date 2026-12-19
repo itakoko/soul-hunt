@@ -1268,12 +1268,13 @@
     const camera = root.soulHuntCameraState;
     if (!camera) return result;
     x.save();
-    // Match the base renderer exactly. Its canvas context already uses
-    // backing-store coordinates, so applying devicePixelRatio again shifts
-    // the overlay away from every actor on high-DPI Android tablets.
-    x.setTransform(camera.zoom, 0, 0, camera.zoom,
-      -camera.cx * camera.zoom,
-      -camera.cy * camera.zoom);
+    // The canvas is resized to DPR-scaled backing-store pixels and its
+    // world renderer uses DPR * zoom. Restore that exact transform here;
+    // omitting DPR shifts/scales overlays incorrectly on high-DPI tablets.
+    const dpr = Math.min(2, Number(root.devicePixelRatio) || 1);
+    x.setTransform(dpr * camera.zoom, 0, 0, dpr * camera.zoom,
+      -dpr * camera.cx * camera.zoom,
+      -dpr * camera.cy * camera.zoom);
     const controlled = actor();
     if (playerRole === 'survivor' && controlled && controlled.kind !== 'body') {
       const radius = controlRangeUnits(controlled);
