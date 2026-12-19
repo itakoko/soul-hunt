@@ -23,21 +23,21 @@
   if(l<.05){const a=Number(HN.dir)||0;dx=Math.cos(a);dy=Math.sin(a);l=1;}
   return{x:dx/l,y:dy/l};
  }
+ const ATTACK_HALF_ANGLE=55*Math.PI/180;
  function inFront(s,v){
   const dx=v.x-s.x,dy=v.y-s.y,forward=dx*s.dx+dy*s.dy,side=Math.abs(dx*s.dy-dy*s.dx);
-  return forward>0&&forward<=RANGE&&side<=Math.max(12,forward*.55);
+  return forward>0&&forward<=RANGE&&side<=forward*Math.tan(ATTACK_HALF_ANGLE);
  }
  function targetFor(s){
   let best=null,bd=Infinity;
   for(const v of SURVIVORS()){
    if(!alive(v)||v.soul)continue;
    const p=pos(v),d0=dist(s,p);
-   if(d0<=RANGE&&d0<bd){best=v;bd=d0;}
+   // Target only survivors already inside the soldier's fixed 110-degree fan.
+   // Never rotate the soldier toward a nearby survivor automatically.
+   if(d0<=RANGE&&d0<bd&&inFront(s,p)){best=v;bd=d0;}
   }
-  // Soldiers automatically turn toward the closest valid survivor in range.
-  // The hit still resolves only through the soldier's forward-facing attack.
-  if(best){const dx=best.x-s.x,dy=best.y-s.y,l=Math.hypot(dx,dy)||1;s.dx=dx/l;s.dy=dy/l;}
-  return best&&inFront(s,pos(best))?best:null;
+  return best;
  }
  function place(){
   if(!human())return false;
@@ -87,7 +87,7 @@
   if(best)swapWith(best);else saySafe('人形の近くをタップしてください');
  }
  function dismantleTarget(v){
-  let best=null,bd=48;
+  let best=null,bd=58;
   for(const s of data().soldiers){const dd=dist(s,pos(v));if(dd<bd){best=s;bd=dd;}}
   return best;
  }
@@ -100,11 +100,21 @@
  function updateDismantle(dt){
   if(playerRole!=='survivor')return;
   const m=data(),v=S,near=dismantleTarget(v),button=$('maDismantle');
-  if(button)button.style.display=near?'block':'none';
+  if(button)button.style.display=near?'flex':'none';
   if(dismantleHeld&&near){
    near.removeProgress=(near.removeProgress||0)+dt;
-   if(near.removeProgress>=1.2){m.soldiers=m.soldiers.filter(s=>s!==near);dismantleHeld=false;saySafe('人形のゼンマイを外しました');}
-  }else m.soldiers.forEach(s=>s.removeProgress=0);
+   if(near.removeProgress>=1.2){
+    m.soldiers=m.soldiers.filter(s=>s!==near);dismantleHeld=false;
+    near.removeProgress=0;saySafe('人形のゼンマイを外しました');
+   }
+  }else{
+   m.soldiers.forEach(s=>s.removeProgress=0);
+   if(!near)dismantleHeld=false;
+  }
+  const progress=near?Math.min(1,(Number(near.removeProgress)||0)/1.2):0;
+  const fill=$('maDismantleFill'),label=$('maDismantleLabel');
+  if(fill)fill.style.width=(progress*100).toFixed(1)+'%';
+  if(label)label.textContent=dismantleHeld&&near?'ゼンマイ解除中 '+Math.floor(progress*100)+'%':'人形のゼンマイを外す';
  }
  function updatePlayer(dt){
   const m=data();
@@ -238,7 +248,7 @@
   drawQueen();
   // Keep the forward-facing fan-shaped attack area visible at all times.
   m.soldiers.forEach(s=>{
-   const angle=Math.atan2(s.dy,s.dx),half=Math.atan(.55);
+   const angle=Math.atan2(s.dy,s.dx),half=ATTACK_HALF_ANGLE;
    x.save();x.fillStyle='rgba(255,190,80,.10)';x.strokeStyle='rgba(255,210,112,.88)';x.lineWidth=2;
    x.beginPath();x.moveTo(s.x,s.y);
    x.arc(s.x,s.y,RANGE,angle-half,angle+half);
@@ -274,11 +284,18 @@
    });
   }
   if(!$('maDismantle')){
-   const b=document.createElement('button');b.id='maDismantle';b.type='button';b.textContent='人形のゼンマイを外す';
-   b.style.cssText='display:none;position:fixed;right:18px;bottom:280px;z-index:92;width:138px;height:48px;border-radius:12px;background:#936b36;color:#fff;font-weight:900';
+   const b=document.createElement('button');b.id='maDismantle';b.type='button';
+   b.innerHTML='<span id="maDismantleLabel">人形のゼンマイを外す</span><span style="display:block;width:100%;height:8px;margin-top:6px;border-radius:99px;background:#3a2b1b;overflow:hidden"><span id="maDismantleFill" style="display:block;width:0%;height:100%;background:#ffe09a;border-radius:99px"></span></span>';
+   b.style.cssText='display:none;position:fixed;right:18px;bottom:280px;z-index:92;width:158px;height:62px;padding:8px 10px;box-sizing:border-box;flex-direction:column;align-items:stretch;justify-content:center;border-radius:12px;background:#936b36;color:#fff;font-weight:900;touch-action:none;user-select:none';
    document.body.appendChild(b);
-   b.addEventListener('pointerdown',e=>{e.preventDefault();dismantleHeld=true;});
-   ['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>{dismantleHeld=false;}));
+   if(!document.__shMarieDismantlePointer){
+    document.addEventListener('pointerdown',e=>{
+     if(!e.target?.closest?.('#maDismantle'))return;
+     e.preventDefault();dismantleHeld=true;
+    },true);
+    ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{dismantleHeld=false;},true));
+    document.__shMarieDismantlePointer=true;
+   }
   }
   const canvas=$('c');if(canvas&&!canvas.__shMarieRookTap){canvas.addEventListener('pointerdown',chooseRook);canvas.__shMarieRookTap=true;}
  }
@@ -296,5 +313,5 @@
  const ready=()=>{installUI();refreshControls();};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});
  const poll=setInterval(()=>{ready();if($('maPlace')&&$('maDismantle'))clearInterval(poll);},300);
- root.__SH_MARIE_ANTOINETTE__={price:PRICE,refreshControls,place,march,swapWith};
+ root.__SH_MARIE_ANTOINETTE__={price:PRICE,refreshControls,place,march,swapWith,inFront,targetFor,attackSector:{halfAngleDegrees:55,totalAngleDegrees:110}};
 })(window);
