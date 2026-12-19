@@ -19,7 +19,7 @@ test('Marie is a separately scoped hunter runtime, not a global game-loop wrappe
 test('Marie controls are isolated from Flaballow, Ivy, and other hunters every frame', () => {
   assert.match(index, /const marieMatch=state==='play'&&hunterVisual==='marie'/);
   assert.match(index, /\['hSoul','hSoulReturn','hSoulMove','hFormation','hPossess'/);
-  assert.match(index, /marieControls\.forEach/);
+  assert.ok(index.includes('marieControls.forEach'));
   assert.match(hunter, /const isMarieHunter=human\(\)/);
   assert.match(hunter, /isMarieHunter\?'block':'none'/);
 });
