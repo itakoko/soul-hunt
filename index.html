@@ -3819,7 +3819,7 @@ setInterval(monitor,120);
  const original=window.startMatch;
  if(typeof original==='function'&&!original.__shTrialPersonaBound){
   const wrapped=function(h){
-   const chosen=h==='ivy'?'ivy':'flab';
+   const chosen=['flab','ivy','marie','idora'].includes(h)?h:'flab';
    window.__shSelectedHunter=chosen;
    // 既存の startMatch ラッパーが playerRole を参照して、操作陣営に合う人格を適用する。
    return original.call(this,chosen);
