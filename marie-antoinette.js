@@ -6,7 +6,7 @@
  'use strict';
  if(root.__SH_MARIE_ANTOINETTE_RUNTIME_V2__)return;
  root.__SH_MARIE_ANTOINETTE_RUNTIME_V2__=true;
- const ID='marie',MAX_SOLDIERS=5,RANGE=80,PRICE=4508;
+ const ID='marie',MAX_SOLDIERS=5,RANGE=80,ATTACK_HALF_ANGLE=140*Math.PI/180,PRICE=4508;
  const runtime=root.SoulHuntCharacterRuntime;
  const $=id=>document.getElementById(id);
  const fresh=()=>({soldiers:[],placeStock:2,placeCd:0,marchCd:0,rookCd:0,haste:0,nextId:1,rookSelecting:false});
@@ -23,7 +23,6 @@
   if(l<.05){const a=Number(HN.dir)||0;dx=Math.cos(a);dy=Math.sin(a);l=1;}
   return{x:dx/l,y:dy/l};
  }
- const ATTACK_HALF_ANGLE=55*Math.PI/180;
  function inFront(s,v){
   const dx=v.x-s.x,dy=v.y-s.y,forward=dx*s.dx+dy*s.dy,side=Math.abs(dx*s.dy-dy*s.dx);
   return forward>0&&forward<=RANGE&&side<=forward*Math.tan(ATTACK_HALF_ANGLE);
@@ -143,12 +142,14 @@
   for(const s of m.soldiers){
    s.cooldown=Math.max(0,(s.cooldown||0)-dt);
    if(s.charge){
-    const move=Math.min(s.chargeLeft,620*dt),nx=s.x+s.dx*move,ny=s.y+s.dy*move;
+    const victim=SURVIVORS().filter(v0=>alive(v0)&&!v0.soul).sort((a,b)=>dist(s,a)-dist(s,b))[0];
+    const move=Math.min(s.chargeLeft,620*dt);
+    const safeMove=victim?Math.min(move,Math.max(0,dist(s,pos(victim))-MARCH_STOP_DISTANCE)):move;
+    if(safeMove<=0){s.charge=0;s.chargeLeft=0;continue;}
+    const nx=s.x+s.dx*safeMove,ny=s.y+s.dy*safeMove;
     if(pointBlocked(nx,ny,13,s)){s.charge=0;s.chargeLeft=0;continue;}
-    s.x=nx;s.y=ny;s.chargeLeft-=move;
-    const victim=SURVIVORS().find(v0=>alive(v0)&&!v0.soul&&dist(s,pos(v0))<=24);
-    if(victim&&!s.chargeHit){hit(victim,s);s.chargeHit=true;s.charge=0;s.chargeLeft=0;}
-    else if(s.chargeLeft<=0)s.charge=0;
+    s.x=nx;s.y=ny;s.chargeLeft-=safeMove;
+    if(s.chargeLeft<=0)s.charge=0;
     continue;
    }
    const victim=targetFor(s);
@@ -169,12 +170,14 @@
   for(const s of m.soldiers){
    s.cooldown=Math.max(0,(s.cooldown||0)-dt);s.age=(s.age||0)+dt;
    if(s.charge){
-    const move=Math.min(s.chargeLeft,620*dt),nx=s.x+s.dx*move,ny=s.y+s.dy*move;
+    const victim=SURVIVORS().filter(v=>alive(v)&&!v.soul).sort((a,b)=>dist(s,a)-dist(s,b))[0];
+    const move=Math.min(s.chargeLeft,620*dt);
+    const safeMove=victim?Math.min(move,Math.max(0,dist(s,pos(victim))-MARCH_STOP_DISTANCE)):move;
+    if(safeMove<=0){s.charge=0;s.chargeLeft=0;continue;}
+    const nx=s.x+s.dx*safeMove,ny=s.y+s.dy*safeMove;
     if(pointBlocked(nx,ny,13)){s.charge=0;s.chargeLeft=0;continue;}
-    s.x=nx;s.y=ny;s.chargeLeft-=move;
-    const victim=SURVIVORS().find(v=>alive(v)&&!v.soul&&dist(s,pos(v))<=24);
-    if(victim&&!s.chargeHit){hit(victim,s);if(!pointBlocked(victim.x+s.dx*22,victim.y+s.dy*22,16)){victim.x+=s.dx*22;victim.y+=s.dy*22;}s.chargeHit=true;s.charge=0;s.chargeLeft=0;}
-    else if(s.chargeLeft<=0)s.charge=0;
+    s.x=nx;s.y=ny;s.chargeLeft-=safeMove;
+    if(s.chargeLeft<=0)s.charge=0;
    }else{
     const victim=targetFor(s);
     if(victim&&s.cooldown<=0){s.windup=(s.windup||0)+dt;if(s.windup>=.4)hit(victim,s);}
