@@ -92,7 +92,13 @@ async function checkRole(role) {
     hasAttack: window.SoulHuntCharacterRuntime?.getScope('hunter','flab')?.controls.has('hAttack') || false,
     hasSoul: window.SoulHuntCharacterRuntime?.getScope('survivor','itako')?.controls.has('soul') || false
   }), role === 'hunter' ? 'hunter' : 'survivor');
-  if (activeScope.id !== (role === 'hunter' ? 'flab' : 'itako') || activeScope.opposingId !== (role === 'hunter' ? 'itako' : 'flab') || (role === 'hunter' ? !activeScope.hasAttack : !activeScope.hasSoul)) {
+  const opposingCharacterIsValid = role === 'hunter'
+    ? activeScope.opposingSide === 'survivor' && activeScope.opposingId === 'itako'
+    : activeScope.opposingSide === 'hunter' && ['flab', 'ivy', 'idora', 'marie'].includes(activeScope.opposingId);
+  if (activeScope.side !== (role === 'hunter' ? 'hunter' : 'survivor') ||
+      activeScope.id !== (role === 'hunter' ? 'flab' : 'itako') ||
+      !opposingCharacterIsValid ||
+      (role === 'hunter' ? !activeScope.hasAttack : !activeScope.hasSoul)) {
     throw new Error("Selected character controls were not isolated/activated: " + JSON.stringify(activeScope));
   }
   await page.waitForFunction(() => typeof window.__shOpenPersonality === "function");
