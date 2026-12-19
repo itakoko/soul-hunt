@@ -1121,6 +1121,26 @@ async function checkHunterTouchStart() {
     await page.waitForSelector("#hunterSelect", { state: "visible" });
     await page.locator("#roleHunter").tap();
     await page.waitForSelector(selector, { state: "visible" });
+    const hitTest = await page.locator(selector).evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const target = document.elementFromPoint(x, y);
+      const targetCard = target?.closest?.(".hunterChoice[data-hunter-id]");
+      return {
+        id: el.id, hunterId: el.dataset.hunterId,
+        rect: { x: r.x, y: r.y, width: r.width, height: r.height },
+        targetId: target?.id || null, targetText: target?.textContent?.trim()?.slice(0, 60) || null,
+        targetCardId: targetCard?.id || null, targetHunterId: targetCard?.dataset.hunterId || null
+      };
+    });
+    await page.evaluate(() => {
+      window.__testHunterStartCalls = [];
+      const original = window.startMatch;
+      window.startMatch = function (hunterId) {
+        window.__testHunterStartCalls.push(hunterId);
+        return original.apply(this, arguments);
+      };
+    });
     await page.locator(selector).tap();
     await page.waitForFunction(() => {
       const panel = document.getElementById("hunterSelect");
@@ -1129,7 +1149,12 @@ async function checkHunterTouchStart() {
     }, null, { timeout: 8000 });
     const roleText = await page.locator("#role").textContent();
     if (!roleText.includes(label)) {
-      throw new Error(`Touch hunter launch selected the wrong hunter for ${id}: ${roleText}`);
+      const trace = await page.evaluate(() => ({
+        calls: window.__testHunterStartCalls,
+        runtimeHunter: window.SoulHuntCharacterRuntime?.getActive("hunter")?.id,
+        role: document.getElementById("role")?.textContent
+      }));
+      throw new Error(`Touch hunter launch selected the wrong hunter for ${id}: ${JSON.stringify({ roleText, hitTest, trace })}`);
     }
     if (errors.length) throw new Error(`Touch hunter launch browser errors for ${id}: ${errors.join("; ")}`);
     await page.close();
