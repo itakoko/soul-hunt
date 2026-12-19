@@ -190,10 +190,13 @@
   const z=Number(cam.zoom)||1,vw=(Number(W)||root.innerWidth)/z,vh=(Number(H)||root.innerHeight)/z;
   x.save();x.translate((Number(W)||root.innerWidth)/2,(Number(H)||root.innerHeight)/2);x.scale(z,z);x.translate(-(cam.cx+vw/2),-(cam.cy+vh/2));
   drawQueen();
-  // Keep each soldier's full attack radius visible at all times.
+  // Keep the forward-facing fan-shaped attack area visible at all times.
   m.soldiers.forEach(s=>{
-   x.save();x.strokeStyle='rgba(255,210,112,.78)';x.fillStyle='rgba(255,190,80,.055)';x.lineWidth=2;
-   x.beginPath();x.arc(s.x,s.y,RANGE,0,Math.PI*2);x.fill();x.stroke();x.restore();
+   const angle=Math.atan2(s.dy,s.dx),half=Math.atan(.55);
+   x.save();x.fillStyle='rgba(255,190,80,.10)';x.strokeStyle='rgba(255,210,112,.88)';x.lineWidth=2;
+   x.beginPath();x.moveTo(s.x,s.y);
+   x.arc(s.x,s.y,RANGE,angle-half,angle+half);
+   x.closePath();x.fill();x.stroke();x.restore();
   });
   m.soldiers.forEach(drawSoldier);
   if(m.rookSelecting){x.save();x.strokeStyle='#ffe2a0';x.lineWidth=3;x.beginPath();x.arc(HN.x,HN.y,38,0,Math.PI*2);x.stroke();x.restore();}
