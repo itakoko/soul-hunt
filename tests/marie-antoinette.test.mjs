@@ -70,3 +70,10 @@ test('Marie and hunter module cache keys are bumped after the rebuild', () => {
   assert.match(index, /marie-antoinette\.js\?v=20261219-3/);
   assert.match(index, /hunter-characters-v1\.js\?v=20261219-3/);
 });
+
+test('Marie soldiers always show their attack radius and automatically face the nearest valid survivor in range', () => {
+  assert.match(hunter, /x\.arc\(s\.x,s\.y,RANGE,0,Math\.PI\*2\)/);
+  assert.match(hunter, /closest valid survivor in range/);
+  assert.match(hunter, /if\(best\)\{const dx=best\.x-s\.x,dy=best\.y-s\.y,l=Math\.hypot\(dx,dy\)\|\|1;s\.dx=dx\/l;s\.dy=dy\/l;\}/);
+  assert.match(hunter, /if\(victim&&s\.cooldown<=0\)\{s\.windup=/);
+});
