@@ -39,13 +39,31 @@
   }
   return best;
  }
+ function findSoldierSpawn(origin,direction){
+  const base=Math.atan2(direction.y,direction.x);
+  const survivors=SURVIVORS().filter(v=>v&&v.alive!==false&&!v.escaped);
+  const offsets=[0,Math.PI/4,-Math.PI/4,Math.PI/2,-Math.PI/2,Math.PI*.75,-Math.PI*.75,Math.PI];
+  for(const radius of [30,48,66,84,102]){
+   for(const offset of offsets){
+    const angle=base+offset,x=origin.x+Math.cos(angle)*radius,y=origin.y+Math.sin(angle)*radius;
+    if(pointBlocked(x,y,14,HN))continue;
+    if(survivors.some(v=>Math.hypot(x-v.x,y-v.y)<54))continue;
+    if(data().soldiers.some(q=>Math.hypot(x-q.x,y-q.y)<38))continue;
+    return{x,y,dx:Math.cos(angle),dy:Math.sin(angle)};
+   }
+  }
+  return null;
+ }
+ function makeSoldier(m,p){
+  if(!p)return false;
+  m.soldiers.push({_shMarieSoldier:true,id:m.nextId++,x:p.x,y:p.y,dx:p.dx,dy:p.dy,windup:0,cooldown:0,charge:0,chargeLeft:0,chargeHit:false,removeProgress:0,age:0});
+  return true;
+ }
  function place(){
   if(!human())return false;
-  const m=data();if(m.placeCd>0||m.placeStock<=0)return false;
-  const f=facing();let p={x:HN.x+f.x*30,y:HN.y+f.y*30};
-  if(pointBlocked(p.x,p.y,14))p=pos(HN);
-  if(m.soldiers.length>=MAX_SOLDIERS)return false;
-  m.soldiers.push({_shMarieSoldier:true,id:m.nextId++,x:p.x,y:p.y,dx:f.x,dy:f.y,windup:0,cooldown:0,charge:0,chargeLeft:0,chargeHit:false,removeProgress:0,age:0});
+  const m=data();if(m.placeCd>0||m.placeStock<=0||m.soldiers.length>=MAX_SOLDIERS)return false;
+  const p=findSoldierSpawn(pos(HN),facing());
+  if(!makeSoldier(m,p)){saySafe('兵隊を安全に配置できる場所がありません');return false;}
   m.placeStock--;m.placeCd=14;saySafe('王妃：兵隊を配置しました');return true;
  }
  function march(){
@@ -138,7 +156,7 @@
   const m=data();
   if(m.placeCd<=0&&m.soldiers.length<MAX_SOLDIERS){
    const target=typeof nearestSurvivorToHunter==='function'?nearestSurvivorToHunter():null;
-   if(target){const dx=target.x-HN.x,dy=target.y-HN.y,l=Math.hypot(dx,dy)||1;m.soldiers.push({_shMarieSoldier:true,id:m.nextId++,x:HN.x+dx/l*30,y:HN.y+dy/l*30,dx:dx/l,dy:dy/l,windup:0,cooldown:0,charge:0,chargeLeft:0,chargeHit:false,removeProgress:0,age:0});m.placeCd=14;}
+   if(target){const dx=target.x-HN.x,dy=target.y-HN.y,l=Math.hypot(dx,dy)||1;const p=findSoldierSpawn(pos(HN),{x:dx/l,y:dy/l});if(makeSoldier(m,p))m.placeCd=14;}
   }
   if(presence>=1&&m.marchCd<=0&&m.soldiers.length){
    m.soldiers.forEach(s=>{const t=SURVIVORS().filter(v=>alive(v)&&!v.soul).sort((a,b)=>dist(s,a)-dist(s,b))[0];if(!t)return;const dx=t.x-s.x,dy=t.y-s.y,l=Math.hypot(dx,dy)||1;s.dx=dx/l;s.dy=dy/l;s.charge=1;s.chargeLeft=180;s.chargeHit=false;});
@@ -177,7 +195,9 @@
   // soldiers visible to route planning before an AI reaches the collision edge.
   // The player-controlled Queen must be able to move through her own soldiers.
   // Their keep-out zone is for survivors (especially AI pathfinding), not their owner.
-  if(playerRole==='hunter'&&actor===HN)return false;
+  // The hunter owns every soldier, whether controlled by the player or AI.
+  // Never let the owner's own units block its movement.
+  if(actor===HN)return false;
   const aiControlled=!!actor&&actor!==S;
   const keepOut=aiControlled?42:28;
   return data().soldiers.some(s=>s!==actor&&Math.hypot(x-s.x,y-s.y)<keepOut);

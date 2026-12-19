@@ -195,10 +195,16 @@ test('Flab-only control scan is skipped for other hunters and unchanged match HU
   assert.match(source, /if\(playing===lastPlaying&&isSurvivor===lastSurvivor\)return;/);
 });
 
-test('Marie soldiers provide expanded clearance for AI survivors so route planning avoids getting wedged beside them', () => {
+test('Marie soldiers never block their owning hunter and are placed clear of every survivor and existing soldier', () => {
   const marie = readFileSync(new URL('../marie-antoinette.js', import.meta.url), 'utf8');
-  assert.match(marie, /if\(playerRole==='hunter'&&actor===HN\)return false/);
+  assert.match(marie, /if\(actor===HN\)return false/);
   assert.match(marie, /const aiControlled=!!actor&&actor!==S/);
   assert.match(marie, /const keepOut=aiControlled\?42:28/);
   assert.match(marie, /Math\.hypot\(x-s\.x,y-s\.y\)<keepOut/);
+  assert.match(marie, /function findSoldierSpawn\(origin,direction\)/);
+  assert.match(marie, /survivors\.some\(v=>Math\.hypot\(x-v\.x,y-v\.y\)<54\)/);
+  assert.match(marie, /data\(\)\.soldiers\.some\(q=>Math\.hypot\(x-q\.x,y-q\.y\)<38\)/);
+  assert.match(marie, /const p=findSoldierSpawn\(pos\(HN\),facing\(\)\)/);
+  assert.match(marie, /const p=findSoldierSpawn\(pos\(HN\),\{x:dx\/l,y:dy\/l\}\)/);
+  assert.match(marie, /if\(!makeSoldier\(m,p\)\)\{saySafe\('兵隊を安全に配置できる場所がありません'\);return false;\}/);
 });
