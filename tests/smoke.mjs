@@ -832,6 +832,8 @@ async function checkIvyStoneTransferChase() {
   const { page, errors } = await openMatchAs("survivor");
   const before = await page.evaluate(() => {
     hunterVisual = "ivy";
+    window.__shAIHunterCharacter = "ivy";
+    window.__shApplyAIHunterCharacter?.("ivy");
     HN.x = 1100; HN.y = 900; HN.soul = false; HN.soulTimer = 30;
     HN.stun = 0; HN.attack = 0; HN.attackRecovery = 0;
     S.x = 1850; S.y = 900; S.prevX = S.x; S.prevY = S.y;
