@@ -67,8 +67,8 @@ test('Hunter launch survives touch pointerup and native click sequencing', () =>
 });
 
 test('Marie and hunter module cache keys are bumped after the rebuild', () => {
-  assert.match(index, /marie-antoinette\.js\?v=20261219-3/);
-  assert.match(index, /hunter-characters-v1\.js\?v=20261219-3/);
+  assert.match(index, /marie-antoinette\\.js\\?v=20261219-4/);
+  assert.match(index, /hunter-characters-v1\\.js\\?v=20261219-4/);
 });
 
 test('Marie soldiers always show their attack radius and automatically face the nearest valid survivor in range', () => {
