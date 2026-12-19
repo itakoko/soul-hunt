@@ -20,3 +20,11 @@ test('the selected hunter ID remains authoritative when the match is bound', () 
   assert.match(source, /preparedHunterCharacter\|\|chooseHunterCharacter\(h\)/);
   assert.match(source, /h\.equipped\.hunterCharacter=window\.__shAIHunterCharacter/);
 });
+
+
+test('AI hunter runtime and visual character are synchronized after AI account binding', async () => {
+  const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(index, /window\.__shApplyAIHunterCharacter=function\(id\)/);
+  assert.match(index, /hunterVisual=id;HN\.type=id/);
+  assert.match(source, /window\.__shApplyAIHunterCharacter\(window\.__shAIHunterCharacter\)/);
+});
