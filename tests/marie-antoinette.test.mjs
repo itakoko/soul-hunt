@@ -37,9 +37,19 @@ test('Confirmed Marie rules remain enforced', () => {
   assert.match(shop, /PRICE=4508/);
 });
 
-test('Marie remains selectable through the existing hunter roster', () => {
-  assert.match(hunter, /holder\.appendChild\(choice\)/);
-  assert.match(hunter, /startMatch\(ID\)/);
+test('All hunter choices, including Marie, use the live delegated selection handler', () => {
+  assert.match(index, /id="pickFlab" data-hunter-id="flab"/);
+  assert.match(index, /id="pickIvy" data-hunter-id="ivy"/);
+  assert.match(index, /id="pickMarie" data-hunter-id="marie"/);
+  assert.match(index, /closest\('\.hunterChoice\[data-hunter-id\]'\)/);
+  assert.match(index, /window\.startMatch\(id\)/);
+});
+
+test('Hunter runtime state is bound before match initialization', () => {
+  const bind = shop.indexOf('bindHunterRuntimeState(h);');
+  const start = shop.indexOf('return oldStart.apply(this,arguments);');
+  assert.ok(bind >= 0 && start > bind, 'hunter state binding must happen before startMatch');
+  assert.doesNotMatch(shop, /const result=oldStart\.apply\(this,arguments\);\s*bindHunterRuntimeState\(h\);/);
 });
 
 test('Marie module cache key is bumped after the rebuild', () => {
