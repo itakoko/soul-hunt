@@ -172,7 +172,12 @@
   if(!active())return false;
   const {x,y,actor}=context||{};
   if(!Number.isFinite(x)||!Number.isFinite(y))return false;
-  return data().soldiers.some(s=>s!==actor&&Math.hypot(x-s.x,y-s.y)<28);
+  // AI survivors need a wider clearance than the physical collision radius. The
+  // path grid is 40 units wide, so this expanded keep-out zone makes placed
+  // soldiers visible to route planning before an AI reaches the collision edge.
+  const aiControlled=!!actor&&(actor!==S||playerRole==='hunter');
+  const keepOut=aiControlled?42:28;
+  return data().soldiers.some(s=>s!==actor&&Math.hypot(x-s.x,y-s.y)<keepOut);
  }
  function drawSoldier(s){
   x.save();x.translate(s.x,s.y);
