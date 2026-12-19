@@ -36,6 +36,11 @@ test('Confirmed Marie rules remain enforced', () => {
   assert.match(shop, /PRICE=4508/);
 });
 
+test('Marie remains selectable through the existing hunter roster', () => {
+  assert.match(hunter, /holder\.appendChild\(choice\)/);
+  assert.match(hunter, /startMatch\(ID\)/);
+});
+
 test('Marie module cache key is bumped after the rebuild', () => {
   assert.match(index, /marie-antoinette\.js\?v=20261219-2/);
 });
