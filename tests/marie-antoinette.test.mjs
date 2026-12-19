@@ -41,8 +41,11 @@ test('All hunter choices, including Marie, use the live delegated selection hand
   assert.match(index, /id="pickFlab" data-hunter-id="flab"/);
   assert.match(index, /id="pickIvy" data-hunter-id="ivy"/);
   assert.match(index, /id="pickMarie" data-hunter-id="marie"/);
-  assert.match(index, /closest\('\.hunterChoice\[data-hunter-id\]'\)/);
-  assert.match(index, /window\.startMatch\(id\)/);
+  assert.match(index, /document\.addEventListener\('pointerup'/);
+  assert.match(index, /document\.addEventListener\('click'/);
+  assert.match(index, /typeof startMatch!=='function'/);
+  assert.match(index, /startMatch\(id\)/);
+  assert.doesNotMatch(index, /document\.querySelector\('\.hunterChoices'\)\.addEventListener/);
 });
 
 test('Hunter runtime state is bound before match initialization', () => {
@@ -52,6 +55,18 @@ test('Hunter runtime state is bound before match initialization', () => {
   assert.doesNotMatch(shop, /const result=oldStart\.apply\(this,arguments\);\s*bindHunterRuntimeState\(h\);/);
 });
 
-test('Marie module cache key is bumped after the rebuild', () => {
-  assert.match(index, /marie-antoinette\.js\?v=20261219-2/);
+test('Trial persona wrapper preserves every implemented hunter id', () => {
+  assert.match(index, /const chosen=\['flab','ivy','marie','idora'\]\.includes\(h\)\?h:'flab';/);
+});
+
+test('Hunter launch survives touch pointerup and native click sequencing', () => {
+  assert.match(index, /document\.addEventListener\('pointerup'/);
+  assert.match(index, /document\.addEventListener\('click'/);
+  assert.match(index, /card\.dataset\.shHunterTouchHandled='1'/);
+  assert.match(shop, /try\{bindHunterRuntimeState\(h\);\}catch\(error\)/);
+});
+
+test('Marie and hunter module cache keys are bumped after the rebuild', () => {
+  assert.match(index, /marie-antoinette\.js\?v=20261219-3/);
+  assert.match(index, /hunter-characters-v1\.js\?v=20261219-3/);
 });

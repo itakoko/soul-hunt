@@ -1095,7 +1095,74 @@ async function checkAIMovementAndCarry() {
   }
 }
 
+
+async function checkHunterTouchStart() {
+  const hunters = [
+    ["flab", "#pickFlab", "四魂師 フラバルー"],
+    ["ivy", "#pickIvy", "魂葬師 アイヴィ"],
+    ["marie", "#pickMarie", "マリー・アントワネット"],
+    ["idora", "#pickIdora", "原初の母 イドーラ"]
+  ];
+  for (const [id, selector, label] of hunters) {
+    const page = await browser.newPage({
+      viewport: { width: 800, height: 1280 },
+      deviceScaleFactor: 1,
+      isMobile: true,
+      hasTouch: true
+    });
+    const errors = [];
+    page.on("pageerror", error => errors.push(error.message));
+    await page.route("https://esm.sh/**", route => route.abort());
+    await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+    await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+    await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#sh-home-menu");
+    await page.locator("#sh-menu-demo").click();
+    await page.waitForSelector("#hunterSelect", { state: "visible" });
+    await page.locator("#roleHunter").tap();
+    await page.waitForSelector(selector, { state: "visible" });
+    const hitTest = await page.locator(selector).evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      const target = document.elementFromPoint(x, y);
+      const targetCard = target?.closest?.(".hunterChoice[data-hunter-id]");
+      return {
+        id: el.id, hunterId: el.dataset.hunterId,
+        rect: { x: r.x, y: r.y, width: r.width, height: r.height },
+        targetId: target?.id || null, targetText: target?.textContent?.trim()?.slice(0, 60) || null,
+        targetCardId: targetCard?.id || null, targetHunterId: targetCard?.dataset.hunterId || null
+      };
+    });
+    await page.evaluate(() => {
+      window.__testHunterStartCalls = [];
+      const original = window.startMatch;
+      window.startMatch = function (hunterId) {
+        window.__testHunterStartCalls.push(hunterId);
+        return original.apply(this, arguments);
+      };
+    });
+    await page.locator(selector).tap();
+    await page.waitForFunction(() => {
+      const panel = document.getElementById("hunterSelect");
+      return document.body.classList.contains("soul-hunt-in-match") &&
+        panel && getComputedStyle(panel).display === "none";
+    }, null, { timeout: 8000 });
+    const roleText = await page.locator("#role").textContent();
+    if (!roleText.includes(label)) {
+      const trace = await page.evaluate(() => ({
+        calls: window.__testHunterStartCalls,
+        runtimeHunter: window.SoulHuntCharacterRuntime?.getActive("hunter")?.id,
+        role: document.getElementById("role")?.textContent
+      }));
+      throw new Error(`Touch hunter launch selected the wrong hunter for ${id}: ${JSON.stringify({ roleText, hitTest, trace })}`);
+    }
+    if (errors.length) throw new Error(`Touch hunter launch browser errors for ${id}: ${errors.join("; ")}`);
+    await page.close();
+  }
+}
+
 try {
+  await checkHunterTouchStart();
   await checkRole("survivor");
   await checkRole("hunter");
   await checkHomeCharacterShop();
@@ -1110,6 +1177,7 @@ try {
   }
   if (failures.length) throw new Error("Browser runtime errors:\\n" + failures.join("\\n"));
   console.log("PASS: home character shop lists, purchases, and equips survivors.");
+  console.log("PASS: touch taps start matches for all four hunters.");
   console.log("PASS: survivor and hunter matches start in Chromium.");
   console.log("PASS: both 8-direction personality wheels render all 32 nodes.");
   console.log("PASS: no uncaught browser runtime exceptions.");
