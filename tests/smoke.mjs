@@ -1133,23 +1133,87 @@ async function checkTrialAIHunterCharacterSync() {
       document.body.classList.contains("survivor-player"), null, { timeout: 8000 });
     // Check again after several game ticks, not only at the instant of launch.
     await page.waitForTimeout(700);
-    const result = await page.evaluate(() => ({
-      playerRole,
-      state,
-      selected: window.__shAIHunterCharacter,
-      visual: hunterVisual,
-      type: HN.type,
-      runtime: window.SoulHuntCharacterRuntime?.getActive("hunter")?.id,
-      accountCharacter: window.SoulHuntAIAccounts?.getActive()?.find(entry => entry.role === "hunter")?.account?.equipped?.hunterCharacter
-    }));
+    const result = await page.evaluate(() => {
+      const runtime = window.SoulHuntCharacterRuntime;
+      const scope = runtime?.getScope("hunter", window.__shAIHunterCharacter);
+      return {
+        playerRole,
+        state,
+        selected: window.__shAIHunterCharacter,
+        visual: hunterVisual,
+        type: HN.type,
+        runtime: runtime?.getActive("hunter")?.id,
+        accountCharacter: window.SoulHuntAIAccounts?.getActive()?.find(entry => entry.role === "hunter")?.account?.equipped?.hunterCharacter,
+        aiDecisionHooks: scope?.hooks.aiDecision?.size || 0,
+        aiCombatHooks: scope?.hooks.aiCombat?.size || 0,
+        flabSoulCount: Array.isArray(HN.fourSouls) ? HN.fourSouls.length : 0,
+        flabOffsetCount: Array.isArray(HN.fourOffsets) ? HN.fourOffsets.length : 0,
+        ivyTrackingSpirit: !!HN.trackingSpirit,
+        ivyStonesArray: Array.isArray(HN.stones),
+        aiScriptVersion: [...document.scripts].find(script => script.src.includes("ai-accounts.js"))?.src || ""
+      };
+    });
+    const abilitiesReady = id === "flab"
+      ? result.aiDecisionHooks > 0 && result.aiCombatHooks > 0 &&
+        result.flabSoulCount === 4 && result.flabOffsetCount === 4
+      : id === "ivy"
+        ? result.aiCombatHooks > 0 && result.ivyTrackingSpirit && result.ivyStonesArray
+        : true;
     if (result.playerRole !== "survivor" || result.state !== "play" ||
         result.selected !== id || result.visual !== id || result.type !== id ||
-        result.runtime !== id || result.accountCharacter !== id) {
-      throw new Error("Trial AI hunter character mismatch for " + id + ": " + JSON.stringify(result));
+        result.runtime !== id || result.accountCharacter !== id || !abilitiesReady ||
+        !result.aiScriptVersion.includes("v=20261219-3")) {
+      throw new Error("Trial AI hunter character/ability mismatch for " + id + ": " + JSON.stringify(result));
     }
     if (errors.length) throw new Error("Trial AI hunter browser errors for " + id + ": " + errors.join("; "));
     await page.close();
   }
+}
+
+async function checkMarieSoldierFanAndDismantle() {
+  const { page, errors } = await openMatchAs("survivor");
+  await page.evaluate(() => {
+    window.startMatch("marie");
+    hunterVisual = "marie";
+    HN.type = "marie";
+    const api = window.__SH_MARIE_ANTOINETTE__;
+    S.x = 900; S.y = 900; S.prevX = S.x; S.prevY = S.y;
+    S.hp = 2; S.down = false; S.alive = true; S.escaped = false; S.soul = false;
+    HN.marie = {
+      soldiers: [{ _shMarieSoldier:true, id:901, x:930, y:900, dx:1, dy:0,
+        windup:0, cooldown:0, charge:0, chargeLeft:0, chargeHit:false, removeProgress:0, age:0 }],
+      placeStock:0, placeCd:999, marchCd:999, rookCd:0, haste:0, nextId:902, rookSelecting:false
+    };
+    window.SoulHuntCharacterRuntime?.activate("hunter", "marie");
+    window.__shMarieFanChecks = {
+      totalAngle: api?.attackSector?.totalAngleDegrees,
+      center: api?.inFront({x:0,y:0,dx:1,dy:0},{x:60,y:0}),
+      edgeInside: api?.inFront({x:0,y:0,dx:1,dy:0},{x:60*Math.cos(54*Math.PI/180),y:60*Math.sin(54*Math.PI/180)}),
+      edgeOutside: api?.inFront({x:0,y:0,dx:1,dy:0},{x:60*Math.cos(56*Math.PI/180),y:60*Math.sin(56*Math.PI/180)})
+    };
+  });
+  await page.waitForFunction(() => {
+    const b = document.getElementById("maDismantle");
+    return b && getComputedStyle(b).display !== "none";
+  }, null, { timeout: 5000 });
+  const fan = await page.evaluate(() => window.__shMarieFanChecks);
+  if (fan.totalAngle !== 110 || !fan.center || !fan.edgeInside || fan.edgeOutside) {
+    throw new Error("Marie soldier fan is not a fixed 110-degree sector: " + JSON.stringify(fan));
+  }
+  await page.locator("#maDismantle").dispatchEvent("pointerdown", {
+    pointerId: 77, pointerType: "mouse", isPrimary: true, buttons: 1
+  });
+  await page.waitForTimeout(500);
+  const progress = await page.locator("#maDismantleFill").evaluate(el => parseFloat(el.style.width) || 0);
+  if (progress <= 0) throw new Error("Marie dismantle progress gauge did not advance while held");
+  await page.waitForTimeout(900);
+  await page.locator("#maDismantle").dispatchEvent("pointerup", {
+    pointerId: 77, pointerType: "mouse", isPrimary: true, buttons: 0
+  });
+  const removed = await page.evaluate(() => HN.marie?.soldiers?.some(s => s.id === 901) === false);
+  if (!removed) throw new Error("Marie soldier could not be dismantled after holding the progress button");
+  if (errors.length) throw new Error("Marie soldier browser errors: " + errors.join("; "));
+  await page.close();
 }
 
 async function checkHunterTouchStart() {
@@ -1219,6 +1283,7 @@ async function checkHunterTouchStart() {
 
 try {
   await checkTrialAIHunterCharacterSync();
+  await checkMarieSoldierFanAndDismantle();
   await checkHunterTouchStart();
   await checkRole("survivor");
   await checkRole("hunter");
