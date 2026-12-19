@@ -5,7 +5,8 @@ import { readFileSync } from 'node:fs';
 const hunter = readFileSync(new URL('../marie-antoinette.js', import.meta.url), 'utf8');
 const shop = readFileSync(new URL('../hunter-characters-v1.js', import.meta.url), 'utf8');
 const migration = readFileSync(new URL('../supabase/migrations/20261219020000_soul_hunt_marie_antoinette_hunter.sql', import.meta.url), 'utf8');
-const aiMigration = readFileSync(new URL('../supabase/migrations/20261219030000_soul_hunt_ai_marie_purchase.sql', import.meta.url), 'utf8');\nconst story = readFileSync(new URL('../story-archive.js', import.meta.url), 'utf8');
+const aiMigration = readFileSync(new URL('../supabase/migrations/20261219030000_soul_hunt_ai_marie_purchase.sql', import.meta.url), 'utf8');
+const story = readFileSync(new URL('../story-archive.js', import.meta.url), 'utf8');
 
 test('Marie hunter uses five soldiers and 4,508 clue purchase', () => {
   assert.match(hunter, /PRICE=4508/);
