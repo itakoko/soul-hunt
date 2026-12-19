@@ -6,7 +6,7 @@
  'use strict';
  if(root.__SH_MARIE_ANTOINETTE_RUNTIME_V2__)return;
  root.__SH_MARIE_ANTOINETTE_RUNTIME_V2__=true;
- const ID='marie',MAX_SOLDIERS=5,RANGE=80,ATTACK_HALF_ANGLE=140*Math.PI/180,PRICE=4508;
+ const ID='marie',MAX_SOLDIERS=5,RANGE=80,ATTACK_HALF_ANGLE=140*Math.PI/180,MARCH_STOP_DISTANCE=38,PRICE=4508;
  const runtime=root.SoulHuntCharacterRuntime;
  const $=id=>document.getElementById(id);
  const fresh=()=>({soldiers:[],placeStock:2,placeCd:0,marchCd:0,rookCd:0,haste:0,nextId:1,rookSelecting:false});
@@ -32,7 +32,7 @@
   for(const v of SURVIVORS()){
    if(!alive(v)||v.soul)continue;
    const p=pos(v),d0=dist(s,p);
-   // Target only survivors already inside the soldier's fixed 110-degree fan.
+   // Target survivors inside the soldier's fixed 280-degree fan.
    // Never rotate the soldier toward a nearby survivor automatically.
    if(d0<=RANGE&&d0<bd&&inFront(s,p)){best=v;bd=d0;}
   }
@@ -59,12 +59,14 @@
  }
  function makeSoldier(m,p){
   if(!p)return false;
+  // Keep at most five active soldiers; the oldest deployed soldier is retired first.
+  while(m.soldiers.length>=MAX_SOLDIERS)m.soldiers.shift();
   m.soldiers.push({_shMarieSoldier:true,id:m.nextId++,x:p.x,y:p.y,dx:p.dx,dy:p.dy,windup:0,cooldown:0,charge:0,chargeLeft:0,chargeHit:false,removeProgress:0,age:0});
   return true;
  }
  function place(){
   if(!human())return false;
-  const m=data();if(m.placeCd>0||m.placeStock<=0||m.soldiers.length>=MAX_SOLDIERS)return false;
+  const m=data();if(m.placeCd>0||m.placeStock<=0)return false;
   const p=findSoldierSpawn(pos(HN),facing());
   if(!makeSoldier(m,p)){saySafe('兵隊を安全に配置できる場所がありません');return false;}
   m.placeStock--;m.placeCd=14;saySafe('王妃：兵隊を配置しました');return true;
@@ -159,7 +161,7 @@
  }
  function updateAI(dt){
   const m=data();
-  if(m.placeCd<=0&&m.soldiers.length<MAX_SOLDIERS){
+  if(m.placeCd<=0){
    const target=typeof nearestSurvivorToHunter==='function'?nearestSurvivorToHunter():null;
    if(target){const dx=target.x-HN.x,dy=target.y-HN.y,l=Math.hypot(dx,dy)||1;const p=findSoldierSpawn(pos(HN),{x:dx/l,y:dy/l});if(makeSoldier(m,p))m.placeCd=14;}
   }
