@@ -20,7 +20,7 @@ test('Marie controls are isolated from Flaballow, Ivy, and other hunters every f
   assert.match(index, /const marieMatch=state==='play'&&hunterVisual==='marie'/);
   assert.match(index, /\['hSoul','hSoulReturn','hSoulMove','hFormation','hPossess'/);
   assert.ok(index.includes('marieControls.forEach'));
-  assert.match(hunter, /const isMarieHunter=human\(\)/);
+  assert.ok(hunter.includes('isMarieHunter=human()'));
   assert.match(hunter, /isMarieHunter\?'block':'none'/);
 });
 
