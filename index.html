@@ -6703,7 +6703,7 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
 })();
 </script>
 
-<script src="./idora-integration.js?v=20261215-4"></script>
+<script src="./idora-integration.js?v=20261219-1"></script>
 
 
 <script id="sh-idora-core-controls-dedicated-wrapper-v2">
@@ -6711,6 +6711,9 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
  'use strict';
  if(window.__shIdoraCoreWrapperV2)return;
  window.__shIdoraCoreWrapperV2=true;
+ // Keep core controls as ordinary children of #hunterSkills. A second nested
+ // panel caused touch targets to overlap the skill dock on landscape tablets.
+ return;
  const ids=['hAttack','hSoul','hSoulReturn'];
  let wrapper=null;
  function active(){
