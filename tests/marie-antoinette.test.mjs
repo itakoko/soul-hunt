@@ -79,9 +79,9 @@ test('Marie soldiers always show their attack radius and automatically face the 
   assert.match(hunter, /if\(victim&&s\.cooldown<=0\)\{s\.windup=/);
 });
 
-test('Marie is directly discoverable in the character encyclopedia', () => {
-  assert.match(index, /data-filter="marie">マリー<\/button>/);
-  assert.match(index, /filter==='marie'\?c\.name\.includes\('マリー'\)/);
-  assert.match(index, /filter==='hunter'\|\|filter==='marie'\)visible\.sort/);
+test('Marie is included in the regular hunter encyclopedia category', () => {
+  assert.doesNotMatch(index, /data-filter="marie"/);
+  assert.match(index, /data-filter="hunter">ハンター<\/button>/);
+  assert.match(index, /chars\.filter\(c=>filter==='all'\|\|c\.type===filter\)/);
   assert.match(index, /\{type:'hunter',name:'♛ 王妃 マリー・アントワネット'/);
 });
