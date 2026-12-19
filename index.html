@@ -804,6 +804,7 @@ function grantWellEarned(actor){
 function hit(px,py,o){let qx=clamp(px,o.x,o.x+o.w),qy=clamp(py,o.y,o.y+o.h);return Math.hypot(px-qx,py-qy)<15}
 function block(a,b,actor=null){
  if(walls.some(o=>hit(a,b,o)))return true;
+ if(window.SoulHuntCharacterRuntime?.queryActive('collision',{x:a,y:b,actor}))return true;
  // 倒れた板は実際の通行障害物として扱う。転倒モーション完了後に当たり判定を有効化。
  return typeof boards!=='undefined'&&boards.some(o=>{
   if(!o.down||o.broken||(o.falling&&(o.fallElapsed||0)<.34)||(actor&&actor.palletVaulting&&actor.palletVaulting.board===o))return false;
@@ -2498,6 +2499,15 @@ function drawSoulVision(){
 hud.innerHTML="";}
 
 function updateHunterSkillLabels(){
+ const marieMatch=state==='play'&&hunterVisual==='marie';
+ const marieControls=['maPlace','maMarch','maRook'];
+ marieControls.forEach(id=>{const b=document.getElementById(id);if(b){const visible=marieMatch&&playerRole==='hunter';b.style.setProperty('display',visible?'block':'none','important');b.style.setProperty('visibility',visible?'visible':'hidden','important');b.hidden=!visible;}});
+ if(marieMatch){
+   const panel=document.getElementById('hunterSkills');if(panel)panel.style.setProperty('display',playerRole==='hunter'?'grid':'none','important');
+   ['hSoul','hSoulReturn','hSoulMove','hFormation','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry','flabSoulSelect'].forEach(id=>{const b=document.getElementById(id);if(b){b.style.setProperty('display','none','important');b.style.setProperty('visibility','hidden','important');b.hidden=true;}});
+   const attack=document.getElementById('hAttack');if(attack){attack.style.setProperty('display',playerRole==='hunter'?'block':'none','important');attack.style.setProperty('visibility',playerRole==='hunter'?'visible':'hidden','important');attack.hidden=playerRole!=='hunter';}
+   return;
+ }
  // Reassert the legacy Flaballow/Ivy attack control during the match. The panel
  // is shared with Idora, so never override Idora's form-specific visibility.
  const legacyHunter=playerRole==='hunter'&&state==='play'&&(hunterVisual==='flab'||hunterVisual==='ivy');
@@ -3944,7 +3954,7 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
 <script src="./survivor-characters-v1.js?v=20261219-3"></script>
 <script src="./hunter-characters-v1.js?v=20261219-1"></script>
 <script src="./idora.js?v=20261213-1"></script>
-<script src="./marie-antoinette.js?v=20261219-1"></script>
+<script src="./marie-antoinette.js?v=20261219-2"></script>
 
 <style id="soul-hunt-survivor-roster-restore-v1">
 /* The unified right-side HP roster must remain visible for both playable roles.

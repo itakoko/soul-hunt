@@ -14,7 +14,7 @@
     if(!scopes.has(key)){
       scopes.set(key,{
         side,id,state:Object.create(null),actors:new Map(),controls:new Map(),
-        hooks:{update:new Set(),render:new Set(),aiPrepare:new Set(),aiPostUpdate:new Set(),specialUpdate:new Set(),aiDecision:new Set(),aiCombat:new Set(),enter:new Set(),leave:new Set()}
+        hooks:{update:new Set(),render:new Set(),collision:new Set(),aiPrepare:new Set(),aiPostUpdate:new Set(),specialUpdate:new Set(),aiDecision:new Set(),aiCombat:new Set(),enter:new Set(),leave:new Set()}
       });
     }
     return scopes.get(key);
@@ -141,6 +141,17 @@
     if(!character||character.soul!==true||!Number.isFinite(character.sx)||!Number.isFinite(character.sy))return null;
     return{x:character.sx,y:character.sy};
   }
+  function queryActive(kind,context){
+    const current=Array.from(activeScopes.values());
+    for(const s of current){
+      const hooks=s.hooks[kind];
+      if(!hooks)continue;
+      for(const fn of Array.from(hooks)){
+        if(fn({scope:s,dt:0,context})===true)return true;
+      }
+    }
+    return false;
+  }
   function list(){
     return Array.from(scopes.values(),s=>({side:s.side,id:s.id,actorCount:s.actors.size,controlNames:Array.from(s.controls.keys())}));
   }
@@ -148,7 +159,7 @@
     scope,activate,deactivate,register,registerControl,invokeFor,invokeControl,
     invokeActiveControl:(side,name,...args)=>{const s=activeScopes.get(side);return !!s&&invokeFor(side,s.id,name,...args);},
     invokeActiveCharacterControl:(side,id,name,...args)=>{const s=activeScopes.get(side);return !!s&&s.id===id&&invokeFor(side,id,name,...args);},
-    dispatchFor,dispatch,dispatchActive,actorState,bindActorState,getSoulPosition,
+    dispatchFor,dispatch,dispatchActive,queryActive,actorState,bindActorState,getSoulPosition,
     getActive:(side)=>side?activeScopes.get(side)||null:lastActive,
     getActiveScopes:()=>Array.from(activeScopes.values()),
     getScope:scope,list

@@ -25,6 +25,7 @@
   if(!runtime||!['flab','ivy','idora','marie'].includes(id))return;
   const initialState={...HUNTER_RUNTIME_INITIAL_STATE,x:HN.x,y:HN.y,sx:HN.sx,sy:HN.sy,dirX:HN.dirX,dirY:HN.dirY,attackStartX:HN.attackStartX,attackStartY:HN.attackStartY};
   runtime.bindActorState('hunter',id,HN,HUNTER_RUNTIME_FIELDS,'hunter-main',initialState);
+  if(id==='marie')HN.marie={soldiers:[],placeStock:2,placeCd:0,marchCd:0,rookCd:0,haste:0,nextId:1,rookSelecting:false};
   HN.type=id;
   if(id==='flab'&&typeof root.flabInitSoulOffsets==='function')root.flabInitSoulOffsets();
  }
