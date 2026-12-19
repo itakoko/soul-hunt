@@ -350,5 +350,5 @@
  const ready=()=>{installUI();refreshControls();};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});
  const poll=setInterval(()=>{ready();if($('maPlace')&&$('maDismantle'))clearInterval(poll);},300);
- root.__SH_MARIE_ANTOINETTE__={price:PRICE,refreshControls,place,march,swapWith,inFront,targetFor,attackSector:{halfAngleDegrees:55,totalAngleDegrees:110}};
+ root.__SH_MARIE_ANTOINETTE__={price:PRICE,refreshControls,place,march,swapWith,inFront,targetFor,attackSector:{halfAngleDegrees:140,totalAngleDegrees:280}};
 })(window);
