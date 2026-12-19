@@ -8,6 +8,7 @@
  const HUNTER_RUNTIME_POSITION_FIELDS=Object.freeze(['x','y','sx','sy','dirX','dirY','attackStartX','attackStartY']);
  const HUNTER_RUNTIME_DYNAMIC_DEFAULTS=Object.freeze({
   _flabNoTargetTimer:0,_shAftereffectActive:false,_shAftereffectMultiplier:1,_shAftereffectStartedAt:0,
+  marie:{soldiers:[],placeStock:2,placeCd:0,marchCd:0,rookCd:0,haste:0,nextId:1},
   _shDetentionStarted:false,_shDetentionUntil:0,_shHerdBehaviorImmuneUntil:0,_shHuntUntil:0,
   _shNostalgicMultiplier:1,_shNostalgicUntil:0,_shRevealedToSurvivorsUntil:0,
   _shTippingPointGateAt:0,_shTippingPointNextAt:0,
