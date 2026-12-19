@@ -86,13 +86,18 @@ test('Marie is included in the regular hunter encyclopedia category', () => {
   assert.match(index, /\{type:'hunter',name:'♛ 王妃 マリー・アントワネット'/);
 });
 
-test('AI hunter accounts equip and send a purchased hunter into the match', () => {
+test('AI hunter accounts preserve the requested character and purchase it when needed', () => {
   const ai = readFileSync(new URL('../ai-accounts.js', import.meta.url), 'utf8');
-  assert.match(ai, /function chooseHunterCharacter\(a\)/);
-  assert.match(ai, /owned\.filter\(id=>!hunters\.includes\(id\)\)/);
-  assert.match(ai, /const chosen=preparedHunter\?chooseHunterCharacter\(preparedHunter\):h/);
-  assert.match(ai, /window\.__shAIHunterCharacter=chooseHunterCharacter\(h\)/);
-  assert.match(ai, /chooseHunterCharacter,bindMatch/);
+  for (const contract of [
+    'function chooseHunterCharacter(a,requested)',
+    'function ensureHunterCharacterOwned(a,id)',
+    "choose('hunter',new Set(),h)",
+    'preparedHunterCharacter=preparedHunter?chooseHunterCharacter(preparedHunter,h):h',
+    'preparedHunterCharacter||chooseHunterCharacter(h)',
+    'h.equipped.hunterCharacter=window.__shAIHunterCharacter',
+    'const price=4508',
+    'chooseHunterCharacter,bindMatch'
+  ]) assert.ok(ai.includes(contract), 'Missing AI hunter selection contract: '+contract);
 });
 
 test('Marie and her soldiers use detailed Rococo character drawing rather than placeholder shapes', () => {
