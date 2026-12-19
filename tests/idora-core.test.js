@@ -378,23 +378,20 @@ test('Idora attack, soul, and soul-return controls stay owned by the hunter skil
 });
 
 
-test('Idora core controls stay in the shared scrollable hunter panel without a nested wrapper', () => {
-  assert.ok(indexSource.includes('sh-idora-all-controls-panel-alignment-v3'));
-  assert.ok(indexSource.includes("const ids=['hAttack','hSoul','hSoulReturn','idoraConvey','idoraParasite','idoraWall','idoraWallAngle','idoraWallCancel','idoraTransfer']"));
-  assert.ok(!indexSource.includes("wrapper.id='idoraCoreControls'"));
-  assert.ok(indexSource.includes("panel.style.setProperty('grid-template-columns','minmax(0,1fr)','important')"));
+test('Idora uses one authoritative panel layout without a competing alignment loop', () => {
+  assert.doesNotMatch(indexSource, /sh-idora-all-controls-panel-alignment-v3/);
+  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'grid-template-columns', 'minmax\(0, 1fr\)'\)/);
+  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'z-index', '80'\)/);
+  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'align-content', 'start'\)/);
+  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'overflow-y', 'auto'\)/);
 });
 
-
-test('all Idora ability controls stay aligned within the same right-side hunter panel', () => {
-  assert.ok(indexSource.includes('sh-idora-all-controls-panel-alignment-v3'));
-  assert.ok(indexSource.includes("const ids=['hAttack','hSoul','hSoulReturn','idoraConvey','idoraParasite','idoraWall','idoraWallAngle','idoraWallCancel','idoraTransfer']"));
-  assert.ok(indexSource.includes("panel.style.setProperty('grid-template-columns','minmax(0,1fr)','important')"));
-  assert.ok(indexSource.includes("prop==='position'?'static':'auto'"));
-  assert.ok(indexSource.includes("el.style.setProperty('width','100%','important')"));
-  assert.ok(indexSource.includes("setInterval(align,250)"));
+test('Idora range overlay matches the base canvas DPR and camera transform', () => {
+  assert.match(integrationSource, /const dpr = Math\.min\(2, Number\(root\.devicePixelRatio\) \|\| 1\)/);
+  assert.match(integrationSource, /x\.setTransform\(dpr \* camera\.zoom, 0, 0, dpr \* camera\.zoom,/);
+  assert.match(integrationSource, /-dpr \* camera\.cx \* camera\.zoom/);
+  assert.match(integrationSource, /-dpr \* camera\.cy \* camera\.zoom/);
 });
-
 
 test('Idora followers cannot move during attack cooldown, hit stun, windup, or recovery', () => {
   assert.match(integrationSource, /function followerMovementLocked\(a\)/);
