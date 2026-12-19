@@ -1133,9 +1133,22 @@ async function checkTrialAIHunterCharacterSync() {
       document.body.classList.contains("survivor-player"), null, { timeout: 8000 });
     // Check again after several game ticks, not only at the instant of launch.
     await page.waitForTimeout(700);
-    const result = await page.evaluate(() => {
+    const result = await page.evaluate(characterId => {
       const runtime = window.SoulHuntCharacterRuntime;
       const scope = runtime?.getScope("hunter", window.__shAIHunterCharacter);
+      let aiAbilityTriggered = false;
+      if (characterId === "flab") {
+        HN.fourActive = false;
+        const context = {a:{skillCD:0},target:S,near:500,skillUse:0,handled:false};
+        runtime?.dispatchFor("hunter","flab","aiDecision",0.1,context);
+        aiAbilityTriggered = context.handled === true && HN.fourActive === true &&
+          Array.isArray(HN.fourMoveTargets) && HN.fourMoveTargets.length === 4;
+      } else if (characterId === "ivy") {
+        HN.soul = false; HN.soulTimer = 0; HN.stones = [];
+        const context = {a:{skillCD:0,ivyTransferCD:0},target:S,near:400,skillUse:0,handled:false};
+        runtime?.dispatchFor("hunter","ivy","aiDecision",0.1,context);
+        aiAbilityTriggered = HN.soul === true && Number(HN.soulTimer) > 0;
+      }
       return {
         playerRole,
         state,
@@ -1150,9 +1163,10 @@ async function checkTrialAIHunterCharacterSync() {
         flabOffsetCount: Array.isArray(HN.fourOffsets) ? HN.fourOffsets.length : 0,
         ivyTrackingSpirit: !!HN.trackingSpirit,
         ivyStonesArray: Array.isArray(HN.stones),
+        aiAbilityTriggered,
         aiScriptVersion: [...document.scripts].find(script => script.src.includes("ai-accounts.js"))?.src || ""
       };
-    });
+    }, id);
     const abilitiesReady = id === "flab"
       ? result.aiDecisionHooks > 0 && result.aiCombatHooks > 0 &&
         result.flabSoulCount === 4 && result.flabOffsetCount === 4
@@ -1162,6 +1176,7 @@ async function checkTrialAIHunterCharacterSync() {
     if (result.playerRole !== "survivor" || result.state !== "play" ||
         result.selected !== id || result.visual !== id || result.type !== id ||
         result.runtime !== id || result.accountCharacter !== id || !abilitiesReady ||
+        ((id === "flab" || id === "ivy") && !result.aiAbilityTriggered) ||
         !result.aiScriptVersion.includes("v=20261219-3")) {
       throw new Error("Trial AI hunter character/ability mismatch for " + id + ": " + JSON.stringify(result));
     }
