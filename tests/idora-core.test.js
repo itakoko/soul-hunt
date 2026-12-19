@@ -209,7 +209,7 @@ test('manual Ivy soul form does not auto-return at the legacy body-distance boun
 test('Idora hunter control panel is lifted clear of the bottom gesture edge', () => {
   assert.match(integrationSource, /safe-area-inset-bottom/);
   assert.ok(integrationSource.includes("'bottom', 'max(12px, env(safe-area-inset-bottom))'"));
-  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'overscroll-behavior', 'contain'\)/);
+  assert.ok(integrationSource.includes("setImportantStyle(el, 'display', isVisible"));
 });
 
 test('Idora AI uses the same wind-up attack cycle and supports chair pickup/seat objectives', () => {
@@ -426,4 +426,13 @@ test('Idora target selection uses the currently controlled soul position without
     integrationSource.indexOf('  function nearestSurvivor'),
     integrationSource.indexOf('  function followerMovementLocked')
   ), /\.map\(|\.sort\(/);
+});
+
+test('Idora explicitly clears Marie hidden attributes when reclaiming shared controls', () => {
+  assert.ok(integrationSource.includes('const isVisible = show && visible;'));
+  assert.ok(integrationSource.includes('el.hidden = !isVisible;'));
+  assert.ok(integrationSource.includes("setImportantStyle(el, 'display', isVisible"));
+  assert.ok(integrationSource.includes("setButton('hAttack', attackVisible"));
+  assert.ok(integrationSource.includes("setButton('hSoul', !!a"));
+  assert.ok(integrationSource.includes("setButton('hSoulReturn', !!(a && a.soulActive)"));
 });

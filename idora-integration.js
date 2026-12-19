@@ -971,14 +971,18 @@
     const setButton = (id, visible, label, enabled = visible) => {
       const el = document.getElementById(id);
       if (!el) return;
-      // Unavailable skills are removed from the active form, not left as disabled clutter.
-      setImportantStyle(el, 'display', show && visible ? 'inline-flex' : 'none');
-      const disabled = !(show && visible && enabled);
+      // Marie's HUD hides shared controls with the HTML hidden attribute.
+      // Reclaim ownership explicitly when Idora becomes active; display styles
+      // alone cannot override [hidden], so restore the attribute as well.
+      const isVisible = show && visible;
+      el.hidden = !isVisible;
+      setImportantStyle(el, 'display', isVisible ? 'inline-flex' : 'none');
+      const disabled = !(isVisible && enabled);
       if (el.disabled !== disabled) el.disabled = disabled;
-      setImportantStyle(el, 'visibility', show && visible ? 'visible' : 'hidden');
-      setImportantStyle(el, 'pointer-events', show && visible ? 'auto' : 'none');
+      setImportantStyle(el, 'visibility', isVisible ? 'visible' : 'hidden');
+      setImportantStyle(el, 'pointer-events', isVisible ? 'auto' : 'none');
       if (label && el.textContent !== label) el.textContent = label;
-      const ariaHidden = show && visible ? 'false' : 'true';
+      const ariaHidden = isVisible ? 'false' : 'true';
       if (el.getAttribute('aria-hidden') !== ariaHidden) el.setAttribute('aria-hidden', ariaHidden);
     };
     // These three controls are shared with Flaballow/Ivy. Only Idora may
