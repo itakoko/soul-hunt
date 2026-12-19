@@ -55,6 +55,10 @@ test('Hunter runtime state is bound before match initialization', () => {
   assert.doesNotMatch(shop, /const result=oldStart\.apply\(this,arguments\);\s*bindHunterRuntimeState\(h\);/);
 });
 
+test('Trial persona wrapper preserves every implemented hunter id', () => {
+  assert.match(index, /const chosen=\['flab','ivy','marie','idora'\]\.includes\(h\)\?h:'flab';/);
+});
+
 test('Hunter launch survives touch pointerup and native click sequencing', () => {
   assert.match(index, /document\.addEventListener\('pointerup'/);
   assert.match(index, /document\.addEventListener\('click'/);
