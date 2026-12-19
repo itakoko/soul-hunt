@@ -288,8 +288,14 @@
    b.innerHTML='<span id="maDismantleLabel">人形のゼンマイを外す</span><span style="display:block;width:100%;height:8px;margin-top:6px;border-radius:99px;background:#3a2b1b;overflow:hidden"><span id="maDismantleFill" style="display:block;width:0%;height:100%;background:#ffe09a;border-radius:99px"></span></span>';
    b.style.cssText='display:none;position:fixed;right:18px;bottom:280px;z-index:92;width:158px;height:62px;padding:8px 10px;box-sizing:border-box;flex-direction:column;align-items:stretch;justify-content:center;border-radius:12px;background:#936b36;color:#fff;font-weight:900;touch-action:none;user-select:none';
    document.body.appendChild(b);
-   b.addEventListener('pointerdown',e=>{e.preventDefault();dismantleHeld=true;try{b.setPointerCapture(e.pointerId);}catch(_){}});
-   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>{dismantleHeld=false;}));
+   if(!document.__shMarieDismantlePointer){
+    document.addEventListener('pointerdown',e=>{
+     if(!e.target?.closest?.('#maDismantle'))return;
+     e.preventDefault();dismantleHeld=true;
+    },true);
+    ['pointerup','pointercancel'].forEach(ev=>document.addEventListener(ev,()=>{dismantleHeld=false;},true));
+    document.__shMarieDismantlePointer=true;
+   }
   }
   const canvas=$('c');if(canvas&&!canvas.__shMarieRookTap){canvas.addEventListener('pointerdown',chooseRook);canvas.__shMarieRookTap=true;}
  }
