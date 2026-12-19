@@ -166,23 +166,69 @@
  }
  function drawSoldier(s){
   x.save();x.translate(s.x,s.y);
-  x.fillStyle='rgba(0,0,0,.28)';x.beginPath();x.ellipse(0,20,16,5,0,0,Math.PI*2);x.fill();
-  x.fillStyle='#8b342f';x.strokeStyle='#e8c98b';x.lineWidth=2;x.beginPath();x.roundRect(-11,-15,22,29,5);x.fill();x.stroke();
-  x.fillStyle='#171b24';x.beginPath();x.ellipse(0,-16,11,6,0,Math.PI,Math.PI*2);x.fill();
-  x.fillStyle='#f1d7a1';x.beginPath();x.arc(0,-5,6,0,Math.PI*2);x.fill();
-  x.fillStyle='#fff';x.font='10px sans-serif';x.textAlign='center';x.fillText(s.windup>0?'！':'兵',0,27);
-  if(s.charge){x.strokeStyle='#ffdf78';x.lineWidth=4;x.beginPath();x.moveTo(0,0);x.lineTo(s.dx*42,s.dy*42);x.stroke();}
+  // Ornate clockwork guard: lacquered uniform, gilt trim and porcelain face.
+  x.fillStyle='rgba(0,0,0,.32)';x.beginPath();x.ellipse(0,22,17,5,0,0,Math.PI*2);x.fill();
+  x.fillStyle='#30283a';x.strokeStyle='#d7b46d';x.lineWidth=2;
+  x.beginPath();x.moveTo(-10,-8);x.lineTo(-13,13);x.quadraticCurveTo(0,20,13,13);x.lineTo(10,-8);x.closePath();x.fill();x.stroke();
+  x.fillStyle='#8d293d';x.beginPath();x.moveTo(-9,-8);x.lineTo(0,2);x.lineTo(9,-8);x.lineTo(7,12);x.lineTo(-7,12);x.closePath();x.fill();
+  x.strokeStyle='#e7c77d';x.lineWidth=1.5;x.beginPath();x.moveTo(-9,-3);x.lineTo(-5,11);x.moveTo(9,-3);x.lineTo(5,11);x.stroke();
+  x.fillStyle='#e5c37b';for(let yy=-2;yy<=8;yy+=5){x.beginPath();x.arc(0,yy,1.4,0,Math.PI*2);x.fill();}
+  x.fillStyle='#e9cdb0';x.strokeStyle='#6b4a3d';x.lineWidth=1.2;x.beginPath();x.arc(0,-14,7.5,0,Math.PI*2);x.fill();x.stroke();
+  x.fillStyle='#332735';x.beginPath();x.arc(0,-17,8,Math.PI,Math.PI*2);x.lineTo(7,-13);x.quadraticCurveTo(0,-19,-7,-13);x.closePath();x.fill();
+  x.fillStyle='#30202b';x.beginPath();x.arc(-2,-14,1,0,Math.PI*2);x.arc(2,-14,1,0,Math.PI*2);x.fill();
+  x.strokeStyle='#8e4650';x.lineWidth=1;x.beginPath();x.moveTo(-1,-10);x.lineTo(1,-10);x.stroke();
+  // Tall bicorne-style toy-guard hat with a small feather.
+  x.fillStyle='#211e2b';x.strokeStyle='#d9b66f';x.lineWidth=1.5;x.beginPath();x.ellipse(0,-22,11,3,0,0,Math.PI*2);x.fill();x.stroke();
+  x.fillRect(-6,-29,12,7);x.strokeRect(-6,-29,12,7);
+  x.strokeStyle='#f0d18b';x.lineWidth=1.6;x.beginPath();x.moveTo(5,-28);x.quadraticCurveTo(13,-38,8,-41);x.stroke();
+  x.fillStyle='#c64a5b';x.beginPath();x.ellipse(8,-37,2.5,5,-.5,0,Math.PI*2);x.fill();
+  x.fillStyle='#2a2530';x.fillRect(-10,15,8,5);x.fillRect(2,15,8,5);
+  x.fillStyle='#f5dfaa';x.font='bold 9px sans-serif';x.textAlign='center';x.fillText(s.windup>0?'！':'兵',0,32);
+  if(s.charge){x.strokeStyle='#ffe5a0';x.lineWidth=3;x.beginPath();x.moveTo(0,0);x.lineTo(s.dx*42,s.dy*42);x.stroke();}
   x.restore();
  }
  function drawQueen(){
   x.save();x.translate(HN.x,HN.y);
-  x.fillStyle='rgba(0,0,0,.28)';x.beginPath();x.ellipse(0,22,24,8,0,0,Math.PI*2);x.fill();
-  x.fillStyle='#b8a0a1';x.strokeStyle='#ead9c6';x.lineWidth=2;x.beginPath();x.moveTo(-10,-8);x.lineTo(-25,22);x.quadraticCurveTo(0,35,25,22);x.lineTo(10,-8);x.closePath();x.fill();x.stroke();
-  x.fillStyle='#e6c8c0';x.beginPath();x.arc(0,-16,9,0,Math.PI*2);x.fill();
-  x.fillStyle='#e8d6b7';x.beginPath();x.arc(0,-22,12,Math.PI,Math.PI*2);x.fill();
-  x.fillStyle='#a92f3c';x.fillRect(-7,-10,14,4);
-  x.strokeStyle='#b78a42';x.lineWidth=3;x.beginPath();x.moveTo(13,-5);x.lineTo(25,-28);x.stroke();
-  x.fillStyle='#d8b66e';x.beginPath();x.arc(25,-28,3,0,Math.PI*2);x.fill();x.restore();
+  // Soft shadow and layered Rococo silhouette.
+  x.fillStyle='rgba(0,0,0,.34)';x.beginPath();x.ellipse(0,25,28,8,0,0,Math.PI*2);x.fill();
+  x.fillStyle='#3b263e';x.strokeStyle='#d8b56d';x.lineWidth=2;
+  x.beginPath();x.moveTo(-8,-8);x.bezierCurveTo(-15,2,-23,16,-29,25);x.quadraticCurveTo(0,34,29,25);x.bezierCurveTo(23,16,15,2,8,-8);x.closePath();x.fill();x.stroke();
+  // Broad ivory overskirt and wine-red center panel.
+  x.fillStyle='#e8d7cb';x.beginPath();x.moveTo(-8,-5);x.bezierCurveTo(-12,7,-20,18,-24,24);x.quadraticCurveTo(0,31,24,24);x.bezierCurveTo(20,18,12,7,8,-5);x.closePath();x.fill();
+  x.strokeStyle='#b48a52';x.lineWidth=1.4;x.beginPath();x.moveTo(-20,23);x.quadraticCurveTo(0,28,20,23);x.stroke();
+  x.fillStyle='#873344';x.beginPath();x.moveTo(-5,-6);x.lineTo(-11,23);x.quadraticCurveTo(0,28,11,23);x.lineTo(5,-6);x.closePath();x.fill();
+  // Lace panels and gold embroidery on the skirt.
+  x.strokeStyle='#c5a36b';x.lineWidth=1;
+  for(let side of [-1,1]){x.beginPath();x.moveTo(side*8,0);x.quadraticCurveTo(side*13,11,side*18,22);x.stroke();for(let i=0;i<3;i++){x.beginPath();x.arc(side*(11+i*3),8+i*4,1.2,0,Math.PI*2);x.stroke();}}
+  // Shoulders, lace cuffs and fitted bodice.
+  x.fillStyle='#f0d9d0';x.strokeStyle='#b98b59';x.lineWidth=1.4;
+  x.beginPath();x.ellipse(-10,-5,8,6,-.25,0,Math.PI*2);x.fill();x.stroke();
+  x.beginPath();x.ellipse(10,-5,8,6,.25,0,Math.PI*2);x.fill();x.stroke();
+  x.fillStyle='#9a3948';x.beginPath();x.moveTo(-7,-9);x.lineTo(7,-9);x.lineTo(6,5);x.quadraticCurveTo(0,9,-6,5);x.closePath();x.fill();
+  x.strokeStyle='#e5c57f';x.lineWidth=1.4;x.beginPath();x.moveTo(0,-8);x.lineTo(0,6);x.moveTo(-5,-4);x.lineTo(5,-4);x.stroke();
+  x.fillStyle='#e5c57f';x.beginPath();x.arc(0,0,2,0,Math.PI*2);x.fill();
+  // Neck, porcelain face, eyes and refined features.
+  x.fillStyle='#e8c9b8';x.fillRect(-3,-15,6,8);
+  x.fillStyle='#f2d9c8';x.strokeStyle='#9d7464';x.lineWidth=1.2;x.beginPath();x.ellipse(0,-21,8,10,0,0,Math.PI*2);x.fill();x.stroke();
+  x.fillStyle='#3b2835';x.beginPath();x.arc(-3,-22,1.1,0,Math.PI*2);x.arc(3,-22,1.1,0,Math.PI*2);x.fill();
+  x.strokeStyle='#9d5860';x.lineWidth=.9;x.beginPath();x.moveTo(-1,-17);x.quadraticCurveTo(0,-16,1,-17);x.stroke();
+  x.fillStyle='rgba(193,92,105,.38)';x.beginPath();x.arc(-5,-18,1.7,0,Math.PI*2);x.arc(5,-18,1.7,0,Math.PI*2);x.fill();
+  // Elaborate powdered coiffure with curls and ribbon.
+  x.fillStyle='#e6d9c6';x.strokeStyle='#9e8b7c';x.lineWidth=1;
+  x.beginPath();x.arc(0,-29,10,Math.PI,Math.PI*2);x.quadraticCurveTo(13,-35,9,-24);x.quadraticCurveTo(0,-31,-9,-24);x.closePath();x.fill();x.stroke();
+  for(const p of [[-9,-28],[-11,-23],[9,-28],[11,-23],[0,-35]]){x.beginPath();x.arc(p[0],p[1],3.2,0,Math.PI*2);x.fill();x.stroke();}
+  // Jeweled crown, pearl necklace and rose accent.
+  x.fillStyle='#d9b35f';x.strokeStyle='#fff0bb';x.lineWidth=1.2;
+  x.beginPath();x.moveTo(-7,-34);x.lineTo(-6,-42);x.lineTo(-2,-38);x.lineTo(0,-45);x.lineTo(3,-38);x.lineTo(7,-42);x.lineTo(7,-34);x.closePath();x.fill();x.stroke();
+  x.fillStyle='#a83c51';x.beginPath();x.arc(0,-39,2,0,Math.PI*2);x.fill();
+  x.strokeStyle='#f3e4c6';x.lineWidth=1.5;x.beginPath();x.arc(0,-12,5,.2,Math.PI-.2);x.stroke();
+  x.fillStyle='#e9d8b4';x.beginPath();x.arc(0,-7,1.5,0,Math.PI*2);x.fill();
+  x.fillStyle='#b33b50';x.beginPath();x.arc(12,-2,3,0,Math.PI*2);x.arc(15,-4,2,0,Math.PI*2);x.fill();
+  // Fan-shaped lace train behind one arm.
+  x.fillStyle='#e9d6cf';x.strokeStyle='#c2a06b';x.lineWidth=1;
+  x.beginPath();x.moveTo(12,-7);x.lineTo(24,-18);x.quadraticCurveTo(29,-7,20,1);x.closePath();x.fill();x.stroke();
+  for(let i=0;i<3;i++){x.beginPath();x.moveTo(14,-6);x.lineTo(22+i*2,-15+i*4);x.stroke();}
+  x.restore();
  }
  function render(){
   if(!active())return;

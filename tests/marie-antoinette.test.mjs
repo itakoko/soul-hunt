@@ -67,7 +67,7 @@ test('Hunter launch survives touch pointerup and native click sequencing', () =>
 });
 
 test('Marie and hunter module cache keys are bumped after the rebuild', () => {
-  assert.match(index, /marie-antoinette\.js\?v=20261219-3/);
+  assert.match(index, /marie-antoinette\.js\?v=20261219-4/);
   assert.match(index, /hunter-characters-v1\.js\?v=20261219-3/);
 });
 
@@ -84,4 +84,21 @@ test('Marie is included in the regular hunter encyclopedia category', () => {
   assert.match(index, /data-filter="hunter">ハンター<\/button>/);
   assert.match(index, /chars\.filter\(c=>filter==='all'\|\|c\.type===filter\)/);
   assert.match(index, /\{type:'hunter',name:'♛ 王妃 マリー・アントワネット'/);
+});
+
+test('AI hunter accounts equip and send a purchased hunter into the match', () => {
+  const ai = readFileSync(new URL('../ai-accounts.js', import.meta.url), 'utf8');
+  assert.match(ai, /function chooseHunterCharacter\(a\)/);
+  assert.match(ai, /owned\.filter\(id=>!hunters\.includes\(id\)\)/);
+  assert.match(ai, /const chosen=preparedHunter\?chooseHunterCharacter\(preparedHunter\):h/);
+  assert.match(ai, /window\.__shAIHunterCharacter=chooseHunterCharacter\(h\)/);
+  assert.match(ai, /chooseHunterCharacter,bindMatch/);
+});
+
+test('Marie and her soldiers use detailed Rococo character drawing rather than placeholder shapes', () => {
+  assert.match(hunter, /Ornate clockwork guard/);
+  assert.match(hunter, /layered Rococo silhouette/);
+  assert.match(hunter, /Elaborate powdered coiffure/);
+  assert.match(hunter, /Jeweled crown, pearl necklace and rose accent/);
+  assert.match(hunter, /Fan-shaped lace train/);
 });
