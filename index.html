@@ -1591,6 +1591,34 @@ function aiNearestOpenCell(px,py,actor,blockedGrid){
  for(let r=1;r<=8;r++)for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){if(Math.abs(dx)!==r&&Math.abs(dy)!==r)continue;const x=ix+dx,y=iy+dy;if(open(x,y))return y*AI_PATH_COLS+x;}
  return -1;
 }
+// Keep synchronous A* work bounded and staggered across AI actors. A path search that
+// cannot run this tick falls back to the lightweight steering controller.
+const AI_PATH_MAX_EXPANSIONS=2200,AI_PATH_GLOBAL_INTERVAL=.10;
+let aiPathNextSearchAt=0;
+function aiRecoverStuckActor(o,a){
+ if(!o||!a)return false;
+ const now=performance.now()/1000;
+ if(now<(a._shRecoverNextAt||0))return false;
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1],[.707,.707],[-.707,.707],[.707,-.707],[-.707,-.707],
+  [.924,.383],[-.924,.383],[.924,-.383],[-.924,-.383],[.383,.924],[-.383,.924],[.383,-.924],[-.383,-.924]];
+ let best=null,bestD=Infinity;
+ for(let radius=8;radius<=112;radius+=8){
+  for(const [dx,dy] of dirs){
+   const x=clamp(o.x+dx*radius,20,M.w-20),y=clamp(o.y+dy*radius,20,M.h-20),dist=(x-o.x)**2+(y-o.y)**2;
+   if(dist>=bestD||circleBlocked(x,y,16,o))continue;
+   best={x,y};bestD=dist;
+  }
+  if(best)break;
+ }
+ a._shRecoverNextAt=now+(.85);
+ if(!best)return false;
+ o.x=best.x;o.y=best.y;
+ a._shNoMoveTime=0;a.stuck=0;a._shPathStuck=0;a._shPath=null;a._shPathIndex=0;
+ a._shPathUntil=0;a._shPathTarget=null;a.waypoint=null;a.sideUntil=0;
+ const stats=window.__shAIStuckRecoveries||(window.__shAIStuckRecoveries={count:0,lastAt:0,lastActor:''});
+ stats.count++;stats.lastAt=Date.now();stats.lastActor=String(o.id||'ai');
+ return true;
+}
 function aiFindPath(from,target,actor){
  const blockedGrid=getAIPathGrid(actor);
  const start=aiNearestOpenCell(from.x,from.y,actor,blockedGrid),goal=aiNearestOpenCell(target.x,target.y,actor,blockedGrid);
@@ -1605,7 +1633,7 @@ function aiFindPath(from,target,actor){
  const dirs=[[-1,0,1],[1,0,1],[0,-1,1],[0,1,1],[-1,-1,Math.SQRT2],[1,-1,Math.SQRT2],[-1,1,Math.SQRT2],[1,1,Math.SQRT2]];
  push(start,heuristic(start%AI_PATH_COLS,Math.floor(start/AI_PATH_COLS)));
  let found=false,iterations=0;
- while(heap.length&&iterations++<total*3){
+ while(heap.length&&iterations++<Math.min(total*3,AI_PATH_MAX_EXPANSIONS)){
   const cur=pop();if(closed[cur])continue;closed[cur]=1;if(cur===goal){found=true;break;}
   const cx=cur%AI_PATH_COLS,cy=Math.floor(cur/AI_PATH_COLS);
   for(const [dx,dy,cost] of dirs){const nx=cx+dx,ny=cy+dy;if(nx<0||ny<0||nx>=AI_PATH_COLS||ny>=AI_PATH_ROWS)continue;const ni=ny*AI_PATH_COLS+nx;if(closed[ni]||blockedGrid[ni])continue;
@@ -1625,15 +1653,20 @@ function aiMoveWithPath(o,target,speed,dt,a){
  const now=performance.now()/1000,oldTarget=a._shPathTarget;
  const changed=!oldTarget||Math.hypot(oldTarget.x-target.x,oldTarget.y-target.y)>110;
  const pathMissing=!a._shPath||!a._shPath.length;
- // A failed A* search used to run again on every animation frame. Back off briefly
- // and let the lightweight steering fallback keep the AI moving in the meantime.
+ // Failed searches and target churn are throttled per actor and globally. Existing
+ // waypoints remain usable while another actor owns this frame's path-search budget.
  if(pathMissing&&now<(a._shPathFailedUntil||0))return false;
- if((pathMissing&&now>=(a._shPathFailedUntil||0))||changed||now>(a._shPathUntil||0)||a._shPathStuck>.55||a._shPathIndex>=a._shPath.length){
+ const needsPath=pathMissing||changed||now>(a._shPathUntil||0)||a._shPathStuck>.55||a._shPathIndex>=a._shPath.length;
+ if(needsPath&&now>=Math.max(aiPathNextSearchAt,a._shPathNextSearchAt||0)){
+  aiPathNextSearchAt=now+AI_PATH_GLOBAL_INTERVAL;
+  a._shPathNextSearchAt=now+.34;
   const nextPath=aiFindPath(o,target,o);
   a._shPath=nextPath&&nextPath.length?nextPath:null;
   a._shPathIndex=0;a._shPathTarget={x:target.x,y:target.y};a._shPathUntil=now+2.4;a._shPathStuck=0;
-  a._shPathFailedUntil=a._shPath?0:now+.75;
+  a._shPathFailedUntil=a._shPath?0:now+.9;
+  if(!a._shPath)a._shPathNextSearchAt=now+1.0;
  }
+ if(pathMissing&&!a._shPath)return false;
  if(!a._shPath||!a._shPath.length)return false;
  while(a._shPathIndex<a._shPath.length&&Math.hypot(o.x-a._shPath[a._shPathIndex].x,o.y-a._shPath[a._shPathIndex].y)<24)a._shPathIndex++;
  let waypoint=a._shPath[a._shPathIndex];
@@ -1641,7 +1674,12 @@ function aiMoveWithPath(o,target,speed,dt,a){
  const dx=waypoint.x-o.x,dy=waypoint.y-o.y,bx=o.x,by=o.y;
  moveSolid(o,dx,dy,speed,dt);
  const moved=Math.hypot(o.x-bx,o.y-by),expected=speed*dt;
- if(moved<Math.max(1,expected*.18))a._shPathStuck=(a._shPathStuck||0)+dt;else a._shPathStuck=Math.max(0,(a._shPathStuck||0)-dt*2);
+ if(moved<Math.max(1,expected*.18)){
+  a._shPathStuck=(a._shPathStuck||0)+dt;a._shNoMoveTime=(a._shNoMoveTime||0)+dt;
+ }else{
+  a._shPathStuck=Math.max(0,(a._shPathStuck||0)-dt*2);a._shNoMoveTime=0;
+ }
+ if(a._shNoMoveTime>1.05&&aiRecoverStuckActor(o,a))return true;
  if(a._shPathStuck>.8){a._shPath=null;a._shPathUntil=0;a._shPathStuck=0;a.stuck=0;}
  return true;
 }
@@ -1708,7 +1746,14 @@ function aiSteerAround(o,target,speed,dt,a){
   const bx=o.x,by=o.y;
   moveSmart(o,dx,dy,speed,dt);
   const moved=Math.hypot(o.x-bx,o.y-by),expected=speed*dt;
-  if(moved<Math.max(1.2,expected*.22))a.stuck=(a.stuck||0)+dt;else a.stuck=Math.max(0,(a.stuck||0)-dt*2);
+  if(moved<Math.max(1.2,expected*.22)){
+   a.stuck=(a.stuck||0)+dt;a._shNoMoveTime=(a._shNoMoveTime||0)+dt;
+  }else{
+   a.stuck=Math.max(0,(a.stuck||0)-dt*2);a._shNoMoveTime=0;
+  }
+  // If an AI is physically embedded in a wall or dropped pallet, move it to the
+  // nearest collision-free point instead of repeatedly steering against the obstacle.
+  if(a._shNoMoveTime>1.05&&aiRecoverStuckActor(o,a))return;
   // ほぼ停止が続いたら現在位置を捨て、左右反対側から再探索。
   if(a.stuck>0.28){a.stuck=0;a.waypoint=null;a.sideUntil=0;a.turn=-(a.turn||1);aiPickWaypoint(a,o,target,speed);}
   // ターゲットへ向かう角度を少しずつ変えて、角に張り付くのを防ぐ。

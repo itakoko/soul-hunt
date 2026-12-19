@@ -14,6 +14,22 @@ test('AI pathfinding shares a collision grid within each simulation frame', () =
   assert.match(source, /if\(closed\[ni\]\|\|blockedGrid\[ni\]\)continue/);
 });
 
+test('AI A-star work is globally staggered and bounded to prevent a blocked actor freezing the main tick', () => {
+  assert.match(source, /const AI_PATH_MAX_EXPANSIONS=2200,AI_PATH_GLOBAL_INTERVAL=\.10/);
+  assert.match(source, /while\(heap\.length&&iterations\+\+<Math\.min\(total\*3,AI_PATH_MAX_EXPANSIONS\)\)/);
+  assert.match(source, /now>=Math\.max\(aiPathNextSearchAt,a\._shPathNextSearchAt\|\|0\)/);
+  assert.match(source, /aiPathNextSearchAt=now\+AI_PATH_GLOBAL_INTERVAL/);
+  assert.match(source, /if\(pathMissing&&!a\._shPath\)return false/);
+});
+
+test('AI trapped inside a wall or dropped pallet is relocated to the nearest collision-free point', () => {
+  assert.match(source, /function aiRecoverStuckActor\(o,a\)/);
+  assert.match(source, /for\(let radius=8;radius<=112;radius\+=8\)/);
+  assert.match(source, /circleBlocked\(x,y,16,o\)/);
+  assert.match(source, /a\._shNoMoveTime>1\.05&&aiRecoverStuckActor\(o,a\)/);
+  assert.match(source, /__shAIStuckRecoveries/);
+});
+
 test('AI path grid is invalidated at the beginning of each simulation update', () => {
   assert.match(source, /function update\(dt\)\{\s*if\(state!=='play'\)return;\s*aiPathGridFrame\+\+/);
 });
