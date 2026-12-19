@@ -43,13 +43,13 @@
   const base=Math.atan2(direction.y,direction.x);
   const survivors=SURVIVORS().filter(v=>v&&v.alive!==false&&!v.escaped);
   const offsets=[0,Math.PI/4,-Math.PI/4,Math.PI/2,-Math.PI/2,Math.PI*.75,-Math.PI*.75,Math.PI];
-  // Keep the soldier completely outside the Queen's body/footprint.
-  // The old 30-unit first ring overlapped the Queen's roughly 29-unit rendered body,
-  // so placement could trap her even when survivor clearance checks passed.
-  for(const radius of [64,78,92,106,120,134]){
+  // Spawn well outside the Queen's immediate reach. A 64-unit ring still leaves
+  // the soldier in her "lap" in live play, so both player and AI use a 120-unit
+  // minimum separation. Expand outward when terrain or survivors block a point.
+  for(const radius of [120,140,160,180,200,220,240]){
    for(const offset of offsets){
     const angle=base+offset,x=origin.x+Math.cos(angle)*radius,y=origin.y+Math.sin(angle)*radius;
-    if(Math.hypot(x-origin.x,y-origin.y)<60)continue;
+    if(Math.hypot(x-origin.x,y-origin.y)<112)continue;
     if(pointBlocked(x,y,14,HN))continue;
     if(survivors.some(v=>Math.hypot(x-v.x,y-v.y)<54))continue;
     if(data().soldiers.some(q=>Math.hypot(x-q.x,y-q.y)<38))continue;
