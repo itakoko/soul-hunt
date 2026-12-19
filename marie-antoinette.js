@@ -17,7 +17,7 @@
  const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
  const pos=v=>({x:Number(v.x)||0,y:Number(v.y)||0});
  const alive=v=>!!v&&v.alive!==false&&!v.escaped&&!v.down&&Number(v.hp)>0;
- const pointBlocked=(x,y,r=15)=>{try{return typeof circleBlocked==='function'&&circleBlocked(x,y,r);}catch(_){return false;}};
+ const pointBlocked=(x,y,r=15,actor=null)=>{try{return typeof circleBlocked==='function'&&circleBlocked(x,y,r,actor);}catch(_){return false;}};
  function facing(){
   let dx=Number(HN.dirX)||0,dy=Number(HN.dirY)||0,l=Math.hypot(dx,dy);
   if(l<.05){const a=Number(HN.dir)||0;dx=Math.cos(a);dy=Math.sin(a);l=1;}
@@ -42,7 +42,7 @@
   const f=facing();let p={x:HN.x+f.x*30,y:HN.y+f.y*30};
   if(pointBlocked(p.x,p.y,14))p=pos(HN);
   if(m.soldiers.length>=MAX_SOLDIERS)return false;
-  m.soldiers.push({id:m.nextId++,x:p.x,y:p.y,dx:f.x,dy:f.y,windup:0,cooldown:0,charge:0,chargeLeft:0,chargeHit:false,removeProgress:0,age:0});
+  m.soldiers.push({_shMarieSoldier:true,id:m.nextId++,x:p.x,y:p.y,dx:f.x,dy:f.y,windup:0,cooldown:0,charge:0,chargeLeft:0,chargeHit:false,removeProgress:0,age:0});
   m.placeStock--;m.placeCd=14;saySafe('王妃：兵隊を配置しました');return true;
  }
  function march(){
@@ -109,7 +109,7 @@
    s.cooldown=Math.max(0,(s.cooldown||0)-dt);
    if(s.charge){
     const move=Math.min(s.chargeLeft,620*dt),nx=s.x+s.dx*move,ny=s.y+s.dy*move;
-    if(pointBlocked(nx,ny,13)){s.charge=0;s.chargeLeft=0;continue;}
+    if(pointBlocked(nx,ny,13,s)){s.charge=0;s.chargeLeft=0;continue;}
     s.x=nx;s.y=ny;s.chargeLeft-=move;
     const victim=SURVIVORS().find(v0=>alive(v0)&&!v0.soul&&dist(s,pos(v0))<=24);
     if(victim&&!s.chargeHit){hit(victim,s);s.chargeHit=true;s.charge=0;s.chargeLeft=0;}
@@ -125,7 +125,7 @@
   const m=data();
   if(m.placeCd<=0&&m.soldiers.length<MAX_SOLDIERS){
    const target=typeof nearestSurvivorToHunter==='function'?nearestSurvivorToHunter():null;
-   if(target){const dx=target.x-HN.x,dy=target.y-HN.y,l=Math.hypot(dx,dy)||1;m.soldiers.push({id:m.nextId++,x:HN.x+dx/l*30,y:HN.y+dy/l*30,dx:dx/l,dy:dy/l,windup:0,cooldown:0,charge:0,chargeLeft:0,chargeHit:false,removeProgress:0,age:0});m.placeCd=14;}
+   if(target){const dx=target.x-HN.x,dy=target.y-HN.y,l=Math.hypot(dx,dy)||1;m.soldiers.push({_shMarieSoldier:true,id:m.nextId++,x:HN.x+dx/l*30,y:HN.y+dy/l*30,dx:dx/l,dy:dy/l,windup:0,cooldown:0,charge:0,chargeLeft:0,chargeHit:false,removeProgress:0,age:0});m.placeCd=14;}
   }
   if(presence>=1&&m.marchCd<=0&&m.soldiers.length){
    m.soldiers.forEach(s=>{const t=SURVIVORS().filter(v=>alive(v)&&!v.soul).sort((a,b)=>dist(s,a)-dist(s,b))[0];if(!t)return;const dx=t.x-s.x,dy=t.y-s.y,l=Math.hypot(dx,dy)||1;s.dx=dx/l;s.dy=dy/l;s.charge=1;s.chargeLeft=180;s.chargeHit=false;});
