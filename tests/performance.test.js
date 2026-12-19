@@ -219,3 +219,14 @@ test('Marie soldier attack sector is 280 degrees and marching keeps soldiers sep
   assert.match(marie, /Math\.max\(0,dist\(s,pos\(victim\)\)-MARCH_STOP_DISTANCE\)/);
   assert.match(marie, /Math\.max\(0,dist\(s,pos\(victim\)\)-MARCH_STOP_DISTANCE\)/);
 });
+
+
+test('Marie replaces the oldest soldier after reaching the five-soldier limit', () => {
+  const marie = readFileSync(new URL('../marie-antoinette.js', import.meta.url), 'utf8');
+  assert.match(marie, /while\(m\.soldiers\.length>=MAX_SOLDIERS\)m\.soldiers\.shift\(\)/);
+  assert.doesNotMatch(marie, /m\.soldiers\.length>=MAX_SOLDIERS\)return false/);
+  assert.doesNotMatch(marie, /m\.soldiers\.length<MAX_SOLDIERS/);
+  assert.match(marie, /ATTACK_HALF_ANGLE=140\*Math\.PI\/180/);
+  assert.match(marie, /forward\/length>=Math\.cos\(ATTACK_HALF_ANGLE\)/);
+  assert.match(marie, /MARCH_STOP_DISTANCE=38/);
+});
