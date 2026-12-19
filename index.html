@@ -1250,7 +1250,7 @@ function hunterAttack(){
   a.originX=origin.x; a.originY=origin.y; a.dirX=facing.x; a.dirY=facing.y;
   HN.attackTargetId=id; HN.attackStartX=origin.x; HN.attackStartY=origin.y;
   HN.attack=a.duration; HN.attackHit=false;
-  say((hunterVisual==='ivy'?'アイヴィ':'フラバルー')+'：攻撃準備！');
+  say((hunterVisual==='ivy'?'アイヴィ':hunterVisual==='marie'?'王妃':'フラバルー')+'：攻撃準備！');
   return true;
 }
 function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
@@ -1278,6 +1278,7 @@ function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
     const terror=applyHunterDamage(target,2);
     if(terror){HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say((wasVaulting||wasPalletVaulting)?'恐怖の一撃！窓・板の乗り越え中に攻撃が命中！ '+survivorName(target):'恐怖の一撃！救助中に被弾し2ダメージ！ '+survivorName(target));return true;}
   }
+  if(hunterVisual==='marie'){const hit=applyHunterDamage(target,1);if(hit){HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say('王妃の通常攻撃が命中！ '+survivorName(target));return true;}return false;}
   if(hunterVisual==='flab'){const marked=flabApplyColor(target)===true;if(marked)target.hitBoost=Math.max(Number(target.hitBoost)||0,3);return marked;}
   if(applyHunterDamage(target,1)){
     // アイヴィの命中時だけ攻撃後硬直を延長し、救助・離脱の猶予を作る。フラバルーには適用しない。
