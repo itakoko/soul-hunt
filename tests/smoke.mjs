@@ -1203,10 +1203,10 @@ async function checkMarieSoldierFanAndDismantle() {
     const probe = {x:700,y:700,dx:1,dy:0};
     const otherPositions = [ALLY2,ALLY3,ALLY4].map(v => ({v,x:v.x,y:v.y}));
     [ALLY2,ALLY3,ALLY4].forEach((v,i) => { v.x=12000+i*100; v.y=12000; });
-    S.x=probe.x+60*Math.cos(56*Math.PI/180); S.y=probe.y+60*Math.sin(56*Math.PI/180);
+    S.x=probe.x+60*Math.cos(141*Math.PI/180); S.y=probe.y+60*Math.sin(141*Math.PI/180);
     const outsideTarget = api?.targetFor(probe);
     const outsideDirectionUnchanged = probe.dx===1 && probe.dy===0;
-    S.x=probe.x+60*Math.cos(54*Math.PI/180); S.y=probe.y+60*Math.sin(54*Math.PI/180);
+    S.x=probe.x+60*Math.cos(139*Math.PI/180); S.y=probe.y+60*Math.sin(139*Math.PI/180);
     const insideTarget = api?.targetFor(probe)===S;
     const insideDirectionUnchanged = probe.dx===1 && probe.dy===0;
     S.x=900; S.y=900;
@@ -1214,8 +1214,8 @@ async function checkMarieSoldierFanAndDismantle() {
     window.__shMarieFanChecks = {
       totalAngle: api?.attackSector?.totalAngleDegrees,
       center: api?.inFront({x:0,y:0,dx:1,dy:0},{x:60,y:0}),
-      edgeInside: api?.inFront({x:0,y:0,dx:1,dy:0},{x:60*Math.cos(54*Math.PI/180),y:60*Math.sin(54*Math.PI/180)}),
-      edgeOutside: api?.inFront({x:0,y:0,dx:1,dy:0},{x:60*Math.cos(56*Math.PI/180),y:60*Math.sin(56*Math.PI/180)}),
+      edgeInside: api?.inFront({x:0,y:0,dx:1,dy:0},{x:60*Math.cos(139*Math.PI/180),y:60*Math.sin(139*Math.PI/180)}),
+      edgeOutside: api?.inFront({x:0,y:0,dx:1,dy:0},{x:60*Math.cos(141*Math.PI/180),y:60*Math.sin(141*Math.PI/180)}),
       outsideTarget:!!outsideTarget, insideTarget, outsideDirectionUnchanged, insideDirectionUnchanged
     };
   });
@@ -1224,9 +1224,9 @@ async function checkMarieSoldierFanAndDismantle() {
     return b && getComputedStyle(b).display !== "none";
   }, null, { timeout: 5000 });
   const fan = await page.evaluate(() => window.__shMarieFanChecks);
-  if (fan.totalAngle !== 110 || !fan.center || !fan.edgeInside || fan.edgeOutside ||
+  if (fan.totalAngle !== 280 || !fan.center || !fan.edgeInside || fan.edgeOutside ||
       fan.outsideTarget || !fan.insideTarget || !fan.outsideDirectionUnchanged || !fan.insideDirectionUnchanged) {
-    throw new Error("Marie soldier fan is not a fixed 110-degree sector: " + JSON.stringify(fan));
+    throw new Error("Marie soldier fan is not a fixed 280-degree sector: " + JSON.stringify(fan));
   }
   const dismantleBox = await page.locator("#maDismantle").boundingBox();
   if (!dismantleBox) throw new Error("Marie dismantle button has no visible hit area");
