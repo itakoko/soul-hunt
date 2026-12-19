@@ -201,9 +201,10 @@
     if(ready && !owns(h)){message((h===MARIE?'マリー・アントワネット':'イドーラ')+'は未購入です。ショップで手掛かり4,508個を使って解放してください。');return false;}
     if(!ready && !client && typeof root.say==='function')root.say('オフライン試遊：購入状態は保存されません。');
    }
-   const result=oldStart.apply(this,arguments);
+   // Bind the selected hunter state before match initialization. Binding after
+   // startMatch used to replace freshly initialized match values with stale defaults.
    bindHunterRuntimeState(h);
-   return result;
+   return oldStart.apply(this,arguments);
   };
   guarded.__shHunterOwnershipGuard=true;root.startMatch=guarded;
  }
