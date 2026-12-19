@@ -193,7 +193,7 @@
  function refreshControls(){
   const isMarie=active(),isMarieHunter=human();
   ['maPlace','maMarch','maRook'].forEach(id=>{const b=$(id);if(b){b.style.display=isMarieHunter?'block':'none';b.disabled=!isMarieHunter;}});
-  const dismantle=$('maDismantle');if(dismantle&&!isMarie)dismantle.style.display='none';
+  const dismantle=$('maDismantle');if(dismantle&&(!isMarie||playerRole!=='survivor'))dismantle.style.display='none';
   if(!isMarieHunter)return;
   const m=data(),p=$('maPlace'),a=$('maMarch'),r=$('maRook');
   if(p){p.textContent='兵隊配置 '+m.placeStock+'/2'+(m.placeCd>0?' ['+m.placeCd.toFixed(1)+'s]':'');p.disabled=m.placeStock<=0||m.placeCd>0;}
