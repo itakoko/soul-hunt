@@ -13,10 +13,10 @@ test('AI Idora wall orientation is quantized to the same two axes as player plac
   assert.ok(!integration.includes('Math.atan2(uy, ux) + Math.PI / 2'));
 });
 
-test('AI local account initialization preserves purchased survivor and Idora ownership', () => {
+test('AI local account initialization preserves purchased survivor, Idora, and Marie ownership', () => {
   assert.ok(accounts.includes('ownedNew=[...new Set(previous.filter(id=>newSurvivorChars.includes(id)))'));
-  assert.ok(accounts.includes('previousHunters.filter(id=>id===\'idora\')'));
-  assert.ok(accounts.includes("[...hunters,'idora'].includes(a.equipped.hunterCharacter)"));
+  assert.ok(accounts.includes('previousHunters.filter(id=>id===\'idora\'||id===\'marie\')'));
+  assert.ok(accounts.includes("[...hunters,'idora','marie'].includes(a.equipped.hunterCharacter)"));
 });
 
 test('AI survivor accounts rotate only through characters they own, with a stable per-account offset', () => {
