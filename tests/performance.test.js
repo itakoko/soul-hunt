@@ -210,3 +210,12 @@ test('Marie soldiers never block their owning hunter and are placed clear of eve
   assert.match(marie, /const p=findSoldierSpawn\(pos\(HN\),\{x:dx\/l,y:dy\/l\}\)/);
   assert.match(marie, /if\(!makeSoldier\(m,p\)\)\{saySafe\('兵隊を安全に配置できる場所がありません'\);return false;\}/);
 });
+
+
+test('Marie soldier attack sector is 280 degrees and marching keeps soldiers separated from survivors', () => {
+  const marie = readFileSync(new URL('../marie-antoinette.js', import.meta.url), 'utf8');
+  assert.match(marie, /ATTACK_HALF_ANGLE=140\*Math\.PI\/180/);
+  assert.match(marie, /MARCH_STOP_DISTANCE=38/);
+  assert.match(marie, /Math\.max\(0,dist\(s,pos\(victim\)\)-MARCH_STOP_DISTANCE\)/);
+  assert.match(marie, /Math\.max\(0,dist\(s,pos\(victim\)\)-MARCH_STOP_DISTANCE\)/);
+});
