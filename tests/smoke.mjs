@@ -869,8 +869,11 @@ async function checkIvyStoneTransferChase() {
       if (found) break;
     }
     HN.stones = [{...stone,cd:0,ttl:120,age:0,carried:false,emotionStone:true,owner:S}];
-    AI.hunter = {mode:"approach",waypoint:null,nav:null,side:0,sideUntil:0,decision:0,
-      skillCD:0,attackCD:0,lastX:HN.x,lastY:HN.y,stuck:0,_shNoProgress:0};
+    // Reset the Ivy-scoped runtime state, not the legacy AI.hunter object.
+    // hunterAIState() now returns a per-character actor state owned by CharacterRuntime.
+    Object.assign(hunterAIState(), {mode:"approach",waypoint:null,nav:null,side:0,sideUntil:0,decision:0,
+      skillCD:0,attackCD:0,lastX:HN.x,lastY:HN.y,stuck:0,_shNoProgress:0,turn:1,avoid:null,
+      predicted:null,ivyTransferCD:0,orbitSide:1,orbitUntil:0});
     return {distance:Math.hypot(HN.x-S.x,HN.y-S.y),stone,stoneBlocked:block(stone.x,stone.y)};
   });
   await page.waitForTimeout(2800);
