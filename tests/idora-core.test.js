@@ -362,6 +362,13 @@ test('Idora hunter controls size the panel to the available viewport and contain
 });
 
 
+test('Idora follower forward attack sectors and 60-unit range rings are drawn continuously', () => {
+  assert.match(integrationSource, /Always show the real forward attack area for every living doll/);
+  assert.match(integrationSource, /Idora\.allFollowers\(game\.state\)\.filter\(f => f\.alive\)/);
+  assert.match(integrationSource, /x\.arc\(origin\.x, origin\.y, attackRange, facing - halfAngle, facing \+ halfAngle\)/);
+  assert.match(integrationSource, /x\.arc\(origin\.x, origin\.y, attackRange, 0, Math\.PI \* 2\)/);
+});
+
 test('Idora attack, soul, and soul-return controls stay owned by the hunter skill panel', () => {
   assert.match(indexSource, /panel\.style\.setProperty\('z-index','48','important'\)/);
   assert.match(indexSource, /\['hAttack','hSoul','hSoulReturn'\]\.forEach\(\(id,index\)=>/);
