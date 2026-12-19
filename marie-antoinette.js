@@ -201,6 +201,12 @@
   if(r){r.textContent=m.rookSelecting?'人形を選択…':'王妃の位置交換'+(presence<2?' [存在感2]':m.rookCd>0?' ['+m.rookCd.toFixed(1)+'s]':'');r.disabled=presence<2||m.rookCd>0||!m.soldiers.length;}
  }
  function installUI(){
+  const holder=document.querySelector('.hunterChoices');
+  if(holder&&!$('pickMarie')){
+   const choice=document.createElement('button');choice.className='hunterChoice';choice.id='pickMarie';
+   choice.innerHTML='<div class="mini" style="color:#dca7a5">♛</div><strong>王妃 マリー・アントワネット</strong><span>兵隊配置・一斉行進・位置交換</span>';
+   holder.appendChild(choice);choice.addEventListener('click',()=>startMatch(ID));
+  }
   const panel=$('hunterSkills');
   if(panel&&!$('maPlace')){
    const base='position:static;width:auto;height:42px;border-radius:10px;background:#8b3c42;color:#fff;font-weight:800';
