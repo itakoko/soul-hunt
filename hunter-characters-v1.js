@@ -203,7 +203,7 @@
    }
    // Bind the selected hunter state before match initialization. Binding after
    // startMatch used to replace freshly initialized match values with stale defaults.
-   bindHunterRuntimeState(h);
+   try{bindHunterRuntimeState(h);}catch(error){console.error('Hunter runtime state binding failed; continuing match start:',h,error);}
    return oldStart.apply(this,arguments);
   };
   guarded.__shHunterOwnershipGuard=true;root.startMatch=guarded;
