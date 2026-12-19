@@ -208,7 +208,7 @@ test('manual Ivy soul form does not auto-return at the legacy body-distance boun
 
 test('Idora hunter control panel is lifted clear of the bottom gesture edge', () => {
   assert.match(integrationSource, /safe-area-inset-bottom/);
-  assert.ok(integrationSource.includes(' + 64px'));
+  assert.ok(integrationSource.includes("'bottom', 'max(12px, env(safe-area-inset-bottom))'"));
   assert.match(integrationSource, /setImportantStyle\(game\.ui, 'overscroll-behavior', 'contain'\)/);
 });
 
@@ -343,7 +343,7 @@ test('Idora integration restores legacy hunter controls and captures their soul 
   assert.match(integrationSource, /Restore the exact previous inline display even when switching directly/);
   assert.match(integrationSource, /invokeIdoraControl\('hSoul', hunterSoulToggle\)/);
   assert.match(integrationSource, /invokeIdoraControl\('hSoulReturn', returnHunterSoulToBody\)/);
-  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'grid-template-columns', 'repeat\(2, minmax\(0, 1fr\)\)'\)/);
+  assert.match(integrationSource, /setImportantStyle\(game\.ui, 'grid-template-columns', 'minmax\(0, 1fr\)'\)/);
   assert.match(integrationSource, /Attack overlap Convey/);
 });
 
@@ -355,12 +355,19 @@ test('survivor HP roster overrides legacy hidden HUD state during a match', () =
 });
 
 test('Idora hunter controls size the panel to the available viewport and contain its grid children', () => {
-  assert.match(integrationSource, /min\(56dvh, calc\(100dvh - 88px\), 440px\)/);
+  assert.match(integrationSource, /min\(62dvh, calc\(100dvh - 24px\), 520px\)/);
   assert.match(integrationSource, /setImportantStyle\(game\.ui, 'grid-auto-rows', 'minmax\(40px, auto\)'\)/);
   assert.match(integrationSource, /setImportantStyle\(game\.ui, 'overflow-x', 'hidden'\)/);
   assert.match(integrationSource, /'box-sizing','overscroll-behavior','touch-action'/);
 });
 
+
+test('Idora follower forward attack sectors and 60-unit range rings are drawn continuously', () => {
+  assert.match(integrationSource, /Always show the real forward attack area for every living doll/);
+  assert.match(integrationSource, /Idora\.allFollowers\(game\.state\)\.filter\(f => f\.alive\)/);
+  assert.match(integrationSource, /x\.arc\(origin\.x, origin\.y, attackRange, facing - halfAngle, facing \+ halfAngle\)/);
+  assert.match(integrationSource, /x\.arc\(origin\.x, origin\.y, attackRange, 0, Math\.PI \* 2\)/);
+});
 
 test('Idora attack, soul, and soul-return controls stay owned by the hunter skill panel', () => {
   assert.match(indexSource, /panel\.style\.setProperty\('z-index','48','important'\)/);
@@ -371,15 +378,11 @@ test('Idora attack, soul, and soul-return controls stay owned by the hunter skil
 });
 
 
-test('Idora core controls use a dedicated wrapper and are kept inside the hunter panel', () => {
-  const source = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-  assert.ok(source.includes('sh-idora-core-controls-dedicated-wrapper-v2'));
-  assert.ok(source.includes("wrapper.id='idoraCoreControls'"));
-  assert.ok(source.includes("panel.insertBefore(wrapper,panel.firstChild)"));
-  assert.ok(source.includes("wrapper.appendChild(el)"));
-  assert.ok(source.includes("panel.style.setProperty('right','max(12px, env(safe-area-inset-right))','important')"));
-  assert.ok(source.includes("panel.style.setProperty('bottom','max(12px, env(safe-area-inset-bottom))','important')"));
-  assert.ok(source.includes("el.style.setProperty('width','100%','important')"));
+test('Idora core controls stay in the shared scrollable hunter panel without a nested wrapper', () => {
+  assert.ok(indexSource.includes('sh-idora-all-controls-panel-alignment-v3'));
+  assert.ok(indexSource.includes("const ids=['hAttack','hSoul','hSoulReturn','idoraConvey','idoraParasite','idoraWall','idoraWallAngle','idoraWallCancel','idoraTransfer']"));
+  assert.ok(!indexSource.includes("wrapper.id='idoraCoreControls'"));
+  assert.ok(indexSource.includes("panel.style.setProperty('grid-template-columns','minmax(0,1fr)','important')"));
 });
 
 

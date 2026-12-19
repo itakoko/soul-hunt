@@ -6703,86 +6703,10 @@ window.__shArroganceStatus=()=>({elapsed,points,enabled:equipped()});
 })();
 </script>
 
-<script src="./idora-integration.js?v=20261215-4"></script>
+<script src="./idora-integration.js?v=20261219-1"></script>
 
 
-<script id="sh-idora-core-controls-dedicated-wrapper-v2">
-(function(){
- 'use strict';
- if(window.__shIdoraCoreWrapperV2)return;
- window.__shIdoraCoreWrapperV2=true;
- const ids=['hAttack','hSoul','hSoulReturn'];
- let wrapper=null;
- function active(){
-  return typeof state!=='undefined'&&state==='play'&&
-   typeof playerRole!=='undefined'&&playerRole==='hunter'&&
-   typeof hunterVisual!=='undefined'&&hunterVisual==='idora';
- }
- function enforce(){
-  const panel=document.getElementById('hunterSkills');
-  if(!panel)return;
-  const buttons=ids.map(id=>document.getElementById(id));
-  if(buttons.some(el=>!el))return;
-  if(!wrapper||!wrapper.isConnected){
-   wrapper=document.getElementById('idoraCoreControls');
-   if(!wrapper){
-    wrapper=document.createElement('div');
-    wrapper.id='idoraCoreControls';
-    wrapper.setAttribute('aria-label','イドーラ基本操作');
-   }
-  }
-  if(wrapper.parentElement!==panel)panel.insertBefore(wrapper,panel.firstChild);
-  buttons.forEach(el=>{if(el.parentElement!==wrapper)wrapper.appendChild(el);});
-  const on=active();
-  panel.style.setProperty('position','fixed','important');
-  panel.style.setProperty('left','auto','important');
-  panel.style.setProperty('top','auto','important');
-  panel.style.setProperty('right','max(12px, env(safe-area-inset-right))','important');
-  panel.style.setProperty('bottom','max(12px, env(safe-area-inset-bottom))','important');
-  panel.style.setProperty('width','min(280px, 44vw, calc(100vw - 24px))','important');
-  panel.style.setProperty('max-width','calc(100vw - 24px)','important');
-  panel.style.setProperty('height','auto','important');
-  panel.style.setProperty('max-height','none','important');
-  panel.style.setProperty('box-sizing','border-box','important');
-  panel.style.setProperty('display',on?'grid':'none','important');
-  panel.style.setProperty('grid-template-columns','minmax(0,1fr)','important');
-  panel.style.setProperty('align-content','end','important');
-  panel.style.setProperty('gap','0','important');
-  panel.style.setProperty('padding','7px','important');
-  panel.style.setProperty('overflow','visible','important');
-  panel.style.setProperty('z-index','80','important');
-  wrapper.style.cssText='grid-column:1/-1;display:flex;flex-direction:column;align-items:stretch;gap:6px;width:100%;min-width:0;box-sizing:border-box;position:relative;z-index:1;pointer-events:auto';
-  buttons.forEach((el,index)=>{
-   el.hidden=false;
-   el.style.setProperty('display',on?'block':'none','important');
-   el.style.setProperty('position','relative','important');
-   el.style.setProperty('inset','auto','important');
-   el.style.setProperty('left','auto','important');
-   el.style.setProperty('right','auto','important');
-   el.style.setProperty('top','auto','important');
-   el.style.setProperty('bottom','auto','important');
-   el.style.setProperty('transform','none','important');
-   el.style.setProperty('order',String(index),'important');
-   el.style.setProperty('width','100%','important');
-   el.style.setProperty('min-width','0','important');
-   el.style.setProperty('max-width','100%','important');
-   el.style.setProperty('height','44px','important');
-   el.style.setProperty('min-height','44px','important');
-   el.style.setProperty('max-height','44px','important');
-   el.style.setProperty('box-sizing','border-box','important');
-   el.style.setProperty('margin','0','important');
-   el.style.setProperty('flex','0 0 44px','important');
-   el.style.setProperty('z-index','1','important');
-  });
- }
- enforce();
- window.addEventListener('resize',enforce,{passive:true});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden)enforce();});
- const observer=new MutationObserver(()=>{if(active())enforce();});
- observer.observe(document.body,{childList:true,subtree:true});
- setInterval(()=>{if(active())enforce();},500);
-})();
-</script>
+
 
 
 <script id="sh-idora-all-controls-panel-alignment-v3">

@@ -862,9 +862,11 @@
       setImportantStyle(game.ui, 'left', 'auto');
       setImportantStyle(game.ui, 'top', 'auto');
       // Lift controls above the bottom-edge gesture zone on short landscape screens.
-      setImportantStyle(game.ui, 'bottom', 'calc(max(12px, env(safe-area-inset-bottom)) + 64px)');
-      setImportantStyle(game.ui, 'width', 'min(340px, calc(100vw - 24px))');
-      setImportantStyle(game.ui, 'max-height', 'min(56dvh, calc(100dvh - 88px), 440px)');
+      // One compact, scrollable control dock: keep every attack/skill target
+      // inside the viewport and above the Android navigation gesture area.
+      setImportantStyle(game.ui, 'bottom', 'max(12px, env(safe-area-inset-bottom))');
+      setImportantStyle(game.ui, 'width', 'min(320px, calc(100vw - 20px))');
+      setImportantStyle(game.ui, 'max-height', 'min(62dvh, calc(100dvh - 24px), 520px)');
       setImportantStyle(game.ui, 'height', 'auto');
       setImportantStyle(game.ui, 'min-height', '0');
       setImportantStyle(game.ui, 'box-sizing', 'border-box');
@@ -875,10 +877,12 @@
       setImportantStyle(game.ui, 'grid-auto-rows', 'minmax(40px, auto)');
       setImportantStyle(game.ui, 'align-content', 'start');
       setImportantStyle(game.ui, 'justify-items', 'stretch');
-      setImportantStyle(game.ui, 'grid-template-columns', 'repeat(2, minmax(0, 1fr))');
+      // A single column prevents the core attack control and skill controls
+      // from splitting into competing columns on short landscape viewports.
+      setImportantStyle(game.ui, 'grid-template-columns', 'minmax(0, 1fr)');
       setImportantStyle(game.ui, 'grid-auto-flow', 'row');
-      setImportantStyle(game.ui, 'gap', '7px');
-      setImportantStyle(game.ui, 'padding', '9px');
+      setImportantStyle(game.ui, 'gap', '6px');
+      setImportantStyle(game.ui, 'padding', '8px');
       game.ui.querySelectorAll('button').forEach(el => {
         const props = ['position','left','right','top','bottom','inset','transform','grid-area','width','height','min-width','max-width','z-index'];
         if (!legacyButtonLayout.has(el)) {
@@ -1289,6 +1293,38 @@
         x.strokeStyle = 'rgba(255, 105, 125, .42)'; x.lineWidth = 3 / camera.zoom;
         x.setLineDash([12 / camera.zoom, 9 / camera.zoom]); x.stroke(); x.setLineDash([]);
       }
+    }
+    // Always show the real forward attack area for every living doll
+    // (the original companion and every parasitic follower), not only the
+    // currently selected one. The filled wedge communicates facing; the
+    // complete ring makes the 60-unit reach continuously visible.
+    if (playerRole === 'hunter' && game.state) {
+      const attackRange = Number(root.hunterNormalAttackRange?.()) || Idora.CONFIG.attackRange;
+      const halfAngle = typeof root.hunterAttackHalfAngle === 'function'
+        ? root.hunterAttackHalfAngle() : Math.PI / 4;
+      Idora.allFollowers(game.state).filter(f => f.alive).forEach(f => {
+        const origin = actorPosition(f);
+        if (!origin) return;
+        const facing = Math.atan2(Number(f.dirY) || 0, Number(f.dirX) || 1);
+        x.save();
+        x.beginPath();
+        x.moveTo(origin.x, origin.y);
+        x.arc(origin.x, origin.y, attackRange, facing - halfAngle, facing + halfAngle);
+        x.closePath();
+        x.fillStyle = f.id === controlled?.id ? 'rgba(255, 105, 125, .18)' : 'rgba(255, 190, 112, .10)';
+        x.fill();
+        x.strokeStyle = f.id === controlled?.id ? 'rgba(255, 120, 145, .88)' : 'rgba(255, 205, 135, .62)';
+        x.lineWidth = 2.5 / camera.zoom;
+        x.stroke();
+        x.beginPath();
+        x.arc(origin.x, origin.y, attackRange, 0, Math.PI * 2);
+        x.setLineDash([7 / camera.zoom, 6 / camera.zoom]);
+        x.strokeStyle = 'rgba(255, 220, 170, .48)';
+        x.lineWidth = 1.5 / camera.zoom;
+        x.stroke();
+        x.setLineDash([]);
+        x.restore();
+      });
     }
     if (playerRole === 'hunter' && controlled) {
       const preview = game.wallPlacementActive ? wallPlacementFor(controlled) : null;
