@@ -5,7 +5,7 @@
  root.__SH_MARIE_ANTOINETTE_V1__=true;
  const PRICE=4508, ID='marie', MAX_SOLDIERS=5, RANGE=80;
  const $=id=>document.getElementById(id);
- const state=()=>({active:typeof state!=='undefined'&&state==='play'&&typeof hunterVisual!=='undefined'&&hunterVisual===ID&&typeof playerRole!=='undefined'&&playerRole==='hunter'});
+ const active=()=>typeof state!=='undefined'&&state==='play'&&typeof hunterVisual!=='undefined'&&hunterVisual===ID&&typeof playerRole!=='undefined'&&playerRole==='hunter';
  const saySafe=t=>{try{if(typeof say==='function')say(t);}catch(_){}};
  const ensure=()=>{if(!HN.marie)HN.marie={soldiers:[],placeStock:2,placeCd:0,marchCd:0,rookCd:0,haste:0,nextId:1};return HN.marie;};
  const clampN=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -16,7 +16,7 @@
  function facingFromHunter(){let dx=Number(HN.dirX)||0,dy=Number(HN.dirY)||0,l=Math.hypot(dx,dy);if(l<.05){const a=Number(HN.dir)||0;dx=Math.cos(a);dy=Math.sin(a);l=1;}return{x:dx/l,y:dy/l};}
  function pointBlocked(x,y,r=18){try{return typeof circleBlocked==='function'&&circleBlocked(x,y,r);}catch(_){return false;}}
  function nearestTarget(s,includeSoul=false){let best=null,bestD=Infinity;for(const v of SURVIVORS()){if(!alive(v)||v.down)continue;const p=v.soul&&includeSoul?{x:v.sx,y:v.sy}:pos(v);const d=dist(s,p);if(d<=RANGE&&d<bestD&&front(s,p)){best=v;bestD=d;}}return best;}
- function place(){if(!state().active)return false;const m=ensure();if(m.placeCd>0||m.placeStock<=0)return false;let f=facingFromHunter(),p={x:HN.x+f.x*27,y:HN.y+f.y*27};if(pointBlocked(p.x,p.y,15)){p=pos(HN);}if(m.soldiers.length>=MAX_SOLDIERS)m.soldiers.shift();m.soldiers.push({id:m.nextId++,x:p.x,y:p.y,dx:f.x,dy:f.y,windup:0,cooldown:0,charge:0,chargeLeft:0,chargeHit:false,removeProgress:0,removeBy:null,age:0});m.placeStock--;m.placeCd=14;saySafe('王妃：兵隊を配置しました');return true;}
+ function place(){if(!active())return false;const m=ensure();if(m.placeCd>0||m.placeStock<=0)return false;let f=facingFromHunter(),p={x:HN.x+f.x*27,y:HN.y+f.y*27};if(pointBlocked(p.x,p.y,15)){p=pos(HN);}if(m.soldiers.length>=MAX_SOLDIERS)m.soldiers.shift();m.soldiers.push({id:m.nextId++,x:p.x,y:p.y,dx:f.x,dy:f.y,windup:0,cooldown:0,charge:0,chargeLeft:0,chargeHit:false,removeProgress:0,removeBy:null,age:0});m.placeStock--;m.placeCd=14;saySafe('王妃：兵隊を配置しました');return true;}
  function march(){if(!state().active)return false;const m=ensure();if(m.marchCd>0||presence<1)return false;for(const s of m.soldiers){let target=nearestSurvivor(s,true);if(!target)target=nearestSurvivor(s,false);if(!target)continue;const p=target.soul?{x:target.sx,y:target.sy}:pos(target),dx=p.x-s.x,dy=p.y-s.y,l=Math.hypot(dx,dy)||1;s.dx=dx/l;s.dy=dy/l;s.charge=1;s.chargeLeft=180;s.chargeHit=false;s.windup=0;}m.marchCd=18;saySafe('王妃：一斉行進！');return true;}
  function rook(){if(!state().active)return false;const m=ensure();if(m.rookCd>0||presence<2||!m.soldiers.length)return false;let s=m.soldiers.reduce((a,b)=>dist(a,HN)<dist(b,HN)?a:b);if(!s)return false;const hx=HN.x,hy=HN.y;HN.x=s.x;HN.y=s.y;s.x=hx;s.y=hy;m.haste=2;m.rookCd=22;saySafe('王妃：王妃の転位！');return true;}
  function attackSoldier(s,v){if(v.soul){v.soul=false;v.sx=v.x;v.sy=v.y;v._shRevealedToHunterUntil=Date.now()+2500;saySafe('兵隊が魂を引き戻した。本体の位置を2.5秒表示！');}else if(typeof applyHunterDamage==='function')applyHunterDamage(v,.5);else v.hp=Math.max(0,(Number(v.hp)||1)-.5);s.cooldown=3;s.windup=0;}
