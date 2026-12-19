@@ -175,7 +175,10 @@
   // AI survivors need a wider clearance than the physical collision radius. The
   // path grid is 40 units wide, so this expanded keep-out zone makes placed
   // soldiers visible to route planning before an AI reaches the collision edge.
-  const aiControlled=!!actor&&(actor!==S||playerRole==='hunter');
+  // The player-controlled Queen must be able to move through her own soldiers.
+  // Their keep-out zone is for survivors (especially AI pathfinding), not their owner.
+  if(playerRole==='hunter'&&actor===HN)return false;
+  const aiControlled=!!actor&&actor!==S;
   const keepOut=aiControlled?42:28;
   return data().soldiers.some(s=>s!==actor&&Math.hypot(x-s.x,y-s.y)<keepOut);
  }
