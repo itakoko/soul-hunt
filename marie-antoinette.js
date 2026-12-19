@@ -24,8 +24,8 @@
   return{x:dx/l,y:dy/l};
  }
  function inFront(s,v){
-  const dx=v.x-s.x,dy=v.y-s.y,forward=dx*s.dx+dy*s.dy,side=Math.abs(dx*s.dy-dy*s.dx);
-  return forward>0&&forward<=RANGE&&side<=forward*Math.tan(ATTACK_HALF_ANGLE);
+  const dx=v.x-s.x,dy=v.y-s.y,forward=dx*s.dx+dy*s.dy,length=Math.hypot(dx,dy);
+  return length>0&&length<=RANGE&&forward/length>=Math.cos(ATTACK_HALF_ANGLE);
  }
  function targetFor(s){
   let best=null,bd=Infinity;
