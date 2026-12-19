@@ -78,3 +78,10 @@ test('Marie soldiers always show their attack radius and automatically face the 
   assert.match(hunter, /if\(best\)\{const dx=best\.x-s\.x,dy=best\.y-s\.y,l=Math\.hypot\(dx,dy\)\|\|1;s\.dx=dx\/l;s\.dy=dy\/l;\}/);
   assert.match(hunter, /if\(victim&&s\.cooldown<=0\)\{s\.windup=/);
 });
+
+test('Marie is directly discoverable in the character encyclopedia', () => {
+  assert.match(index, /data-filter="marie">マリー<\/button>/);
+  assert.match(index, /filter==='marie'\?c\.name\.includes\('マリー'\)/);
+  assert.match(index, /filter==='hunter'\|\|filter==='marie'\)visible\.sort/);
+  assert.match(index, /\{type:'hunter',name:'♛ 王妃 マリー・アントワネット'/);
+});
