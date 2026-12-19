@@ -97,7 +97,7 @@ test('AI hunter accounts equip and send a purchased hunter into the match', () =
 
 test('Marie and her soldiers use detailed Rococo character drawing rather than placeholder shapes', () => {
   assert.match(hunter, /Ornate clockwork guard/);
-  assert.match(hunter, /Layered Rococo silhouette/);
+  assert.match(hunter, /layered Rococo silhouette/);
   assert.match(hunter, /Elaborate powdered coiffure/);
   assert.match(hunter, /Jeweled crown, pearl necklace and rose accent/);
   assert.match(hunter, /Fan-shaped lace train/);
