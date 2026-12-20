@@ -254,12 +254,11 @@
   x.fillStyle='#9a3948';x.beginPath();x.moveTo(-7,-9);x.lineTo(7,-9);x.lineTo(6,5);x.quadraticCurveTo(0,9,-6,5);x.closePath();x.fill();
   x.strokeStyle='#e5c57f';x.lineWidth=1.4;x.beginPath();x.moveTo(0,-8);x.lineTo(0,6);x.moveTo(-5,-4);x.lineTo(5,-4);x.stroke();
   x.fillStyle='#e5c57f';x.beginPath();x.arc(0,0,2,0,Math.PI*2);x.fill();
-  // Neck, porcelain face, eyes and refined features.
-  x.fillStyle='#e8c9b8';x.fillRect(-3,-15,6,8);
-  x.fillStyle='#f2d9c8';x.strokeStyle='#9d7464';x.lineWidth=1.2;x.beginPath();x.ellipse(0,-21,8,10,0,0,Math.PI*2);x.fill();x.stroke();
-  x.fillStyle='#3b2835';x.beginPath();x.arc(-3,-22,1.1,0,Math.PI*2);x.arc(3,-22,1.1,0,Math.PI*2);x.fill();
-  x.strokeStyle='#9d5860';x.lineWidth=.9;x.beginPath();x.moveTo(-1,-17);x.quadraticCurveTo(0,-16,1,-17);x.stroke();
-  x.fillStyle='rgba(193,92,105,.38)';x.beginPath();x.arc(-5,-18,1.7,0,Math.PI*2);x.arc(5,-18,1.7,0,Math.PI*2);x.fill();
+  // Faceless queen: a featureless shadow beneath the powdered wig.
+  // No eyes, nose, mouth, or skin details are drawn.
+  x.fillStyle='#17131f';x.fillRect(-3,-15,6,8);
+  x.fillStyle='#17131f';x.beginPath();x.ellipse(0,-21,8,10,0,0,Math.PI*2);x.fill();
+  x.strokeStyle='#3a2b42';x.lineWidth=1;x.beginPath();x.ellipse(0,-21,8,10,0,0,Math.PI*2);x.stroke();
   // Elaborate powdered coiffure with curls and ribbon.
   x.fillStyle='#e6d9c6';x.strokeStyle='#9e8b7c';x.lineWidth=1;
   x.beginPath();x.arc(0,-29,10,Math.PI,Math.PI*2);x.quadraticCurveTo(13,-35,9,-24);x.quadraticCurveTo(0,-31,-9,-24);x.closePath();x.fill();x.stroke();
