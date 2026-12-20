@@ -15,6 +15,8 @@ test('Marie is a separately scoped hunter runtime, not a global game-loop wrappe
   assert.match(runtime, /queryActive/);
   assert.match(runtime, /collision:new Set\(\)/);
   assert.match(index, /queryActive\('collision'/);
+  assert.match(hunter, /actor===HN\|\|actor\?\._shHunterMovementProxy===true/);
+  assert.match(index, /_shHunterMovementProxy:true/);
 });
 
 test('Marie controls are isolated from Flaballow, Ivy, and other hunters every frame', () => {
