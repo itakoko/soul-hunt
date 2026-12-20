@@ -862,12 +862,12 @@
       setImportantStyle(game.ui, 'right', 'max(12px, env(safe-area-inset-right))');
       setImportantStyle(game.ui, 'left', 'auto');
       setImportantStyle(game.ui, 'top', 'auto');
-      // Lift controls above the bottom-edge gesture zone on short landscape screens.
-      // One compact, scrollable control dock: keep every attack/skill target
-      // inside the viewport and above the Android navigation gesture area.
-      setImportantStyle(game.ui, 'bottom', 'max(12px, env(safe-area-inset-bottom))');
-      setImportantStyle(game.ui, 'width', 'min(320px, calc(100vw - 20px))');
-      setImportantStyle(game.ui, 'max-height', 'min(62dvh, calc(100dvh - 24px), 520px)');
+      // Keep the Idora dock clear of the bottom-center creation gauge and
+      // Android navigation area. Use a narrower single-column dock so labels
+      // remain readable on tablet landscape and phone landscape alike.
+      setImportantStyle(game.ui, 'bottom', 'calc(max(12px, env(safe-area-inset-bottom)) + 76px)');
+      setImportantStyle(game.ui, 'width', 'min(270px, calc(100vw - 24px))');
+      setImportantStyle(game.ui, 'max-height', 'calc(100dvh - 112px - env(safe-area-inset-bottom))');
       setImportantStyle(game.ui, 'height', 'auto');
       setImportantStyle(game.ui, 'min-height', '0');
       setImportantStyle(game.ui, 'box-sizing', 'border-box');
