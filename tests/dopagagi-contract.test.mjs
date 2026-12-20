@@ -59,3 +59,16 @@ test('AI accounts can equip and use Dopagagi after purchasing it', () => {
   assert.match(aiAccounts, /entity\.role=pool\[\(start\+matches\)%pool\.length\]/);
   assert.match(characters, /dopagagi:\(v,ctx\)=>\{[\s\S]*?shDopaBottleUntil=now\+12000[\s\S]*?shDopaOverdriveUntil=now\+3000/);
 });
+
+
+test('AI Dopagagi receives its selected cipher target and uses skills deterministically', () => {
+  const aiSkillStart = characters.indexOf('const AI_SKILL_HANDLERS');
+  const aiSkillEnd = characters.indexOf('const AI_TIMERS_HANDLERS', aiSkillStart);
+  assert.ok(aiSkillStart >= 0 && aiSkillEnd > aiSkillStart, 'AI skill handlers must exist');
+  const aiSkills = characters.slice(aiSkillStart, aiSkillEnd);
+  assert.match(index, /const skillOptions=\{[^}]*target,targetDistance:target\?d\(A,target\):Infinity/);
+  assert.match(aiSkills, /dopagagi:\(v,ctx\)=>\{const now=performance\.now\(\),target=ctx\.target\|\|/);
+  assert.match(aiSkills, /v\.shDopaBottleUntil=now\+12000/);
+  assert.match(aiSkills, /Number\(target\.p\)<65/);
+  assert.doesNotMatch(aiSkills, /dopagagi:[^\n]*Math\.random\(\)/);
+});
