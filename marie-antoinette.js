@@ -206,7 +206,7 @@
   // Their keep-out zone is for survivors (especially AI pathfinding), not their owner.
   // The hunter owns every soldier, whether controlled by the player or AI.
   // Never let the owner's own units block its movement.
-  if(actor===HN)return false;
+  if(actor===HN||actor?._shHunterMovementProxy===true)return false;
   const aiControlled=!!actor&&actor!==S;
   const keepOut=aiControlled?42:28;
   return data().soldiers.some(s=>s!==actor&&Math.hypot(x-s.x,y-s.y)<keepOut);
