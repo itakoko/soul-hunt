@@ -4651,7 +4651,14 @@ const toolbar=$('sh-layout-toolbar'),target=$('sh-layout-target'),side=$('sh-lay
 function charOptions(){character.innerHTML=side.value==='survivor'?'<option value="itako">いたこ</option><option value="gambler">ギャンブラー</option><option value="doctor">医師</option><option value="mercenary">傭兵</option><option value="traveler">旅人</option><option value="helper">灯守</option><option value="magician">マジシャン</option><option value="collector">集め人</option><option value="offense">オフェンス</option>':'<option value="flab">四魂師 フラバルー</option><option value="ivy">魂葬師 アイヴィ</option><option value="idora">原初の母 イドーラ</option>';}
 function inferProfile(){try{if(typeof playerRole!=='undefined'&&playerRole==='hunter')return 'hunter:'+(typeof hunterVisual!=='undefined'?hunterVisual:'flab');if(typeof survivorVisual!=='undefined')return 'survivor:'+survivorVisual;}catch(e){}return 'survivor:itako';}
 function item(id,el){const d=current();if(!d.items)d.items={};if(!d.items[id]){const r=el.getBoundingClientRect(),cs=getComputedStyle(el),w=r.width||parseFloat(cs.width)||68,h=r.height||parseFloat(cs.height)||48;let x=r.width?r.left+r.width/2:innerWidth*.82,y=r.height?r.top+r.height/2:innerHeight*.78;if(!r.width){const right=parseFloat(cs.right),left=parseFloat(cs.left);if(Number.isFinite(right))x=innerWidth-right-w/2;else if(Number.isFinite(left))x=left+w/2;}if(!r.height){const bottom=parseFloat(cs.bottom),top=parseFloat(cs.top);if(Number.isFinite(bottom))y=innerHeight-bottom-h/2;else if(Number.isFinite(top))y=top+h/2;}d.items[id]={x,y,w,h,scale:1};}return d.items[id];}
-function apply(el,it){if(!el||!it)return;[['position','fixed'],['left',it.x/innerWidth*100+'%'],['top',it.y/innerHeight*100+'%'],['right','auto'],['bottom','auto'],['transform','translate(-50%,-50%) scale('+(it.scale||1)+')'],['transform-origin','center center'],['width',it.w+'px'],['height',it.h+'px']].forEach(a=>el.style.setProperty(a[0],a[1],'important'));}
+function apply(el,it){if(!el||!it)return;
+  // Idora's controls belong to the hunterSkills panel flow, not viewport coordinates.
+  // Saved editor coordinates previously detached them from the panel and caused clipping.
+  if(profileKey==='hunter:idora'&&el.parentElement===$('hunterSkills')){
+   [['position','static'],['inset','auto'],['left','auto'],['right','auto'],['top','auto'],['bottom','auto'],['transform','none'],['transform-origin','center'],['grid-area','auto'],['grid-column','auto'],['grid-row','auto'],['order','initial'],['width','100%'],['min-width','0'],['max-width','100%'],['height','auto'],['min-height','44px'],['box-sizing','border-box'],['margin','0'],['align-self','stretch'],['justify-self','stretch']].forEach(a=>el.style.setProperty(a[0],a[1],'important'));
+   return;
+  }
+  [['position','fixed'],['left',it.x/innerWidth*100+'%'],['top',it.y/innerHeight*100+'%'],['right','auto'],['bottom','auto'],['transform','translate(-50%,-50%) scale('+(it.scale||1)+')'],['transform-origin','center center'],['width',it.w+'px'],['height',it.h+'px']].forEach(a=>el.style.setProperty(a[0],a[1],'important'));}
 function element(id){if(id.startsWith('flabPick'))return document.querySelector('.flabPick[data-soul="'+id.slice(-1)+'"]');return $(id);}
 function allProfileIds(){return profiles[profileKey].ids;}
 function register(el,id){if(!el||el.dataset.shLayoutBound)return;rememberOriginalStyle(el);el.dataset.shLayoutBound='1';el.dataset.shLayoutId=id;const saved=current().items&&current().items[id];if(saved)apply(el,saved);
@@ -4762,7 +4769,7 @@ function restoreActiveHunterProfile(){
    panel.style.setProperty('max-width','calc(100vw - 20px)','important');
    panel.style.setProperty('box-sizing','border-box','important');
    panel.style.setProperty('display','grid','important');
-   panel.style.setProperty('grid-template-columns',innerWidth<=520?'minmax(0,1fr)':'repeat(2, minmax(0, 1fr))','important');
+   panel.style.setProperty('grid-template-columns','minmax(0,1fr)','important');
    panel.style.setProperty('gap','6px','important');
    panel.style.setProperty('padding','7px','important');
    panel.style.setProperty('overflow-x','hidden','important');
@@ -4770,7 +4777,7 @@ function restoreActiveHunterProfile(){
    // This panel owns Idora's three core controls. The other Idora abilities live
    // in #idoraControls and keep their independent positioning.
    panel.style.setProperty('z-index','48','important');
-   ['hAttack','hSoul','hSoulReturn'].forEach((id,index)=>{
+   ['hSoul','hAttack','hSoulReturn','idoraConvey','idoraParasite','idoraWall','idoraWallAngle','idoraWallCancel','idoraTransfer'].forEach((id,index)=>{
     const el=$(id);if(!el||el.parentElement!==panel)return;
     [['position','relative'],['inset','auto'],['left','auto'],['right','auto'],
      ['top','auto'],['bottom','auto'],['transform','none'],['transform-origin','center'],
