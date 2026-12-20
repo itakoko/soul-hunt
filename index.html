@@ -2141,7 +2141,7 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
     }
 
     // Sと同じスキル系統を独立して使用。
-    const skillOptions={threat,dt,autoSkillCD:a.autoSkillCD,bodyDist,skillUse:Number(traits.skillUse)||.5,hasTarget:!!target,onResult:context=>{if(context.cooldown>0)a.autoSkillCD=context.cooldown;}};
+    const skillOptions={threat,dt,autoSkillCD:a.autoSkillCD,bodyDist,skillUse:Number(traits.skillUse)||.5,hasTarget:!!target,target,targetDistance:target?d(A,target):Infinity,onResult:context=>{if(context.cooldown>0)a.autoSkillCD=context.cooldown;}};
     if(allyUseSpiritSkillFor(A,skillOptions)&&a.autoSkillCD<=0)a.autoSkillCD=5;
 
     // 霊回収・解読・ゲート操作もSと同じルールで独立処理。
