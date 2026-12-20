@@ -1917,7 +1917,7 @@ else if(Number(S.kneeJerkTailUntil)>performance.now())base*=1.08;if(survivorVisu
     }else{
       if(Math.hypot(input.x,input.y)>.08){const fl=Math.hypot(input.x,input.y);HN.dirX=input.x/fl;HN.dirY=input.y/fl;}
       let ox=HN.x,oy=HN.y;
-      let obj={get x(){return ox},set x(v){ox=v},get y(){return oy},set y(v){oy=v}};
+      let obj={_shHunterMovementProxy:true,get x(){return ox},set x(v){ox=v},get y(){return oy},set y(v){oy=v}};
       moveSmart(obj,input.x,input.y,(HN.fourActive?window.SOUL_HUNT_BALANCE.hunter.boostMove:(HN.boost>0?window.SOUL_HUNT_BALANCE.hunter.boostMove:window.SOUL_HUNT_BALANCE.hunter.baseMove))*(window.__shPersonaEffects?.speed||1)*(window.__shMiddleSpeed||1),dt);
       HN.x=ox;HN.y=oy;
     }
