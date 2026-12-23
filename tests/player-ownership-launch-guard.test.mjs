@@ -5,7 +5,10 @@ import vm from 'node:vm';
 
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const cloudSource=fs.readFileSync(new URL('../ai-cloud-sync.js',import.meta.url),'utf8');
-const match=html.match(/<script id="soul-hunt-production-ownership-launch-guard-v1">([\\s\\S]*?)<\\/script>/);
+const scriptStart=html.indexOf('<script id="soul-hunt-production-ownership-launch-guard-v1">');
+const scriptBodyStart=html.indexOf('>',scriptStart)+1;
+const scriptEnd=html.indexOf('</script>',scriptBodyStart);
+const script=html.slice(scriptBodyStart,scriptEnd);
 assert.ok(scriptStart>=0 && scriptEnd>scriptBodyStart,'production ownership guard is installed');
 assert.match(cloudSource,/async function getPlayerOwnership\(\)/);
 assert.match(cloudSource,/\.from\('soul_hunt_player_accounts'\)/);
