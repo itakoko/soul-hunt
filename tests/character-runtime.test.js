@@ -287,7 +287,7 @@ test('Flaballow, Ivy, and Idora bind every mutable hunter engine field to separa
  assert.match(source,/HUNTER_RUNTIME_INITIAL_STATE=Object\.fromEntries/);
  assert.match(source,/const initialState=\{\.\.\.HUNTER_RUNTIME_INITIAL_STATE,x:HN\.x,y:HN\.y,sx:HN\.sx,sy:HN\.sy,dirX:HN\.dirX,dirY:HN\.dirY/);
  assert.match(source,/bindActorState\('hunter',id,HN,HUNTER_RUNTIME_FIELDS,'hunter-main',initialState\)/);
- assert.match(source,/\['flab','ivy','idora','marie'\]\.includes\(id\)/);
+ assert.match(source,/\['flab','ivy','idora','marie','nurse'\]\.includes\(id\)/);
  assert.match(source,/HUNTER_RUNTIME_POSITION_FIELDS\.includes\(key\)/);
 });
 
