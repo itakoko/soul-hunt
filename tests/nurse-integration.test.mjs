@@ -406,3 +406,10 @@ test('AI keeps a fully charged blink queued while hunter stun is active, then da
   assert.equal(env.api.getState().blinkCharges,1);
   assert.ok(env.api.getState().blinkDash,'AI begins the continuous dash');
 });
+
+test('Nurse player selection keeps the match HUD isolated and exposes the Nurse controls',()=>{
+  assert.match(indexSource,/const nurseMatch=state==='play'&&hunterVisual==='nurse'/);
+  assert.match(indexSource,/if\(nurseMatch\)\{[\s\S]*?return;[\s\S]*?const marieMatch=/);
+  assert.match(indexSource,/if\(h==='nurse'\)\{document\.getElementById\('hSoul'\)\.style\.display='none';document\.getElementById\('hSoulReturn'\)\.style\.display='none';\}/);
+  assert.match(indexSource,/h==='nurse'\?'ナース':'四魂師 フラバルー'/);
+});
