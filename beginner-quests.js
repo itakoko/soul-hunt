@@ -167,4 +167,6 @@ if(typeof oldStart==='function'&&!oldStart.__shBeginnerQuestStart){const wrapped
 const oldUpdate=window.update;
 if(typeof oldUpdate==='function'&&!oldUpdate.__shBeginnerQuestUpdate){const wrapped=function(){const result=oldUpdate.apply(this,arguments);try{sample();if(matchToken!=='none'&&typeof state!=='undefined'&&['win','lose','draw'].includes(state)){const token=matchToken;matchToken='none';sendEvent('match_finished',token+':finished').catch(()=>{});}}catch(e){}return result;};wrapped.__shBeginnerQuestUpdate=true;window.update=wrapped;}
 if(!install())document.addEventListener('DOMContentLoaded',install,{once:true});
+// Load ownership on startup even if the beginner-quest panel is never opened.
+refresh();
 })();
