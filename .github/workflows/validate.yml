@@ -44,6 +44,8 @@ jobs:
         run: python3 scripts/validate-inline-scripts.py
       - name: Run Nurse production regression tests
         run: node --test tests/nurse-integration.test.mjs
+      - name: Run Nurse recovery and encyclopedia regression tests
+        run: node --test tests/nurse-attack-recovery.test.mjs
       - name: Run unowned character guard regression tests
         run: node --test tests/unowned-character-guard.test.mjs
       - name: Check isolated character module syntax
