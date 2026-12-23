@@ -1564,7 +1564,7 @@ function survivorAIState(){
  return scoped;
 }
 function hunterAIState(){
- const runtime=window.SoulHuntCharacterRuntime,id=['flab','ivy','idora'].includes(hunterVisual)?hunterVisual:'flab';
+ const runtime=window.SoulHuntCharacterRuntime,id=['flab','ivy','idora','marie','nurse'].includes(hunterVisual)?hunterVisual:'flab';
  if(!runtime)return AI.hunter;
  const scoped=runtime.actorState('hunter',id,'hunter-ai-main',{...AI_HUNTER_DEFAULTS,...AI_HUNTER_DYNAMIC_DEFAULTS});
   // AI_HUNTER_DEFAULTS is deep-cloned by actorState for each hunter character.
@@ -2672,7 +2672,7 @@ function invokeSurvivorSkill(){const runtime=window.SoulHuntCharacterRuntime,id=
  const runtime=window.SoulHuntCharacterRuntime;if(!runtime)return;
  // Materialize a distinct runtime scope for every playable character, including Idora.
  const survivorIds=['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi'];
- const hunterIds=['flab','ivy','idora','marie'];
+ const hunterIds=['flab','ivy','idora','marie','nurse'];
  survivorIds.forEach(id=>runtime.scope('survivor',id));
  hunterIds.forEach(id=>runtime.scope('hunter',id));
  const survivorSkillHandlers=window.SoulHuntSurvivorSkillHandlers?.create({
@@ -3890,7 +3890,7 @@ setInterval(monitor,120);
  const original=window.startMatch;
  if(typeof original==='function'&&!original.__shTrialPersonaBound){
   const wrapped=function(h){
-   const chosen=['flab','ivy','marie','idora'].includes(h)?h:'flab';
+   const chosen=['flab','ivy','marie','idora','nurse'].includes(h)?h:'flab';
    window.__shSelectedHunter=chosen;
    // 既存の startMatch ラッパーが playerRole を参照して、操作陣営に合う人格を適用する。
    return original.call(this,chosen);
@@ -4620,7 +4620,7 @@ function defaultLayoutFor(ids){
  const items={},phone=document.body.classList.contains('ui-smartphone'),panelW=Math.min(phone?300:395,innerWidth*(phone?.58:.46));
  const buttonW=(panelW-30)/2,buttonH=phone?44:53,gapX=10,gapY=10;
  const rightCenter=innerWidth-12-10-buttonW/2,leftCenter=rightCenter-buttonW-gapX;
- if(profileKey==='hunter:flab'||profileKey==='hunter:ivy'||profileKey==='hunter:idora'){
+ if(profileKey==='hunter:flab'||profileKey==='hunter:ivy'||profileKey==='hunter:idora'||profileKey==='hunter:nurse'){
   const ivy=profileKey==='hunter:ivy',idora=profileKey==='hunter:idora';
   const core=idora?['hAttack','hSoul','hSoulReturn','idoraConvey','idoraParasite','idoraWall','idoraWallAngle','idoraTransfer']:(ivy?['hSoul','hSoulReturn','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry']:['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack']);
   core.forEach((id,i)=>{if(!ids.includes(id))return;const col=i%2,row=Math.floor(i/2);items[id]={x:col?rightCenter:leftCenter,y:innerHeight-51-(Math.ceil(core.length/2)-1-row)*(buttonH+gapY),w:buttonW,h:buttonH,scale:1};});
@@ -4687,7 +4687,7 @@ const screen=document.createElement('div');screen.id='sh-layout-screen';
 screen.innerHTML='<div id="sh-layout-toolbar"><div class="sh-head"><span>ボタン配置設定</span><button id="sh-layout-close">閉じる</button></div><label>陣営 <select id="sh-layout-side"><option value="survivor">サバイバー</option><option value="hunter">ハンター</option></select></label><label>キャラクター <select id="sh-layout-character"></select></label><label>ボタン <select id="sh-layout-target"></select></label><div class="sh-row"><label>横位置 <input id="sh-layout-x" type="range" min="0" max="100" value="80"></label><label>縦位置 <input id="sh-layout-y" type="range" min="0" max="100" value="80"></label><label>大きさ <input id="sh-layout-size" type="range" min="35" max="220" value="100"></label></div><div class="sh-row"><button id="sh-layout-copy">同じボタンを追加</button><button id="sh-layout-remove-copy" disabled>選択した複製を削除</button><button id="sh-layout-default">デフォルトを適用</button><button id="sh-layout-set-default">現在の配置をデフォルトに設定</button><button id="sh-layout-undo" disabled>↶ 一つ戻る</button><button id="sh-layout-redo" disabled>↷ 一つ進む</button><button id="sh-layout-reset">このキャラの配置をリセット</button></div><div class="sh-row"><label>配置のコピー先 <select id="sh-layout-copy-target"></select></label><button id="sh-layout-copy-to-character">この配置をコピー</button></div><small id="sh-layout-copy-status">同じ陣営の別キャラクターへ、共通ボタンの位置・大きさをコピーできます。コピー先固有のボタンはそのまま残ります。</small><small>画面上のボタンを直接ドラッグして配置できます。対戦前でも編集・保存できます。キャラクターごとに別々に保存されます。</small><div id="sh-layout-default-preview"><b>現在のデフォルト配置</b></div></div>';
 document.body.append(toggle,screen);
 const toolbar=$('sh-layout-toolbar'),target=$('sh-layout-target'),side=$('sh-layout-side'),character=$('sh-layout-character');
-function charOptions(){character.innerHTML=side.value==='survivor'?'<option value="itako">いたこ</option><option value="gambler">ギャンブラー</option><option value="doctor">医師</option><option value="mercenary">傭兵</option><option value="traveler">旅人</option><option value="helper">灯守</option><option value="magician">マジシャン</option><option value="collector">集め人</option><option value="offense">オフェンス</option>':'<option value="flab">四魂師 フラバルー</option><option value="ivy">魂葬師 アイヴィ</option><option value="idora">原初の母 イドーラ</option>';}
+function charOptions(){character.innerHTML=side.value==='survivor'?'<option value="itako">いたこ</option><option value="gambler">ギャンブラー</option><option value="doctor">医師</option><option value="mercenary">傭兵</option><option value="traveler">旅人</option><option value="helper">灯守</option><option value="magician">マジシャン</option><option value="collector">集め人</option><option value="offense">オフェンス</option>':'<option value="flab">四魂師 フラバルー</option><option value="ivy">魂葬師 アイヴィ</option><option value="idora">原初の母 イドーラ</option><option value="marie">王妃 マリー・アントワネット</option><option value="nurse">ナース</option>';}
 function inferProfile(){try{if(typeof playerRole!=='undefined'&&playerRole==='hunter')return 'hunter:'+(typeof hunterVisual!=='undefined'?hunterVisual:'flab');if(typeof survivorVisual!=='undefined')return 'survivor:'+survivorVisual;}catch(e){}return 'survivor:itako';}
 function item(id,el){const d=current();if(!d.items)d.items={};if(!d.items[id]){const r=el.getBoundingClientRect(),cs=getComputedStyle(el),w=r.width||parseFloat(cs.width)||68,h=r.height||parseFloat(cs.height)||48;let x=r.width?r.left+r.width/2:innerWidth*.82,y=r.height?r.top+r.height/2:innerHeight*.78;if(!r.width){const right=parseFloat(cs.right),left=parseFloat(cs.left);if(Number.isFinite(right))x=innerWidth-right-w/2;else if(Number.isFinite(left))x=left+w/2;}if(!r.height){const bottom=parseFloat(cs.bottom),top=parseFloat(cs.top);if(Number.isFinite(bottom))y=innerHeight-bottom-h/2;else if(Number.isFinite(top))y=top+h/2;}d.items[id]={x,y,w,h,scale:1};}return d.items[id];}
 function apply(el,it){if(!el||!it)return;
