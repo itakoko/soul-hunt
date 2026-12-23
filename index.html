@@ -5102,6 +5102,10 @@ window.soulHuntTeamState={
     const q=window.SoulHuntIdora?.CONFIG;
     if(q)stats.push('購入価格：🧩 '+q.clueCost.toLocaleString()+'個','本体移動：'+q.bodySpeed+' units/s','信者移動：'+q.followerSpeed+' units/s','通常攻撃：信者のみ／射程'+q.attackRange+' units／方向角度制限なし（距離判定）','攻撃準備：即時（独立した予備動作なし）','命中時硬直：'+q.attackHitStun+'秒／再攻撃クールタイム：'+q.attackCooldown+'秒','寄生クールタイム：'+q.parasiteCooldown+'秒','創造ゲージ：本体+30%・寄生信者+15%／'+q.idoraGaugeInterval+'秒');
    }
+   if(c.name==='✚ ナース'){
+    const q=window.SoulHuntNurse?.CONFIG;
+    if(q)stats.push('購入価格：🧩 '+q.price.toLocaleString()+'個','通常攻撃：射程'+hb.flabRange+'／正面扇形 約'+hb.flabFullAngle.toFixed(1)+'°／1ダメージ','攻撃準備：'+hb.flabWindup.toFixed(2)+'秒／通常硬直'+hb.recovery.toFixed(2)+'秒／命中時硬直2.70秒','ブリンク：最大チャージ'+q.blinkChargeSeconds+'秒／'+q.blinkCharges+'回（存在感2で'+q.blinkPresence2Charges+'回）／クールタイム'+q.blinkCooldown+'秒','ブリンク移動：900 units/s・壁／障害物通過','ブリンク命中：'+q.blinkDamage+'ダメージ／連続使用猶予'+q.blinkChainWindow+'秒／連続使用終了後スタン'+q.blinkChainStuns.join('／')+'秒（使用回数に応じて1回）','鎮静剤：'+q.ampules+'発／射程'+q.ampuleRange+' units／'+q.ampuleDamage+'ダメージ／減速'+q.slowSeconds+'秒／発射間隔'+q.ampuleInterval+'秒／補充'+q.ampuleRecharge+'秒','強心剤：移動速度+15%／持続'+q.adrenalineDuration+'秒／クールタイム'+q.adrenalineCooldown+'秒／攻撃後硬直8%短縮','麻酔の霧：半径'+q.mistRadius+' units／持続'+q.mistDuration+'秒／移動速度-15%／クールタイム'+q.mistCooldown+'秒','静脈の鎖：対象範囲320 units／封印'+q.silenceDuration+'秒／クールタイム'+q.silenceCooldown+'秒');
+   }
    if(c.type==='survivor'&&!stats.some(t=>t.startsWith('通常移動：')))stats.unshift('通常移動：'+sb.baseMove+' units/s（移動速度補正なし）');
    stats.forEach(t=>{const b=document.createElement('span');b.className='sh-stat';b.textContent=t;el.appendChild(b);});
    const pas=document.createElement('p');pas.innerHTML='<b>特性：</b>'+c.passive;el.appendChild(pas);
