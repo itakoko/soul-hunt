@@ -7,7 +7,7 @@
  const HUNTER_RUNTIME_DEFAULTS=JSON.parse(JSON.stringify(HN));
  const HUNTER_RUNTIME_POSITION_FIELDS=Object.freeze(['x','y','sx','sy','dirX','dirY','attackStartX','attackStartY']);
  const HUNTER_RUNTIME_DYNAMIC_DEFAULTS=Object.freeze({
-  _flabNoTargetTimer:0,_shAftereffectActive:false,_shAftereffectMultiplier:1,_shAftereffectStartedAt:0,
+  _flabNoTargetTimer:0,_shAftereffectActive:false,_shAftereffectMultiplier:1,_shAftereffectStartedAt:0,_shNurseBlinkDashing:false,
   marie:{soldiers:[],placeStock:2,placeCd:0,marchCd:0,rookCd:0,haste:0,nextId:1},
   nurse:{blinkCharges:2,blinkCd:0,blinkChainUntil:0,blinkChainCount:0,blinkCharge:0,blinkCharging:false,blinkSerial:0,blinkMaxApplied:false,ampules:3,ampuleCd:0,ampuleRecoveries:[],projectiles:[],adrenalineCd:0,adrenalineUntil:0,mistCd:0,mists:[],silenceCd:0,aiBlinkCharging:false,aiBlinkCharge:0,aiBlinkDx:1,aiBlinkDy:0,hitMarks:{},lastAim:{x:1,y:0},attackRecoveryApplied:false},
   _shDetentionStarted:false,_shDetentionUntil:0,_shHerdBehaviorImmuneUntil:0,_shHuntUntil:0,
