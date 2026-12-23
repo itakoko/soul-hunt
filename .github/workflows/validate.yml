@@ -1,5 +1,5 @@
 name: Validate Soul Hunt
-# Re-run full PR validation after the demo smoke-test setup correction.
+# Validate unlocked demo smoke setup and production ownership guard.
 
 on:
   pull_request:
