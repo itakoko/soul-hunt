@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
-const match=html.match(/<script id="soul-hunt-unowned-character-guard-v1">([\\s\\S]*?)<\\/script>/);
+const match=html.match(/<script id="soul-hunt-unowned-character-guard-v1">([\s\S]*?)<\/script>/);
 assert.ok(match,'ownership guard script is installed');
 function setup({role='hunter',hunter='nurse',survivor='itako',ownedHunters=[],ownedSurvivors=['itako'],ready=true,error=null,testServer=false}={}){
  const msg={textContent:'',style:{}};let starts=0;
