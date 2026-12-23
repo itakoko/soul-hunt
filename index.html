@@ -1225,7 +1225,7 @@ function hunterControlledPosition(){
 }
 function hunterAttack(){
   // ハンターの魂操作中（アイヴィ）および四魂操作中（フラバルー）は通常攻撃不可。
-  if(state!=='play'||HN.stun>0||HN.soul||HN.fourControl||(hunterVisual==='nurse'&&HN.nurse?.blinkDash))return false;
+  if(state!=='play'||HN.stun>0||HN.soul||HN.fourControl||HN._shNurseBlinkDashing)return false;
   const a=HN.attackState;
   if(a.phase!=='idle')return false;
   const origin=hunterControlledPosition();
@@ -1247,8 +1247,9 @@ function hunterAttack(){
   const id=victim?survivorId(victim):null;
   // 対象がいなくても空振りの攻撃モーションを開始。命中対象は開始時点の正面扇形内の1人だけ。
   a.phase='windup'; a.targetId=id; a.elapsed=0; a.hitConfirmed=false; a.chairHitConfirmed=false; a.chairTargetId=null;
-  a.nurseBlinkAttack=!!(hunterVisual==='nurse'&&HN.nurse&&Number(HN.nurse.blinkAttackUntil)>performance.now());
-  if(a.nurseBlinkAttack){HN.nurse.blinkAttackUntil=0;HN.nurse.blinkChainCount=0;HN.nurse.blinkChainUntil=0;}
+  const nurseBlinkAttack=hunterVisual==='nurse'&&Number(HN.nurse?.blinkAttackUntil)>performance.now();
+  if(nurseBlinkAttack&&HN.nurse){HN.nurse.blinkAttackUntil=0;HN.nurse.blinkChainCount=0;HN.nurse.blinkChainUntil=0;}
+  a.nurseBlinkAttack=!!nurseBlinkAttack;
   a.duration=hunterVisual==='flab'?window.SOUL_HUNT_BALANCE.hunter.flabWindup:window.SOUL_HUNT_BALANCE.hunter.ivyWindup; a.recovery=a.nurseBlinkAttack?3.2:(hunterVisual==='nurse'?2.7:window.SOUL_HUNT_BALANCE.hunter.recovery);
   a.originX=origin.x; a.originY=origin.y; a.dirX=facing.x; a.dirY=facing.y;
   HN.attackTargetId=id; HN.attackStartX=origin.x; HN.attackStartY=origin.y;
@@ -1256,7 +1257,7 @@ function hunterAttack(){
   say((hunterVisual==='ivy'?'アイヴィ':hunterVisual==='marie'?'王妃':'フラバルー')+'：攻撃準備！');
   return true;
 }
-function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
+function resolveHunterAttack(targetId,originX,originY,dirX,dirY,isNurseBlinkAttack=false){
   if(HN.soul||HN.fourControl)return false;
   const target=survivorById(targetId);
   if(!target||target.alive===false||target.escaped)return false;
@@ -1281,10 +1282,23 @@ function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
     const terror=applyHunterDamage(target,2);
     if(terror){HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say((wasVaulting||wasPalletVaulting)?'恐怖の一撃！窓・板の乗り越え中に攻撃が命中！ '+survivorName(target):'恐怖の一撃！救助中に被弾し2ダメージ！ '+survivorName(target));return true;}
   }
-  if(hunterVisual==='nurse'){const blinkAttack=HN.attackState?.nurseBlinkAttack===true;const hit=applyHunterDamage(target,blinkAttack?1.5:1);if(hit){if(HN.attackState)HN.attackState.recovery=blinkAttack?3.2:2.7;HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say(blinkAttack?'ナースのブリンク攻撃が命中！ '+survivorName(target):'ナースの通常攻撃が命中！ '+survivorName(target));return true;}return false;}
+  if(isNurseBlinkAttack&&hunterVisual==='nurse'){
+    const blinkHit=applyHunterDamage(target,1.5);
+    if(blinkHit){
+      if(HN.attackState)HN.attackState.recovery=3.2;
+      HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);
+      target.hitBoost=Math.max(Number(target.hitBoost)||0,2.5);
+      if(target.possessedByIvy)ivyReleasePossession();
+      say('ブリンク攻撃が命中！ '+survivorName(target)+'（1.5ダメージ）');
+      if(!SURVIVORS().length)state=playerRole==='hunter'?'win':'lose';
+      return true;
+    }
+    return false;
+  }
   if(hunterVisual==='marie'){const hit=applyHunterDamage(target,1);if(hit){HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say('王妃の通常攻撃が命中！ '+survivorName(target));return true;}return false;}
   if(hunterVisual==='flab'){const marked=flabApplyColor(target)===true;if(marked)target.hitBoost=Math.max(Number(target.hitBoost)||0,3);return marked;}
   if(applyHunterDamage(target,1)){
+    if(hunterVisual==='nurse'&&HN.attackState)HN.attackState.recovery=2.7;
     // アイヴィの命中時だけ攻撃後硬直を延長し、救助・離脱の猶予を作る。フラバルーには適用しない。
     if(HN.attackState)HN.attackState.recovery=window.SOUL_HUNT_BALANCE.hunter.ivyHitRecovery;
     if(target.role==='doctor'||(target===S&&survivorVisual==='doctor')){target.doctorProgress=0;target.doctorActive=false;if(target===S&&playerRole==='survivor')say('被弾！鎮静剤の治療進行がリセットされました');}
@@ -1314,7 +1328,7 @@ function updateHunterAttack(dt){
           .sort((u,v)=>Math.hypot(u.x-a.originX,u.y-a.originY)-Math.hypot(v.x-a.originX,v.y-a.originY))[0]||null;
         if(hitTarget){a.targetId=survivorId(hitTarget);HN.attackTargetId=a.targetId;}
       }
-      if(a.targetId){hitTarget=SURVIVORS().find(v=>String(v.id)===String(a.targetId))||hitTarget;a.hitConfirmed=!!resolveHunterAttack(a.targetId,a.originX,a.originY,a.dirX,a.dirY);}
+      if(a.targetId){hitTarget=SURVIVORS().find(v=>String(v.id)===String(a.targetId))||hitTarget;a.hitConfirmed=!!resolveHunterAttack(a.targetId,a.originX,a.originY,a.dirX,a.dirY,a.nurseBlinkAttack===true);}
       if(a.hitConfirmed&&hitTarget&&(hitTarget.role==='magician'||(hitTarget===S&&playerRole==='survivor'&&survivorVisual==='magician'))&&SURVIVORS().some(v=>v!==hitTarget&&Number(v.chairProgress)>0))a.recovery+=.7;
       if(playerRole==='hunter'&&window.__shHunterRecoveryMultiplier<1)a.recovery*=window.__shHunterRecoveryMultiplier||1;
       if(playerRole==='hunter'&&Number(window.__shHunterPermanentRecoveryBonus)>0)a.recovery*=1-Number(window.__shHunterPermanentRecoveryBonus);
@@ -1336,6 +1350,7 @@ function updateHunterAttack(dt){
       if(a.hitConfirmed&&playerRole==='survivor'){const hasChairedSurvivor=SURVIVORS().some(v=>Number(v.chairProgress)>0);const riskBonus=Number(window.__shRiskReturnBonus)||0;if(riskBonus>0&&!hasChairedSurvivor)a.recovery+=riskBonus;}
       
       if(!a.hitConfirmed&&!a.targetId&&!a.chairHitConfirmed){const evader=SURVIVORS().filter(v=>!v.down&&d({x:a.originX,y:a.originY},v)<155).sort((u,v)=>d({x:a.originX,y:a.originY},u)-d({x:a.originX,y:a.originY},v))[0];if(evader)evader.hitBoost=Math.max(Number(evader.hitBoost)||0,1.5);}
+      if(a.nurseBlinkAttack&&a.hitConfirmed)a.recovery=3.2;
       HN.attackTargetId=null;
       HN.attackRecovery=a.recovery;
     }
@@ -1388,8 +1403,10 @@ const HUNTER_SOUL_RADIUS=18;
 function findSoulSpawn(px,py){return{x:clamp(px,18,M.w-18),y:clamp(py,18,M.h-18)}}
 function moveHunterSoul(dx,dy,speed,dt){let len=Math.hypot(dx,dy);if(len<.0001)return;dx/=len;dy/=len;const total=speed*dt;HN.sx=clamp(HN.sx+dx*total,18,M.w-18);HN.sy=clamp(HN.sy+dy*total,18,M.h-18);}
 function circleBlocked(nx,ny,r=16,actor=null){return block(nx,ny,actor)}
-function moveSolid(o,dx,dy,speed,dt){if(o&&(o.palletDropLock>0||o.palletVaulting))return;let len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;const dist=speed*dt,steps=Math.max(1,Math.ceil(dist/3)),sx=dx*dist/steps,sy=dy*dist/steps;for(let i=0;i<steps;i++){const nx=o.x+sx,ny=o.y+sy;if(!circleBlocked(nx,ny,16,o)){o.x=nx;o.y=ny;}else{if(!circleBlocked(o.x+sx,o.y,16,o))o.x+=sx;if(!circleBlocked(o.x,o.y+sy,16,o))o.y+=sy;}}}
+function nurseMoveSpeed(o,speed){if(state!=='play'||hunterVisual!=='nurse'||!o)return speed;const t=performance.now();if(o===HN){const n=HN.nurse;if(n&&Number(n.adrenalineUntil)>t)speed*=1.15;}else if(Number(o._shNurseSlowUntil)>t||Number(o._shNurseMistSlowUntil)>t){speed*=.85;}return speed;}
+function moveSolid(o,dx,dy,speed,dt){speed=nurseMoveSpeed(o,speed);if(o&&(o.palletDropLock>0||o.palletVaulting))return;let len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;const dist=speed*dt,steps=Math.max(1,Math.ceil(dist/3)),sx=dx*dist/steps,sy=dy*dist/steps;for(let i=0;i<steps;i++){const nx=o.x+sx,ny=o.y+sy;if(!circleBlocked(nx,ny,16,o)){o.x=nx;o.y=ny;}else{if(!circleBlocked(o.x+sx,o.y,16,o))o.x+=sx;if(!circleBlocked(o.x,o.y+sy,16,o))o.y+=sy;}}}
 function moveSmart(o,dx,dy,speed,dt){
+speed=nurseMoveSpeed(o,speed);
 if(o&&(o.palletDropLock>0||o.palletVaulting))return;
 let l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;let nx=o.x+dx*speed*dt,ny=o.y+dy*speed*dt;
 if(!circleBlocked(nx,o.y,16,o)){o.x=clamp(nx,20,M.w-20);}else{
@@ -5885,7 +5902,21 @@ if(typeof oldHunterDecision==='function'){
  window.aiHunterDecision=function(dt){
   const t=TEAM();
   if(state==='play'&&playerRole==='survivor'&&t){
-   if(t.isHunterCarrying()){if(hunterAIState()&&!hunterAIState().carryingRoute){hunterAIState().waypoint=null;hunterAIState().sideUntil=0;hunterAIState().stuck=0;hunterAIState().carryingRoute=true;}t.tryHunterSeat();return;}if(hunterAIState())hunterAIState().carryingRoute=false;
+   if(t.isHunterCarrying()){
+    const ai=hunterAIState();
+    if(ai&&!ai.carryingRoute){ai.waypoint=null;ai.sideUntil=0;ai.stuck=0;ai.carryingRoute=true;}
+    if(hunterVisual==='nurse'&&ai){
+     ai.nurseCarryDecision=Math.max(0,(Number(ai.nurseCarryDecision)||0)-Math.max(0,Number(dt)||0));
+     if(ai.nurseCarryDecision<=0){
+      ai.nurseCarryDecision=.2;
+      const chair=t.getHunterChairTarget();
+      if(chair)window.SoulHuntCharacterRuntime?.dispatchFor?.('hunter','nurse','aiDecision',dt,{a:ai,target:chair,near:d(HN,chair),skillUse:Number(ai.profile?.traits?.skillUse)||.5,carrying:true,handled:false});
+     }
+    }
+    if(!(hunterVisual==='nurse'&&HN.nurse?.blinkDash))t.tryHunterSeat();
+    return;
+   }
+   if(hunterAIState())hunterAIState().carryingRoute=false;
    const objective=t.getHunterObjective();
    if(objective&&objective.target){t.tryHunterPickup();return;}
    const living=SURVIVORS().filter(v=>!v.down&&v.hp>0);
