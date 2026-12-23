@@ -1,4 +1,5 @@
 name: Validate Soul Hunt
+# Re-run full PR validation after the demo smoke-test setup correction.
 
 on:
   pull_request:
