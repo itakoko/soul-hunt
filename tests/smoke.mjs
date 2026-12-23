@@ -158,9 +158,13 @@ async function checkNewSurvivors() {
   await page.route("https://esm.sh/**", route => route.abort());
   await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
   await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
-  await page.addInitScript(() => localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
-    id: "smoke-test-account", clues: 17540, owned: [], claimed: []
-  })));
+  await page.addInitScript(() => {
+    // This browser suite exercises demo/test flows; all characters are unlocked there.
+    window.__SH_TEST_SERVER__ = true;
+    localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
+      id: "smoke-test-account", clues: 17540, owned: [], claimed: []
+    }));
+  });
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-home-menu");
   await page.waitForSelector("#sh-clue-gift");
