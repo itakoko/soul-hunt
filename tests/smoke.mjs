@@ -268,7 +268,7 @@ async function checkNewCharacterRuntime(id) {
   })); }, id);
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-clue-gift");
-  await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
+  await page.waitForSelector("#sh-menu-demo");
   await page.locator("#sh-menu-demo").evaluate(el => el.click());
   await page.waitForSelector("#hunterSelect");
   await page.locator("#roleSurvivor").evaluate(el => el.click());
