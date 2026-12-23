@@ -6219,7 +6219,7 @@ if(typeof oldStart==='function')window.startMatch=function(){
 })();
 </script>
 <script src="ai-accounts.js?v=20261224-nurse-1"></script>
-<script src="ai-cloud-sync.js?v=20261219-1"></script>
+<script src="ai-cloud-sync.js?v=20261224-ownership-guard-1"></script>
 <script src="./beginner-quests.js?v=20261224-nurse-1"></script>
 <script id="soul-hunt-personality-v2">
 (function(){
@@ -7095,5 +7095,52 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
  const oldStart=window.startMatch;
  if(typeof oldStart==='function'&&!oldStart.__shDecodeCheckWrapped){const wrapped=function(){hide();return oldStart.apply(this,arguments);};wrapped.__shDecodeCheckWrapped=true;window.startMatch=wrapped;}
  window.__shCloseDecodeCheck=hide;
+})();
+</script>
+
+<script id="soul-hunt-production-ownership-launch-guard-v1">
+(function(){
+ 'use strict';
+ if(window.__SH_PRODUCTION_OWNERSHIP_GUARD_V1)return;
+ window.__SH_PRODUCTION_OWNERSHIP_GUARD_V1=true;
+ const MESSAGE='このキャラクターは所持していません。使用するには購入してください。';
+ let checking=false;
+ function show(message){
+  if(typeof say==='function')say(message);
+  const node=document.getElementById('msg');
+  if(node){node.textContent=message;node.style.display='block';node.style.zIndex='10000';}
+ }
+ const original=window.startMatch;
+ if(typeof original!=='function')return;
+ const guarded=function(){
+  if(checking)return false;
+  const role=playerRole==='hunter'?'hunter':'survivor';
+  const id=role==='hunter'?arguments[0]:survivorVisual;
+  if(!id)return original.apply(this,arguments);
+  const cloud=window.SoulHuntAICloud;
+  if(!cloud||typeof cloud.getPlayerOwnership!=='function'){
+   show('所持情報を確認できません。通信状態を確認して、もう一度お試しください。');
+   return false;
+  }
+  checking=true;
+  Promise.resolve().then(()=>cloud.getPlayerOwnership()).then(owned=>{
+   const list=owned&&owned[role];
+   if(!Array.isArray(list)){
+    show('所持情報を確認できません。通信状態を確認して、もう一度お試しください。');
+    return;
+   }
+   if(!list.includes(id)){
+    show(MESSAGE);
+    return;
+   }
+   original.apply(this,arguments);
+  }).catch(error=>{
+   console.warn('[SOUL HUNT] Player ownership check failed:',error);
+   show('所持情報を確認できません。通信状態を確認して、もう一度お試しください。');
+  }).finally(()=>{checking=false;});
+  return false;
+ };
+ guarded.__shProductionOwnershipGuard=true;
+ window.startMatch=guarded;
 })();
 </script>
