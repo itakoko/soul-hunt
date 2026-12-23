@@ -7124,21 +7124,25 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
  const guarded=function(hunterId){
   // テストサーバーは全キャラクター解放済みのため購入確認を行わない。
   if(window.__SH_TEST_SERVER__===true)return original.apply(this,arguments);
+  let id,owned,isStarter=false;
+  if(playerRole==='hunter'){
+   id=['flab','ivy','idora','marie','nurse'].includes(hunterId)?hunterId:hunterVisual;
+   owned=window.__shBeginnerOwnedHunters;
+   isStarter=['flab','ivy'].includes(id);
+  }else if(playerRole==='survivor'){
+   id=survivorVisual;
+   owned=window.__shBeginnerOwnedSurvivors;
+   isStarter=['itako','gambler','doctor','mercenary'].includes(id);
+  }else{
+   return original.apply(this,arguments);
+  }
+  // Known starter characters remain usable while the account read is in flight.
   if(window.__shBeginnerOwnershipReady!==true){
+   if(isStarter)return original.apply(this,arguments);
    notify(window.__shBeginnerOwnershipError
     ?'所持キャラクター情報を確認できませんでした。通信を確認して再読み込みしてください。'
     :'所持キャラクター情報を確認中です。読み込み完了後にもう一度お試しください。');
    return false;
-  }
-  let id,owned;
-  if(playerRole==='hunter'){
-   id=['flab','ivy','idora','marie','nurse'].includes(hunterId)?hunterId:hunterVisual;
-   owned=window.__shBeginnerOwnedHunters;
-  }else if(playerRole==='survivor'){
-   id=survivorVisual;
-   owned=window.__shBeginnerOwnedSurvivors;
-  }else{
-   return original.apply(this,arguments);
   }
   if(!Array.isArray(owned)||!id){
    notify('所持キャラクター情報を確認できませんでした。通信を確認して再読み込みしてください。');
