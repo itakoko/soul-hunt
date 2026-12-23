@@ -229,7 +229,7 @@
     if (error) throw error;
     if (!data) throw new Error('Player ownership record is not initialized');
     return {
-      survivor: Array.isArray(data.owned_survivor_characters) ? data.owned_survivor_characters : [],
+      survivor: Array.from(new Set(['itako','gambler','doctor','mercenary', ...(Array.isArray(data.owned_survivor_characters) ? data.owned_survivor_characters : [])])),
       hunter: Array.isArray(data.owned_hunter_characters) ? data.owned_hunter_characters : []
     };
   }
