@@ -18,7 +18,9 @@ const CHARACTERS=[
  {id:'offense',name:'オフェンス',side:'survivor'},{id:'farmer',name:'農家',side:'survivor'},
  {id:'dopagagi',name:'ドパガキ',side:'survivor'},
  {id:'flab',name:'フラバルー',side:'hunter'},{id:'ivy',name:'アイヴィ',side:'hunter'},
- {id:'idora',name:'原初の母（イドーラ）',side:'hunter'}
+ {id:'idora',name:'原初の母（イドーラ）',side:'hunter'},
+ {id:'marie',name:'王妃 マリー・アントワネット',side:'hunter'},
+ {id:'nurse',name:'ナース',side:'hunter'}
 ];
 const defaults=()=>Object.fromEntries(QUESTS.map(q=>[q.id,0]));
 let client=null,accountId=null,progress=defaults(),tickets=0,claimed=false,loading=false,matchToken='none',sampled={cipher:0,hit:0,chairs:{},rescue:0,hp:null},lastError='',flushing=false,lastSampleAt=0;

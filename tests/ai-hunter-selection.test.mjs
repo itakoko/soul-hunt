@@ -11,7 +11,7 @@ test('explicitly selected AI hunter is passed through account selection', () => 
 
 test('Marie and Idora are purchased by the selected AI account when needed', () => {
   assert.match(source, /function ensureHunterCharacterOwned\(a,id\)/);
-  assert.match(source, /\['idora','marie'\]/);
+  assert.match(source, /\['idora','marie','nurse'\]/);
   assert.match(source, /const price=4508/);
   assert.match(source, /event:'hunter_character_purchase'/);
 });

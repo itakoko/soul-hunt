@@ -1225,7 +1225,7 @@ function hunterControlledPosition(){
 }
 function hunterAttack(){
   // ハンターの魂操作中（アイヴィ）および四魂操作中（フラバルー）は通常攻撃不可。
-  if(state!=='play'||HN.stun>0||HN.soul||HN.fourControl)return false;
+  if(state!=='play'||HN.stun>0||HN.soul||HN.fourControl||HN._shNurseBlinkDashing)return false;
   const a=HN.attackState;
   if(a.phase!=='idle')return false;
   const origin=hunterControlledPosition();
@@ -1247,14 +1247,17 @@ function hunterAttack(){
   const id=victim?survivorId(victim):null;
   // 対象がいなくても空振りの攻撃モーションを開始。命中対象は開始時点の正面扇形内の1人だけ。
   a.phase='windup'; a.targetId=id; a.elapsed=0; a.hitConfirmed=false; a.chairHitConfirmed=false; a.chairTargetId=null;
-  a.duration=hunterVisual==='flab'?window.SOUL_HUNT_BALANCE.hunter.flabWindup:window.SOUL_HUNT_BALANCE.hunter.ivyWindup; a.recovery=window.SOUL_HUNT_BALANCE.hunter.recovery;
+  const nurseBlinkAttack=hunterVisual==='nurse'&&Number(HN.nurse?.blinkAttackUntil)>performance.now();
+  if(nurseBlinkAttack&&HN.nurse){HN.nurse.blinkAttackUntil=0;HN.nurse.blinkChainCount=0;HN.nurse.blinkChainUntil=0;}
+  a.nurseBlinkAttack=!!nurseBlinkAttack;
+  a.duration=hunterVisual==='flab'?window.SOUL_HUNT_BALANCE.hunter.flabWindup:window.SOUL_HUNT_BALANCE.hunter.ivyWindup; a.recovery=a.nurseBlinkAttack?3.2:(hunterVisual==='nurse'?2.7:window.SOUL_HUNT_BALANCE.hunter.recovery);
   a.originX=origin.x; a.originY=origin.y; a.dirX=facing.x; a.dirY=facing.y;
   HN.attackTargetId=id; HN.attackStartX=origin.x; HN.attackStartY=origin.y;
   HN.attack=a.duration; HN.attackHit=false;
   say((hunterVisual==='ivy'?'アイヴィ':hunterVisual==='marie'?'王妃':'フラバルー')+'：攻撃準備！');
   return true;
 }
-function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
+function resolveHunterAttack(targetId,originX,originY,dirX,dirY,isNurseBlinkAttack=false){
   if(HN.soul||HN.fourControl)return false;
   const target=survivorById(targetId);
   if(!target||target.alive===false||target.escaped)return false;
@@ -1279,9 +1282,23 @@ function resolveHunterAttack(targetId,originX,originY,dirX,dirY){
     const terror=applyHunterDamage(target,2);
     if(terror){HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say((wasVaulting||wasPalletVaulting)?'恐怖の一撃！窓・板の乗り越え中に攻撃が命中！ '+survivorName(target):'恐怖の一撃！救助中に被弾し2ダメージ！ '+survivorName(target));return true;}
   }
+  if(isNurseBlinkAttack&&hunterVisual==='nurse'){
+    const blinkHit=applyHunterDamage(target,1.5);
+    if(blinkHit){
+      if(HN.attackState)HN.attackState.recovery=3.2;
+      HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);
+      target.hitBoost=Math.max(Number(target.hitBoost)||0,2.5);
+      if(target.possessedByIvy)ivyReleasePossession();
+      say('ブリンク攻撃が命中！ '+survivorName(target)+'（1.5ダメージ）');
+      if(!SURVIVORS().length)state=playerRole==='hunter'?'win':'lose';
+      return true;
+    }
+    return false;
+  }
   if(hunterVisual==='marie'){const hit=applyHunterDamage(target,1);if(hit){HN.hitCount++;presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);say('王妃の通常攻撃が命中！ '+survivorName(target));return true;}return false;}
   if(hunterVisual==='flab'){const marked=flabApplyColor(target)===true;if(marked)target.hitBoost=Math.max(Number(target.hitBoost)||0,3);return marked;}
   if(applyHunterDamage(target,1)){
+    if(hunterVisual==='nurse'&&HN.attackState)HN.attackState.recovery=2.7;
     // アイヴィの命中時だけ攻撃後硬直を延長し、救助・離脱の猶予を作る。フラバルーには適用しない。
     if(HN.attackState)HN.attackState.recovery=window.SOUL_HUNT_BALANCE.hunter.ivyHitRecovery;
     if(target.role==='doctor'||(target===S&&survivorVisual==='doctor')){target.doctorProgress=0;target.doctorActive=false;if(target===S&&playerRole==='survivor')say('被弾！鎮静剤の治療進行がリセットされました');}
@@ -1311,7 +1328,7 @@ function updateHunterAttack(dt){
           .sort((u,v)=>Math.hypot(u.x-a.originX,u.y-a.originY)-Math.hypot(v.x-a.originX,v.y-a.originY))[0]||null;
         if(hitTarget){a.targetId=survivorId(hitTarget);HN.attackTargetId=a.targetId;}
       }
-      if(a.targetId){hitTarget=SURVIVORS().find(v=>String(v.id)===String(a.targetId))||hitTarget;a.hitConfirmed=!!resolveHunterAttack(a.targetId,a.originX,a.originY,a.dirX,a.dirY);}
+      if(a.targetId){hitTarget=SURVIVORS().find(v=>String(v.id)===String(a.targetId))||hitTarget;a.hitConfirmed=!!resolveHunterAttack(a.targetId,a.originX,a.originY,a.dirX,a.dirY,a.nurseBlinkAttack===true);}
       if(a.hitConfirmed&&hitTarget&&(hitTarget.role==='magician'||(hitTarget===S&&playerRole==='survivor'&&survivorVisual==='magician'))&&SURVIVORS().some(v=>v!==hitTarget&&Number(v.chairProgress)>0))a.recovery+=.7;
       if(playerRole==='hunter'&&window.__shHunterRecoveryMultiplier<1)a.recovery*=window.__shHunterRecoveryMultiplier||1;
       if(playerRole==='hunter'&&Number(window.__shHunterPermanentRecoveryBonus)>0)a.recovery*=1-Number(window.__shHunterPermanentRecoveryBonus);
@@ -1333,6 +1350,7 @@ function updateHunterAttack(dt){
       if(a.hitConfirmed&&playerRole==='survivor'){const hasChairedSurvivor=SURVIVORS().some(v=>Number(v.chairProgress)>0);const riskBonus=Number(window.__shRiskReturnBonus)||0;if(riskBonus>0&&!hasChairedSurvivor)a.recovery+=riskBonus;}
       
       if(!a.hitConfirmed&&!a.targetId&&!a.chairHitConfirmed){const evader=SURVIVORS().filter(v=>!v.down&&d({x:a.originX,y:a.originY},v)<155).sort((u,v)=>d({x:a.originX,y:a.originY},u)-d({x:a.originX,y:a.originY},v))[0];if(evader)evader.hitBoost=Math.max(Number(evader.hitBoost)||0,1.5);}
+      if(a.nurseBlinkAttack&&a.hitConfirmed)a.recovery=3.2;
       HN.attackTargetId=null;
       HN.attackRecovery=a.recovery;
     }
@@ -1342,7 +1360,7 @@ function updateHunterAttack(dt){
     a.elapsed+=dt;
     HN.attack=0; HN.attackRecovery=Math.max(0,a.recovery-a.elapsed);
     if(a.elapsed>=a.recovery){
-      a.phase='idle'; a.targetId=null; a.elapsed=0; a.duration=0; a.recovery=0;
+      a.phase='idle'; a.targetId=null; a.elapsed=0; a.duration=0; a.recovery=0; a.nurseBlinkAttack=false;
       HN.attackRecovery=0; HN.attackHit=false; a.hitConfirmed=false; a.chairHitConfirmed=false; a.chairTargetId=null;
     }
     return true;
@@ -1385,8 +1403,10 @@ const HUNTER_SOUL_RADIUS=18;
 function findSoulSpawn(px,py){return{x:clamp(px,18,M.w-18),y:clamp(py,18,M.h-18)}}
 function moveHunterSoul(dx,dy,speed,dt){let len=Math.hypot(dx,dy);if(len<.0001)return;dx/=len;dy/=len;const total=speed*dt;HN.sx=clamp(HN.sx+dx*total,18,M.w-18);HN.sy=clamp(HN.sy+dy*total,18,M.h-18);}
 function circleBlocked(nx,ny,r=16,actor=null){return block(nx,ny,actor)}
-function moveSolid(o,dx,dy,speed,dt){if(o&&(o.palletDropLock>0||o.palletVaulting))return;let len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;const dist=speed*dt,steps=Math.max(1,Math.ceil(dist/3)),sx=dx*dist/steps,sy=dy*dist/steps;for(let i=0;i<steps;i++){const nx=o.x+sx,ny=o.y+sy;if(!circleBlocked(nx,ny,16,o)){o.x=nx;o.y=ny;}else{if(!circleBlocked(o.x+sx,o.y,16,o))o.x+=sx;if(!circleBlocked(o.x,o.y+sy,16,o))o.y+=sy;}}}
+function nurseMoveSpeed(o,speed){if(state!=='play'||hunterVisual!=='nurse'||!o)return speed;const t=performance.now();if(o===HN){const n=HN.nurse;if(n&&Number(n.adrenalineUntil)>t)speed*=1.15;}else if(Number(o._shNurseSlowUntil)>t||Number(o._shNurseMistSlowUntil)>t){speed*=.85;}return speed;}
+function moveSolid(o,dx,dy,speed,dt){speed=nurseMoveSpeed(o,speed);if(o&&(o.palletDropLock>0||o.palletVaulting))return;let len=Math.hypot(dx,dy)||1;dx/=len;dy/=len;const dist=speed*dt,steps=Math.max(1,Math.ceil(dist/3)),sx=dx*dist/steps,sy=dy*dist/steps;for(let i=0;i<steps;i++){const nx=o.x+sx,ny=o.y+sy;if(!circleBlocked(nx,ny,16,o)){o.x=nx;o.y=ny;}else{if(!circleBlocked(o.x+sx,o.y,16,o))o.x+=sx;if(!circleBlocked(o.x,o.y+sy,16,o))o.y+=sy;}}}
 function moveSmart(o,dx,dy,speed,dt){
+speed=nurseMoveSpeed(o,speed);
 if(o&&(o.palletDropLock>0||o.palletVaulting))return;
 let l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;let nx=o.x+dx*speed*dt,ny=o.y+dy*speed*dt;
 if(!circleBlocked(nx,o.y,16,o)){o.x=clamp(nx,20,M.w-20);}else{
@@ -1544,7 +1564,7 @@ function survivorAIState(){
  return scoped;
 }
 function hunterAIState(){
- const runtime=window.SoulHuntCharacterRuntime,id=['flab','ivy','idora'].includes(hunterVisual)?hunterVisual:'flab';
+ const runtime=window.SoulHuntCharacterRuntime,id=['flab','ivy','idora','marie','nurse'].includes(hunterVisual)?hunterVisual:'flab';
  if(!runtime)return AI.hunter;
  const scoped=runtime.actorState('hunter',id,'hunter-ai-main',{...AI_HUNTER_DEFAULTS,...AI_HUNTER_DYNAMIC_DEFAULTS});
   // AI_HUNTER_DEFAULTS is deep-cloned by actorState for each hunter character.
@@ -1909,6 +1929,8 @@ else if(Number(S.kneeJerkTailUntil)>performance.now())base*=1.08;if(survivorVisu
       // Wind-up: keep the hunter stationary until the hit check resolves.
     }else if(attackBusy && HN.attackState.phase==='recovery' && HN.attackState.hitConfirmed){
       // Confirmed hit recovery: movement remains locked until recovery ends.
+    }else if(hunterVisual==='nurse'&&HN.nurse?.blinkDash){
+      /* The Nurse runtime owns continuous blink movement until the dash ends. */
     }else if(hunterVisual==='flab' && HN.fourControl){
       moveSelectedFlabSoul(dt);
     }else if(HN.soul){
@@ -2474,7 +2496,7 @@ SURVIVORS().forEach(v=>{if(!v.vaulting)return;const arc=Number(v.vaulting.arc)||
 // Hunter-side soul sight: strong, unmistakable markers are drawn over every living survivor soul.
 
 if(hunterVisual==='ivy'&&HN.soul){x.beginPath();x.arc(HN.sx,HN.sy,16,0,7);x.fillStyle='#6e72e8';x.fill();x.strokeStyle='#fff';x.stroke();x.setLineDash([5,5]);x.beginPath();x.arc(HN.sx,HN.sy,45,0,7);x.strokeStyle='#888cff';x.stroke();x.setLineDash([]);}
-if(hunterVisual!=='marie'){(hunterVisual==='ivy'?drawIvyStanding:drawFlabStanding)(HN.x,HN.y-(HN.hunterVaulting?HN.hunterVaulting.arc:0),0.52);x.fillStyle='#fff';x.font='bold 13px sans-serif';x.textAlign='center';x.fillText(HN.aiAccountName||'ハンター',HN.x,HN.y-39);}
+if(hunterVisual!=='marie'&&hunterVisual!=='nurse'){(hunterVisual==='ivy'?drawIvyStanding:drawFlabStanding)(HN.x,HN.y-(HN.hunterVaulting?HN.hunterVaulting.arc:0),0.52);x.fillStyle='#fff';x.font='bold 13px sans-serif';x.textAlign='center';x.fillText(HN.aiAccountName||'ハンター',HN.x,HN.y-39);}
 if(hunterVisual==='flab'){
  const fs=HN.fourSouls;
  flabTriangles().forEach(t=>{
@@ -2599,8 +2621,8 @@ function updateHunterSkillLabels(){
  const sm=document.getElementById('hSoulMove');if(sm){sm.textContent=HN.fourMoveArmed?'四魂の移動をキャンセル':(HN.fourActive?'配置をキャンセル':(HN.fourMoveCD>0?'四魂の移動 ['+HN.fourMoveCD.toFixed(1)+'s]':'四魂の移動'));sm.disabled=(!HN.fourMoveArmed&&!HN.fourActive&&HN.fourMoveCD>0);}
  const fo=document.getElementById('hFormation');if(fo){fo.textContent='フォーメーション（CDなし）';fo.disabled=false;}
 }
-window.__shApplyAIHunterCharacter=function(id){const valid=['flab','ivy','idora','marie'];if(playerRole!=='survivor'||state!=='play'||!valid.includes(id))return false;hunterVisual=id;HN.type=id;const runtime=window.SoulHuntCharacterRuntime;if(runtime)runtime.activate('hunter',id);return true;};
-function startMatch(h){hunterVisual=h;const characterRuntime=window.SoulHuntCharacterRuntime;if(characterRuntime){const playerSide=playerRole==='hunter'?'hunter':'survivor',playerCharacter=playerRole==='hunter'?h:survivorVisual,aiSide=playerRole==='hunter'?'survivor':'hunter',aiCharacter=playerRole==='hunter'?survivorVisual:h;characterRuntime.activate(playerSide,playerCharacter);characterRuntime.activate(aiSide,aiCharacter);}state='play';['sh-home-menu','sh-character-shop','sh-encyclopedia','sh-persona-overlay','sh-layout-screen','sh-story-overlay','sh-balance-overlay'].forEach(id=>{const panel=document.getElementById(id);if(panel)panel.style.setProperty('display','none','important');});document.body.classList.add('soul-hunt-in-match');S.gate=0;S.gateOpened=false;S.role=survivorVisual;survivorSoulReturnCD=0;hunterSoulReturnCD=0;syncSurvivorPair();S._shWellEarnedTriggered=false;S._shPalletDropSpeed=1;S.soul=false;S.sx=S.x;S.sy=S.y;S.soulInitialized=false;document.body.classList.toggle('hunter-player',playerRole==='hunter');document.body.classList.toggle('survivor-player',playerRole==='survivor');flabInitSoulOffsets();SURVIVORS().forEach(v=>{if(v)v.flabColors=[];});HN.fourActive=false;HN.fourTimer=0;HN.fourRotation=0;HN.colorMarks=[];HN.areaTimers={green:0,purple:0,cipher:0};HN.survivorSkillLocked=false;HN.fourControl=false;HN.selectedSoul=0;HN.soul=false;HN.attack=0;HN.attackHit=false;HN.attackRecovery=0;HN.attackTargetId=null;HN.attackStartX=HN.x;HN.attackStartY=HN.y;HN.attackState={phase:'idle',targetId:null,elapsed:0,duration:0,recovery:0,originX:HN.x,originY:HN.y,hitConfirmed:false};HN.hitCount=0;presence=0;S.gamblerStacks=0;S.gamblerCD=0;S.gamblerPending=false;S.gamblerNextCost=45;S.gamblerFailure=0;S.gamblerReveal=0;S.doctorProgress=0;S.doctorCharges=0;S.doctorActive=false;S.elbowCharges=3;S.elbowDash=0;S.elbowCooldown=0;S.faceX=1;S.faceY=0;S.adrenaline=0;Object.assign(survivorAIState(),{mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:S.x,lastY:S.y,turn:0,avoid:0,soulTarget:null,_shPath:null,_shPathIndex:0,_shPathTarget:null,_shPathUntil:0,_shPathStuck:0});S.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:S.x,lastY:S.y,turn:1,avoid:null,escapeSide:1,soulTarget:null};resetAlly2();resetExtraSurvivors();const cameraStart=playerRole==='hunter'?hunterControlledPosition():S;CAMERA_AUTH.x=Number.isFinite(cameraStart.x)?cameraStart.x:HN.x;CAMERA_AUTH.y=Number.isFinite(cameraStart.y)?cameraStart.y:HN.y;CAMERA_AUTH.owner=playerRole==='hunter'?'hunter':'s1';Object.assign(hunterAIState(),{mode:'approach',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,lastX:HN.x,lastY:HN.y,stuck:0,turn:0,avoid:0,carryingRoute:false,flabBackstepCD:0,nav:null,orbitSide:1,orbitUntil:0,predicted:null,ivyTransferCD:0,_shNoProgress:0,_shLastEscape:null});document.getElementById('hunterSelect').style.display='none';c.style.display='block';document.getElementById('role').textContent='操作：'+(playerRole==='hunter'?(h==='ivy'?'魂葬師 アイヴィ':h==='marie'?'王妃 マリー・アントワネット':h==='idora'?'原初の母 イドーラ':'四魂師 フラバルー'):(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name);document.getElementById('survivorPortraitLabel').textContent=(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name+(playerRole==='survivor'?' ＋ 仲間AI':'');document.getElementById('hunterPortraitLabel').textContent=(h==='ivy'?'🌸 魂葬師 アイヴィ':h==='marie'?'♛ 王妃 マリー・アントワネット':h==='idora'?'🌑 原初の母 イドーラ':'🟣 四魂師 フラバルー');document.getElementById('hunterSkills').style.display=playerRole==='hunter'?'grid':'none';document.getElementById('hSoul').style.display=playerRole==='hunter'?'block':'none';document.getElementById('soul').style.display=playerRole==='survivor'?'block':'none';document.getElementById('soul').textContent='魂化';document.getElementById('act').style.display='none';document.getElementById('interact').style.display='none';document.getElementById('gate').style.display='none';document.getElementById('mirror').style.display='none';document.getElementById('stoneBreak').style.display='none';document.getElementById('curseUI').style.display=h==='ivy'?'block':'none';const hunterShared=['hSoul','hSoulReturn','hAttack'];const flabOnly=['hSoulMove','hFormation'];const ivyOnly=['hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];for(const id of [...hunterShared,...flabOnly,...ivyOnly]){const el=document.getElementById(id);if(el)el.style.display='none';}if(playerRole==='hunter'){for(const id of hunterShared)document.getElementById(id).style.display='block';for(const id of (h==='ivy'?ivyOnly:h==='flab'?flabOnly:[]))document.getElementById(id).style.display='block';const fs=document.getElementById('flabSoulSelect');if(fs)fs.style.display=h==='flab'?'grid':'none';}say((h==='ivy'?'魂葬師 アイヴィ':h==='idora'?'原初の母 イドーラ':h==='marie'?'王妃 マリー・アントワネット':'四魂師 フラバルー')+(playerRole==='hunter'?'を操作します':'が対戦相手です'));}
+window.__shApplyAIHunterCharacter=function(id){const valid=['flab','ivy','idora','marie','nurse'];if(playerRole!=='survivor'||state!=='play'||!valid.includes(id))return false;hunterVisual=id;HN.type=id;const runtime=window.SoulHuntCharacterRuntime;if(runtime)runtime.activate('hunter',id);return true;};
+function startMatch(h){if(!['flab','ivy','idora','marie','nurse'].includes(h))return false;hunterVisual=h;const characterRuntime=window.SoulHuntCharacterRuntime;if(characterRuntime){const playerSide=playerRole==='hunter'?'hunter':'survivor',playerCharacter=playerRole==='hunter'?h:survivorVisual,aiSide=playerRole==='hunter'?'survivor':'hunter',aiCharacter=playerRole==='hunter'?survivorVisual:h;characterRuntime.activate(playerSide,playerCharacter);characterRuntime.activate(aiSide,aiCharacter);}state='play';['sh-home-menu','sh-character-shop','sh-encyclopedia','sh-persona-overlay','sh-layout-screen','sh-story-overlay','sh-balance-overlay'].forEach(id=>{const panel=document.getElementById(id);if(panel)panel.style.setProperty('display','none','important');});document.body.classList.add('soul-hunt-in-match');S.gate=0;S.gateOpened=false;S.role=survivorVisual;survivorSoulReturnCD=0;hunterSoulReturnCD=0;syncSurvivorPair();S._shWellEarnedTriggered=false;S._shPalletDropSpeed=1;S.soul=false;S.sx=S.x;S.sy=S.y;S.soulInitialized=false;document.body.classList.toggle('hunter-player',playerRole==='hunter');document.body.classList.toggle('survivor-player',playerRole==='survivor');flabInitSoulOffsets();SURVIVORS().forEach(v=>{if(v)v.flabColors=[];});HN.fourActive=false;HN.fourTimer=0;HN.fourRotation=0;HN.colorMarks=[];HN.areaTimers={green:0,purple:0,cipher:0};HN.survivorSkillLocked=false;HN.fourControl=false;HN.selectedSoul=0;HN.soul=false;HN.attack=0;HN.attackHit=false;HN.attackRecovery=0;HN.attackTargetId=null;HN.attackStartX=HN.x;HN.attackStartY=HN.y;HN.attackState={phase:'idle',targetId:null,elapsed:0,duration:0,recovery:0,originX:HN.x,originY:HN.y,hitConfirmed:false};HN.hitCount=0;presence=0;S.gamblerStacks=0;S.gamblerCD=0;S.gamblerPending=false;S.gamblerNextCost=45;S.gamblerFailure=0;S.gamblerReveal=0;S.doctorProgress=0;S.doctorCharges=0;S.doctorActive=false;S.elbowCharges=3;S.elbowDash=0;S.elbowCooldown=0;S.faceX=1;S.faceY=0;S.adrenaline=0;Object.assign(survivorAIState(),{mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,stuck:0,lastX:S.x,lastY:S.y,turn:0,avoid:0,soulTarget:null,_shPath:null,_shPathIndex:0,_shPathTarget:null,_shPathUntil:0,_shPathStuck:0});S.ai={mode:'decode',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,autoSkillCD:0,stuck:0,lastX:S.x,lastY:S.y,turn:1,avoid:null,escapeSide:1,soulTarget:null};resetAlly2();resetExtraSurvivors();const cameraStart=playerRole==='hunter'?hunterControlledPosition():S;CAMERA_AUTH.x=Number.isFinite(cameraStart.x)?cameraStart.x:HN.x;CAMERA_AUTH.y=Number.isFinite(cameraStart.y)?cameraStart.y:HN.y;CAMERA_AUTH.owner=playerRole==='hunter'?'hunter':'s1';Object.assign(hunterAIState(),{mode:'approach',waypoint:null,side:0,sideUntil:0,decision:0,skillCD:0,attackCD:0,lastX:HN.x,lastY:HN.y,stuck:0,turn:0,avoid:0,carryingRoute:false,flabBackstepCD:0,nav:null,orbitSide:1,orbitUntil:0,predicted:null,ivyTransferCD:0,_shNoProgress:0,_shLastEscape:null});document.getElementById('hunterSelect').style.display='none';c.style.display='block';document.getElementById('role').textContent='操作：'+(playerRole==='hunter'?(h==='ivy'?'魂葬師 アイヴィ':h==='marie'?'王妃 マリー・アントワネット':h==='idora'?'原初の母 イドーラ':h==='nurse'?'ナース':'四魂師 フラバルー'):(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name);document.getElementById('survivorPortraitLabel').textContent=(SURVIVOR_INFO[survivorVisual]||SURVIVOR_INFO.itako).name+(playerRole==='survivor'?' ＋ 仲間AI':'');document.getElementById('hunterPortraitLabel').textContent=(h==='ivy'?'🌸 魂葬師 アイヴィ':h==='marie'?'♛ 王妃 マリー・アントワネット':h==='idora'?'🌑 原初の母 イドーラ':h==='nurse'?'✚ ナース':'🟣 四魂師 フラバルー');document.getElementById('hunterSkills').style.display=playerRole==='hunter'?'grid':'none';document.getElementById('hSoul').style.display=playerRole==='hunter'?'block':'none';document.getElementById('soul').style.display=playerRole==='survivor'?'block':'none';document.getElementById('soul').textContent='魂化';document.getElementById('act').style.display='none';document.getElementById('interact').style.display='none';document.getElementById('gate').style.display='none';document.getElementById('mirror').style.display='none';document.getElementById('stoneBreak').style.display='none';document.getElementById('curseUI').style.display=h==='ivy'?'block':'none';const hunterShared=['hSoul','hSoulReturn','hAttack'];const flabOnly=['hSoulMove','hFormation'];const ivyOnly=['hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry'];for(const id of [...hunterShared,...flabOnly,...ivyOnly]){const el=document.getElementById(id);if(el)el.style.display='none';}if(playerRole==='hunter'){for(const id of hunterShared)document.getElementById(id).style.display='block';for(const id of (h==='ivy'?ivyOnly:h==='flab'?flabOnly:[]))document.getElementById(id).style.display='block';const fs=document.getElementById('flabSoulSelect');if(fs)fs.style.display=h==='flab'?'grid':'none';}say((h==='ivy'?'魂葬師 アイヴィ':h==='idora'?'原初の母 イドーラ':h==='marie'?'王妃 マリー・アントワネット':'四魂師 フラバルー')+(playerRole==='hunter'?'を操作します':'が対戦相手です'));}
 // Keep hunter launch independent from the large UI initializer below. On touch
 // devices, pointerup starts the match immediately; the follow-up click is consumed.
 (function installReliableHunterLaunch(){
@@ -2608,7 +2630,7 @@ function startMatch(h){hunterVisual=h;const characterRuntime=window.SoulHuntChar
  const launch=card=>{
   if(!card||card.dataset.shHunterLaunchStarted==='1')return;
   const id=card.dataset.hunterId;
-  if(!['flab','ivy','marie','idora'].includes(id))return;
+  if(!['flab','ivy','marie','idora','nurse'].includes(id))return;
   card.dataset.shHunterLaunchStarted='1';
   try{
    if(typeof startMatch!=='function')throw new Error('startMatch is not available');
@@ -2647,7 +2669,7 @@ function invokeSurvivorSkill(){const runtime=window.SoulHuntCharacterRuntime,id=
  const runtime=window.SoulHuntCharacterRuntime;if(!runtime)return;
  // Materialize a distinct runtime scope for every playable character, including Idora.
  const survivorIds=['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi'];
- const hunterIds=['flab','ivy','idora','marie'];
+ const hunterIds=['flab','ivy','idora','marie','nurse'];
  survivorIds.forEach(id=>runtime.scope('survivor',id));
  hunterIds.forEach(id=>runtime.scope('hunter',id));
  const survivorSkillHandlers=window.SoulHuntSurvivorSkillHandlers?.create({
@@ -3865,7 +3887,7 @@ setInterval(monitor,120);
  const original=window.startMatch;
  if(typeof original==='function'&&!original.__shTrialPersonaBound){
   const wrapped=function(h){
-   const chosen=['flab','ivy','marie','idora'].includes(h)?h:'flab';
+   const chosen=['flab','ivy','marie','idora','nurse'].includes(h)?h:'flab';
    window.__shSelectedHunter=chosen;
    // 既存の startMatch ラッパーが playerRole を参照して、操作陣営に合う人格を適用する。
    return original.call(this,chosen);
@@ -4036,9 +4058,23 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
 })();
 </script>
 <script src="./survivor-characters-v1.js?v=20261219-3"></script>
-<script src="./hunter-characters-v1.js?v=20261219-3"></script>
+<script src="./hunter-characters-v1.js?v=20261224-nurse-1"></script>
 <script src="./idora.js?v=20261213-1"></script>
 <script src="./marie-antoinette.js?v=20261220-faceless-1"></script>
+<script>
+window.__SH_NURSE_BRIDGE__=Object.freeze({
+ state:()=>state,playerRole:()=>playerRole,hunterId:()=>hunterVisual,hunter:()=>HN,
+ survivors:()=>SURVIVORS(),presence:()=>presence,setPresence:v=>{presence=Number(v)||0;},
+ carrying:()=>!!window.soulHuntTeamState?.isHunterCarrying?.(),
+ chairTarget:()=>window.soulHuntTeamState?.getHunterChairTarget?.()||null,
+ isRescueThreat:v=>!!window.soulHuntTeamState?.isRescueThreat?.(v),
+ map:()=>M,damage:(v,a)=>applyHunterDamage(v,a,{ignoreDetention:true}),say:t=>say(t),attack:()=>hunterAttack(),
+ wallBlocked:(px,py)=>walls.some(o=>{const qx=clamp(px,o.x,o.x+o.w),qy=clamp(py,o.y,o.y+o.h);return Math.hypot(px-qx,py-qy)<15;}),
+ returnSoul:v=>{if(v&&v.soul){v.soul=false;v.soulTarget=null;v.sx=v.x;v.sy=v.y;v.soulInitialized=false;if(v===S){const button=document.getElementById('soul');if(button)button.textContent='魂化';}}}
+
+});
+</script>
+<script src="./nurse.js?v=20261224-production-port-1"></script>
 
 <style id="soul-hunt-survivor-roster-restore-v1">
 /* The unified right-side HP roster must remain visible for both playable roles.
@@ -4581,7 +4617,7 @@ function defaultLayoutFor(ids){
  const items={},phone=document.body.classList.contains('ui-smartphone'),panelW=Math.min(phone?300:395,innerWidth*(phone?.58:.46));
  const buttonW=(panelW-30)/2,buttonH=phone?44:53,gapX=10,gapY=10;
  const rightCenter=innerWidth-12-10-buttonW/2,leftCenter=rightCenter-buttonW-gapX;
- if(profileKey==='hunter:flab'||profileKey==='hunter:ivy'||profileKey==='hunter:idora'){
+ if(profileKey==='hunter:flab'||profileKey==='hunter:ivy'||profileKey==='hunter:idora'||profileKey==='hunter:nurse'){
   const ivy=profileKey==='hunter:ivy',idora=profileKey==='hunter:idora';
   const core=idora?['hAttack','hSoul','hSoulReturn','idoraConvey','idoraParasite','idoraWall','idoraWallAngle','idoraTransfer']:(ivy?['hSoul','hSoulReturn','hAttack','hPossess','hSoulDepend','hSoulStone','hTransfer','hTrack','hCarry']:['hSoul','hSoulReturn','hSoulMove','hFormation','hAttack']);
   core.forEach((id,i)=>{if(!ids.includes(id))return;const col=i%2,row=Math.floor(i/2);items[id]={x:col?rightCenter:leftCenter,y:innerHeight-51-(Math.ceil(core.length/2)-1-row)*(buttonH+gapY),w:buttonW,h:buttonH,scale:1};});
@@ -4648,7 +4684,7 @@ const screen=document.createElement('div');screen.id='sh-layout-screen';
 screen.innerHTML='<div id="sh-layout-toolbar"><div class="sh-head"><span>ボタン配置設定</span><button id="sh-layout-close">閉じる</button></div><label>陣営 <select id="sh-layout-side"><option value="survivor">サバイバー</option><option value="hunter">ハンター</option></select></label><label>キャラクター <select id="sh-layout-character"></select></label><label>ボタン <select id="sh-layout-target"></select></label><div class="sh-row"><label>横位置 <input id="sh-layout-x" type="range" min="0" max="100" value="80"></label><label>縦位置 <input id="sh-layout-y" type="range" min="0" max="100" value="80"></label><label>大きさ <input id="sh-layout-size" type="range" min="35" max="220" value="100"></label></div><div class="sh-row"><button id="sh-layout-copy">同じボタンを追加</button><button id="sh-layout-remove-copy" disabled>選択した複製を削除</button><button id="sh-layout-default">デフォルトを適用</button><button id="sh-layout-set-default">現在の配置をデフォルトに設定</button><button id="sh-layout-undo" disabled>↶ 一つ戻る</button><button id="sh-layout-redo" disabled>↷ 一つ進む</button><button id="sh-layout-reset">このキャラの配置をリセット</button></div><div class="sh-row"><label>配置のコピー先 <select id="sh-layout-copy-target"></select></label><button id="sh-layout-copy-to-character">この配置をコピー</button></div><small id="sh-layout-copy-status">同じ陣営の別キャラクターへ、共通ボタンの位置・大きさをコピーできます。コピー先固有のボタンはそのまま残ります。</small><small>画面上のボタンを直接ドラッグして配置できます。対戦前でも編集・保存できます。キャラクターごとに別々に保存されます。</small><div id="sh-layout-default-preview"><b>現在のデフォルト配置</b></div></div>';
 document.body.append(toggle,screen);
 const toolbar=$('sh-layout-toolbar'),target=$('sh-layout-target'),side=$('sh-layout-side'),character=$('sh-layout-character');
-function charOptions(){character.innerHTML=side.value==='survivor'?'<option value="itako">いたこ</option><option value="gambler">ギャンブラー</option><option value="doctor">医師</option><option value="mercenary">傭兵</option><option value="traveler">旅人</option><option value="helper">灯守</option><option value="magician">マジシャン</option><option value="collector">集め人</option><option value="offense">オフェンス</option>':'<option value="flab">四魂師 フラバルー</option><option value="ivy">魂葬師 アイヴィ</option><option value="idora">原初の母 イドーラ</option>';}
+function charOptions(){character.innerHTML=side.value==='survivor'?'<option value="itako">いたこ</option><option value="gambler">ギャンブラー</option><option value="doctor">医師</option><option value="mercenary">傭兵</option><option value="traveler">旅人</option><option value="helper">灯守</option><option value="magician">マジシャン</option><option value="collector">集め人</option><option value="offense">オフェンス</option>':'<option value="flab">四魂師 フラバルー</option><option value="ivy">魂葬師 アイヴィ</option><option value="idora">原初の母 イドーラ</option><option value="marie">王妃 マリー・アントワネット</option><option value="nurse">ナース</option>';}
 function inferProfile(){try{if(typeof playerRole!=='undefined'&&playerRole==='hunter')return 'hunter:'+(typeof hunterVisual!=='undefined'?hunterVisual:'flab');if(typeof survivorVisual!=='undefined')return 'survivor:'+survivorVisual;}catch(e){}return 'survivor:itako';}
 function item(id,el){const d=current();if(!d.items)d.items={};if(!d.items[id]){const r=el.getBoundingClientRect(),cs=getComputedStyle(el),w=r.width||parseFloat(cs.width)||68,h=r.height||parseFloat(cs.height)||48;let x=r.width?r.left+r.width/2:innerWidth*.82,y=r.height?r.top+r.height/2:innerHeight*.78;if(!r.width){const right=parseFloat(cs.right),left=parseFloat(cs.left);if(Number.isFinite(right))x=innerWidth-right-w/2;else if(Number.isFinite(left))x=left+w/2;}if(!r.height){const bottom=parseFloat(cs.bottom),top=parseFloat(cs.top);if(Number.isFinite(bottom))y=innerHeight-bottom-h/2;else if(Number.isFinite(top))y=top+h/2;}d.items[id]={x,y,w,h,scale:1};}return d.items[id];}
 function apply(el,it){if(!el||!it)return;
@@ -4962,6 +4998,7 @@ window.soulHuntTeamState={
  getDownStatus(v){const c=chairOf(v);if(c){const duration=60*(v.role==='traveler'?1.1:1);return{kind:'chair',progress:Math.max(0,Math.min(duration,v.chairProgress||0)),remaining:Math.max(0,duration-(v.chairProgress||0)),next:Math.max(0,30-(v.chairProgress||0))};}if(v.down)return{kind:v.selfHealing?'self':v.beingHealed?'ally':'down',progress:v.selfHealing?v.healProgress||0:v.beingHealed?v.healProgress||0:0,remaining:v.selfHealing?Math.max(0,20-(v.healProgress||0)):v.beingHealed?Math.max(0,12-(v.healProgress||0)):20};return null;},
  getHunterObjective(){if(carried){const ch=near(HN,chairs.filter(q=>!q.occupant));return ch?{kind:'chair',x:ch.x,y:ch.y}:null;}const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q)));return v?{kind:'pickup',x:v.x,y:v.y,target:v}:null;},
  getHunterChairTarget(){const ch=near(HN,chairs.filter(q=>!q.occupant));return ch?{x:ch.x,y:ch.y}:null;},
+ isRescueThreat(v){return !!v&&chairs.some(ch=>!!ch.occupant&&d(v,ch)<320);},
  isHunterCarrying(){return !!carried;},
  tryHunterPickup(){if(state!=='play'||playerRole!=='survivor'||HN.soul||carried)return false;const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q)));if(!v||d(HN,v)>=105)return false;carried=v;v.carried=true;v.struggleProgress=struggleOf(v);say(survivorName(v)+'を掴みました');return true;},
  tryHunterSeat(){if(state!=='play'||playerRole!=='survivor'||!carried)return false;const ch=near(HN,chairs.filter(q=>!q.occupant));if(!ch||d(HN,ch)>=115)return false;const v=carried;seatOnChair(v,ch);carried=null;return true;},
@@ -5017,6 +5054,8 @@ window.soulHuntTeamState={
  {type:'hunter',name:'🌑 原初の母 イドーラ',subtitle:'本体を隠し、信者を通じて戦場を創造するハンター',story:'イドーラは、霧の奥に自らの世界を築いた存在である。その真の姿はサバイバーの目には映らず、彼女の意志は同行する信者と、サバイバーへ寄生させた信者を通じて現れる。信者たちは宿主のそばに留まり、互いの位置と向きを保ちながら、イドーラの命令を待つ。彼女は信者の視点を借りて戦場を見渡し、創造の力で壁を生み出す。壁は逃げ道を塞ぐだけでなく、サバイバーにもハンターにも等しく立ちはだかる。信者が攻撃を成功させるたび創造の力は増し、イドーラはその力を別の信者へ分け与えることもできる。彼女の目的は、世界を支配することではなく、自らが作り上げた世界のすべてを見届けることである。',profile:['役割：信者操作・寄生・地形創造','得意：複数視点の切り替え／通路封鎖／長期的なゲージ管理','購入価格：🧩 手掛かり4,508個','通常攻撃：信者のみ・射程60 units／方向角度制限なし（距離判定）','攻撃準備：即時（独立した予備動作なし）','命中時硬直：2.2秒／再攻撃クールタイム：1.0秒'],passive:'本体は高速移動できるが、攻撃・マップオブジェクト操作はできない。同行信者と寄生信者を切り替えて操作し、創造ゲージを共有または個別に管理する。信者は宿主の近くから離れすぎない。',skills:[['正体','イドーラ本体は隠された世界に存在し、サバイバーから真の姿を視認されない。本体は攻撃やマップオブジェクト操作を行えない。','本体移動速度：230 units/s（現行設定）。同行信者は本体の近くに追従する。'],['信者','サバイバーを選択して、その近くに信者を生成する。宿主の近くに留まり、操作対象を切り替えることで信者の視点から行動する。','寄生クールタイム：45秒。信者の攻撃射程：60 units。攻撃後硬直：2.2秒。'],['原初の記号','信者を生成した場所に記号を残す。サバイバーは記号を拾い、自分または味方に付いた信者の解除に使える。','味方の解除：7秒。自身の解除：脱落人数に応じ35/25/20/15秒を基準とし、寄生人数に応じ最大15秒短縮。'],['創造','イドーラ本体と同行信者は創造ゲージを共有する。寄生信者は個別のゲージを持つ。ゲージを選択した信者へ移譲でき、信者の攻撃成功でもゲージを獲得する。','試合開始時：50%。移譲：25%。信者の攻撃成功：+25%。'],['全ての母','一定時間ごとに創造ゲージが自動で回復する。宿主への攻撃で信者が消えた場合、その信者のゲージは再召喚時に保持される。','25秒ごと：本体+30%、各寄生信者+15%。'],['伝道','能力を押して操作対象を選び、イドーラ本体・同行信者・寄生信者の視点を切り替える。信者が攻撃またはスキルを使用中は切り替えられない。','操作対象ごとの切り替え待ち時間は現行実装設定に従う。'],['寄生','能力を押し続けて対象のサバイバーを選択し、その近くへ信者を生成する。すでに寄生されているサバイバーは対象にできない。','クールタイム：45秒。生成時の創造ゲージ：25%。'],['創造の壁','イドーラ本体または選択中の信者の位置に、向きを選んで壁を生成する。壁はサバイバーとハンターの両方を通さない。信者が攻撃を成功させると、生成済みの壁は1秒後に消える。','本体：ゲージ25%・持続15秒（存在感2で22秒）。信者：ゲージ40%・持続8秒（存在感1で25%消費・12秒）。'],['母の教え（存在感1）','信者が作る壁の創造コストを下げ、持続時間を延長する。','信者の壁：ゲージ消費25%・持続12秒。'],['神の創造（存在感2）','本体の壁の持続時間を延長し、信者の追従範囲と移動速度を強化する。','本体の壁：22秒。信者の移動速度：+7%。信者の板破壊速度：+7%。']]},
 
  {type:'hunter',name:'♛ 王妃 マリー・アントワネット',subtitle:'くるみ割り人形を配置し、突撃と転位で陣形を制圧するハンター',story:'王妃は退屈な宮廷で、人間そっくりの機械仕掛けの兵隊を集めていた。気まぐれで裏切る生きた従者とは違い、ゼンマイ仕掛けの兵隊は決して彼女を裏切らない。処刑の夜、彼女が握りしめていたのは宝石ではなく、小さな木の兵隊の鍵だった。暗闇の中で目覚めた彼女の首には赤いリボンが結ばれ、手には兵隊を呼び出す真鍮の指揮棒があった。',profile:['役割：召喚・陣形制圧・挟み撃ち','難易度：中〜上級者向け','購入価格：🧩 手掛かり4,508個','通常攻撃：射程76／正面扇形 約65.5°／1ダメージ','攻撃準備：0.05秒／通常硬直1.00秒（命中時も同じ）'],passive:'くるみ割り人形はマップ上に最大5体まで配置できる。各人形は正面の索敵範囲に入った通常状態のサバイバーへ予備動作0.4秒の後に0.5ダメージを与える。攻撃後は3秒間再攻撃できない。魂化したサバイバーの魂を検知した場合は魂を本体へ戻し、本体位置を2.5秒間ハンターに知らせる。',skills:[['兵隊の配置','足元または少し前方にくるみ割り人形を配置する。人形は障害物として当たり判定を持ち、サバイバーは背後または側面からゼンマイの鍵を外して解除できる。','ストック最大2。補充クールタイム14秒。マップ最大5体。解除操作1.2秒で即消滅。'],['一斉行進','存在感1で解放。配置済みの全人形が最も近いサバイバーまたは追跡対象へ向けて直線突撃する。','クールタイム18秒。突撃距離約5〜6キャラクター単位。最初に接触したサバイバーに0.5ダメージと短いノックバック。壁に当たると停止。'],['王妃の転位','存在感2で解放。選択した人形と王妃自身の位置を完全に交換する。人形は王妃がいた場所へ移動し、王妃は人形がいた場所へ移動する。','クールタイム22秒。演出0.5秒。転位後2秒間、王妃の移動速度+15%・通常攻撃リーチ延長。']]},
+ 
+  {type:'hunter',name:'✚ ナース',subtitle:'高速連続ブリンクと鎮静剤で追跡を続けるハンター',story:'療養棟の夜勤を続けていたナースは、患者の記録に存在しない処置時刻が増えていることに気づいた。霧の研究施設で起きた事故の夜、彼女は誰もいない廊下の先に、ほんの一瞬だけ別の場所へ続く扉を見た。その扉を越えるたび、彼女の姿は霧に溶け、目の前にいたはずの患者の魂だけが取り残されていた。彼女はその力を恐れながらも、失われた記録の続きを探すため、ブリンクと鎮静剤を手に取り、霧の中へ戻っていく。',profile:['役割：高速接近・追跡・能力封じ','得意：連続ブリンク／遠距離の鎮静剤／魂への干渉','購入価格：🧩 手掛かり4,508個','通常攻撃：射程76／正面扇形約65.5°／1ダメージ','攻撃準備：0.20秒／通常硬直2.70秒','ブリンク：最大チャージ2.8秒／初期2回・存在感2で3回','ブリンク命中：0.5ダメージ／連続使用猶予1.5秒','ブリンク攻撃：終了後1秒以内／1.5ダメージ／命中時硬直3.2秒'],passive:'高速移動で壁や障害物を通過するブリンクを使い、移動経路上のサバイバーへ接触ダメージを与える。連続使用の猶予が終わると、使用回数に応じた硬直が発生する。',skills:[['緊急ブリンク','ボタンを押し続けてチャージし、離すと向いている方向へ高速移動する。移動中は壁や障害物を通過し、経路上のサバイバーに接触すると0.5ダメージを与える。','最大チャージ2.8秒。初期2回、存在感2で3回。クールタイム7秒。1回のブリンクにつき同じサバイバーへの接触ダメージは1回。'],['ブリンク攻撃','ブリンク終了後1秒以内に通常攻撃すると、ブリンク攻撃へ変化する。','ダメージ：1.5。命中時硬直：3.2秒。'],['連続ブリンクの反動','連続使用猶予1.5秒以内に再使用すると連続ブリンクとなる。連続使用が終わると、回数に応じて硬直する。','1回：1.4秒。2回：1.9秒。3回：2.3秒。'],['鎮静剤','前方へ投射し、命中したサバイバーへ0.5ダメージと減速を与える。魂に命中した場合は本体へ引き戻す。','射程456。所持3本。投射間隔4秒。1本ずつ12秒で補充。減速1.5秒。'],['強心剤','存在感1で解放。一定時間、ナース自身の移動速度と攻撃後の回復を強化する。','持続12秒。クールタイム22秒。'],['麻酔の霧','存在感1で解放。前方へ霧を発生させ、範囲内のサバイバーを減速させる。','持続8秒。半径128。クールタイム20秒。'],['静脈の鎖','存在感2で解放。負傷またはマーキング済みの近くのサバイバーのスキルを短時間封じる。','封印1.8秒。クールタイム24秒。']]},
  ];
  const grid=overlay.querySelector('#sh-encyclopedia-grid');
  function render(filter){
@@ -5286,7 +5325,7 @@ body.ui-smartphone .sh84-status{font-size:8px}
 #sh-update-log .sh-update-back{width:100%;min-height:44px;margin-top:12px;border:0;border-radius:11px;background:#344d70;color:#fff;font-weight:800;font-size:15px}
 @media(max-width:520px){#sh-update-log{padding:8px}#sh-update-log .sh-update-panel{max-height:90vh;padding:16px}#sh-update-log .sh-update-entry{padding:11px}}
 </style>
-<div id="sh-update-log" role="dialog" aria-modal="true" aria-label="アップデートログ"><div class="sh-update-panel"><h2>📢 アップデートログ</h2><p class="sh-update-lead">SOUL HUNT の更新内容・修正履歴</p><section class="sh-update-entry"><h3>新機能｜初心者クエスト・キャラクター解放チケット</h3><ul><li>ホーム画面に初心者クエストを追加。試合完了・暗号機完成・救助・自己治療・ハンター攻撃・ロケットチェア拘束の6項目を進行状況付きで表示。</li><li>全クエスト達成でキャラクター解放チケットを1枚獲得。未所持の実装済みサバイバー11体・ハンター3体から好きな1体を選択可能。</li><li>進行状況、報酬受取状態、チケット枚数、キャラクター所持状態をアカウントに保存。重複イベント・二重受取・所持済みキャラへの交換をサーバー側で防止。</li></ul></section><section class="sh-update-entry"><h3>新機能｜2026年12月18日（解読チェック）</h3><ul><li>暗号機の解読中にランダムでタイミング判定が発生する調整チェックを追加。</li><li>成功時は解読進捗+1.2%、失敗時は進捗-2.5%。チェック中はプレイヤーの解読進捗が一時停止。</li><li>AIサバイバーも自動でチェックを行い、性格補正を反映した成功率で判定。</li><li>スマートフォン・タブレットのタップ操作に対応。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月18日（ゲーム全体の軽量化・画面切り替え）</h3><ul><li>試合中以外やキャンバス非表示中は、不要なゲームシミュレーションと全体描画を実行しないよう整理。</li><li>解読速度HUDのDOM更新を最大10回/秒に制限し、表示内容が変わらない場合は書き換えないよう変更。</li><li>試合開始時にホーム・ショップ・図鑑・人格・ボタン配置・物語・バランス画面の残留表示を閉じ、試合画面へ切り替える処理を追加。</li><li>試合中のフレーム時間・更新処理・描画処理・長時間タスク・タイマー遅延を記録する診断機能を追加。</li><li>メイン更新処理と重複していた人格効果の100ms監視を削除し、フラバルー以外のハンターでは不要な全ボタン走査を省略。</li><li>試合状態が変わっていない場合、HUDの状態同期による不要なDOM書き換えを省略。</li><li>AIの判断品質・経路探索品質・移動速度・キャラクター能力は変更しない。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月18日（キャラクター能力図鑑）</h3><ul><li>サバイバー全員の通常移動速度を図鑑に表示。農家は現行基本値の116 units/sを追加。</li><li>農家の播種10秒・種補充30秒、蔓8秒・開花20秒、減速・味方補助・板窓・解読補正を図鑑の現行パラメーター欄へ反映。</li><li>医師の通常移動速度を現行基本値116からの-5%（110.2 units/s）に修正。</li><li>解読時間の基準を現行69秒へ更新し、医師・傭兵などに残っていた旧74秒基準の説明を修正。</li><li>ハンター側の能力・速度表示とイドーラの設定値連動は維持。</li></ul></section><section class="sh-update-entry"><h3>新サバイバー追加｜農家（サイラス・ヘイル）</h3><section class="sh-update-entry"><h3>最新修正｜2026年12月18日（農家・種と開花演出）</h3><ul><li>農家の播種クールタイムを10秒、種の補充を30秒ごとに1個へ分離。複数回設置しても補充タイマーが不必要にリセットされないよう調整。</li><li>設置した種・蔓の位置と範囲表示をワールド座標のキャンバス描画に統一し、プレイヤー移動やカメラ追従による表示ずれを防止。</li><li>種、芽、伸びる蔓と葉、棘、赤い花の段階的な成長表現を追加。蔓は8秒、花は20秒で完成。</li><li>AIアカウントは手掛かり3,508個を貯めて農家を購入し、所持後は試合ごとのキャラクター選択で農家も使用。</li></ul></section><ul><li>棘の種を最大3個設置可能。8秒で蔓に成長し、20秒で赤い花が開花。</li><li>成長した蔓はハンターを1.2秒間20%減速。開花後は追加で1.5秒間の赤い視界ノイズを付与。ハンターの通常攻撃で刈り取り可能。</li><li>サバイバーは蔓を踏むと1秒間移動速度+8%。半径12mのハンター接近を農家へ方向通知。</li><li>板操作速度+10%、板スタン+0.2秒。窓乗り越え速度-10%、解読速度-10%。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（サバイバー側チェイス調整）</h3><ul><li>サバイバーの基本移動速度を112.5から116へ小幅上昇。ハンターの通常・強化移動速度を165/190から160/184へ小幅低下。</li><li>中央西・西側下部に窓付きのチェイスポジションを2か所追加し、追加の板も3か所配置。</li><li>窓・板は連続で乗り越えられる従来の操作感を維持し、同じ場所の再使用制限は設けない。</li><li>窓・板の乗り越え中は攻撃判定を少し広げ、攻撃開始後に乗り越え始めた相手も攻撃終了時に再判定。恐怖の一撃メッセージも板に対応。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（AIサバイバーの解読・治療・連携チャット）</h3><ul><li>ハンターの攻撃中という情報だけで遠くのAI全員が危険判定にならないよう、距離を組み合わせて判断。危険が近い場合だけ回避し、それ以外は解読・救助・治療を継続。</li><li>ダウン中の味方を治療対象に選んだ後、HPが0であることを理由に治療開始を拒否してしまう矛盾を修正。ダウン中の味方への治療と、AIからプレイヤーへの治療進行も有効化。</li><li>AIチャットの文章をプレイヤーも選べる定型文に統一し、治療・解読・救助・危険通知を実際のAI行動に合わせて表示。発言間隔を見直し、同じAIの連続発言も抑制。</li><li>チャット定型文の送信クールタイム3秒、最新発言の上書き表示、ハンター視点で非表示の仕様は維持。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（サバイバー連携チャット）</h3><ul><li>サバイバー視点専用のチャットを追加。発言内容は右上の味方情報UIの左側に、発言者名と一緒に表示。</li><li>ハンター視点ではチャットボタン・入力欄・発言表示を非表示。</li><li>救助・解読・治療・ハンター接近などの定型文と自由入力に対応。AIサバイバーが内容を判定し、救助担当の優先、治療への応答、解読分担、危険時の離脱に反映。</li><li>チャットは1試合内のローカルAI連携用。オンライン対戦・別端末間のリアルタイム同期は未接続。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（所持数・クールタイム情報UIを40px下へ移動）</h3><ul><li>サバイバーの所持数・クールタイム情報UIを従来位置から40px下へ移動。</li><li>キャラクター能力、所持数、クールタイム、右上の味方情報UI、操作ボタンの処理と配置は変更しない。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（アイテム情報UIの位置調整）</h3><ul><li>医師の治療状況・傭兵の肘当て残数などを表示するアイテム情報UIを、右上の味方情報一覧と重なりにくいよう少し下へ移動。</li><li>タブレット・スマートフォン・スマートフォン横画面でそれぞれ位置を調整し、表示内容や使用回数・クールタイムの処理は変更しない。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上味方UIと操作ボタンの重なり修正）</h3><ul><li>ハンター視点の右上味方情報UIをアイテム数・クールタイム表示より下へ移動し、表示領域を分離。</li><li>味方情報UIの高さを画面サイズに合わせて制限し、一覧の続きは枠内スクロールで確認できる仕様を維持。</li><li>自己治療・味方治療・救助などの操作ボタンを味方情報UIより前面に配置し、タップを妨げないよう修正。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上味方UIの固定表示）</h3><ul><li>アイヴィなど情報量の多いハンター戦で、味方がロケットチェアに拘束された際も右上UIの外枠が縦に伸びないよう、表示領域の高さを固定。</li><li>右上UIは画面上端の位置を維持し、増えた状態・侵食度・椅子耐久の情報は枠内スクロールで確認する方式に統一。</li><li>アイテム数・クールタイム表示と重ならないよう、通常画面では高さを最大22vh、スマートフォンでは最大19vhに制限。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（オフェンスタックル・右上UI）</h3><ul><li>右上サバイバー情報UIの表示高さをさらに縮小し、アイテム数・クールタイム表示と重なりにくく調整。枠内スクロールは維持。</li><li>オフェンスのタックルは、吹き飛ばし先に壁・障害物がある場合だけハンターをスタンさせるよう修正。障害物がない場合はノックバックのみ。</li><li>障害物衝突時のハンターの最大スタン時間を2.5秒から最大4.0秒へ延長。</li><li>タックル中にオフェンス自身が壁・障害物へ衝突した場合、自身に最大2秒の操作硬直を付与し、その間は移動入力を受け付けないよう修正。</li><li>原初の母の操作対象・信者へのタックル判定も同じ衝突条件に統一。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上HP一覧の枠内スクロール）</h3><ul><li>右上サバイバー情報UIの枠の位置・幅・高さの上限を従来の大きさに戻し、一覧が増えても枠自体が縦に広がらないよう修正。</li><li>情報が枠の下端に達したら、枠の内側を指で上下にスワイプして続きを確認できる仕様に変更。体験版と同じく、枠は固定して中身だけをスクロール。</li><li>タッチスクロールを妨げる pointer-events の上書きは引き続き防止。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上情報UI・原初の母AI軽量化）</h3><ul><li>右上のサバイバー情報一覧を画面内の固定スクロール領域に変更し、人数や情報量が増えても画面下へ押し出されないよう調整。</li><li>右上の一覧でタッチによる上下スクロールを有効化し、サバイバー4を含む全員のHP・状態を確認できるよう修正。</li><li>原初の母の信者AIによるA*経路探索を1フレームあたり最大2回に分散し、複数の信者が同時に経路を再計算する際の処理集中を緩和。</li><li>信者AIの追跡対象選択で同じ距離計算を繰り返す処理を整理。AIの判断頻度や移動速度は削減しない。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（原初の母・信者AI）</h3><ul><li>AI信者が追跡経路上の倒れた板を認識し、接近して破壊する行動を追加。</li><li>AI信者が窓の前で経路停止した場合、窓乗り越えを行う行動を追加。</li><li>板破壊・窓乗り越え中は通常移動や攻撃と競合しないよう、信者単位で行動状態を管理。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日</h3><ul><li>暗号機の基本解読時間を74秒から69秒に短縮し、サバイバー側の試合進行を少し速く調整。</li><li>ハンターの攻撃硬直中であることだけを理由に、AIサバイバーが危険判定して解読などを中断し続ける挙動を緩和。</li><li>ハンターの攻撃硬直中にも救助へ向かえるよう、救助判断と救助担当の切り替え条件を調整。</li><li>ハンター本体の攻撃性能・攻撃硬直時間は今回変更せず、サバイバー側の行動判断を中心に調整。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月14日</h3><ul><li>サバイバーの魂化状態に応じて魂マーカーを個別判定するよう変更。魂化していないキャラクターに古い座標から魂マーカーが表示される問題を防止。</li><li>サバイバー魂化時の画面全体の色変化・点滅表示を停止。</li><li>キャラクターごとの状態・操作・更新処理を分離するためのランタイム基盤を追加。既存処理の個別移行は継続作業。</li><li>AIサバイバーの思考状態を、使用キャラクターと個体IDの組み合わせで個別管理する処理を追加。既存のAI行動ロジックは維持し、段階的な移行として適用。</li><li>AIサバイバーの使用キャラクターが切り替わった場合、前のキャラクターの思考状態を引き継がないよう修正。同じキャラクターへ戻った場合は、そのキャラクター・個体専用の思考状態を復元。</li></ul></section><section class="sh-update-entry"><h3>2026年12月5日｜操作安定性の修正</h3><ul><li>ハンター操作中、AIサバイバー1がダウンした際にハンターの移動入力まで停止する問題を修正。</li><li>サバイバー1のダウン時に入力をリセットする処理を、サバイバーを操作している場合だけ実行するよう変更。</li></ul></section><section class="sh-update-entry"><h3>V73｜攻撃・カメラ関連の修正</h3><ul><li>攻撃状態の管理を整理。</li><li>サバイバー2の状態がサバイバー1のカメラ制御へ干渉しにくいよう分離。</li></ul></section><section class="sh-update-entry"><h3>今後の更新について</h3><ul><li>攻撃ヒット時の硬直・攻撃後の操作復帰を調整。</li><li>サバイバーを降ろした後のもがき処理を確認・改善。</li><li>AIサバイバーの行動とハンター操作の安定性を継続改善。</li></ul></section><button type="button" class="sh-update-back" id="sh-update-back">← ホーム画面へ戻る</button></div></div>
+<div id="sh-update-log" role="dialog" aria-modal="true" aria-label="アップデートログ"><div class="sh-update-panel"><h2>📢 アップデートログ</h2><p class="sh-update-lead">SOUL HUNT の更新内容・修正履歴</p><section class="sh-update-entry"><h3>新ハンター追加｜2026年12月24日（ナース）</h3><ul><li>本サーバーにナースを追加。価格は手掛かり4,508個。</li><li>最大2.8秒チャージの連続ブリンクを実装。壁・障害物を通過し、移動経路上のサバイバーへ1回0.5ダメージ。</li><li>ブリンク終了後1秒以内の攻撃は1.5ダメージのブリンク攻撃へ変化し、命中時硬直は3.2秒。</li><li>連続使用猶予1.5秒、連続回数に応じた終了硬直、鎮静剤・強心剤・麻酔の霧・静脈の鎖を実装。</li><li>AIハンターも追跡・救助妨害・ブリンク攻撃・運搬時のブリンクを状況に応じて使用。</li></ul></section><section class="sh-update-entry"><h3>新機能｜初心者クエスト・キャラクター解放チケット</h3><ul><li>ホーム画面に初心者クエストを追加。試合完了・暗号機完成・救助・自己治療・ハンター攻撃・ロケットチェア拘束の6項目を進行状況付きで表示。</li><li>全クエスト達成でキャラクター解放チケットを1枚獲得。未所持の実装済みサバイバー11体・ハンター5体から好きな1体を選択可能。</li><li>進行状況、報酬受取状態、チケット枚数、キャラクター所持状態をアカウントに保存。重複イベント・二重受取・所持済みキャラへの交換をサーバー側で防止。</li></ul></section><section class="sh-update-entry"><h3>新機能｜2026年12月18日（解読チェック）</h3><ul><li>暗号機の解読中にランダムでタイミング判定が発生する調整チェックを追加。</li><li>成功時は解読進捗+1.2%、失敗時は進捗-2.5%。チェック中はプレイヤーの解読進捗が一時停止。</li><li>AIサバイバーも自動でチェックを行い、性格補正を反映した成功率で判定。</li><li>スマートフォン・タブレットのタップ操作に対応。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月18日（ゲーム全体の軽量化・画面切り替え）</h3><ul><li>試合中以外やキャンバス非表示中は、不要なゲームシミュレーションと全体描画を実行しないよう整理。</li><li>解読速度HUDのDOM更新を最大10回/秒に制限し、表示内容が変わらない場合は書き換えないよう変更。</li><li>試合開始時にホーム・ショップ・図鑑・人格・ボタン配置・物語・バランス画面の残留表示を閉じ、試合画面へ切り替える処理を追加。</li><li>試合中のフレーム時間・更新処理・描画処理・長時間タスク・タイマー遅延を記録する診断機能を追加。</li><li>メイン更新処理と重複していた人格効果の100ms監視を削除し、フラバルー以外のハンターでは不要な全ボタン走査を省略。</li><li>試合状態が変わっていない場合、HUDの状態同期による不要なDOM書き換えを省略。</li><li>AIの判断品質・経路探索品質・移動速度・キャラクター能力は変更しない。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月18日（キャラクター能力図鑑）</h3><ul><li>サバイバー全員の通常移動速度を図鑑に表示。農家は現行基本値の116 units/sを追加。</li><li>農家の播種10秒・種補充30秒、蔓8秒・開花20秒、減速・味方補助・板窓・解読補正を図鑑の現行パラメーター欄へ反映。</li><li>医師の通常移動速度を現行基本値116からの-5%（110.2 units/s）に修正。</li><li>解読時間の基準を現行69秒へ更新し、医師・傭兵などに残っていた旧74秒基準の説明を修正。</li><li>ハンター側の能力・速度表示とイドーラの設定値連動は維持。</li></ul></section><section class="sh-update-entry"><h3>新サバイバー追加｜農家（サイラス・ヘイル）</h3><section class="sh-update-entry"><h3>最新修正｜2026年12月18日（農家・種と開花演出）</h3><ul><li>農家の播種クールタイムを10秒、種の補充を30秒ごとに1個へ分離。複数回設置しても補充タイマーが不必要にリセットされないよう調整。</li><li>設置した種・蔓の位置と範囲表示をワールド座標のキャンバス描画に統一し、プレイヤー移動やカメラ追従による表示ずれを防止。</li><li>種、芽、伸びる蔓と葉、棘、赤い花の段階的な成長表現を追加。蔓は8秒、花は20秒で完成。</li><li>AIアカウントは手掛かり3,508個を貯めて農家を購入し、所持後は試合ごとのキャラクター選択で農家も使用。</li></ul></section><ul><li>棘の種を最大3個設置可能。8秒で蔓に成長し、20秒で赤い花が開花。</li><li>成長した蔓はハンターを1.2秒間20%減速。開花後は追加で1.5秒間の赤い視界ノイズを付与。ハンターの通常攻撃で刈り取り可能。</li><li>サバイバーは蔓を踏むと1秒間移動速度+8%。半径12mのハンター接近を農家へ方向通知。</li><li>板操作速度+10%、板スタン+0.2秒。窓乗り越え速度-10%、解読速度-10%。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（サバイバー側チェイス調整）</h3><ul><li>サバイバーの基本移動速度を112.5から116へ小幅上昇。ハンターの通常・強化移動速度を165/190から160/184へ小幅低下。</li><li>中央西・西側下部に窓付きのチェイスポジションを2か所追加し、追加の板も3か所配置。</li><li>窓・板は連続で乗り越えられる従来の操作感を維持し、同じ場所の再使用制限は設けない。</li><li>窓・板の乗り越え中は攻撃判定を少し広げ、攻撃開始後に乗り越え始めた相手も攻撃終了時に再判定。恐怖の一撃メッセージも板に対応。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（AIサバイバーの解読・治療・連携チャット）</h3><ul><li>ハンターの攻撃中という情報だけで遠くのAI全員が危険判定にならないよう、距離を組み合わせて判断。危険が近い場合だけ回避し、それ以外は解読・救助・治療を継続。</li><li>ダウン中の味方を治療対象に選んだ後、HPが0であることを理由に治療開始を拒否してしまう矛盾を修正。ダウン中の味方への治療と、AIからプレイヤーへの治療進行も有効化。</li><li>AIチャットの文章をプレイヤーも選べる定型文に統一し、治療・解読・救助・危険通知を実際のAI行動に合わせて表示。発言間隔を見直し、同じAIの連続発言も抑制。</li><li>チャット定型文の送信クールタイム3秒、最新発言の上書き表示、ハンター視点で非表示の仕様は維持。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（サバイバー連携チャット）</h3><ul><li>サバイバー視点専用のチャットを追加。発言内容は右上の味方情報UIの左側に、発言者名と一緒に表示。</li><li>ハンター視点ではチャットボタン・入力欄・発言表示を非表示。</li><li>救助・解読・治療・ハンター接近などの定型文と自由入力に対応。AIサバイバーが内容を判定し、救助担当の優先、治療への応答、解読分担、危険時の離脱に反映。</li><li>チャットは1試合内のローカルAI連携用。オンライン対戦・別端末間のリアルタイム同期は未接続。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（所持数・クールタイム情報UIを40px下へ移動）</h3><ul><li>サバイバーの所持数・クールタイム情報UIを従来位置から40px下へ移動。</li><li>キャラクター能力、所持数、クールタイム、右上の味方情報UI、操作ボタンの処理と配置は変更しない。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（アイテム情報UIの位置調整）</h3><ul><li>医師の治療状況・傭兵の肘当て残数などを表示するアイテム情報UIを、右上の味方情報一覧と重なりにくいよう少し下へ移動。</li><li>タブレット・スマートフォン・スマートフォン横画面でそれぞれ位置を調整し、表示内容や使用回数・クールタイムの処理は変更しない。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上味方UIと操作ボタンの重なり修正）</h3><ul><li>ハンター視点の右上味方情報UIをアイテム数・クールタイム表示より下へ移動し、表示領域を分離。</li><li>味方情報UIの高さを画面サイズに合わせて制限し、一覧の続きは枠内スクロールで確認できる仕様を維持。</li><li>自己治療・味方治療・救助などの操作ボタンを味方情報UIより前面に配置し、タップを妨げないよう修正。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上味方UIの固定表示）</h3><ul><li>アイヴィなど情報量の多いハンター戦で、味方がロケットチェアに拘束された際も右上UIの外枠が縦に伸びないよう、表示領域の高さを固定。</li><li>右上UIは画面上端の位置を維持し、増えた状態・侵食度・椅子耐久の情報は枠内スクロールで確認する方式に統一。</li><li>アイテム数・クールタイム表示と重ならないよう、通常画面では高さを最大22vh、スマートフォンでは最大19vhに制限。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（オフェンスタックル・右上UI）</h3><ul><li>右上サバイバー情報UIの表示高さをさらに縮小し、アイテム数・クールタイム表示と重なりにくく調整。枠内スクロールは維持。</li><li>オフェンスのタックルは、吹き飛ばし先に壁・障害物がある場合だけハンターをスタンさせるよう修正。障害物がない場合はノックバックのみ。</li><li>障害物衝突時のハンターの最大スタン時間を2.5秒から最大4.0秒へ延長。</li><li>タックル中にオフェンス自身が壁・障害物へ衝突した場合、自身に最大2秒の操作硬直を付与し、その間は移動入力を受け付けないよう修正。</li><li>原初の母の操作対象・信者へのタックル判定も同じ衝突条件に統一。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上HP一覧の枠内スクロール）</h3><ul><li>右上サバイバー情報UIの枠の位置・幅・高さの上限を従来の大きさに戻し、一覧が増えても枠自体が縦に広がらないよう修正。</li><li>情報が枠の下端に達したら、枠の内側を指で上下にスワイプして続きを確認できる仕様に変更。体験版と同じく、枠は固定して中身だけをスクロール。</li><li>タッチスクロールを妨げる pointer-events の上書きは引き続き防止。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（右上情報UI・原初の母AI軽量化）</h3><ul><li>右上のサバイバー情報一覧を画面内の固定スクロール領域に変更し、人数や情報量が増えても画面下へ押し出されないよう調整。</li><li>右上の一覧でタッチによる上下スクロールを有効化し、サバイバー4を含む全員のHP・状態を確認できるよう修正。</li><li>原初の母の信者AIによるA*経路探索を1フレームあたり最大2回に分散し、複数の信者が同時に経路を再計算する際の処理集中を緩和。</li><li>信者AIの追跡対象選択で同じ距離計算を繰り返す処理を整理。AIの判断頻度や移動速度は削減しない。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日（原初の母・信者AI）</h3><ul><li>AI信者が追跡経路上の倒れた板を認識し、接近して破壊する行動を追加。</li><li>AI信者が窓の前で経路停止した場合、窓乗り越えを行う行動を追加。</li><li>板破壊・窓乗り越え中は通常移動や攻撃と競合しないよう、信者単位で行動状態を管理。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月17日</h3><ul><li>暗号機の基本解読時間を74秒から69秒に短縮し、サバイバー側の試合進行を少し速く調整。</li><li>ハンターの攻撃硬直中であることだけを理由に、AIサバイバーが危険判定して解読などを中断し続ける挙動を緩和。</li><li>ハンターの攻撃硬直中にも救助へ向かえるよう、救助判断と救助担当の切り替え条件を調整。</li><li>ハンター本体の攻撃性能・攻撃硬直時間は今回変更せず、サバイバー側の行動判断を中心に調整。</li></ul></section><section class="sh-update-entry"><h3>最新修正｜2026年12月14日</h3><ul><li>サバイバーの魂化状態に応じて魂マーカーを個別判定するよう変更。魂化していないキャラクターに古い座標から魂マーカーが表示される問題を防止。</li><li>サバイバー魂化時の画面全体の色変化・点滅表示を停止。</li><li>キャラクターごとの状態・操作・更新処理を分離するためのランタイム基盤を追加。既存処理の個別移行は継続作業。</li><li>AIサバイバーの思考状態を、使用キャラクターと個体IDの組み合わせで個別管理する処理を追加。既存のAI行動ロジックは維持し、段階的な移行として適用。</li><li>AIサバイバーの使用キャラクターが切り替わった場合、前のキャラクターの思考状態を引き継がないよう修正。同じキャラクターへ戻った場合は、そのキャラクター・個体専用の思考状態を復元。</li></ul></section><section class="sh-update-entry"><h3>2026年12月5日｜操作安定性の修正</h3><ul><li>ハンター操作中、AIサバイバー1がダウンした際にハンターの移動入力まで停止する問題を修正。</li><li>サバイバー1のダウン時に入力をリセットする処理を、サバイバーを操作している場合だけ実行するよう変更。</li></ul></section><section class="sh-update-entry"><h3>V73｜攻撃・カメラ関連の修正</h3><ul><li>攻撃状態の管理を整理。</li><li>サバイバー2の状態がサバイバー1のカメラ制御へ干渉しにくいよう分離。</li></ul></section><section class="sh-update-entry"><h3>今後の更新について</h3><ul><li>攻撃ヒット時の硬直・攻撃後の操作復帰を調整。</li><li>サバイバーを降ろした後のもがき処理を確認・改善。</li><li>AIサバイバーの行動とハンター操作の安定性を継続改善。</li></ul></section><button type="button" class="sh-update-back" id="sh-update-back">← ホーム画面へ戻る</button></div></div>
 <script id="soul-hunt-update-log-v1">
 (function(){const open=document.getElementById('sh-menu-updates'),log=document.getElementById('sh-update-log'),back=document.getElementById('sh-update-back');if(!open||!log||!back)return;open.addEventListener('click',()=>{log.style.display='flex';});back.addEventListener('click',()=>{log.style.display='none';});log.addEventListener('click',e=>{if(e.target===log)log.style.display='none';});})();
 </script>
@@ -5863,7 +5902,21 @@ if(typeof oldHunterDecision==='function'){
  window.aiHunterDecision=function(dt){
   const t=TEAM();
   if(state==='play'&&playerRole==='survivor'&&t){
-   if(t.isHunterCarrying()){if(hunterAIState()&&!hunterAIState().carryingRoute){hunterAIState().waypoint=null;hunterAIState().sideUntil=0;hunterAIState().stuck=0;hunterAIState().carryingRoute=true;}t.tryHunterSeat();return;}if(hunterAIState())hunterAIState().carryingRoute=false;
+   if(t.isHunterCarrying()){
+    const ai=hunterAIState();
+    if(ai&&!ai.carryingRoute){ai.waypoint=null;ai.sideUntil=0;ai.stuck=0;ai.carryingRoute=true;}
+    if(hunterVisual==='nurse'&&ai){
+     ai.nurseCarryDecision=Math.max(0,(Number(ai.nurseCarryDecision)||0)-Math.max(0,Number(dt)||0));
+     if(ai.nurseCarryDecision<=0){
+      ai.nurseCarryDecision=.2;
+      const chair=t.getHunterChairTarget();
+      if(chair)window.SoulHuntCharacterRuntime?.dispatchFor?.('hunter','nurse','aiDecision',dt,{a:ai,target:chair,near:d(HN,chair),skillUse:Number(ai.profile?.traits?.skillUse)||.5,carrying:true,handled:false});
+     }
+    }
+    if(!(hunterVisual==='nurse'&&HN.nurse?.blinkDash))t.tryHunterSeat();
+    return;
+   }
+   if(hunterAIState())hunterAIState().carryingRoute=false;
    const objective=t.getHunterObjective();
    if(objective&&objective.target){t.tryHunterPickup();return;}
    const living=SURVIVORS().filter(v=>!v.down&&v.hp>0);
@@ -6156,9 +6209,9 @@ if(typeof oldStart==='function')window.startMatch=function(){
 };
 })();
 </script>
-<script src="ai-accounts.js?v=20261219-3"></script>
+<script src="ai-accounts.js?v=20261224-nurse-1"></script>
 <script src="ai-cloud-sync.js?v=20261219-1"></script>
-<script src="./beginner-quests.js?v=20261219-1"></script>
+<script src="./beginner-quests.js?v=20261224-nurse-1"></script>
 <script id="soul-hunt-personality-v2">
 (function(){
 'use strict';
