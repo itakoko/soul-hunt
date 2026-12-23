@@ -2272,9 +2272,6 @@ if(HN.skillTimer<=0 && !HN.soul){
      const attackRange=Math.max(closeRadius,hunterNormalAttackRange()-8);
      const hunterBalance=window.SOUL_HUNT_BALANCE.hunter;const speed=HN.fourActive?hunterBalance.boostMove:(HN.boost>0?hunterBalance.boostMove:hunterBalance.baseMove);
      if(carrying){
-       const nurseCarryDecision={a:hunterAIState(),target:victim,near,skillUse:.5,carrying:true,handled:false};
-       window.SoulHuntCharacterRuntime?.dispatchFor('hunter',hunterVisual,'aiDecision',dt,nurseCarryDecision);
-       if(hunterVisual==='nurse'&&HN.nurse?.blinkDash){hunterAIState().mode='nurse-blink-carry';return;}
        const dx=target.x-HN.x,dy=target.y-HN.y,len=Math.hypot(dx,dy)||1;
        HN.dirX=dx/len;HN.dirY=dy/len;
        hunterAIState().predicted={x:target.x,y:target.y};
@@ -5001,6 +4998,7 @@ window.soulHuntTeamState={
  getDownStatus(v){const c=chairOf(v);if(c){const duration=60*(v.role==='traveler'?1.1:1);return{kind:'chair',progress:Math.max(0,Math.min(duration,v.chairProgress||0)),remaining:Math.max(0,duration-(v.chairProgress||0)),next:Math.max(0,30-(v.chairProgress||0))};}if(v.down)return{kind:v.selfHealing?'self':v.beingHealed?'ally':'down',progress:v.selfHealing?v.healProgress||0:v.beingHealed?v.healProgress||0:0,remaining:v.selfHealing?Math.max(0,20-(v.healProgress||0)):v.beingHealed?Math.max(0,12-(v.healProgress||0)):20};return null;},
  getHunterObjective(){if(carried){const ch=near(HN,chairs.filter(q=>!q.occupant));return ch?{kind:'chair',x:ch.x,y:ch.y}:null;}const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q)));return v?{kind:'pickup',x:v.x,y:v.y,target:v}:null;},
  getHunterChairTarget(){const ch=near(HN,chairs.filter(q=>!q.occupant));return ch?{x:ch.x,y:ch.y}:null;},
+ isRescueThreat(v){return !!v&&chairs.some(ch=>!!ch.occupant&&d(v,ch)<320);},
  isHunterCarrying(){return !!carried;},
  tryHunterPickup(){if(state!=='play'||playerRole!=='survivor'||HN.soul||carried)return false;const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q)));if(!v||d(HN,v)>=105)return false;carried=v;v.carried=true;v.struggleProgress=struggleOf(v);say(survivorName(v)+'を掴みました');return true;},
  tryHunterSeat(){if(state!=='play'||playerRole!=='survivor'||!carried)return false;const ch=near(HN,chairs.filter(q=>!q.occupant));if(!ch||d(HN,ch)>=115)return false;const v=carried;seatOnChair(v,ch);carried=null;return true;},
