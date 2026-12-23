@@ -15,7 +15,7 @@ async function checkHomeCharacterShop() {
   })));
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-menu-shop:not([disabled])");
-  await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
+  await page.waitForSelector("#sh-menu-demo");
   await page.waitForSelector("#sh-menu-beginner-quests");
   await page.click("#sh-menu-beginner-quests");
   await page.waitForSelector("#sh-beginner-quests", { state: "visible" });
@@ -158,9 +158,13 @@ async function checkNewSurvivors() {
   await page.route("https://esm.sh/**", route => route.abort());
   await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
   await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
-  await page.addInitScript(() => localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
-    id: "smoke-test-account", clues: 17540, owned: [], claimed: []
-  })));
+  await page.addInitScript(() => {
+    // This browser suite exercises demo/test flows; all characters are unlocked there.
+    window.__SH_TEST_SERVER__ = true;
+    localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
+      id: "smoke-test-account", clues: 17540, owned: [], claimed: []
+    }));
+  });
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-home-menu");
   await page.waitForSelector("#sh-clue-gift");
@@ -257,14 +261,14 @@ async function checkNewCharacterRuntime(id) {
   await page.route("https://esm.sh/**", route => route.abort());
   await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
   await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
-  await page.addInitScript(ownedId => localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
+  await page.addInitScript(ownedId => { window.__SH_TEST_SERVER__ = true; localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
     id: "runtime-" + ownedId, clues: 0,
     owned: ["traveler", "helper", "magician", "collector", "offense"],
     claimed: ["survivor_launch_20261210"]
-  })), id);
+  })); }, id);
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-clue-gift");
-  await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
+  await page.waitForSelector("#sh-menu-demo");
   await page.locator("#sh-menu-demo").evaluate(el => el.click());
   await page.waitForSelector("#hunterSelect");
   await page.locator("#roleSurvivor").evaluate(el => el.click());
@@ -498,7 +502,7 @@ async function checkIdoraMatchIntegration() {
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
     const errors = [];
-    await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; });
+    await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; window.__SH_TEST_SERVER__ = true; });
     page.on("pageerror", error => errors.push(error.message));
     await page.route("https://esm.sh/**", route => route.abort());
     await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
@@ -765,7 +769,7 @@ async function checkIdoraMatchIntegration() {
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const errors = [];
-    await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; });
+    await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; window.__SH_TEST_SERVER__ = true; });
     page.on("pageerror", error => errors.push(error.message));
     await page.route("https://esm.sh/**", route => route.abort());
     await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
@@ -793,7 +797,7 @@ async function checkIdoraToLegacyHunterControlRestore() {
   for (const hunterId of ["flab", "ivy"]) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const errors = [];
-    await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; });
+    await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; window.__SH_TEST_SERVER__ = true; });
     page.on("pageerror", error => errors.push(error.message));
     await page.route("https://esm.sh/**", route => route.abort());
     await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
@@ -1262,6 +1266,7 @@ async function checkHunterTouchStart() {
     await page.route("https://esm.sh/**", route => route.abort());
     await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
     await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+    await page.addInitScript(() => { window.__SH_TEST_SERVER__ = true; });
     await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
     await page.waitForSelector("#sh-home-menu");
     await page.locator("#sh-menu-demo").click();

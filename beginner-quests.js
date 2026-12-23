@@ -1,6 +1,7 @@
 (function(){
 'use strict';
 if(window.__SH_BEGINNER_QUESTS_V1)return;window.__SH_BEGINNER_QUESTS_V1=true;
+window.__shBeginnerOwnershipReady=false;window.__shBeginnerOwnershipError=null;
 const $=id=>document.getElementById(id);
 const QUESTS=[
  {id:'match_finished',name:'試合を3回完了する',desc:'サバイバー・ハンターどちらの陣営でも達成できます。',goal:3},
@@ -69,10 +70,11 @@ async function refresh(){
   tickets=Number(data.character_unlock_tickets)||0;claimed=!!data.beginner_reward_claimed;
   window.__shBeginnerOwnedSurvivors=Array.isArray(data.owned_survivor_characters)?data.owned_survivor_characters:[];
   window.__shBeginnerOwnedHunters=Array.isArray(data.owned_hunter_characters)?data.owned_hunter_characters:['flab','ivy'];
+  window.__shBeginnerOwnershipReady=true;window.__shBeginnerOwnershipError=null;
   window.dispatchEvent(new CustomEvent('sh-player-account-updated',{detail:data}));
   lastError='';setMessage('進行状況はアカウントに保存されています。');
   await flushPending();
- }catch(e){lastError=e?.message||String(e);setMessage('進行状況を読み込めませんでした：'+lastError);}
+ }catch(e){lastError=e?.message||String(e);window.__shBeginnerOwnershipReady=false;window.__shBeginnerOwnershipError=lastError;setMessage('進行状況を読み込めませんでした：'+lastError);}
  finally{loading=false;updateUI();}
 }
 async function sendEvent(type,id=eventId(type)){
@@ -167,4 +169,6 @@ if(typeof oldStart==='function'&&!oldStart.__shBeginnerQuestStart){const wrapped
 const oldUpdate=window.update;
 if(typeof oldUpdate==='function'&&!oldUpdate.__shBeginnerQuestUpdate){const wrapped=function(){const result=oldUpdate.apply(this,arguments);try{sample();if(matchToken!=='none'&&typeof state!=='undefined'&&['win','lose','draw'].includes(state)){const token=matchToken;matchToken='none';sendEvent('match_finished',token+':finished').catch(()=>{});}}catch(e){}return result;};wrapped.__shBeginnerQuestUpdate=true;window.update=wrapped;}
 if(!install())document.addEventListener('DOMContentLoaded',install,{once:true});
+// Load ownership on startup even if the beginner-quest panel is never opened.
+refresh();
 })();
