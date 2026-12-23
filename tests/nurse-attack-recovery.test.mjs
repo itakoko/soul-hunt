@@ -21,7 +21,7 @@ test('Nurse gets 2.7 seconds only after a confirmed normal hit; Ivy recovery sta
 });
 
 test('Nurse encyclopedia exposes detailed combat and ability parameters', () => {
-  assert.match(source, /通常硬直[\\s\\S]*?命中時硬直2\\.70秒/);
+  assert.ok(source.includes('通常硬直1.00秒／命中時硬直2.70秒'));
   assert.match(source, /ブリンク：最大チャージ/);
   assert.match(source, /静脈の鎖：対象範囲/);
 });
