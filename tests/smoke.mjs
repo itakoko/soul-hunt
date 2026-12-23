@@ -22,7 +22,7 @@ async function checkHomeCharacterShop() {
   const beginnerQuestCount = await page.locator("#sh-bq-list .sh-bq-item").count();
   if (beginnerQuestCount !== 6) throw new Error("Beginner quest screen should show six quests, got " + beginnerQuestCount);
   const ticketChoices = await page.locator("#sh-bq-character option").evaluateAll(options => options.map(option => option.value).filter(Boolean));
-  if (ticketChoices.length !== 8 || !ticketChoices.includes("dopagagi") || !ticketChoices.includes("idora")) {
+  if (ticketChoices.length !== 10 || !ticketChoices.includes("dopagagi") || !ticketChoices.includes("idora") || !ticketChoices.includes("marie") || !ticketChoices.includes("nurse")) {
     throw new Error("Ticket selector should list all unowned implemented characters, including Dopagagi and Idora: " + JSON.stringify(ticketChoices));
   }
   await page.click("#sh-bq-back");
