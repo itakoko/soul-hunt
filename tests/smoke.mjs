@@ -332,6 +332,13 @@ async function checkLegacyCharacterScopes() {
     await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
     await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
     await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+    await page.evaluate(() => {
+      window.SoulHuntAICloud = window.SoulHuntAICloud || {};
+      window.SoulHuntAICloud.getPlayerOwnership = async () => ({
+        survivor: ["itako","gambler","doctor","mercenary","traveler","helper","magician","collector","offense","farmer","dopagagi"],
+        hunter: ["flab","ivy","idora","marie","nurse"]
+      });
+    });
     await page.waitForSelector("#sh-home-menu");
     await page.locator("#sh-menu-demo").evaluate(el => el.click());
     await page.waitForSelector("#hunterSelect");
