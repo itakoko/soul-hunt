@@ -4038,7 +4038,12 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
 <script src="./survivor-characters-v1.js?v=20261219-3"></script>
 <script src="./hunter-characters-v1.js?v=20261219-3"></script>
 <script src="./idora.js?v=20261213-1"></script>
-<script src="./marie-antoinette.js?v=20261220-faceless-1"></script>\n<script>\nwindow.__SH_NURSE_BRIDGE__=Object.freeze({\n state:()=>state,playerRole:()=>playerRole,hunterId:()=>hunterVisual,hunter:()=>HN,\n survivors:()=>SURVIVORS(),presence:()=>presence,setPresence:v=>{presence=Number(v)||0;},\n carrying:()=>!!window.soulHuntTeamState?.isHunterCarrying?.(),\n chairTarget:()=>window.soulHuntTeamState?.getHunterChairTarget?.()||null,\n isRescueThreat:v=>!!window.soulHuntTeamState?.isRescueThreat?.(v),\n map:()=>M,damage:(v,a)=>applyHunterDamage(v,a,{ignoreDetention:true}),say:t=>say(t),attack:()=>hunterAttack(),\n wallBlocked:(px,py)=>walls.some(o=>{const qx=clamp(px,o.x,o.x+o.w),qy=clamp(py,o.y,o.y+o.h);return Math.hypot(px-qx,py-qy)<15;}),\n returnSoul:v=>{if(v&&v.soul){v.soul=false;v.soulTarget=null;v.sx=v.x;v.sy=v.y;v.soulInitialized=false;if(v===S){const button=document.getElementById('soul');if(button)button.textContent='魂化';}}}\n});\n</script>\n<script src="./nurse.js?v=20261224-production-port-1"></script>
+<script src="./marie-antoinette.js?v=20261220-faceless-1"></script>
+<script>
+window.__SH_NURSE_BRIDGE__=Object.freeze({\n state:()=>state,playerRole:()=>playerRole,hunterId:()=>hunterVisual,hunter:()=>HN,\n survivors:()=>SURVIVORS(),presence:()=>presence,setPresence:v=>{presence=Number(v)||0;},\n carrying:()=>!!window.soulHuntTeamState?.isHunterCarrying?.(),\n chairTarget:()=>window.soulHuntTeamState?.getHunterChairTarget?.()||null,\n isRescueThreat:v=>!!window.soulHuntTeamState?.isRescueThreat?.(v),\n map:()=>M,damage:(v,a)=>applyHunterDamage(v,a,{ignoreDetention:true}),say:t=>say(t),attack:()=>hunterAttack(),\n wallBlocked:(px,py)=>walls.some(o=>{const qx=clamp(px,o.x,o.x+o.w),qy=clamp(py,o.y,o.y+o.h);return Math.hypot(px-qx,py-qy)<15;}),\n returnSoul:v=>{if(v&&v.soul){v.soul=false;v.soulTarget=null;v.sx=v.x;v.sy=v.y;v.soulInitialized=false;if(v===S){const button=document.getElementById('soul');if(button)button.textContent='魂化';}}}\n
+});
+</script>
+<script src="./nurse.js?v=20261224-production-port-1"></script>
 
 <style id="soul-hunt-survivor-roster-restore-v1">
 /* The unified right-side HP roster must remain visible for both playable roles.
