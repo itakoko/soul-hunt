@@ -6,7 +6,7 @@ import vm from 'node:vm';
 const html=fs.readFileSync(new URL('../index.html',import.meta.url),'utf8');
 const cloudSource=fs.readFileSync(new URL('../ai-cloud-sync.js',import.meta.url),'utf8');
 const match=html.match(/<script id="soul-hunt-production-ownership-launch-guard-v1">([\\s\\S]*?)<\\/script>/);
-assert.ok(match,'production ownership guard is installed');
+assert.ok(scriptStart>=0 && scriptEnd>scriptBodyStart,'production ownership guard is installed');
 assert.match(cloudSource,/async function getPlayerOwnership\(\)/);
 assert.match(cloudSource,/\.from\('soul_hunt_player_accounts'\)/);
 assert.match(cloudSource,/owned_survivor_characters,owned_hunter_characters/);
@@ -15,7 +15,7 @@ async function setup({role='hunter',hunter='nurse',survivor='itako',owned={survi
  const msg={textContent:'',style:{}};let starts=0;
  const window={SoulHuntAICloud:{getPlayerOwnership:async()=>owned},startMatch(){starts++;return 'started';}};
  const context={window,document:{getElementById:id=>id==='msg'?msg:null},playerRole:role,hunterVisual:hunter,survivorVisual:survivor,say:s=>{msg.textContent=s;},console,Promise};
- vm.runInNewContext(match[1],context);
+ vm.runInNewContext(script,context);
  return {window,msg,get starts(){return starts;},async start(){const result=window.startMatch(hunter);await new Promise(resolve=>setTimeout(resolve,0));return result;}};
 }
 
