@@ -1262,6 +1262,7 @@ async function checkHunterTouchStart() {
     await page.route("https://esm.sh/**", route => route.abort());
     await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
     await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+    await page.addInitScript(() => { window.__SH_TEST_SERVER__ = true; });
     await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
     await page.waitForSelector("#sh-home-menu");
     await page.locator("#sh-menu-demo").click();
