@@ -40,7 +40,7 @@ jobs:
           node-version: "22"
       - name: Validate inline JavaScript and personality contracts
         run: python3 scripts/validate-inline-scripts.py
-      - name: Run character isolation and Idora regression tests
+      - name: Run Nurse production regression tests
         run: node --test tests/nurse-integration.test.mjs
       - name: Check isolated character module syntax
         run: node --check ai-accounts.js && node --check beginner-quests.js && node --check character-runtime.js && node --check survivor-skill-handlers.js && node --check survivor-characters-v1.js && node --check hunter-characters-v1.js && node --check idora.js && node --check idora-integration.js && node --check marie-antoinette.js && node --check nurse.js && node --check story-archive.js
