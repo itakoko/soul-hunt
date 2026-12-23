@@ -6,6 +6,7 @@ on:
     paths:
       - "index.html"
       - "ai-accounts.js"
+      - "ai-cloud-sync.js"
       - "character-runtime.js"
       - "survivor-skill-handlers.js"
       - "idora.js"
@@ -43,7 +44,7 @@ jobs:
       - name: Run Nurse production regression tests
         run: node --test tests/nurse-integration.test.mjs tests/player-ownership-launch-guard.test.mjs
       - name: Check isolated character module syntax
-        run: node --check ai-accounts.js && node --check beginner-quests.js && node --check character-runtime.js && node --check survivor-skill-handlers.js && node --check survivor-characters-v1.js && node --check hunter-characters-v1.js && node --check idora.js && node --check idora-integration.js && node --check marie-antoinette.js && node --check nurse.js && node --check story-archive.js
+        run: node --check ai-accounts.js && node --check ai-cloud-sync.js && node --check beginner-quests.js && node --check character-runtime.js && node --check survivor-skill-handlers.js && node --check survivor-characters-v1.js && node --check hunter-characters-v1.js && node --check idora.js && node --check idora-integration.js && node --check marie-antoinette.js && node --check nurse.js && node --check story-archive.js
       - name: Install Playwright
         run: npm install --no-save --no-package-lock playwright@1.56.1
       - name: Install Chromium
