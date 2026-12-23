@@ -1,6 +1,6 @@
 (function(){
 'use strict';
-if(window.__SH_BEGINNER_QUESTS_V1)return;window.__SH_BEGINNER_QUESTS_V1=true;
+if(window.__SH_BEGINNER_QUESTS_V1)return;window.__SH_BEGINNER_QUESTS_V1=true;\nwindow.__shBeginnerOwnershipReady=false;window.__shBeginnerOwnershipError=null;
 const $=id=>document.getElementById(id);
 const QUESTS=[
  {id:'match_finished',name:'試合を3回完了する',desc:'サバイバー・ハンターどちらの陣営でも達成できます。',goal:3},
@@ -68,11 +68,11 @@ async function refresh(){
   progress=Object.assign(defaults(),data.beginner_quest_progress||{});
   tickets=Number(data.character_unlock_tickets)||0;claimed=!!data.beginner_reward_claimed;
   window.__shBeginnerOwnedSurvivors=Array.isArray(data.owned_survivor_characters)?data.owned_survivor_characters:[];
-  window.__shBeginnerOwnedHunters=Array.isArray(data.owned_hunter_characters)?data.owned_hunter_characters:['flab','ivy'];
+  window.__shBeginnerOwnedHunters=Array.isArray(data.owned_hunter_characters)?data.owned_hunter_characters:['flab','ivy'];\n  window.__shBeginnerOwnershipReady=true;window.__shBeginnerOwnershipError=null;
   window.dispatchEvent(new CustomEvent('sh-player-account-updated',{detail:data}));
   lastError='';setMessage('進行状況はアカウントに保存されています。');
   await flushPending();
- }catch(e){lastError=e?.message||String(e);setMessage('進行状況を読み込めませんでした：'+lastError);}
+ }catch(e){lastError=e?.message||String(e);window.__shBeginnerOwnershipReady=false;window.__shBeginnerOwnershipError=lastError;setMessage('進行状況を読み込めませんでした：'+lastError);}
  finally{loading=false;updateUI();}
 }
 async function sendEvent(type,id=eventId(type)){
