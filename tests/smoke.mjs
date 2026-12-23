@@ -502,7 +502,7 @@ async function checkIdoraMatchIntegration() {
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 });
     const errors = [];
-    await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; });
+    await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; window.__SH_TEST_SERVER__ = true; });
     page.on("pageerror", error => errors.push(error.message));
     await page.route("https://esm.sh/**", route => route.abort());
     await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
@@ -769,7 +769,7 @@ async function checkIdoraMatchIntegration() {
   {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const errors = [];
-    await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; });
+    await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; window.__SH_TEST_SERVER__ = true; });
     page.on("pageerror", error => errors.push(error.message));
     await page.route("https://esm.sh/**", route => route.abort());
     await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
@@ -797,7 +797,7 @@ async function checkIdoraToLegacyHunterControlRestore() {
   for (const hunterId of ["flab", "ivy"]) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     const errors = [];
-    await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; });
+    await page.addInitScript(() => { window.__SH_IDORA_TEST_MODE__ = true; window.__SH_TEST_SERVER__ = true; });
     page.on("pageerror", error => errors.push(error.message));
     await page.route("https://esm.sh/**", route => route.abort());
     await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
