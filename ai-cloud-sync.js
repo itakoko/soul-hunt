@@ -218,8 +218,25 @@
     }
   }
 
+  async function getPlayerOwnership() {
+    const session = await ensureAnonymousSession();
+    if (!session || !session.user || !supabaseClient) throw new Error('Player account session unavailable');
+    const { data, error } = await supabaseClient
+      .from('soul_hunt_player_accounts')
+      .select('owned_survivor_characters,owned_hunter_characters')
+      .eq('user_id', session.user.id)
+      .maybeSingle();
+    if (error) throw error;
+    if (!data) throw new Error('Player ownership record is not initialized');
+    return {
+      survivor: Array.isArray(data.owned_survivor_characters) ? data.owned_survivor_characters : [],
+      hunter: Array.isArray(data.owned_hunter_characters) ? data.owned_hunter_characters : []
+    };
+  }
+
   window.SoulHuntAICloud = {
     getPlayerClient: async function () { await ensureAnonymousSession(); return supabaseClient; },
+    getPlayerOwnership,
     sync,
     recordPlayerMatch,
     ensureAnonymousSession,
