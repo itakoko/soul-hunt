@@ -1250,7 +1250,7 @@ function hunterAttack(){
   const nurseBlinkAttack=hunterVisual==='nurse'&&Number(HN.nurse?.blinkAttackUntil)>performance.now();
   if(nurseBlinkAttack&&HN.nurse){HN.nurse.blinkAttackUntil=0;HN.nurse.blinkChainCount=0;HN.nurse.blinkChainUntil=0;}
   a.nurseBlinkAttack=!!nurseBlinkAttack;
-  a.duration=hunterVisual==='flab'?window.SOUL_HUNT_BALANCE.hunter.flabWindup:window.SOUL_HUNT_BALANCE.hunter.ivyWindup; a.recovery=a.nurseBlinkAttack?3.2:(hunterVisual==='nurse'?2.7:window.SOUL_HUNT_BALANCE.hunter.recovery);
+  a.duration=hunterVisual==='flab'?window.SOUL_HUNT_BALANCE.hunter.flabWindup:window.SOUL_HUNT_BALANCE.hunter.ivyWindup; a.recovery=a.nurseBlinkAttack?3.2:window.SOUL_HUNT_BALANCE.hunter.recovery;
   a.originX=origin.x; a.originY=origin.y; a.dirX=facing.x; a.dirY=facing.y;
   HN.attackTargetId=id; HN.attackStartX=origin.x; HN.attackStartY=origin.y;
   HN.attack=a.duration; HN.attackHit=false;
@@ -1300,13 +1300,13 @@ function resolveHunterAttack(targetId,originX,originY,dirX,dirY,isNurseBlinkAtta
   if(applyHunterDamage(target,1)){
     if(hunterVisual==='nurse'&&HN.attackState)HN.attackState.recovery=2.7;
     // アイヴィの命中時だけ攻撃後硬直を延長し、救助・離脱の猶予を作る。フラバルーには適用しない。
-    if(HN.attackState)HN.attackState.recovery=window.SOUL_HUNT_BALANCE.hunter.ivyHitRecovery;
+    if(hunterVisual==='ivy'&&HN.attackState)HN.attackState.recovery=window.SOUL_HUNT_BALANCE.hunter.ivyHitRecovery;
     if(target.role==='doctor'||(target===S&&survivorVisual==='doctor')){target.doctorProgress=0;target.doctorActive=false;if(target===S&&playerRole==='survivor')say('被弾！鎮静剤の治療進行がリセットされました');}
     target.hitBoost=Math.max(Number(target.hitBoost)||0,2.5);
     if(target.role==='mercenary'||(target===S&&survivorVisual==='mercenary'))target.adrenaline=2.5;
     HN.hitCount++; presence=HN.hitCount>=5?2:(HN.hitCount>=2?1:0);
     if(target.possessedByIvy)ivyReleasePossession();
-    say('アイヴィの攻撃が命中！ '+survivorName(target));
+    say('ハンターの攻撃が命中！ '+survivorName(target));
     if(!SURVIVORS().length)state=playerRole==='hunter'?'win':'lose';
     return true;
   }
@@ -5064,7 +5064,7 @@ window.soulHuntTeamState={
 
  {type:'hunter',name:'♛ 王妃 マリー・アントワネット',subtitle:'くるみ割り人形を配置し、突撃と転位で陣形を制圧するハンター',story:'王妃は退屈な宮廷で、人間そっくりの機械仕掛けの兵隊を集めていた。気まぐれで裏切る生きた従者とは違い、ゼンマイ仕掛けの兵隊は決して彼女を裏切らない。処刑の夜、彼女が握りしめていたのは宝石ではなく、小さな木の兵隊の鍵だった。暗闇の中で目覚めた彼女の首には赤いリボンが結ばれ、手には兵隊を呼び出す真鍮の指揮棒があった。',profile:['役割：召喚・陣形制圧・挟み撃ち','難易度：中〜上級者向け','購入価格：🧩 手掛かり4,508個','通常攻撃：射程76／正面扇形 約65.5°／1ダメージ','攻撃準備：0.05秒／通常硬直1.00秒（命中時も同じ）'],passive:'くるみ割り人形はマップ上に最大5体まで配置できる。各人形は正面の索敵範囲に入った通常状態のサバイバーへ予備動作0.4秒の後に0.5ダメージを与える。攻撃後は3秒間再攻撃できない。魂化したサバイバーの魂を検知した場合は魂を本体へ戻し、本体位置を2.5秒間ハンターに知らせる。',skills:[['兵隊の配置','足元または少し前方にくるみ割り人形を配置する。人形は障害物として当たり判定を持ち、サバイバーは背後または側面からゼンマイの鍵を外して解除できる。','ストック最大2。補充クールタイム14秒。マップ最大5体。解除操作1.2秒で即消滅。'],['一斉行進','存在感1で解放。配置済みの全人形が最も近いサバイバーまたは追跡対象へ向けて直線突撃する。','クールタイム18秒。突撃距離約5〜6キャラクター単位。最初に接触したサバイバーに0.5ダメージと短いノックバック。壁に当たると停止。'],['王妃の転位','存在感2で解放。選択した人形と王妃自身の位置を完全に交換する。人形は王妃がいた場所へ移動し、王妃は人形がいた場所へ移動する。','クールタイム22秒。演出0.5秒。転位後2秒間、王妃の移動速度+15%・通常攻撃リーチ延長。']]},
  
-  {type:'hunter',name:'✚ ナース',subtitle:'高速連続ブリンクと鎮静剤で追跡を続けるハンター',story:'療養棟の夜勤を続けていたナースは、患者の記録に存在しない処置時刻が増えていることに気づいた。霧の研究施設で起きた事故の夜、彼女は誰もいない廊下の先に、ほんの一瞬だけ別の場所へ続く扉を見た。その扉を越えるたび、彼女の姿は霧に溶け、目の前にいたはずの患者の魂だけが取り残されていた。彼女はその力を恐れながらも、失われた記録の続きを探すため、ブリンクと鎮静剤を手に取り、霧の中へ戻っていく。',profile:['役割：高速接近・追跡・能力封じ','得意：連続ブリンク／遠距離の鎮静剤／魂への干渉','購入価格：🧩 手掛かり4,508個','通常攻撃：射程76／正面扇形約65.5°／1ダメージ','攻撃準備：0.20秒／通常硬直2.70秒','ブリンク：最大チャージ2.8秒／初期2回・存在感2で3回','ブリンク命中：0.5ダメージ／連続使用猶予1.5秒','ブリンク攻撃：終了後1秒以内／1.5ダメージ／命中時硬直3.2秒'],passive:'高速移動で壁や障害物を通過するブリンクを使い、移動経路上のサバイバーへ接触ダメージを与える。連続使用の猶予が終わると、使用回数に応じた硬直が発生する。',skills:[['緊急ブリンク','ボタンを押し続けてチャージし、離すと向いている方向へ高速移動する。移動中は壁や障害物を通過し、経路上のサバイバーに接触すると0.5ダメージを与える。','最大チャージ2.8秒。初期2回、存在感2で3回。クールタイム7秒。1回のブリンクにつき同じサバイバーへの接触ダメージは1回。'],['ブリンク攻撃','ブリンク終了後1秒以内に通常攻撃すると、ブリンク攻撃へ変化する。','ダメージ：1.5。命中時硬直：3.2秒。'],['連続ブリンクの反動','連続使用猶予1.5秒以内に再使用すると連続ブリンクとなる。連続使用が終わると、回数に応じて硬直する。','1回：1.4秒。2回：1.9秒。3回：2.3秒。'],['鎮静剤','前方へ投射し、命中したサバイバーへ0.5ダメージと減速を与える。魂に命中した場合は本体へ引き戻す。','射程456。所持3本。投射間隔4秒。1本ずつ12秒で補充。減速1.5秒。'],['強心剤','存在感1で解放。一定時間、ナース自身の移動速度と攻撃後の回復を強化する。','持続12秒。クールタイム22秒。'],['麻酔の霧','存在感1で解放。前方へ霧を発生させ、範囲内のサバイバーを減速させる。','持続8秒。半径128。クールタイム20秒。'],['静脈の鎖','存在感2で解放。負傷またはマーキング済みの近くのサバイバーのスキルを短時間封じる。','封印1.8秒。クールタイム24秒。']]},
+  {type:'hunter',name:'✚ ナース',subtitle:'高速連続ブリンクと鎮静剤で追跡を続けるハンター',story:'療養棟の夜勤を続けていたナースは、患者の記録に存在しない処置時刻が増えていることに気づいた。霧の研究施設で起きた事故の夜、彼女は誰もいない廊下の先に、ほんの一瞬だけ別の場所へ続く扉を見た。その扉を越えるたび、彼女の姿は霧に溶け、目の前にいたはずの患者の魂だけが取り残されていた。彼女はその力を恐れながらも、失われた記録の続きを探すため、ブリンクと鎮静剤を手に取り、霧の中へ戻っていく。',profile:['役割：高速接近・追跡・能力封じ','得意：連続ブリンク／遠距離の鎮静剤／魂への干渉','購入価格：🧩 手掛かり4,508個','通常攻撃：射程76／正面扇形約65.5°／1ダメージ','攻撃準備：0.20秒／通常硬直1.00秒／命中時硬直2.70秒','ブリンク：最大チャージ2.8秒／初期2回・存在感2で3回','ブリンク命中：0.5ダメージ／連続使用猶予1.5秒','ブリンク攻撃：ブリンク終了後1秒以内／1.5ダメージ／命中時硬直3.2秒','鎮静剤：最大3発／0.5ダメージ／射程456 units','強心剤：存在感1／持続12秒'],passive:'ブリンク中は高速で連続移動し、壁や障害物を通過する。移動経路上のサバイバーに0.5ダメージを与える。鎮静剤は直線上の対象に命中し、負傷を与えて移動を鈍らせる。魂に命中した場合は魂を本体へ戻す。',skills:[['緊急ブリンク','最大2.8秒チャージして向いている方向へ高速で連続移動する。移動中は壁や障害物を通過し、移動経路上のサバイバーに0.5ダメージを与える。同じ対象への命中判定は1回のブリンクにつき1回。','初期2回／存在感2で3回。最大チャージ2.8秒。連続使用猶予1.5秒。連続使用終了後、使用回数に応じてスタン1.4／1.9／2.3秒を1回だけ適用。ブリンク終了後1秒以内に攻撃するとブリンク攻撃（1.5ダメージ／命中時硬直3.2秒）。全使用後クールタイム7秒。移動速度900 units/s。'],['鎮静剤','向いている方向へシグナル弾を発射する。通常状態のサバイバーに命中すると0.5ダメージと1.5秒の減速を与える。魂に命中すると魂を本体へ戻し、本体位置を2.5秒間表示する。','最大3発。射程456 units。弾速560 units/s。発射間隔4秒。1発ごとに12秒で補充。'],['強心剤（存在感1）','自身の移動速度と攻撃後の復帰を強化する。効果中は青白いオーラが発生し、強化状態が視覚的に分かる。移動速度が上昇し、通常攻撃後の硬直を短縮する。','移動速度+15%／持続時間12秒／クールタイム22秒。攻撃後硬直を8%短縮。'],['麻酔の霧（存在感1）','前方に霧を発生させ、範囲内のサバイバーの移動を鈍らせる。','範囲半径128 units／持続8秒／移動速度-15%／クールタイム20秒。'],['静脈の鎖（存在感2）','負傷または鎮静剤の痕跡があるサバイバーを対象に、短時間スキルを封じる。','対象範囲320 units／封印1.8秒／クールタイム24秒。']]}
  ];
  const grid=overlay.querySelector('#sh-encyclopedia-grid');
  function render(filter){
@@ -5085,13 +5085,14 @@ window.soulHuntTeamState={
     '👻 いたこ':['通常移動：'+sb.baseMove+' units/s','魂移動：'+sb.soulMove+' units/s','解読：通常速度（100%まで約'+sec(sb.decodeRate.itako)+'秒）','魂力：移動中 毎秒'+sb.soulDrainPerSecond+'消費'],
     '🎲 ギャンブラー':['通常移動：'+sb.baseMove+' units/s','成功強化：1段階ごと+'+(sb.gamblerStackMove*100)+'%（最大'+sb.gamblerMaxStacks+'段階・最大+'+(sb.gamblerStackMove*sb.gamblerMaxStacks*100)+'%）','失敗中：移動速度-'+((1-sb.gamblerFailureMove)*100)+'%','解読：通常速度（約'+sec(sb.decodeRate.gambler)+'秒）'],
     '🩺 医師':['通常移動：'+(sb.baseMove*sb.doctorMove)+' units/s（-'+((1-sb.doctorMove)*100)+'%）','解読：+'+((sb.decodeRate.doctor-1)*100)+'%（100%まで約'+sec(sb.decodeRate.doctor)+'秒）','鎮静剤：最大4回・各0.5 HP回復'],
-    '傭兵':['通常移動：'+sb.baseMove+' units/s','被弾後：+'+((sb.mercenaryHitMove-1)*100)+'%（'+sb.mercenaryHitSeconds+'秒）','解読：-'+((1-sb.decodeRate.mercenary)*100)+'%（100%まで約'+sec(sb.decodeRate.mercenary)+'秒）','肘当て：1試合'+sb.mercenaryElbowCharges+'回'],
+    '🛡️ 傭兵':['通常移動：'+sb.baseMove+' units/s','被弾後：+'+((sb.mercenaryHitMove-1)*100)+'%（'+sb.mercenaryHitSeconds+'秒）','解読：-'+((1-sb.decodeRate.mercenary)*100)+'%（100%まで約'+sec(sb.decodeRate.mercenary)+'秒）','肘当て：1試合'+sb.mercenaryElbowCharges+'回'],
     '🧭 旅人':['通常移動：'+sb.baseMove+' units/s','ハンター接近時：移動速度+5%','被弾後：移動速度+17%（2秒）','チェイス強化：15秒ごと+3%、最大+15%','解読：チェイス強化に応じ最大+15%'],
     '🕯️ 灯守（ともり）':['通常移動：'+sb.baseMove+' units/s','味方移動速度：+10%（15秒）','味方解読速度：+10%（30秒）','補助クールタイム：40秒'],
     '🎩 マジシャン':['通常移動：'+sb.baseMove+' units/s','解読：-8%（100%まで約'+sec(.92)+'秒）','ステッキ：1試合3回','ワープ後：透明化2秒・移動速度+15%','クールタイム：10秒'],
     '🔮 集め人':['通常移動：'+sb.baseMove+' units/s','収集：最大10個','収集1個ごと：解読速度+2%（最大+20%）','進捗50%以上：追加解読速度+10%','魂状態でも解読を継続'],
     '🏉 オフェンス':['通常移動：'+sb.baseMove+' units/s','タックル移動：260 units/s・ボールがなくなるまで継続','ボール消費：毎秒9%','再使用クールタイム：5秒','解読：-20%（100%まで約'+sec(.8)+'秒）'],
-    '🌾 農家（サイラス・ヘイル）':['通常移動：'+sb.baseMove+' units/s（移動速度補正なし）','棘の種：最大3個','棘の蔓の効果範囲：半径3.5m（直径7m）','播種クールタイム：10秒／補充：30秒ごとに1個','蔓の成長：8秒／赤い花の開花：20秒','ハンター減速：20%・1.2秒／開花時ノイズ：1.5秒','味方移動速度：+8%・1秒','板操作：+10%／板スタン：+0.2秒','窓乗り越え：-10%／解読：-10%']
+    '🌾 農家（サイラス・ヘイル）':['通常移動：'+sb.baseMove+' units/s（移動速度補正なし）','棘の種：最大3個','棘の蔓の効果範囲：半径3.5m（直径7m）','播種クールタイム：10秒／補充：30秒ごとに1個','蔓の成長：8秒／赤い花の開花：20秒','ハンター減速：20%・1.2秒／開花時ノイズ：1.5秒','味方移動速度：+8%・1秒','板操作：+10%／板スタン：+0.2秒','窓乗り越え：-10%／解読：-10%'],
+    '⚡ ドパガキ（ノア・ショート）':['通常移動：'+sb.baseMove+' units/s','通常解読：+'+((sb.decodeRate.dopagagi-1)*100)+'%（100%まで約'+sec(sb.decodeRate.dopagagi)+'秒）','エナジー小瓶：追加解読+45%・12秒／最大3回','オーバードライブ：追加解読+90%・3秒／クールタイム28秒','魂の覗き見：魂化中にハンターの方角を5秒表示／クールタイム25秒','解読チェック免除','条件付き低下：負傷・チェア付近・ハンター接近中は解読+10%まで低下','板・窓操作速度-15%／救助時間+20%','魂が暗号機に接近中は本体の解読速度-10%']
    }[c.name]||[]):({
     '🟣 四魂師 フラバルー':['通常移動：'+hb.baseMove+' units/s','強化移動：'+hb.boostMove+' units/s','通常攻撃：射程'+hb.flabRange+'／正面扇形 約'+hb.flabFullAngle.toFixed(1)+'°','至近距離：'+hb.closeAttackRadius+'以内は向きに関係なく命中判定','攻撃準備：'+hb.flabWindup.toFixed(2)+'秒／攻撃後硬直：'+hb.recovery.toFixed(2)+'秒'],
     '🌸 魂葬師 アイヴィ':['通常移動：'+hb.baseMove+' units/s','強化移動：'+hb.boostMove+' units/s','魂移動：'+hb.soulMove+' units/s（強化時'+hb.soulBoostMove+'）','通常攻撃：射程'+hb.ivyRange+'／正面扇形 約'+hb.ivyFullAngle.toFixed(1)+'°','至近距離：'+hb.closeAttackRadius+'以内は向きに関係なく命中判定','攻撃準備：'+hb.ivyWindup.toFixed(2)+'秒／通常硬直'+hb.recovery.toFixed(2)+'秒・命中時'+hb.ivyHitRecovery.toFixed(2)+'秒']
@@ -5104,7 +5105,7 @@ window.soulHuntTeamState={
    if(c.type==='survivor'&&!stats.some(t=>t.startsWith('通常移動：')))stats.unshift('通常移動：'+sb.baseMove+' units/s（移動速度補正なし）');
    stats.forEach(t=>{const b=document.createElement('span');b.className='sh-stat';b.textContent=t;el.appendChild(b);});
    const pas=document.createElement('p');pas.innerHTML='<b>特性：</b>'+c.passive;el.appendChild(pas);
-   const skillHead=document.createElement('div');skillHead.className='sh-section';skillHead.textContent='Ⅲ　能力詳細・数値データ';el.appendChild(skillHead);
+   const skillHead=document.createElement('div');skillHead.className='sh-section';skillHead.textContent='Ⅳ　能力詳細・数値データ';el.appendChild(skillHead);
    c.skills.forEach((a,i)=>{const box=document.createElement('div');box.className='sh-skill';const b=document.createElement('b');b.textContent=(i+1)+'. '+a[0];const p=document.createElement('p');p.textContent=a[1];const stat=document.createElement('p');stat.textContent='数値・条件：'+a[2];box.append(b,p,stat);el.appendChild(box);});
    grid.appendChild(el);
   });
