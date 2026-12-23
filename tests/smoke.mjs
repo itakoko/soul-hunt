@@ -15,7 +15,7 @@ async function checkHomeCharacterShop() {
   })));
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-menu-shop:not([disabled])");
-  await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
+  await page.waitForSelector("#sh-menu-demo");
   await page.waitForSelector("#sh-menu-beginner-quests");
   await page.click("#sh-menu-beginner-quests");
   await page.waitForSelector("#sh-beginner-quests", { state: "visible" });
@@ -261,11 +261,11 @@ async function checkNewCharacterRuntime(id) {
   await page.route("https://esm.sh/**", route => route.abort());
   await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
   await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
-  await page.addInitScript(ownedId => localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
+  await page.addInitScript(ownedId => { window.__SH_TEST_SERVER__ = true; localStorage.setItem("soulHunt.playerAccount.v1", JSON.stringify({
     id: "runtime-" + ownedId, clues: 0,
     owned: ["traveler", "helper", "magician", "collector", "offense"],
     claimed: ["survivor_launch_20261210"]
-  })), id);
+  })); }, id);
   await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
   await page.waitForSelector("#sh-clue-gift");
   await page.waitForFunction(() => !document.getElementById("sh-clue-gift")?.textContent.includes("確認中"));
