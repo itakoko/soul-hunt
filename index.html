@@ -7097,3 +7097,60 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
  window.__shCloseDecodeCheck=hide;
 })();
 </script>
+
+<script id="soul-hunt-unowned-character-guard-v1">
+(function(){
+ 'use strict';
+ if(window.__shUnownedCharacterGuardV1)return;
+ window.__shUnownedCharacterGuardV1=true;
+ const MESSAGE='このキャラクターは所持していません。使用するには購入してください。';
+ function notify(message=MESSAGE){
+  const node=document.getElementById('msg');
+  if(node){
+   node.textContent=message;
+   node.style.display='block';
+   node.style.zIndex='10000';
+   node.style.background='rgba(8,12,22,.96)';
+   node.style.border='1px solid #e7bd72';
+   node.style.color='#ffe6ae';
+   node.style.padding='12px 18px';
+   node.style.maxWidth='min(88vw,520px)';
+   node.style.textAlign='center';
+  }
+  if(typeof window.say==='function')window.say(message);
+ }
+ const original=window.startMatch;
+ if(typeof original!=='function'||original.__shUnownedCharacterGuardWrapped)return;
+ const guarded=function(hunterId){
+  // テストサーバーは全キャラクター解放済みのため購入確認を行わない。
+  if(window.__SH_TEST_SERVER__===true)return original.apply(this,arguments);
+  if(window.__shBeginnerOwnershipReady!==true){
+   notify(window.__shBeginnerOwnershipError
+    ?'所持キャラクター情報を確認できませんでした。通信を確認して再読み込みしてください。'
+    :'所持キャラクター情報を確認中です。読み込み完了後にもう一度お試しください。');
+   return false;
+  }
+  let id,owned;
+  if(playerRole==='hunter'){
+   id=['flab','ivy','idora','marie','nurse'].includes(hunterId)?hunterId:hunterVisual;
+   owned=window.__shBeginnerOwnedHunters;
+  }else if(playerRole==='survivor'){
+   id=survivorVisual;
+   owned=window.__shBeginnerOwnedSurvivors;
+  }else{
+   return original.apply(this,arguments);
+  }
+  if(!Array.isArray(owned)||!id){
+   notify('所持キャラクター情報を確認できませんでした。通信を確認して再読み込みしてください。');
+   return false;
+  }
+  if(!owned.includes(id)){
+   notify();
+   return false;
+  }
+  return original.apply(this,arguments);
+ };
+ guarded.__shUnownedCharacterGuardWrapped=true;
+ window.startMatch=guarded;
+})();
+</script>
