@@ -141,5 +141,31 @@
   if(dist(actor,waypoint)<24)state._shHumanWaypoint=null;
  }
  root.aiMoveSmart=wrappedMove;
+ function chooseFleeTarget(actor,hunter,side){
+  if(!actor||!hunter||!Number.isFinite(actor.x)||!Number.isFinite(actor.y)||!Number.isFinite(hunter.x)||!Number.isFinite(hunter.y))return null;
+  let dx=actor.x-hunter.x,dy=actor.y-hunter.y,len=Math.hypot(dx,dy);
+  if(len<1){const seed=String(actor.id||'ai').split('').reduce((n,ch)=>n+ch.charCodeAt(0),0);const angle=(seed%8)*Math.PI/4;dx=Math.cos(angle);dy=Math.sin(angle);len=1;}
+  const heading=Math.atan2(dy/len,dx/len),preferredSide=Number(side)<0?-1:1;
+  const offsets=[0,preferredSide*.38,-preferredSide*.38,preferredSide*.78,-preferredSide*.78,preferredSide*1.18,-preferredSide*1.18,preferredSide*1.55,-preferredSide*1.55,preferredSide*2.05,-preferredSide*2.05,preferredSide*2.55,-preferredSide*2.55];
+  let best=null,bestScore=Infinity;
+  for(const offset of offsets){
+   const angle=heading+offset,radius=310;
+   const p={x:clamp(actor.x+Math.cos(angle)*radius,28,root.M.w-28),y:clamp(actor.y+Math.sin(angle)*radius,28,root.M.h-28)};
+   if(blocked(p.x,p.y,actor)||!clearLine(actor,p,actor))continue;
+   const room=clearance(p,actor),separation=dist(p,hunter);
+   const edge=Math.min(p.x,p.y,root.M.w-p.x,root.M.h-p.y);
+   const cornerPenalty=Math.max(0,105-edge)*2.2;
+   const turn=Math.abs(offset);
+   const score=-separation*.72-room*17+turn*13+cornerPenalty;
+   if(score<bestScore){bestScore=score;best=p;}
+  }
+  return best;
+ }
+ // Rescue commitment is an explicit team objective. A nearby camping hunter is not
+ // by itself a reason to abandon the chair; only an active attack wind-up triggers
+ // a short dodge before the AI resumes its assigned rescue.
+ root.__shShouldCommitRescue=(hasTarget,targetDistance,hunterAttack)=>!!hasTarget&&Number.isFinite(Number(targetDistance))&&Number(targetDistance)<520&&!(Number(hunterAttack)>0);
+ root.__shRescueStopDistance=108;
+ root.__shChooseFleeTarget=chooseFleeTarget; // tryRescue accepts <120; keep a 12px margin to avoid the old 120-125 dead zone.
  root.__shAIHumanization={version:1,baseMoveInstalled:true,stats:()=>({version:1,active:!!root.__shAIHumanizationV1})};
 })(window);
