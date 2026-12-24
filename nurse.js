@@ -22,7 +22,7 @@
   blinkAttackUntil:0,blinkStunUntil:0,
   ampules:3,ampuleCd:0,ampuleRecoveries:[],projectiles:[],
   adrenalineCd:0,adrenalineUntil:0,mistCd:0,mists:[],
-  silenceCd:0,aiBlinkCharging:false,aiBlinkCharge:0,aiBlinkDx:1,aiBlinkDy:0,
+  silenceCd:0,aiBlinkCharging:false,aiBlinkCharge:0,aiBlinkDx:1,aiBlinkDy:0,aiBlinkDesiredCharge:1,aiBlinkTargetId:null,aiBlinkSample:null,
   hitMarks:Object.create(null),lastAim:{x:1,y:0},attackRecoveryApplied:false
  });
  const bridge=()=>root.__SH_NURSE_BRIDGE__||null;
@@ -238,9 +238,10 @@
   if(n.aiBlinkCharging){
    n.aiBlinkCharge=Math.min(CONFIG.blinkChargeSeconds,n.aiBlinkCharge+step);
    // Keep the fully charged AI blink queued until temporary attack/stun lock clears.
-   if(n.aiBlinkCharge>=CONFIG.blinkChargeSeconds&&!(Number(h.stun)>0)){
+   const desired=CONFIG.blinkChargeSeconds*clamp(Number(n.aiBlinkDesiredCharge)||1,.12,1);
+   if(n.aiBlinkCharge>=desired&&!(Number(h.stun)>0)){
     const dx=n.aiBlinkDx,dy=n.aiBlinkDy;
-    if(blinkTo(dx,dy,1)){n.aiBlinkCharging=false;n.aiBlinkCharge=0;}
+    if(blinkTo(dx,dy,clamp(Number(n.aiBlinkDesiredCharge)||1,.12,1))){n.aiBlinkCharging=false;n.aiBlinkCharge=0;n.aiBlinkDesiredCharge=1;n.aiBlinkTargetId=null;n.aiBlinkSample=null;}
    }
   }
   n.ampuleRecoveries=n.ampuleRecoveries.map(v=>v-step);
@@ -264,6 +265,27 @@
   if(!attack||attack.phase==='idle')n.attackRecoveryApplied=false;
   if(typeof controls==='function')controls();
  }
+ function predictAIBlinkAim(h,target,velocity={x:0,y:0},leadSeconds=0){
+  const vx=clamp(Number(velocity.x)||0,-600,600),vy=clamp(Number(velocity.y)||0,-600,600);
+  const predicted={x:target.x+vx*Math.max(0,leadSeconds),y:target.y+vy*Math.max(0,leadSeconds)};
+  const dx=predicted.x-h.x,dy=predicted.y-h.y,length=Math.hypot(dx,dy)||1;
+  return {x:dx/length,y:dy/length,predicted,distance:length};
+ }
+ function updateAIBlinkAim(n,h,target){
+  const point=target.soul?{x:target.sx,y:target.sy}:{x:target.x,y:target.y};
+  const id=String(target.id??'target'),stamp=now(),previous=n.aiBlinkSample;
+  let velocity={x:0,y:0};
+  if(previous&&previous.id===id&&stamp>previous.at){
+   const elapsed=Math.max(.05,(stamp-previous.at)/1000);
+   velocity={x:clamp((point.x-previous.x)/elapsed,-600,600),y:clamp((point.y-previous.y)/elapsed,-600,600)};
+  }
+  n.aiBlinkSample={id,x:point.x,y:point.y,at:stamp};
+  const remaining=Math.max(0,CONFIG.blinkChargeSeconds*(Number(n.aiBlinkDesiredCharge)||1)-(Number(n.aiBlinkCharge)||0));
+  const distance=Math.hypot(point.x-h.x,point.y-h.y),dashTime=clamp(distance/900,0,.36);
+  const aim=predictAIBlinkAim(h,point,velocity,remaining+dashTime);
+  n.aiBlinkDx=aim.x;n.aiBlinkDy=aim.y;n.aiBlinkPredictedTarget=aim.predicted;
+  return aim;
+ }
  function aiDecision({context}){
   const b=bridge(),n=state();if(!b||!n||!active()||human())return;
   const {target,a,carrying=false}=context;
@@ -271,15 +293,16 @@
   const h=b.hunter(),point=target.soul?{x:target.sx,y:target.sy}:target;
   const dx=point.x-h.x,dy=point.y-h.y,distance=Math.hypot(dx,dy);
   if(n.aiBlinkCharging){
-   const l=Math.hypot(dx,dy)||1;n.aiBlinkDx=dx/l;n.aiBlinkDy=dy/l;
+   updateAIBlinkAim(n,h,target);
    context.handled=true;return;
   }
   if(carrying){
    // While carrying a survivor, use blink as a route accelerator toward the
    // selected empty chair. The core movement controller pauses only during dash.
    if(n.blinkCharges>0&&n.blinkCd<=0&&a.skillCD<=0&&distance>175){
-    const l=Math.hypot(dx,dy)||1;n.aiBlinkDx=dx/l;n.aiBlinkDy=dy/l;
-    n.aiBlinkCharging=true;n.aiBlinkCharge=0;a.skillCD=.35;
+    n.aiBlinkDesiredCharge=clamp((distance-105)/195,.12,1);
+    n.aiBlinkCharge=0;n.aiBlinkTargetId=String(target.id??'chair');n.aiBlinkSample=null;
+    updateAIBlinkAim(n,h,target);n.aiBlinkCharging=true;a.skillCD=.35;
     context.handled=true;return;
    }
    return;
@@ -298,8 +321,9 @@
   // Also allow a shorter-distance intercept when a survivor approaches a chaired ally.
   if(n.blinkCharges>0&&n.blinkCd<=0&&a.skillCD<=0&&
      (distance>175||(rescueThreat&&distance>90))){
-   const l=Math.hypot(dx,dy)||1;n.aiBlinkDx=dx/l;n.aiBlinkDy=dy/l;
-   n.aiBlinkCharging=true;n.aiBlinkCharge=0;a.skillCD=.35;
+   n.aiBlinkDesiredCharge=clamp((distance-105)/195,.12,1);
+   n.aiBlinkCharge=0;n.aiBlinkTargetId=String(target.id??'target');n.aiBlinkSample=null;
+   updateAIBlinkAim(n,h,target);n.aiBlinkCharging=true;a.skillCD=.35;
    context.handled=true;return;
   }
   if(n.ampules>0&&n.ampuleCd<=0&&distance<=CONFIG.ampuleRange){
@@ -541,5 +565,5 @@
   if(root.document.readyState==='loading')root.document.addEventListener('DOMContentLoaded',boot,{once:true});
   else boot();
  }else register();
- root.SoulHuntNurse=Object.freeze({CONFIG,getState:state,blinkTo,startBlink,cancelBlink,releaseBlink,fireAmpule,useAdrenaline,castMist,silence,update,aiDecision,aiCombat});
+ root.SoulHuntNurse=Object.freeze({CONFIG,getState:state,blinkTo,startBlink,cancelBlink,releaseBlink,fireAmpule,useAdrenaline,castMist,silence,update,aiDecision,aiCombat,predictAIBlinkAim});
 })(window);
