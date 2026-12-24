@@ -7,6 +7,7 @@ on:
     paths:
       - "index.html"
       - "ai-accounts.js"
+      - "ai-humanization-v1.js"
       - "beginner-quests.js"
       - "character-runtime.js"
       - "survivor-skill-handlers.js"
@@ -42,6 +43,8 @@ jobs:
           node-version: "22"
       - name: Validate inline JavaScript and personality contracts
         run: python3 scripts/validate-inline-scripts.py
+      - name: Run AI navigation fallback regression tests
+        run: node --test tests/ai-navigation-fallback.test.mjs
       - name: Run Nurse production regression tests
         run: node --test tests/nurse-integration.test.mjs
       - name: Run Nurse recovery and encyclopedia regression tests
