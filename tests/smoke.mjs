@@ -22,7 +22,7 @@ async function checkHomeCharacterShop() {
   const beginnerQuestCount = await page.locator("#sh-bq-list .sh-bq-item").count();
   if (beginnerQuestCount !== 6) throw new Error("Beginner quest screen should show six quests, got " + beginnerQuestCount);
   const ticketChoices = await page.locator("#sh-bq-character option").evaluateAll(options => options.map(option => option.value).filter(Boolean));
-  if (ticketChoices.length !== 10 || !ticketChoices.includes("dopagagi") || !ticketChoices.includes("idora") || !ticketChoices.includes("marie") || !ticketChoices.includes("nurse")) {
+  if (ticketChoices.length !== 11 || !ticketChoices.includes("dopagagi") || !ticketChoices.includes("idora") || !ticketChoices.includes("marie") || !ticketChoices.includes("nurse")) {
     throw new Error("Ticket selector should list all unowned implemented characters, including Dopagagi and Idora: " + JSON.stringify(ticketChoices));
   }
   await page.click("#sh-bq-back");
@@ -34,7 +34,7 @@ async function checkHomeCharacterShop() {
   const shopWallet = await page.locator("#sh-shop-wallet").textContent();
   if (shopWallet !== "🧩 所持手掛かり：3,508") throw new Error("Shop clue wallet label/balance mismatch: " + shopWallet);
   const count = await page.locator("#sh-shop-grid .sh-shop-card").count();
-  if (count !== 11) throw new Error("Home shop should show all 11 survivors, got " + count);
+  if (count !== 12) throw new Error("Home shop should show all 12 survivors, got " + count);
   if (!(await page.locator('[data-sh-shop-action="dopagagi"]').count())) throw new Error("Dopagagi should be listed in the home shop");
   await page.locator('[data-sh-shop-action="gambler"]').click();
   await page.waitForFunction(() => localStorage.getItem("soulHunt.equippedSurvivor.v1") === "gambler");
