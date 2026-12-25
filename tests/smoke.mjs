@@ -615,6 +615,12 @@ async function checkIdoraMatchIntegration() {
         beforeAttack.soulButtonDisplay === "none" || !beforeAttack.returnButtonExists || !beforeAttack.gaugeVisible) {
       throw new Error("Idora follower attack/soul controls are not usable: " + JSON.stringify(beforeAttack));
     }
+    await page.evaluate(() => {
+      const api=window.__SH_IDORA_INTEGRATION__(), state=api.getState();
+      const actor=window.SoulHuntIdora.actorById(state,state.controlledId);
+      const dx=S.x-actor.x,dy=S.y-actor.y,length=Math.hypot(dx,dy)||1;
+      actor.dirX=dx/length;actor.dirY=dy/length;
+    });
     await page.locator("#hAttack").click();
     // Wait for the game simulation to advance through the deliberate wind-up.
     // A fixed wall-clock sleep can be shorter than 0.22 simulation seconds on a
