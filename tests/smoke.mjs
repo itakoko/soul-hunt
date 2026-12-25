@@ -22,7 +22,7 @@ async function checkHomeCharacterShop() {
   const beginnerQuestCount = await page.locator("#sh-bq-list .sh-bq-item").count();
   if (beginnerQuestCount !== 6) throw new Error("Beginner quest screen should show six quests, got " + beginnerQuestCount);
   const ticketChoices = await page.locator("#sh-bq-character option").evaluateAll(options => options.map(option => option.value).filter(Boolean));
-  if (ticketChoices.length !== 10 || !ticketChoices.includes("dopagagi") || !ticketChoices.includes("idora") || !ticketChoices.includes("marie") || !ticketChoices.includes("nurse")) {
+  if (ticketChoices.length !== 11 || !ticketChoices.includes("dopagagi") || !ticketChoices.includes("idora") || !ticketChoices.includes("marie") || !ticketChoices.includes("nurse")) {
     throw new Error("Ticket selector should list all unowned implemented characters, including Dopagagi and Idora: " + JSON.stringify(ticketChoices));
   }
   await page.click("#sh-bq-back");
@@ -34,7 +34,7 @@ async function checkHomeCharacterShop() {
   const shopWallet = await page.locator("#sh-shop-wallet").textContent();
   if (shopWallet !== "🧩 所持手掛かり：3,508") throw new Error("Shop clue wallet label/balance mismatch: " + shopWallet);
   const count = await page.locator("#sh-shop-grid .sh-shop-card").count();
-  if (count !== 11) throw new Error("Home shop should show all 11 survivors, got " + count);
+  if (count !== 12) throw new Error("Home shop should show all 12 survivors, got " + count);
   if (!(await page.locator('[data-sh-shop-action="dopagagi"]').count())) throw new Error("Dopagagi should be listed in the home shop");
   await page.locator('[data-sh-shop-action="gambler"]').click();
   await page.waitForFunction(() => localStorage.getItem("soulHunt.equippedSurvivor.v1") === "gambler");
@@ -224,18 +224,18 @@ async function checkNewSurvivors() {
     aiCount: window.SoulHuntAIAccounts?.accounts?.length || 0,
     aiPurchased: (window.SoulHuntAIAccounts?.accounts || []).every(account => {
       const owned = account.inventory?.characters?.survivor || [];
-      return ["traveler","helper","magician","collector","offense","farmer","dopagagi"].some(id => owned.includes(id)) &&
-        ["traveler","helper","magician","collector","offense","farmer","dopagagi"].includes(account.equipped?.survivorCharacter) &&
+      return ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].some(id => owned.includes(id)) &&
+        ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].includes(account.equipped?.survivorCharacter) &&
         owned.includes(account.equipped.survivorCharacter);
     }),
     activeAiEquipped: (window.SoulHuntAIAccounts?.getActive?.() || [])
       .filter(item => item.role === "survivor")
-      .every(item => ["traveler","helper","magician","collector","offense","farmer","dopagagi"].includes(item.entity?.role) &&
+      .every(item => ["itako","gambler","doctor","mercenary","traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].includes(item.entity?.role) &&
         (item.account.inventory?.characters?.survivor || []).includes(item.entity.role)),
     invalidAiAccounts: (window.SoulHuntAIAccounts?.accounts || []).filter(account => {
       const owned = account.inventory?.characters?.survivor || [];
-      return !["traveler","helper","magician","collector","offense","farmer","dopagagi"].some(id => owned.includes(id)) ||
-        !["traveler","helper","magician","collector","offense","farmer","dopagagi"].includes(account.equipped?.survivorCharacter) ||
+      return !["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].some(id => owned.includes(id)) ||
+        !["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].includes(account.equipped?.survivorCharacter) ||
         !owned.includes(account.equipped?.survivorCharacter);
     }).slice(0, 8).map(account => ({
       id: account.id, clues: account.clueFragments, owned: account.inventory?.characters?.survivor,
@@ -590,12 +590,12 @@ async function checkIdoraMatchIntegration() {
         v.x = Math.max(40, M.w - 120 - index * 45);
         v.y = Math.max(40, M.h - 120 - index * 45);
       });
-      S.alive = true; S.escaped = false; S.down = false; S.hp = 2; S.hitInvuln = 0;
+      S.alive = true; S.escaped = false; S.down = false; S.hp = 2; S.hitInvuln = 0; S.role = 'doctor';
       // Make the hit assertion deterministic: this test targets follower attack wiring,
       // not the separate last-cipher one-hit shield or Tide Turner damage buffering.
       S._shWellEarnedShieldUntil = 0; S._shWellEarnedShieldSpent = true;
       S.tideTurnerUntil = 0; S.tideTurnerDamage = 0;
-      S.x = controlled.x + 30; S.y = controlled.y;
+      S.x = controlled.x + 5; S.y = controlled.y; S.ai = null; S._shPath = null; S._shPathTarget = null;
     });
     await page.waitForTimeout(120);
     const beforeAttack = await page.evaluate(() => {
@@ -615,6 +615,12 @@ async function checkIdoraMatchIntegration() {
         beforeAttack.soulButtonDisplay === "none" || !beforeAttack.returnButtonExists || !beforeAttack.gaugeVisible) {
       throw new Error("Idora follower attack/soul controls are not usable: " + JSON.stringify(beforeAttack));
     }
+    await page.evaluate(() => {
+      const api=window.__SH_IDORA_INTEGRATION__, state=api.getState();
+      const actor=window.SoulHuntIdora.actorById(state,state.controlledId);
+      const dx=S.x-actor.x,dy=S.y-actor.y,length=Math.hypot(dx,dy)||1;
+      actor.dirX=dx/length;actor.dirY=dy/length;
+    });
     await page.locator("#hAttack").click();
     // Wait for the game simulation to advance through the deliberate wind-up.
     // A fixed wall-clock sleep can be shorter than 0.22 simulation seconds on a
@@ -1181,7 +1187,7 @@ async function checkTrialAIHunterCharacterSync() {
         result.selected !== id || result.visual !== id || result.type !== id ||
         result.runtime !== id || result.accountCharacter !== id || !abilitiesReady ||
         ((id === "flab" || id === "ivy") && !result.aiAbilityTriggered) ||
-        !result.aiScriptVersion.includes("v=20261224-nurse-1")) {
+        !result.aiScriptVersion.includes("v=20261225-personality-selection-1")) {
       throw new Error("Trial AI hunter character/ability mismatch for " + id + ": " + JSON.stringify(result));
     }
     if (errors.length) throw new Error("Trial AI hunter browser errors for " + id + ": " + errors.join("; "));
