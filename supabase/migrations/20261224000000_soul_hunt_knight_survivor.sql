@@ -95,7 +95,7 @@ declare
   uid uuid := auth.uid();
   account_row public.soul_hunt_player_accounts%rowtype;
   survivor_ids constant text[] := array['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight'];
-  hunter_ids constant text[] := array['flab','ivy','idora'];
+  hunter_ids constant text[] := array['flab','ivy','idora','marie','nurse'];
 begin
   if uid is null then raise exception 'authentication required'; end if;
   if p_character_id is null or not (p_character_id = any(survivor_ids) or p_character_id = any(hunter_ids)) then
@@ -134,55 +134,5 @@ as $$ select private.redeem_soul_hunt_character_unlock_ticket(p_character_id); $
 revoke all on function public.redeem_soul_hunt_character_unlock_ticket(text) from public, anon;
 grant execute on function public.redeem_soul_hunt_character_unlock_ticket(text) to authenticated;
 
--- Ensure persistent AI accounts can purchase Knight with their normal clue balance.
-do $$
-declare
-  account_row record;
-  chars jsonb;
-begin
-  for account_row in select * from public.soul_hunt_ai_accounts order by id for update loop
-    chars := coalesce(account_row.inventory #> '{characters,survivor}', '[]'::jsonb);
-    if jsonb_typeof(chars) <> 'array' then chars := '[]'::jsonb; end if;
-    if not (chars @> '["knight"]'::jsonb) and coalesce(account_row.clue_fragments,0) >= 3508 then
-      update public.soul_hunt_ai_accounts
-      set clue_fragments=clue_fragments-3508,
-          clue_total_spent=coalesce(clue_total_spent,0)+3508,
-          inventory=jsonb_set(coalesce(inventory,'{}'::jsonb),'{characters}',
-            jsonb_set(coalesce(inventory->'characters','{}'::jsonb),'{survivor}',chars||'["knight"]'::jsonb,true),true),
-          history=coalesce(history,'[]'::jsonb)||jsonb_build_array(jsonb_build_object(
-            'event','survivor_character_purchase','character_id','knight','price',3508,
-            'event_id','ai_knight_purchase_20261224_'||account_row.id)),
-          updated_at=now()
-      where id=account_row.id;
-    end if;
-  end loop;
-end;
-$$;
-
-create or replace function private.sync_soul_hunt_ai_knight_purchase()
-returns trigger language plpgsql security definer set search_path = ''
-as $function$
-declare
-  chars jsonb;
-begin
-  chars:=coalesce(new.inventory #> '{characters,survivor}','[]'::jsonb);
-  if jsonb_typeof(chars)<>'array' then chars:='[]'::jsonb; end if;
-  if not (chars @> '["knight"]'::jsonb) and coalesce(new.clue_fragments,0)>=3508 then
-    update public.soul_hunt_ai_accounts
-    set clue_fragments=clue_fragments-3508,
-        clue_total_spent=coalesce(clue_total_spent,0)+3508,
-        inventory=jsonb_set(coalesce(inventory,'{}'::jsonb),'{characters}',
-          jsonb_set(coalesce(inventory->'characters','{}'::jsonb),'{survivor}',chars||'["knight"]'::jsonb,true),true),
-        history=coalesce(history,'[]'::jsonb)||jsonb_build_array(jsonb_build_object(
-          'event','survivor_character_purchase','character_id','knight','price',3508,
-          'event_id','ai_knight_match_purchase_'||new.id||'_'||coalesce(new.stats->>'matches','0'))),
-        updated_at=now()
-    where id=new.id;
-  end if;
-  return new;
-end;
-$function$;
-revoke all on function private.sync_soul_hunt_ai_knight_purchase() from public, anon, authenticated;
-drop trigger if exists soul_hunt_ai_knight_purchase_on_match on public.soul_hunt_ai_accounts;
-create trigger soul_hunt_ai_knight_purchase_on_match after update of stats on public.soul_hunt_ai_accounts
-for each row execute function private.sync_soul_hunt_ai_knight_purchase();
+-- AI character distribution and purchases are handled by ai-accounts.js.
+-- Do not mass-charge persistent AI accounts in a schema migration.
