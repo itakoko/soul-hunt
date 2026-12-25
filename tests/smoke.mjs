@@ -595,7 +595,7 @@ async function checkIdoraMatchIntegration() {
       // not the separate last-cipher one-hit shield or Tide Turner damage buffering.
       S._shWellEarnedShieldUntil = 0; S._shWellEarnedShieldSpent = true;
       S.tideTurnerUntil = 0; S.tideTurnerDamage = 0;
-      S.x = controlled.x + 30; S.y = controlled.y;
+      S.x = controlled.x + 5; S.y = controlled.y;
     });
     await page.waitForTimeout(120);
     const beforeAttack = await page.evaluate(() => {
