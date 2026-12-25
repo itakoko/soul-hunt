@@ -33,7 +33,7 @@
     allyRemovalSeconds: 7,
     maxGauge: 100,
     bodySpeed: 230,
-    followerSpeed: 165,
+    followerSpeed: 140,
     maxFollowers: 4,
     controlRangeBaseMeters: 43,
     controlRangePresence2Meters: 60,
