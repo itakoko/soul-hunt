@@ -79,14 +79,14 @@ test('Farmer Silas Hale is registered with isolated state and staged thorn-seed 
 });
 
 test('survivor win-rate rebalance uses 53-second ciphers and requested hunter speeds', () => {
-  assert.match(source, /survivor:\\{baseMove:116,decodeBaseSeconds:53,/);
-  assert.match(source, /hunter:\\{baseMove:145,boostMove:184,/);
+  assert.ok(source.includes('survivor:{baseMove:116,decodeBaseSeconds:53,'));
+  assert.ok(source.includes('hunter:{baseMove:145,boostMove:184,'));
   const idora = readFileSync(new URL('../idora.js', import.meta.url), 'utf8');
-  assert.match(idora, /bodySpeed: 230,/);
-  assert.match(idora, /followerSpeed: 140,/);
+  assert.ok(idora.includes('bodySpeed: 230,'));
+  assert.ok(idora.includes('followerSpeed: 140,'));
 });
 
 test('chair-front normal attacks add one second recovery but Nurse blink attacks are excluded', () => {
-  assert.match(source, /const chairFront=window\\.soulHuntTeamState\\?\\.getChairInAttack/);
-  assert.match(source, /if\\(chairFront&&!a\\.nurseBlinkAttack\\)\\{a\\.recovery\\+=1/);
+  assert.ok(source.includes('const chairFront=window.soulHuntTeamState?.getChairInAttack?.('));
+  assert.ok(source.includes('if(chairFront&&!a.nurseBlinkAttack){a.recovery+=1;'));
 });
