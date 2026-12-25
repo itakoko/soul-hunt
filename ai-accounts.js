@@ -19,10 +19,102 @@ function makeAccount(i,used){
 }
 function load(){let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}if(saved&&saved.version===VERSION&&Array.isArray(saved.accounts)&&saved.accounts.length===TOTAL){const ids=new Set(saved.accounts.map(a=>a.id)),names=new Set(saved.accounts.map(a=>a.name));if(ids.size===TOTAL&&names.size===TOTAL)return saved;}const used=new Set(),accounts=Array.from({length:TOTAL},(_,i)=>makeAccount(i,used)),data={version:VERSION,accounts,rotation:{survivor:0,hunter:0},lastMatch:null};try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}return data;}
 const newSurvivorChars=['traveler','helper','magician','collector','offense','farmer','dopagagi','knight'];
+const db=load();
+const CHARACTER_SPOTLIGHT_MS=14*24*60*60*1000;
+const survivorCharacterIds=[...chars,...newSurvivorChars];
+const hunterCharacterIds=[...hunters,'idora','marie','nurse'];
+const legacyCharacterIds=new Set(['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','flab','ivy','idora','marie','nurse']);
+db.characterReleaseAt=db.characterReleaseAt&&typeof db.characterReleaseAt==='object'?db.characterReleaseAt:{};
+for(const id of [...survivorCharacterIds,...hunterCharacterIds]){
+ if(!Number.isFinite(Number(db.characterReleaseAt[id])))db.characterReleaseAt[id]=legacyCharacterIds.has(id)?Date.UTC(2026,0,1):Date.now();
+}
+function registerCharacterRelease(id,at=Date.now()){if(!id)return false;db.characterReleaseAt[id]=Math.max(0,Number(at)||Date.now());save();return true;}
+function getCharacterSpotlight(id,now=Date.now()){const released=Number(db.characterReleaseAt[id])||0;if(!released)return 0;const age=Math.max(0,Number(now)-released);return Math.max(0,1-age/CHARACTER_SPOTLIGHT_MS);}
+const survivorFit={
+ itako:{skillUse:.25,teamwork:.2,adaptability:.15,mindGame:.1},
+ gambler:{boldness:.25,skillUse:.25,adaptability:.15,prediction:.1},
+ doctor:{teamwork:.35,rescueSense:.2,patience:.15},
+ mercenary:{rescueSense:.48,boldness:.16,teamwork:.12,caution:.08},
+ traveler:{routeSense:.3,adaptability:.25,boldness:.1,patience:.1},
+ helper:{teamwork:.42,rescueSense:.18,patience:.12},
+ magician:{mindGame:.32,adaptability:.22,routeSense:.12,skillUse:.1},
+ collector:{efficiency:.4,patience:.18,routeSense:.08},
+ offense:{boldness:.3,aggression:.2,skillUse:.12,teamwork:.08},
+ farmer:{routeSense:.28,caution:.16,adaptability:.18,patience:.08},
+ dopagagi:{efficiency:.48,patience:.18,routeSense:.08},
+ knight:{rescueSense:.3,boldness:.2,skillUse:.18,teamwork:.14,prediction:.08}
+};
+const hunterFit={
+ flab:{aggression:.34,boldness:.24,skillUse:.14},
+ ivy:{prediction:.28,adaptability:.22,patience:.18,skillUse:.12},
+ idora:{patience:.25,prediction:.25,skillUse:.2,mindGame:.12},
+ marie:{mindGame:.3,prediction:.22,patience:.2,adaptability:.12},
+ nurse:{skillUse:.3,aggression:.2,routeSense:.18,prediction:.12}
+};
+function weightedCharacterChoice(account,role,pool,used=new Set(),requested=null){
+ const traits=account?.traits||{},fitTable=role==='survivor'?survivorFit:hunterFit;
+ const weighted=pool.map(id=>{
+  const weights=fitTable[id]||{},entries=Object.entries(weights),sum=entries.reduce((n,[,w])=>n+w,0)||1;
+  const fit=entries.reduce((n,[key,w])=>n+(Math.max(0,Math.min(1,Number(traits[key])||0))*w),0)/sum;
+  const mastery=Math.max(0,Number(account?.mastery?.[role]?.[id])||0);
+  let weight=.42+fit*1.6+getCharacterSpotlight(id)*1.15+Math.min(.22,mastery*.01);
+  if(used.has(id))weight*=.38;
+  if(requested===id)weight+=.22;
+  return {id,weight:Math.max(.04,weight)};
+ });
+ const total=weighted.reduce((n,x)=>n+x.weight,0);let roll=rand()*total;
+ for(const item of weighted){roll-=item.weight;if(roll<=0)return item.id;}
+ return weighted[weighted.length-1]?.id||pool[0]||null;
+}
+function chooseSurvivorCharacter(a,used=new Set()){
+ const valid=new Set(survivorCharacterIds),owned=Array.from(new Set((a?.inventory?.characters?.survivor||[]).filter(id=>valid.has(id))));
+ const pool=owned.length?owned:chars.slice();
+ return weightedCharacterChoice(a,'survivor',pool,used);
+}
+db.accounts.forEach((a,i)=>{a.name=makeNick(i);a.inventory=a.inventory||{};a.inventory.characters=a.inventory.characters||{};const previous=Array.isArray(a.inventory.characters.survivor)?a.inventory.characters.survivor:[];const ownedNew=[...new Set(previous.filter(id=>newSurvivorChars.includes(id)))];a.inventory.characters.survivor=[...new Set([...chars,...ownedNew])];const previousHunters=Array.isArray(a.inventory.characters.hunter)?a.inventory.characters.hunter:[];a.inventory.characters.hunter=[...new Set([...hunters,...previousHunters.filter(id=>hunterCharacterIds.includes(id))])];a.equipped=a.equipped||{};a.clueFragments=Math.max(0,Number(a.clueFragments)||0);a.clueTotalEarned=Math.max(0,Number(a.clueTotalEarned)||0);a.clueTotalSpent=Math.max(0,Number(a.clueTotalSpent)||0);a.history=Array.isArray(a.history)?a.history:[];let chosen=ownedNew[0];if(!chosen){chosen=newSurvivorChars[i%newSurvivorChars.length];if(a.clueFragments<3508){a.clueFragments+=3508;a.clueTotalEarned+=3508;}a.clueFragments-=3508;a.clueTotalSpent+=3508;a.inventory.characters.survivor.push(chosen);a.history.push({event:'survivor_character_purchase',character_id:chosen,price:3508,event_id:'survivor_launch_20261210'});}if(!newSurvivorChars.includes(a.equipped.survivorCharacter)||!a.inventory.characters.survivor.includes(a.equipped.survivorCharacter))a.equipped.survivorCharacter=chosen;if(!hunterCharacterIds.includes(a.equipped.hunterCharacter)||!a.inventory.characters.hunter.includes(a.equipped.hunterCharacter))a.equipped.hunterCharacter=hunters[0];a.inventory.outfits=a.inventory.outfits||[];a.inventory.accessories=a.inventory.accessories||[];a.inventory.pets=a.inventory.pets||[];a.inventory.carryItems=a.inventory.carryItems||[];});
+const legacyLaunchCharacterIds=new Set(['traveler','helper','magician','collector','offense','farmer','dopagagi','knight','idora','marie','nurse']);
+db.aiCharacterDistribution=db.aiCharacterDistribution&&typeof db.aiCharacterDistribution==='object'?db.aiCharacterDistribution:{};
+function stableCharacterHash(value){let h=2166136261;for(const ch of String(value)){h^=ch.charCodeAt(0);h=Math.imul(h,16777619);}return h>>>0;}
+function distributeNewCharacterToAI(id,role){
+ const price=window.__SH_TEST_SERVER__===true?0:(role==='survivor'?3508:4508),offset=stableCharacterHash(id)%100;
+ db.accounts.forEach((a,i)=>{
+  if(((i*37+offset)%100)>=38)return;
+  a.inventory=a.inventory||{};a.inventory.characters=a.inventory.characters||{};
+  const list=a.inventory.characters[role]||(a.inventory.characters[role]=[]);
+  if(list.includes(id))return;
+  a.clueFragments=Math.max(0,Number(a.clueFragments)||0);a.clueTotalEarned=Math.max(0,Number(a.clueTotalEarned)||0);a.clueTotalSpent=Math.max(0,Number(a.clueTotalSpent)||0);
+  if(a.clueFragments<price){a.clueFragments+=price;a.clueTotalEarned+=price;}
+  a.clueFragments-=price;a.clueTotalSpent+=price;list.push(id);
+  a.history=Array.isArray(a.history)?a.history:[];
+  a.history.push({event:role+'_character_purchase',character_id:id,price,event_id:'ai_launch_'+role+'_'+id+'_20261225'});
+ });
+ db.aiCharacterDistribution[id]=Date.now();
+}
+for(const id of newSurvivorChars){if(legacyLaunchCharacterIds.has(id)){if(!db.aiCharacterDistribution[id])db.aiCharacterDistribution[id]=Date.UTC(2026,0,1);}else if(!db.aiCharacterDistribution[id])distributeNewCharacterToAI(id,'survivor');}
+for(const id of hunterCharacterIds.filter(id=>!hunters.includes(id))){if(legacyLaunchCharacterIds.has(id)){if(!db.aiCharacterDistribution[id])db.aiCharacterDistribution[id]=Date.UTC(2026,0,1);}else if(!db.aiCharacterDistribution[id])distributeNewCharacterToAI(id,'hunter');}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true;}catch(e){console.warn('AI account save failed',e);return false;}}save();
 function get(id){return db.accounts.find(a=>a.id===id)||null;}
 function canPlay(a,role){return !!a&&(a.rolePreference?.[role]||0)>.15&&(a.inventory?.characters?.[role]||[]).length>0;}
+function choose(role,exclude,requiredHunterCharacter,requiredSurvivorCharacter){let pool=db.accounts.filter(a=>!exclude.has(a.id)&&canPlay(a,role));if(role==='survivor'&&requiredSurvivorCharacter){const owners=pool.filter(a=>(a.inventory?.characters?.survivor||[]).includes(requiredSurvivorCharacter));if(owners.length)pool=owners;}const preferred=pool.filter(a=>a.mainRole===role),flex=pool.filter(a=>a.mainRole==='flex'),list=preferred.length?preferred.concat(flex):pool;if(!list.length)return null;const idx=(db.rotation[role]||0)%list.length;db.rotation[role]=idx+1;const ranked=list.slice().sort((a,b)=>a.stats.matches-b.stats.matches).slice(0,Math.min(24,list.length));return ranked[idx%ranked.length]||list[idx];}
+function ensureHunterCharacterOwned(a,id){if(!a||!hunterCharacterIds.includes(id)||hunters.includes(id))return false;a.inventory=a.inventory||{};a.inventory.characters=a.inventory.characters||{};const owned=a.inventory.characters.hunter||(a.inventory.characters.hunter=[]);if(owned.includes(id))return true;const price=window.__SH_TEST_SERVER__===true?0:4508;a.clueFragments=Math.max(0,Number(a.clueFragments)||0);a.clueTotalEarned=Math.max(0,Number(a.clueTotalEarned)||0);a.clueTotalSpent=Math.max(0,Number(a.clueTotalSpent)||0);if(a.clueFragments<price){a.clueFragments+=price;a.clueTotalEarned+=price;}a.clueFragments-=price;a.clueTotalSpent+=price;owned.push(id);a.history=Array.isArray(a.history)?a.history:[];a.history.push({event:'hunter_character_purchase',character_id:id,price,event_id:'ai_hunter_purchase_'+id+'_20261222'});return true;}
+function chooseHunterCharacter(a,requested,forceRequested=false){if(!a)return 'flab';if(forceRequested&&hunterCharacterIds.includes(requested)){if(!hunters.includes(requested))ensureHunterCharacterOwned(a,requested);a.equipped=a.equipped||{};a.equipped.hunterCharacter=requested;return requested;}if(hunterCharacterIds.includes(requested)&&!hunters.includes(requested))ensureHunterCharacterOwned(a,requested);const owned=Array.from(new Set((a.inventory?.characters?.hunter||hunters).filter(id=>hunterCharacterIds.includes(id))));const pool=owned.length?owned:hunters.slice();const chosen=weightedCharacterChoice(a,'hunter',pool,new Set(),requested)||'flab';a.equipped=a.equipped||{};a.equipped.hunterCharacter=chosen;return chosen;}
 function profile(a){const t=a.traits;return{id:a.id,name:a.name,side:a.mainRole,mainRole:a.mainRole,personality:a.personality,rolePreference:a.rolePreference,skillRating:a.skillRating,accountId:a.id,traits:{caution:t.caution,teamwork:t.teamwork,efficiency:t.efficiency,boldness:t.boldness,skillUse:t.skillUse,aggression:t.aggression,persistence:t.patience,prediction:t.prediction,rescueSense:t.rescueSense,routeSense:t.routeSense,mindGame:t.mindGame,adaptability:t.adaptability},behaviorMemory:a.behaviorMemory||{}};}
+function attach(entity,account,role,selectedCharacter){if(!entity||!account)return;entity.aiAccountId=account.id;entity.aiAccountName=account.name;entity.name=account.name;entity.profile=profile(account);if(!entity.ai)entity.ai={};entity.ai.profile=entity.profile;const sharedMemory=Object.assign({},entity.memory||entity.ai.memory||{},{accountId:account.id,personality:account.personality,rolePreference:account.rolePreference,traits:account.traits,behaviorMemory:account.behaviorMemory||{}});entity.memory=sharedMemory;entity.ai.memory=sharedMemory;if(role==='survivor'){const validSurvivors=new Set([...chars,...newSurvivorChars]);const owned=Array.from(new Set((account.inventory?.characters?.survivor||[]).filter(id=>validSurvivors.has(id))));const pool=owned.length?owned:chars.slice(0,1);const matches=Math.max(0,Number(account.stats?.matches)||0);let hash=0;const identity=String(account.id||account.name||'ai');for(let i=0;i<identity.length;i++)hash=(hash*31+identity.charCodeAt(i))>>>0;const start=hash%pool.length;entity.role=pool.includes(selectedCharacter)?selectedCharacter:pool[(start+matches)%pool.length];account.equipped=account.equipped||{};account.equipped.survivorCharacter=entity.role;}}
+let active=[],recorded=false,activeMatchId=0,preparedHunter=null,preparedHunterCharacter=null;
+db.rotation=db.rotation||{survivor:0,hunter:0};function chooseSurvivorForActor(v,used,usedCharacters){const requiredCharacter=v?.role==='knight'?'knight':null;let account=choose('survivor',used,null,requiredCharacter);if(!account)account=choose('survivor',used);if(!account)return;used.add(account.id);const character=requiredCharacter||chooseSurvivorCharacter(account,usedCharacters);if(character)usedCharacters.add(character);active.push({account,role:'survivor',entity:v});attach(v,account,'survivor',character);}function bindMatch(){active=[];recorded=false;activeMatchId++;const used=new Set(),usedCharacters=new Set();if(playerRole==='survivor'){const h=preparedHunter||choose('hunter',used);preparedHunter=null;if(h){used.add(h.id);active.push({account:h,role:'hunter',entity:AI.hunter});} [ALLY2,ALLY3,ALLY4].forEach(v=>chooseSurvivorForActor(v,used,usedCharacters));if(h){attach(AI.hunter,h,'hunter');window.__shAIHunterCharacter=preparedHunterCharacter||chooseHunterCharacter(h);h.equipped.hunterCharacter=window.__shAIHunterCharacter;if(typeof window.__shApplyAIHunterCharacter==='function')window.__shApplyAIHunterCharacter(window.__shAIHunterCharacter);}preparedHunterCharacter=null;}else{preparedHunterCharacter=null;[S,ALLY2,ALLY3,ALLY4].forEach(v=>chooseSurvivorForActor(v,used,usedCharacters));const a=active.find(x=>x.entity===S)?.account;if(a&&AI?.survivor)attach(AI.survivor,a,'survivor',S.role);window.__shAIHunterCharacter=null;}active.forEach(x=>{x.account.lastPlayedAt=Date.now();});db.accounts.forEach(a=>{const ownedNew=(a.inventory?.characters?.survivor||[]).filter(id=>newSurvivorChars.includes(id));if(ownedNew.length){a.equipped=a.equipped||{};if(!ownedNew.includes(a.equipped.survivorCharacter))a.equipped.survivorCharacter=ownedNew[0];}});save();window.__shActiveAIAccounts=active.map(x=>({id:x.account.id,name:x.account.name,role:x.role}));}
 function recordMatch(result){if(recorded||!result)return;recorded=true;const winner=result.winner==='survivors'?'survivor':result.winner;active.forEach(({account:a,role})=>{const won=winner===role;a.behaviorMemory=a.behaviorMemory||{};const mem=a.behaviorMemory,rm=mem[role]||(mem[role]={matches:0,wins:0});rm.matches=(rm.matches||0)+1;if(won)rm.wins=(rm.wins||0)+1;rm.last_result=winner;mem.streak=winner==='draw'?0:won?Math.max(0,Number(mem.streak)||0)+1:Math.min(0,Number(mem.streak)||0)-1;mem.last_role=role;mem.last_result=winner;mem.total_matches=(Number(mem.total_matches)||0)+1;const learn=role==='survivor'?(won?{teamwork:.006,routeSense:.004,caution:.002}:{adaptability:.006,patience:.003,prediction:.002}):(won?{aggression:.006,skillUse:.004,mindGame:.003}:{prediction:.005,patience:.004,adaptability:.004});Object.entries(learn).forEach(([k,v])=>a.traits[k]=Math.min(1,Math.round((Number(a.traits[k]||0)+v)*1000)/1000));a.stats.matches++;a.roleStats[role].matches++;if(winner==='draw'){a.stats.draws++;a.xp+=8;a.currency+=8;}else if(won){a.stats.wins++;a.roleStats[role].wins++;a.xp+=28;a.currency+=22;a.rankPoints+=role==='hunter'?18:20;}else{a.stats.losses++;a.xp+=12;a.currency+=10;a.rankPoints=Math.max(0,a.rankPoints-4);}a.skillRating=Math.min(100,Math.round((a.skillRating+(won?.45:winner==='draw'?.12:.08))*100)/100);if(a.stats.matches%5===0){const weakest=Object.entries(a.traits).sort((x,y)=>x[1]-y[1])[0];if(weakest)a.traits[weakest[0]]=Math.min(1,Math.round((weakest[1]+.015)*1000)/1000);a.strengths=Object.entries(a.traits).sort((x,y)=>y[1]-x[1]).slice(0,3).map(x=>x[0]);a.weaknesses=Object.entries(a.traits).sort((x,y)=>x[1]-y[1]).slice(0,2).map(x=>x[0]);}const ent=active.find(x=>x.account===a)?.entity;if(role==='survivor'&&ent?.escaped)a.stats.escapes++;if(role==='hunter')a.stats.eliminations+=Number(result.eliminated)||0;const key=role==='survivor'?'survivorCharacter':'hunterCharacter',char=a.equipped[key];a.mastery[role][char]=(a.mastery[role][char]||0)+1;const old=a.level;a.level=1+Math.floor(Math.sqrt(a.xp/35));if(a.level>old)a.currency+=a.level-old;a.history.unshift({date:Date.now(),role,winner,won,escaped:result.escaped,eliminated:result.eliminated});a.history=a.history.slice(0,12);});db.lastMatch={id:activeMatchId,date:Date.now(),winner,accounts:active.map(x=>x.account.id)};save();if(window.SoulHuntAICloud?.recordPlayerMatch)window.SoulHuntAICloud.recordPlayerMatch({matchId:(window.crypto&&crypto.randomUUID?crypto.randomUUID():('sh-'+Date.now()+'-'+Math.random().toString(36).slice(2))),winner:['survivor','hunter','draw'].includes(winner)?winner:'unknown',aiAccounts:active.map(x=>x.account.id),report:{playedAt:Date.now(),eliminated:Number(result.eliminated)||0,escaped:Number(result.escaped)||0,participants:active.map(x=>({id:x.account.id,role:x.role,escaped:!!x.entity?.escaped}))}});}
+const oldStart=window.startMatch;
+if(typeof oldStart==='function')window.startMatch=function(h){
+ preparedHunter=playerRole==='survivor'?choose('hunter',new Set()):null;
+ const forcedTestHunter=window.__SH_TEST_SERVER__===true&&hunterCharacterIds.includes(window.__shTestAIHunterCharacter)?window.__shTestAIHunterCharacter:null;
+ preparedHunterCharacter=preparedHunter?chooseHunterCharacter(preparedHunter,forcedTestHunter||h,!!forcedTestHunter):h;
+ const chosen=preparedHunterCharacter;
+ const out=oldStart.call(this,chosen);
+ bindMatch();
+ return out;
+};
+const oldName=window.survivorName;
+if(typeof oldName==='function')window.survivorName=function(v){const a=v&&v.aiAccountId?get(v.aiAccountId):null;return a?a.name:oldName.apply(this,arguments);};
 const oldUpdate=window.update;
 if(typeof oldUpdate==='function')window.update=function(dt){
  // Trial mode runs the AI hunter through the survivor-side match loop. Keep
