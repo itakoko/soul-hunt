@@ -1181,7 +1181,7 @@ async function checkTrialAIHunterCharacterSync() {
         result.selected !== id || result.visual !== id || result.type !== id ||
         result.runtime !== id || result.accountCharacter !== id || !abilitiesReady ||
         ((id === "flab" || id === "ivy") && !result.aiAbilityTriggered) ||
-        !result.aiScriptVersion.includes("v=20261224-nurse-1")) {
+        !result.aiScriptVersion.includes("v=20261225-personality-selection-1")) {
       throw new Error("Trial AI hunter character/ability mismatch for " + id + ": " + JSON.stringify(result));
     }
     if (errors.length) throw new Error("Trial AI hunter browser errors for " + id + ": " + errors.join("; "));
