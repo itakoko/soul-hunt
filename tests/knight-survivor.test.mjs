@@ -47,7 +47,7 @@ test('Soul skills do not trigger balloon rescue; body stuns do', () => {
 });
 
 test('Knight is wired into the test game and its story records cross-reference Marie and Idora', () => {
-  assert.match(index, /<script src="\.\/knight\.js\?v=20261225-knight-hud-2"><\/script>/);
+  assert.match(index, /<script src="\.\/knight\.js\?v=20261225-production-port-1"><\/script>/);
   assert.match(knight, /王妃の余白/);
   assert.match(knight, /links:\['marie','idora'\]/);
   assert.match(knight, /unlockRecord\?\.\('knight:'\+index\)/);
