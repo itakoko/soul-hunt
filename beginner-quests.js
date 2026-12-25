@@ -18,6 +18,7 @@ const CHARACTERS=[
  {id:'magician',name:'マジシャン',side:'survivor'},{id:'collector',name:'集め人',side:'survivor'},
  {id:'offense',name:'オフェンス',side:'survivor'},{id:'farmer',name:'農家',side:'survivor'},
  {id:'dopagagi',name:'ドパガキ',side:'survivor'},
+ {id:'knight',name:'騎士（ナイト）',side:'survivor'},
  {id:'flab',name:'フラバルー',side:'hunter'},{id:'ivy',name:'アイヴィ',side:'hunter'},
  {id:'idora',name:'原初の母（イドーラ）',side:'hunter'},
  {id:'marie',name:'王妃 マリー・アントワネット',side:'hunter'},
