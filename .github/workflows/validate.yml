@@ -44,7 +44,7 @@ jobs:
       - name: Validate inline JavaScript and personality contracts
         run: python3 scripts/validate-inline-scripts.py
       - name: Run AI navigation fallback regression tests
-        run: node --test tests/ai-navigation-fallback.test.mjs
+        run: node --test tests/knight-survivor.test.mjs tests/ai-personality-character-selection.test.mjs tests/ai-navigation-fallback.test.mjs
       - name: Run AI rescue and chase regression tests
         run: node --test tests/ai-rescue-decision.test.mjs tests/survivor-chase-balance.test.mjs
       - name: Run Nurse production regression tests
