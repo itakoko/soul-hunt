@@ -67,10 +67,10 @@ test('outfits are character-specific with distinct designs and default-only star
   assert.match(cosmetics, /item\.slot==='outfit'\?item\.character_id===selectedCharacter/);
   assert.match(cosmetics, /characterName\(item\.character_id\)\+'専用の初期衣装'/);
   assert.match(cosmetics, /この衣装は選択中のキャラクター専用です/);
-  assert.match(index, /outfit-art\\.js\\?v=/);
+  assert.match(index, /outfit-art\.js\?v=/);
   assert.match(index, /SoulHuntBaseCharacterPreview/);
   assert.match(cosmetics, /sh-cosmetic-preview/);
-  assert.match(cosmetics, /SoulHuntOutfitArt\\.drawMatch/);
+  assert.match(cosmetics, /SoulHuntOutfitArt\.drawMatch/);
   assert.match(outfitArt, /const GARMENT_MASKS=/);
   assert.match(characterOutfitMigration, /soul_hunt_outfit_character_required/);
   assert.match(characterOutfitMigration, /soul_hunt_one_default_outfit_per_character/);
