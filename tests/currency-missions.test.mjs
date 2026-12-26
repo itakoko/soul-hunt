@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
-const migration = await readFile(new URL('../supabase/migrations/20261226000500_soul_hunt_currency_missions.sql', import.meta.url), 'utf8');
+const migration = await readFile(new URL('../supabase/migrations/20261226051144_soul_hunt_currency_missions_dec26.sql', import.meta.url), 'utf8');
 const missions = await readFile(new URL('../currency-missions.js', import.meta.url), 'utf8');
 const index = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 
