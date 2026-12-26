@@ -29,6 +29,8 @@ test('all implemented characters receive initial outfits and purchasable cosmeti
   assert.match(baseMigration, /魂ぎつね/);
   assert.match(baseMigration, /月光チャーム/);
   assert.match(seedMigration, /owned_cosmetics,equipped_cosmetics/);
+  assert.match(seedMigration, /Preserve production's existing character ownership defaults/);
+  assert.doesNotMatch(seedMigration, /array\['itako','gambler','doctor'/);
 });
 
 test('cosmetic purchase and equip are validated by authenticated server functions', () => {
