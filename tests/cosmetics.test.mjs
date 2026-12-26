@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
-const [cosmetics, css, index, baseMigration, seedMigration, rewardMigration, missionMigration, aiCloud, aiAccounts, survivor] = await Promise.all([
-  read('../cosmetics.js'), read('../cosmetics.css'), read('../index.html'),
+const [cosmetics, css, index, outfitArt, baseMigration, seedMigration, rewardMigration, missionMigration, aiCloud, aiAccounts, survivor] = await Promise.all([
+  read('../cosmetics.js'), read('../cosmetics.css'), read('../index.html'), read('../outfit-art.js'),
   read('../supabase/migrations/20261226051133_soul_hunt_cosmetics_shards_activity_rewards.sql'),
   read('../supabase/migrations/20261226051137_soul_hunt_cosmetics_new_player_seed.sql'),
   read('../supabase/migrations/20261226051140_soul_hunt_reward_cap_zero_safe.sql'),
@@ -65,9 +65,13 @@ test('activity reward and daily cap changes are present', () => {
 test('outfits are character-specific with distinct designs and default-only starting ownership', () => {
   assert.doesNotMatch(cosmetics, /初期衣装は全キャラクター共通/);
   assert.match(cosmetics, /item\.slot==='outfit'\?item\.character_id===selectedCharacter/);
-  assert.match(cosmetics, /characterName\(item\.character_id\)\+'専用の初期衣装'/);
+  assert.match(cosmetics, /characterName\(item\.character_id\)\+'専用の初期衣装/);
   assert.match(cosmetics, /この衣装は選択中のキャラクター専用です/);
-  assert.match(cosmetics, /switch\(style\.motif\)/);
+  assert.match(index, /outfit-art\.js\?v=/);
+  assert.match(index, /SoulHuntBaseCharacterPreview/);
+  assert.match(cosmetics, /sh-cosmetic-preview/);
+  assert.match(cosmetics, /SoulHuntOutfitArt\.drawMatch/);
+  assert.match(outfitArt, /const GARMENT_MASKS=/);
   assert.match(characterOutfitMigration, /soul_hunt_outfit_character_required/);
   assert.match(characterOutfitMigration, /soul_hunt_one_default_outfit_per_character/);
   for (const id of ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','flab','ivy','marie','idora','nurse']) {

@@ -7199,5 +7199,26 @@ body.soul-hunt-in-match.sh-chat-hidden #sh-team-chat-feed{display:none!important
 <script>window.M=M;</script>
 <script src="./ai-humanization-v1.js?v=20261224-ai-fallback-1"></script>
 
-<script src="cosmetics.js?v=20261226-character-outfits-1"></script>
+<script>
+/* Wardrobe initial previews reuse the exact standing art used by gameplay. */
+window.SoulHuntBaseCharacterPreview=Object.freeze({
+ draw(ctx,id,width,height){
+  if(!ctx)return false;
+  const previousContext=x;
+  const px=width/2,py=height*.66,scale=1.42;
+  try{
+   x=ctx;
+   if(id==='flab'&&typeof drawFlabStanding==='function'){drawFlabStanding(px,py,scale,1);return true;}
+   if(id==='ivy'&&typeof drawIvyStanding==='function'){drawIvyStanding(px,py,scale,1);return true;}
+   if(id==='marie'&&window.__SH_MARIE_ANTOINETTE__?.drawPreview){return window.__SH_MARIE_ANTOINETTE__.drawPreview(ctx,px,py,1.42)===true;}
+   if(id==='nurse'&&window.SoulHuntNurse?.drawPreview){return window.SoulHuntNurse.drawPreview(ctx,px,py,1.9)===true;}
+   if(id==='idora')return false; // Idora's true body is intentionally invisible in normal gameplay.
+   if(typeof drawSurvivorCharacter==='function'){drawSurvivorCharacter({role:id},px,py,scale);return true;}
+   return false;
+  }finally{x=previousContext;}
+ }
+});
+</script>
+<script src="outfit-art.js?v=20261227-production-outfits-1"></script>
+<script src="cosmetics.js?v=20261227-production-outfits-1"></script>
 <script src="currency-missions.js?v=20261226-1"></script>
