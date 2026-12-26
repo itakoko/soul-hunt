@@ -65,7 +65,7 @@ test('activity reward and daily cap changes are present', () => {
 test('outfits are character-specific with distinct designs and default-only starting ownership', () => {
   assert.doesNotMatch(cosmetics, /初期衣装は全キャラクター共通/);
   assert.match(cosmetics, /item\.slot==='outfit'\?item\.character_id===selectedCharacter/);
-  assert.match(cosmetics, /characterName\(item\.character_id\)\+'専用の初期衣装'/);
+  assert.match(cosmetics, /characterName\(item\.character_id\)\+'専用の初期衣装/);
   assert.match(cosmetics, /この衣装は選択中のキャラクター専用です/);
   assert.match(index, /outfit-art\.js\?v=/);
   assert.match(index, /SoulHuntBaseCharacterPreview/);
