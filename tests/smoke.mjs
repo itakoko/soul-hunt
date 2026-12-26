@@ -1346,6 +1346,7 @@ async function checkHunterTouchStart() {
 }
 
 try {
+  await checkCosmeticsAndQuests();
   await checkTrialAIHunterCharacterSync();
   await checkMarieSoldierFanAndDismantle();
   await checkHunterTouchStart();
