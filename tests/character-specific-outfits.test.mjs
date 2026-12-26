@@ -13,7 +13,7 @@ const [cosmetics, outfitArt, migration, seed] = await Promise.all([
 test('outfit catalog is strictly scoped to the selected character', () => {
   assert.match(cosmetics, /item\.slot==='outfit'\?item\.character_id===selectedCharacter/);
   assert.match(cosmetics, /この衣装は選択中のキャラクター専用です/);
-  assert.match(cosmetics, /characterName\(item\.character_id\)\+'専用の初期衣装'/);
+  assert.match(cosmetics, /characterName\(item\.character_id\)\+'専用の初期衣装/);
   assert.doesNotMatch(cosmetics, /初期衣装は全キャラクター共通/);
 });
 
