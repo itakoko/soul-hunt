@@ -14,12 +14,12 @@ begin
   from private.soul_hunt_cosmetic_catalog c
   where c.slot='outfit' and c.is_default;
 
+  -- Preserve production's existing character ownership defaults.
+  -- Only seed the shared initial cosmetic outfits for a newly created account.
   insert into public.soul_hunt_player_accounts(
-    user_id,owned_survivor_characters,owned_hunter_characters,owned_cosmetics,equipped_cosmetics
+    user_id,owned_cosmetics,equipped_cosmetics
   ) values (
     new.id,
-    array['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight']::text[],
-    array['flab','ivy','marie','idora','nurse']::text[],
     default_owned,
     default_equipped
   )
