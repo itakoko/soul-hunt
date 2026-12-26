@@ -3,6 +3,32 @@ import { chromium } from "playwright";
 const browser = await chromium.launch({ headless: true, args: ["--no-sandbox"] });
 const failures = [];
 
+async function checkCosmeticsAndQuests() {
+  const page = await browser.newPage({ viewport: { width: 800, height: 1280 }, isMobile: true, hasTouch: true });
+  const errors = [];
+  page.on("pageerror", error => errors.push(error.message));
+  await page.route("https://esm.sh/**", route => route.abort());
+  await page.route("https://cdn.jsdelivr.net/**", route => route.abort());
+  await page.route("https://pbepbgnytxekfcldxbhz.supabase.co/**", route => route.abort());
+  await page.goto("http://127.0.0.1:4173/index.html", { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#sh-home-menu");
+  await page.waitForSelector("#sh-menu-cosmetics", { state: "visible", timeout: 8000 });
+  await page.locator("#sh-menu-cosmetics").tap();
+  await page.waitForSelector("#sh-cosmetics-overlay", { state: "visible", timeout: 5000 });
+  const categories = await page.locator("#sh-cosmetics-tabs button").allTextContents();
+  if (!["衣装", "携帯品", "ペット", "持ち物"].every(x => categories.includes(x))) {
+    throw new Error("Cosmetics screen is missing an equipment category: " + JSON.stringify(categories));
+  }
+  await page.locator("#sh-cosmetics-back").tap();
+  await page.waitForFunction(() => getComputedStyle(document.getElementById("sh-home-menu")).display !== "none");
+  await page.waitForSelector("#sh-menu-quests", { state: "visible", timeout: 8000 });
+  await page.locator("#sh-menu-quests").tap();
+  await page.waitForSelector("#sh-quests-overlay", { state: "visible", timeout: 5000 });
+  if (errors.length) throw new Error("Cosmetics/quests browser errors: " + errors.join("; "));
+  await page.locator("#sh-quests-back").tap();
+  await page.close();
+}
+
 async function checkHomeCharacterShop() {
   const page = await browser.newPage({ viewport: { width: 1180, height: 820 } });
   const errors = [];
@@ -1320,6 +1346,7 @@ async function checkHunterTouchStart() {
 }
 
 try {
+  await checkCosmeticsAndQuests();
   await checkTrialAIHunterCharacterSync();
   await checkMarieSoldierFanAndDismantle();
   await checkHunterTouchStart();

@@ -1,0 +1,21 @@
+#sh-cosmetics-overlay{position:fixed;inset:0;z-index:220;display:none;align-items:center;justify-content:center;padding:10px;box-sizing:border-box;background:#050912f5;color:#fff;font-family:system-ui,sans-serif;overflow:auto}
+.sh-cosmetics-panel{width:min(100%,980px);max-height:100%;overflow:auto;padding:clamp(12px,2.5vw,22px);box-sizing:border-box;border:1px solid #ffffff30;border-radius:16px;background:linear-gradient(145deg,#1a2940,#0b111c)}
+.sh-cosmetics-panel header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+.sh-cosmetics-panel h2{margin:0;font-size:clamp(19px,3vw,26px)}.sh-cosmetics-panel header p{margin:5px 0 0;color:#bac8db;font-size:11px;line-height:1.5}
+#sh-cosmetics-wallet{color:#f3d68c;font-weight:900;font-size:14px}
+.sh-cosmetics-controls{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin:10px 0}
+.sh-cosmetics-controls label{display:flex;align-items:center;gap:8px;font-size:12px;color:#d7e0ee}
+#sh-cosmetics-character{min-width:180px;max-width:70vw;padding:9px;border:1px solid #ffffff40;border-radius:8px;background:#111c2d;color:#fff}
+#sh-cosmetics-tabs{display:flex;gap:6px;flex-wrap:wrap}
+#sh-cosmetics-tabs button{position:static!important;padding:8px 12px;border:1px solid #ffffff33;border-radius:8px;background:#263951;color:#fff;font-size:11px}
+#sh-cosmetics-tabs button[aria-pressed=true]{border-color:#e6c778;background:#5b4827}
+#sh-cosmetics-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.sh-cosmetic-card{min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px;border:1px solid #ffffff25;border-radius:12px;background:#101a2a;text-align:center}
+.sh-cosmetic-card .icon{font-size:30px}.sh-cosmetic-card b{font-size:13px}.sh-cosmetic-card small{color:#bdc9d9;font-size:10px}
+.sh-cosmetic-card button{position:static!important;width:100%;min-height:38px;border:1px solid #d9bd7a;border-radius:8px;background:#634d27;color:#fff;font-weight:800;font-size:11px}
+.sh-cosmetic-card button:disabled{opacity:.55;background:#344055;border-color:#66748a}
+#sh-cosmetics-message{min-height:1.3em;margin:10px 0;color:#bce8d0;font-size:12px;text-align:center}
+#sh-cosmetics-back{position:static!important;display:block;width:min(100%,250px);min-height:42px;margin:8px auto 0;border-radius:9px;background:#263c59;color:#fff}
+#sh-cosmetics-daily{margin:8px auto 0;padding:8px 10px;max-width:760px;border:1px solid #ffffff20;border-radius:9px;background:#0c1524;color:#e7d39b;text-align:center;font-size:11px;line-height:1.6}
+@media(max-width:650px){#sh-cosmetics-items{grid-template-columns:repeat(2,minmax(0,1fr))}.sh-cosmetic-card{padding:9px}}
+@media(max-width:360px){#sh-cosmetics-items{grid-template-columns:1fr}}
