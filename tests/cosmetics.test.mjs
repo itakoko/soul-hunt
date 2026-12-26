@@ -11,6 +11,7 @@ const [cosmetics, css, index, baseMigration, seedMigration, rewardMigration, mis
   read('../supabase/migrations/20261226051144_soul_hunt_currency_missions_dec26.sql'),
   read('../ai-cloud-sync.js'), read('../ai-accounts.js'), read('../survivor-characters-v1.js')
 ]);
+const characterOutfitMigration = await read('../supabase/migrations/20261226151600_soul_hunt_character_specific_outfits.sql');
 
 test('home menu exposes wardrobe and the four equipment categories', () => {
   assert.match(index, /cosmetics\.js\?v=/);
@@ -59,4 +60,18 @@ test('activity reward and daily cap changes are present', () => {
   }
   assert.match(rewardMigration, /greatest\(1,reward/);
   assert.match(survivor, /amount:type==='cipher'\?80:type==='match'\?150/);
+});
+
+test('outfits are character-specific with distinct designs and default-only starting ownership', () => {
+  assert.doesNotMatch(cosmetics, /初期衣装は全キャラクター共通/);
+  assert.match(cosmetics, /item\.slot==='outfit'\?item\.character_id===selectedCharacter/);
+  assert.match(cosmetics, /characterName\(item\.character_id\)\+'専用の初期衣装'/);
+  assert.match(cosmetics, /この衣装は選択中のキャラクター専用です/);
+  assert.match(cosmetics, /switch\(style\.motif\)/);
+  assert.match(characterOutfitMigration, /soul_hunt_outfit_character_required/);
+  assert.match(characterOutfitMigration, /soul_hunt_one_default_outfit_per_character/);
+  for (const id of ['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','flab','ivy','marie','idora','nurse']) {
+    assert.ok(characterOutfitMigration.includes("'"+id+"'"), 'missing character outfit '+id);
+  }
+  assert.match(seedMigration, /where c\.slot='outfit' and c\.is_default/);
 });
