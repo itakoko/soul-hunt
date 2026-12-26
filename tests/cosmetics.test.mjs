@@ -5,10 +5,10 @@ import { readFile } from 'node:fs/promises';
 const read = path => readFile(new URL(path, import.meta.url), 'utf8');
 const [cosmetics, css, index, baseMigration, seedMigration, rewardMigration, missionMigration, aiCloud, aiAccounts, survivor] = await Promise.all([
   read('../cosmetics.js'), read('../cosmetics.css'), read('../index.html'),
-  read('../supabase/migrations/20261226000100_soul_hunt_cosmetics_shards_activity_rewards.sql'),
-  read('../supabase/migrations/20261226000200_soul_hunt_cosmetics_new_player_seed.sql'),
-  read('../supabase/migrations/20261226000300_soul_hunt_reward_cap_zero_safe.sql'),
-  read('../supabase/migrations/20261226000500_soul_hunt_currency_missions.sql'),
+  read('../supabase/migrations/20261226051133_soul_hunt_cosmetics_shards_activity_rewards.sql'),
+  read('../supabase/migrations/20261226051137_soul_hunt_cosmetics_new_player_seed.sql'),
+  read('../supabase/migrations/20261226051140_soul_hunt_reward_cap_zero_safe.sql'),
+  read('../supabase/migrations/20261226051144_soul_hunt_currency_missions_dec26.sql'),
   read('../ai-cloud-sync.js'), read('../ai-accounts.js'), read('../survivor-characters-v1.js')
 ]);
 
