@@ -62,7 +62,7 @@
    if(item.slot==='outfit'&&window.SoulHuntOutfitArt){const preview=document.createElement('canvas');preview.className='sh-cosmetic-preview';preview.width=180;preview.height=210;window.SoulHuntOutfitArt.drawPreview(preview,item.character_id,item);visual=preview;}
    const title=document.createElement('b');title.textContent=item.name;
    const rarity=document.createElement('span');rarity.className='sh-cosmetic-rarity rarity-'+String(item.rarity||'R').toLowerCase();rarity.textContent=String(item.rarity||'R');
-   const desc=document.createElement('small');desc.textContent=item.slot==='outfit'?(item.is_default?'現在の初期衣装・ゲーム内の基本デザイン':characterName(item.character_id)+'専用の新デザインR衣装'):(item.character_id?characterName(item.character_id)+'専用':'キャラクター共通');
+   const desc=document.createElement('small');desc.textContent=item.slot==='outfit'?(item.is_default?characterName(item.character_id)+'専用の初期衣装・ゲーム内の基本デザイン':characterName(item.character_id)+'専用の新デザインR衣装'):(item.character_id?characterName(item.character_id)+'専用':'キャラクター共通');
    const button=document.createElement('button');button.type='button';button.textContent=active?'✓ 装備中':own?'装備する':('◆ '+Number(item.price_shards).toLocaleString()+' 欠片で獲得');
    button.disabled=active||loading||(!own&&!isOwnedCharacter(selectedCharacter));button.addEventListener('click',()=>own?equip(item):buy(item));
    card.append(visual,rarity,title,desc,button);host.appendChild(card);
