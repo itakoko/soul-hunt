@@ -19,6 +19,8 @@
  function equippedFor(id){return account?.equipped_cosmetics?.[id]||{};}
  function catalog(){return Array.isArray(account?.catalog)?account.catalog:[];}
  function itemById(id){return catalog().find(x=>x.id===id)||null;}
+ function characterName(id){return CHARACTERS.find(([key])=>key===id)?.[1]||'このキャラクター';}
+ function compatibleWithSelectedCharacter(item){return item.slot==='outfit'?item.character_id===selectedCharacter:(item.character_id===null||item.character_id===selectedCharacter);}
  function updateDaily(){const c=$('sh-cosmetics-daily');if(!c||!account)return;const clues=Number(account.daily_clue_earned)||0,shards=Number(account.daily_shards_earned)||0;c.textContent='本日の獲得：🧩 手掛かり '+clues.toLocaleString()+' / '+(Number(account.daily_clue_limit)||1200).toLocaleString()+'　◆ 欠片 '+shards.toLocaleString()+' / '+(Number(account.daily_shards_limit)||300).toLocaleString();}
  function message(t){const e=$('sh-cosmetics-message');if(e)e.textContent=t;}
  async function refresh(){if(!cloud)cloud=window.__SH_PLAYER_CLOUD__||null;if(!cloud)return false;const {data,error}=await cloud.rpc('get_soul_hunt_cosmetics_state');if(error)throw error;account=data;window.__SHCosmeticState=account;window.__SHCosmeticCatalog=catalog();window.__SHEquippedCosmetics=account.equipped_cosmetics||{};updateDaily();render();return true;}
@@ -33,9 +35,9 @@
  function makeOverlay(){
   if($('sh-cosmetics-overlay'))return;
   const overlay=document.createElement('section');overlay.id='sh-cosmetics-overlay';
-  overlay.innerHTML='<div class="sh-cosmetics-panel"><header><div><h2>👗 衣装・携帯品</h2><p>所持しているアイテムだけ装備できます。初期衣装は全キャラクター共通で使用できます。</p></div><div id="sh-cosmetics-wallet"></div></header><div class="sh-cosmetics-controls"><label>キャラクター<select id="sh-cosmetics-character"></select></label><div id="sh-cosmetics-tabs"></div></div><div id="sh-cosmetics-items"></div><p id="sh-cosmetics-message" role="status"></p><button type="button" id="sh-cosmetics-back">← ホーム画面へ戻る</button></div>';
+  overlay.innerHTML='<div class="sh-cosmetics-panel"><header><div><h2>👗 衣装・携帯品</h2><p>衣装はキャラクターごとに専用です。初期状態では各キャラクターの初期衣装だけを所持しています。</p></div><div id="sh-cosmetics-wallet"></div></header><div class="sh-cosmetics-controls"><label>キャラクター<select id="sh-cosmetics-character"></select></label><div id="sh-cosmetics-tabs"></div></div><div id="sh-cosmetics-items"></div><p id="sh-cosmetics-message" role="status"></p><button type="button" id="sh-cosmetics-back">← ホーム画面へ戻る</button></div>';
   document.body.appendChild(overlay);
-  const css=document.createElement('link');css.rel='stylesheet';css.href='cosmetics.css?v=20261226-1';document.head.appendChild(css);
+  const css=document.createElement('link');css.rel='stylesheet';css.href='cosmetics.css?v=20261226-character-outfits-1';document.head.appendChild(css);
   const select=$('sh-cosmetics-character');
   CHARACTERS.forEach(([id,name])=>{const o=document.createElement('option');o.value=id;o.textContent=name;select.appendChild(o);});
   select.value=selectedCharacter;select.addEventListener('change',()=>{selectedCharacter=select.value;render();});
@@ -50,27 +52,27 @@
   if(account){Array.from(select.options).forEach(o=>{o.disabled=!isOwnedCharacter(o.value);});if(!isOwnedCharacter(selectedCharacter)){selectedCharacter=CHARACTERS.find(x=>isOwnedCharacter(x[0]))?.[0]||'itako';select.value=selectedCharacter;}}
   $('sh-cosmetics-wallet').textContent='🧩 '+(Number(account?.clue_fragments)||0).toLocaleString()+'　◆ 欠片 '+(Number(account?.shards)||0).toLocaleString();
   $('sh-cosmetics-tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.slot===selectedSlot)));
-  const list=catalog().filter(item=>item.slot===selectedSlot&&(item.character_id===null||item.character_id===selectedCharacter));
+  const list=catalog().filter(item=>item.slot===selectedSlot&&compatibleWithSelectedCharacter(item));
   const equipped=equippedFor(selectedCharacter),host=$('sh-cosmetics-items');host.innerHTML='';
   if(!list.length){host.textContent='このカテゴリのアイテムはまだありません。';return;}
   list.forEach(item=>{
    const own=ownedItem(item.id),active=equipped[selectedSlot]===item.id,card=document.createElement('article');card.className='sh-cosmetic-card';
    const icon=document.createElement('div');icon.className='icon';icon.textContent=item.icon||'✨';
    const title=document.createElement('b');title.textContent=item.name;
-   const desc=document.createElement('small');desc.textContent=item.is_default?'全キャラクター共通の初期衣装':(item.character_id?'このキャラクター専用':'全キャラクター共通');
+   const desc=document.createElement('small');desc.textContent=item.slot==='outfit'?(item.is_default?characterName(item.character_id)+'専用の初期衣装':characterName(item.character_id)+'専用の衣装'):(item.character_id?characterName(item.character_id)+'専用':'キャラクター共通');
    const button=document.createElement('button');button.type='button';button.textContent=active?'✓ 装備中':own?'装備する':('◆ '+Number(item.price_shards).toLocaleString()+' 欠片で獲得');
    button.disabled=active||loading||(!own&&!isOwnedCharacter(selectedCharacter));button.addEventListener('click',()=>own?equip(item):buy(item));
    card.append(icon,title,desc,button);host.appendChild(card);
   });
  }
  async function buy(item){
-  if(loading||!cloud)return;if(!isOwnedCharacter(selectedCharacter)){message('先にキャラクターを解放してください。');return;}
+  if(loading||!cloud)return;if(!compatibleWithSelectedCharacter(item)){message('この衣装は選択中のキャラクター専用です。');return;}if(!isOwnedCharacter(selectedCharacter)){message('先にキャラクターを解放してください。');return;}
   loading=true;render();try{const {data,error}=await cloud.rpc('buy_soul_hunt_cosmetic',{p_item_id:item.id});if(error)throw error;message(item.name+'を獲得しました。');await refresh();}
   catch(e){message(e.message==='not enough shards'?'欠片が足りません。':e.message==='cosmetic already owned'?'このアイテムは所持済みです。':'購入を保存できませんでした。');}
   finally{loading=false;render();}
  }
  async function equip(item){
-  if(loading||!cloud)return;if(!ownedItem(item.id)){message('所持していないアイテムは装備できません。');return;}
+  if(loading||!cloud)return;if(!compatibleWithSelectedCharacter(item)){message('この衣装は選択中のキャラクター専用です。');return;}if(!ownedItem(item.id)){message('所持していないアイテムは装備できません。');return;}
   loading=true;render();try{const {data,error}=await cloud.rpc('equip_soul_hunt_cosmetic',{p_character_id:selectedCharacter,p_slot:selectedSlot,p_item_id:item.id});if(error)throw error;account.equipped_cosmetics=data.equipped_cosmetics||account.equipped_cosmetics;window.__SHEquippedCosmetics=account.equipped_cosmetics;message(item.name+'を装備しました。');await refresh();}
   catch(e){message('装備状態を保存できませんでした。'+(e.message||''));}finally{loading=false;render();}
  }
@@ -118,7 +120,24 @@
    const px=(Number(actor.x)-Number(cs.cx||0))*zoom,py=(Number(actor.y)-Number(cs.cy||0))*zoom;
    if(!Number.isFinite(px)||!Number.isFinite(py)||px<-60||py<-60||px>cw+60||py>ch+60)return;
    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.textAlign='center';ctx.textBaseline='middle';
-   if(outfit){ctx.strokeStyle=outfit.style?.color||'#d8c17d';ctx.globalAlpha=.82;ctx.lineWidth=2.5;ctx.beginPath();ctx.ellipse(px,py+9,18,22,0,0,Math.PI*2);ctx.stroke();}
+   if(outfit){
+    const style=outfit.style||{};ctx.strokeStyle=style.color||'#d8c17d';ctx.globalAlpha=.9;ctx.lineWidth=3;
+    ctx.beginPath();ctx.ellipse(px,py+9,18,22,0,0,Math.PI*2);ctx.stroke();
+    ctx.strokeStyle=style.accent||'#f5e8c9';ctx.lineWidth=2;ctx.beginPath();
+    switch(style.motif){
+     case 'star':ctx.moveTo(px,py+1);ctx.lineTo(px+5,py+9);ctx.lineTo(px,py+17);ctx.lineTo(px-5,py+9);ctx.closePath();break;
+     case 'leaf':ctx.moveTo(px-5,py+16);ctx.quadraticCurveTo(px+9,py+8,px+4,py+1);ctx.quadraticCurveTo(px-8,py+4,px-5,py+16);break;
+     case 'cross':ctx.moveTo(px,py+1);ctx.lineTo(px,py+17);ctx.moveTo(px-5,py+9);ctx.lineTo(px+5,py+9);break;
+     case 'wave':ctx.moveTo(px-7,py+6);ctx.quadraticCurveTo(px,py,px+7,py+6);ctx.moveTo(px-7,py+13);ctx.quadraticCurveTo(px,py+7,px+7,py+13);break;
+     case 'diamond':ctx.moveTo(px,py+1);ctx.lineTo(px+5,py+9);ctx.lineTo(px,py+17);ctx.lineTo(px-5,py+9);ctx.closePath();break;
+     case 'stripe':ctx.moveTo(px-6,py+3);ctx.lineTo(px+6,py+15);ctx.moveTo(px-6,py+10);ctx.lineTo(px,py+16);break;
+     case 'shield':ctx.moveTo(px-6,py+2);ctx.lineTo(px+6,py+2);ctx.lineTo(px+5,py+12);ctx.lineTo(px,py+17);ctx.lineTo(px-5,py+12);ctx.closePath();break;
+     case 'rune':ctx.moveTo(px-5,py+2);ctx.lineTo(px+5,py+16);ctx.moveTo(px+5,py+2);ctx.lineTo(px-5,py+16);ctx.moveTo(px-6,py+9);ctx.lineTo(px+6,py+9);break;
+     case 'dots':ctx.arc(px-4,py+6,1.8,0,Math.PI*2);ctx.moveTo(px+6,py+6);ctx.arc(px+4,py+6,1.8,0,Math.PI*2);ctx.moveTo(px+2,py+14);ctx.arc(px,py+14,1.8,0,Math.PI*2);break;
+     default:ctx.moveTo(px,py+2);ctx.lineTo(px+5,py+9);ctx.lineTo(px,py+16);ctx.lineTo(px-5,py+9);ctx.closePath();
+    }
+    ctx.stroke();
+   }
    if(accessory){ctx.globalAlpha=1;ctx.font='15px system-ui';ctx.fillText(accessory.style?.badge||accessory.icon,px,py-23);}
    if(pet){ctx.globalAlpha=1;ctx.font='17px system-ui';ctx.fillText(pet.style?.companion||pet.icon,px+22,py+17);}
    if(carry){ctx.globalAlpha=1;ctx.font='14px system-ui';ctx.fillText(carry.style?.badge||carry.icon,px-22,py+17);}

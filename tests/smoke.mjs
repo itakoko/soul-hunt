@@ -15,6 +15,8 @@ async function checkCosmeticsAndQuests() {
   await page.waitForSelector("#sh-menu-cosmetics", { state: "visible", timeout: 8000 });
   await page.locator("#sh-menu-cosmetics").tap();
   await page.waitForSelector("#sh-cosmetics-overlay", { state: "visible", timeout: 5000 });
+  const wardrobeDescription = await page.locator(".sh-cosmetics-panel header p").textContent();
+  if (!wardrobeDescription?.includes("キャラクターごとに専用")) throw new Error("Wardrobe does not explain character-specific outfits");
   const categories = await page.locator("#sh-cosmetics-tabs button").allTextContents();
   if (!["衣装", "携帯品", "ペット", "持ち物"].every(x => categories.includes(x))) {
     throw new Error("Cosmetics screen is missing an equipment category: " + JSON.stringify(categories));

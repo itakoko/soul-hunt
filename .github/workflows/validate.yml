@@ -60,7 +60,7 @@ jobs:
       - name: Run unowned character guard regression tests
         run: node --test tests/unowned-character-guard.test.mjs
       - name: Run cosmetics and currency mission regression tests
-        run: node --test tests/cosmetics.test.mjs tests/currency-missions.test.mjs
+        run: node --test tests/cosmetics.test.mjs tests/character-specific-outfits.test.mjs tests/currency-missions.test.mjs
       - name: Check isolated character module syntax
         run: node --check cosmetics.js && node --check currency-missions.js && node --check ai-cloud-sync.js && node --check ai-accounts.js && node --check beginner-quests.js && node --check character-runtime.js && node --check survivor-skill-handlers.js && node --check survivor-characters-v1.js && node --check hunter-characters-v1.js && node --check idora.js && node --check idora-integration.js && node --check marie-antoinette.js && node --check nurse.js && node --check story-archive.js
       - name: Install Playwright
