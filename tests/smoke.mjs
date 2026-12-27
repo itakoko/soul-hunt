@@ -62,7 +62,8 @@ async function checkHomeCharacterShop() {
   const shopWallet = await page.locator("#sh-shop-wallet").textContent();
   if (shopWallet !== "🧩 所持手掛かり：3,508") throw new Error("Shop clue wallet label/balance mismatch: " + shopWallet);
   const count = await page.locator("#sh-shop-grid .sh-shop-card").count();
-  if (count !== 12) throw new Error("Home shop should show all 12 survivors, got " + count);
+  if (count !== 13) throw new Error("Home shop should show all 13 survivors, got " + count);
+  if (!(await page.locator('[data-sh-shop-action="prisoner"]').count())) throw new Error("Prisoner should be listed in the home shop");
   if (!(await page.locator('[data-sh-shop-action="dopagagi"]').count())) throw new Error("Dopagagi should be listed in the home shop");
   await page.locator('[data-sh-shop-action="gambler"]').click();
   await page.waitForFunction(() => localStorage.getItem("soulHunt.equippedSurvivor.v1") === "gambler");
@@ -252,8 +253,8 @@ async function checkNewSurvivors() {
     aiCount: window.SoulHuntAIAccounts?.accounts?.length || 0,
     aiPurchased: (window.SoulHuntAIAccounts?.accounts || []).every(account => {
       const owned = account.inventory?.characters?.survivor || [];
-      return ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].some(id => owned.includes(id)) &&
-        ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].includes(account.equipped?.survivorCharacter) &&
+      return ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner"].some(id => owned.includes(id)) &&
+        ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner"].includes(account.equipped?.survivorCharacter) &&
         owned.includes(account.equipped.survivorCharacter);
     }),
     activeAiEquipped: (window.SoulHuntAIAccounts?.getActive?.() || [])
@@ -262,8 +263,8 @@ async function checkNewSurvivors() {
         (item.account.inventory?.characters?.survivor || []).includes(item.entity.role)),
     invalidAiAccounts: (window.SoulHuntAIAccounts?.accounts || []).filter(account => {
       const owned = account.inventory?.characters?.survivor || [];
-      return !["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].some(id => owned.includes(id)) ||
-        !["traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].includes(account.equipped?.survivorCharacter) ||
+      return !["traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner"].some(id => owned.includes(id)) ||
+        !["traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner"].includes(account.equipped?.survivorCharacter) ||
         !owned.includes(account.equipped?.survivorCharacter);
     }).slice(0, 8).map(account => ({
       id: account.id, clues: account.clueFragments, owned: account.inventory?.characters?.survivor,

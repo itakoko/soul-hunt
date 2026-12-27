@@ -18,7 +18,7 @@ function makeAccount(i,used){
  return {id:'ai-'+String(i+1).padStart(3,'0'),name,version:VERSION,mainRole,rolePreference:mainRole==='flex'?{survivor:.5,hunter:.5}:mainRole==='survivor'?{survivor:.94,hunter:.06}:{survivor:.06,hunter:.94},personality,traits,strengths,weaknesses,skillRating:Math.round(35+rand()*60),rankPoints:Math.round(rand()*900),level:1,xp:0,stats:{matches:0,wins:0,losses:0,draws:0,escapes:0,eliminations:0,rescues:0,decodes:0,attacks:0},roleStats:{survivor:{matches:0,wins:0},hunter:{matches:0,wins:0}},mastery:{survivor:{},hunter:{}},currency:Math.round(rand()*180),shards:0,shardTotalEarned:0,shardTotalSpent:0,inventory:{characters:{survivor:chars.slice(),hunter:hunters.slice()},outfits:[],accessories:[],pets:[],carryItems:[]},equipped:{survivorCharacter:sv,hunterCharacter:hv,outfit:null,accessory:null,pet:null,carryItem:null},history:[],createdAt:Date.now()};
 }
 function load(){let saved=null;try{saved=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}if(saved&&saved.version===VERSION&&Array.isArray(saved.accounts)&&saved.accounts.length===TOTAL){const ids=new Set(saved.accounts.map(a=>a.id)),names=new Set(saved.accounts.map(a=>a.name));if(ids.size===TOTAL&&names.size===TOTAL)return saved;}const used=new Set(),accounts=Array.from({length:TOTAL},(_,i)=>makeAccount(i,used)),data={version:VERSION,accounts,rotation:{survivor:0,hunter:0},lastMatch:null};try{localStorage.setItem(KEY,JSON.stringify(data));}catch(e){}return data;}
-const newSurvivorChars=['traveler','helper','magician','collector','offense','farmer','dopagagi','knight'];
+const newSurvivorChars=['traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner'];
 const db=load();
 const CHARACTER_SPOTLIGHT_MS=14*24*60*60*1000;
 const survivorCharacterIds=[...chars,...newSurvivorChars];
@@ -42,7 +42,8 @@ const survivorFit={
  offense:{boldness:.3,aggression:.2,skillUse:.12,teamwork:.08},
  farmer:{routeSense:.28,caution:.16,adaptability:.18,patience:.08},
  dopagagi:{efficiency:.48,patience:.18,routeSense:.08},
- knight:{rescueSense:.3,boldness:.2,skillUse:.18,teamwork:.14,prediction:.08}
+ knight:{rescueSense:.3,boldness:.2,skillUse:.18,teamwork:.14,prediction:.08},
+ prisoner:{efficiency:.42,patience:.2,routeSense:.18,skillUse:.12,prediction:.08}
 };
 const hunterFit={
  flab:{aggression:.34,boldness:.24,skillUse:.14},

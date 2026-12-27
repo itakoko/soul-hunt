@@ -7,7 +7,7 @@
   ['itako','イタコ'],['gambler','ギャンブラー'],['doctor','医師'],['mercenary','傭兵'],
   ['traveler','旅人'],['helper','灯守'],['magician','マジシャン'],['collector','集め人'],
   ['offense','オフェンス'],['farmer','農家'],['dopagagi','ドパガギ'],['knight','騎士'],
-  ['flab','フラバルー'],['ivy','アイヴィ'],['marie','マリー'],['idora','イドーラ'],['nurse','ナース']
+  ['flab','フラバルー'],['ivy','アイヴィ'],['marie','マリー'],['idora','イドーラ'],['nurse','ナース'],['prisoner','囚人']
  ];
  const SLOTS=[['outfit','衣装'],['accessory','携帯品'],['pet','ペット'],['carryItem','持ち物']];
  let cloud=null,account=null,selectedCharacter='itako',selectedSlot='outfit',loading=false,matchToken='',rewardSequence=0;

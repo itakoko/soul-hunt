@@ -12,6 +12,7 @@ const [cosmetics, css, index, outfitArt, baseMigration, seedMigration, rewardMig
   read('../ai-cloud-sync.js'), read('../ai-accounts.js'), read('../survivor-characters-v1.js')
 ]);
 const characterOutfitMigration = await read('../supabase/migrations/20261226151600_soul_hunt_character_specific_outfits.sql');
+const prisonerMigration = await read('../supabase/migrations/20261228020000_soul_hunt_prisoner_survivor_wardrobe.sql');
 
 test('home menu exposes wardrobe and the four equipment categories', () => {
   assert.match(index, /cosmetics\.js\?v=/);
@@ -29,6 +30,8 @@ test('all implemented characters receive initial outfits and purchasable cosmeti
   assert.match(baseMigration, /霧夜の装い/);
   assert.match(baseMigration, /魂ぎつね/);
   assert.match(baseMigration, /月光チャーム/);
+  assert.match(prisonerMigration, /default_prisoner/);
+  assert.match(prisonerMigration, /銅線の囚人服/);
   assert.match(seedMigration, /owned_cosmetics,equipped_cosmetics/);
   assert.match(seedMigration, /Preserve production's existing character ownership defaults/);
   assert.doesNotMatch(seedMigration, /array\['itako','gambler','doctor'/);
@@ -103,7 +106,7 @@ test('wardrobe character selector allows previews without granting character own
 
 
 test('production wardrobe assets are cache-busted after selector and renderer fixes', () => {
-  assert.match(index, /cosmetics\.js\?v=20261227-wardrobe-preview-fix-1/);
+  assert.match(index, /cosmetics\.js\?v=20261228-prisoner-1/);
   assert.match(cosmetics, /cosmetics\.css\?v=20261227-wardrobe-render-fix-2/);
 });
 
