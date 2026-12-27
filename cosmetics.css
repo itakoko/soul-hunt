@@ -19,3 +19,8 @@
 #sh-cosmetics-daily{margin:8px auto 0;padding:8px 10px;max-width:760px;border:1px solid #ffffff20;border-radius:9px;background:#0c1524;color:#e7d39b;text-align:center;font-size:11px;line-height:1.6}
 @media(max-width:650px){#sh-cosmetics-items{grid-template-columns:repeat(2,minmax(0,1fr))}.sh-cosmetic-card{padding:9px}}
 @media(max-width:360px){#sh-cosmetics-items{grid-template-columns:1fr}}
+
+/* Character-specific full-body outfit artwork */
+.sh-cosmetic-preview{display:block;width:100%;max-width:180px;height:auto;aspect-ratio:6/7;object-fit:contain;border:1px solid #ffffff22;border-radius:9px;background:#101a29;box-shadow:0 5px 14px #0005}
+.sh-cosmetic-card:has(.sh-cosmetic-preview){padding:8px;gap:7px}
+.sh-cosmetic-card:has(.sh-cosmetic-preview) b{min-height:2.4em;display:flex;align-items:center;justify-content:center}

@@ -37,7 +37,7 @@
   const overlay=document.createElement('section');overlay.id='sh-cosmetics-overlay';
   overlay.innerHTML='<div class="sh-cosmetics-panel"><header><div><h2>👗 衣装・携帯品</h2><p>衣装はキャラクターごとに専用です。初期状態では各キャラクターの初期衣装だけを所持しています。</p></div><div id="sh-cosmetics-wallet"></div></header><div class="sh-cosmetics-controls"><label>キャラクター<select id="sh-cosmetics-character"></select></label><div id="sh-cosmetics-tabs"></div></div><div id="sh-cosmetics-items"></div><p id="sh-cosmetics-message" role="status"></p><button type="button" id="sh-cosmetics-back">← ホーム画面へ戻る</button></div>';
   document.body.appendChild(overlay);
-  const css=document.createElement('link');css.rel='stylesheet';css.href='cosmetics.css?v=20261226-character-outfits-1';document.head.appendChild(css);
+  const css=document.createElement('link');css.rel='stylesheet';css.href='cosmetics.css?v=20261227-production-outfits-1';document.head.appendChild(css);
   const select=$('sh-cosmetics-character');
   CHARACTERS.forEach(([id,name])=>{const o=document.createElement('option');o.value=id;o.textContent=name;select.appendChild(o);});
   select.value=selectedCharacter;select.addEventListener('change',()=>{selectedCharacter=select.value;render();});
@@ -58,11 +58,14 @@
   list.forEach(item=>{
    const own=ownedItem(item.id),active=equipped[selectedSlot]===item.id,card=document.createElement('article');card.className='sh-cosmetic-card';
    const icon=document.createElement('div');icon.className='icon';icon.textContent=item.icon||'✨';
+   let visual=icon;
+   if(item.slot==='outfit'&&window.SoulHuntOutfitArt){const preview=document.createElement('canvas');preview.className='sh-cosmetic-preview';preview.width=180;preview.height=210;window.SoulHuntOutfitArt.drawPreview(preview,item.character_id,item);visual=preview;}
    const title=document.createElement('b');title.textContent=item.name;
-   const desc=document.createElement('small');desc.textContent=item.slot==='outfit'?(item.is_default?characterName(item.character_id)+'専用の初期衣装':characterName(item.character_id)+'専用の衣装'):(item.character_id?characterName(item.character_id)+'専用':'キャラクター共通');
+   const rarity=document.createElement('span');rarity.className='sh-cosmetic-rarity rarity-'+String(item.rarity||'R').toLowerCase();rarity.textContent=String(item.rarity||'R');
+   const desc=document.createElement('small');desc.textContent=item.slot==='outfit'?(item.is_default?characterName(item.character_id)+'専用の初期衣装・ゲーム内の基本デザイン':characterName(item.character_id)+'専用の新デザインR衣装'):(item.character_id?characterName(item.character_id)+'専用':'キャラクター共通');
    const button=document.createElement('button');button.type='button';button.textContent=active?'✓ 装備中':own?'装備する':('◆ '+Number(item.price_shards).toLocaleString()+' 欠片で獲得');
    button.disabled=active||loading||(!own&&!isOwnedCharacter(selectedCharacter));button.addEventListener('click',()=>own?equip(item):buy(item));
-   card.append(icon,title,desc,button);host.appendChild(card);
+   card.append(visual,rarity,title,desc,button);host.appendChild(card);
   });
  }
  async function buy(item){
@@ -120,24 +123,7 @@
    const px=(Number(actor.x)-Number(cs.cx||0))*zoom,py=(Number(actor.y)-Number(cs.cy||0))*zoom;
    if(!Number.isFinite(px)||!Number.isFinite(py)||px<-60||py<-60||px>cw+60||py>ch+60)return;
    ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.textAlign='center';ctx.textBaseline='middle';
-   if(outfit){
-    const style=outfit.style||{};ctx.strokeStyle=style.color||'#d8c17d';ctx.globalAlpha=.9;ctx.lineWidth=3;
-    ctx.beginPath();ctx.ellipse(px,py+9,18,22,0,0,Math.PI*2);ctx.stroke();
-    ctx.strokeStyle=style.accent||'#f5e8c9';ctx.lineWidth=2;ctx.beginPath();
-    switch(style.motif){
-     case 'star':ctx.moveTo(px,py+1);ctx.lineTo(px+5,py+9);ctx.lineTo(px,py+17);ctx.lineTo(px-5,py+9);ctx.closePath();break;
-     case 'leaf':ctx.moveTo(px-5,py+16);ctx.quadraticCurveTo(px+9,py+8,px+4,py+1);ctx.quadraticCurveTo(px-8,py+4,px-5,py+16);break;
-     case 'cross':ctx.moveTo(px,py+1);ctx.lineTo(px,py+17);ctx.moveTo(px-5,py+9);ctx.lineTo(px+5,py+9);break;
-     case 'wave':ctx.moveTo(px-7,py+6);ctx.quadraticCurveTo(px,py,px+7,py+6);ctx.moveTo(px-7,py+13);ctx.quadraticCurveTo(px,py+7,px+7,py+13);break;
-     case 'diamond':ctx.moveTo(px,py+1);ctx.lineTo(px+5,py+9);ctx.lineTo(px,py+17);ctx.lineTo(px-5,py+9);ctx.closePath();break;
-     case 'stripe':ctx.moveTo(px-6,py+3);ctx.lineTo(px+6,py+15);ctx.moveTo(px-6,py+10);ctx.lineTo(px,py+16);break;
-     case 'shield':ctx.moveTo(px-6,py+2);ctx.lineTo(px+6,py+2);ctx.lineTo(px+5,py+12);ctx.lineTo(px,py+17);ctx.lineTo(px-5,py+12);ctx.closePath();break;
-     case 'rune':ctx.moveTo(px-5,py+2);ctx.lineTo(px+5,py+16);ctx.moveTo(px+5,py+2);ctx.lineTo(px-5,py+16);ctx.moveTo(px-6,py+9);ctx.lineTo(px+6,py+9);break;
-     case 'dots':ctx.arc(px-4,py+6,1.8,0,Math.PI*2);ctx.moveTo(px+6,py+6);ctx.arc(px+4,py+6,1.8,0,Math.PI*2);ctx.moveTo(px+2,py+14);ctx.arc(px,py+14,1.8,0,Math.PI*2);break;
-     default:ctx.moveTo(px,py+2);ctx.lineTo(px+5,py+9);ctx.lineTo(px,py+16);ctx.lineTo(px-5,py+9);ctx.closePath();
-    }
-    ctx.stroke();
-   }
+   if(outfit&&!outfit.is_default&&window.SoulHuntOutfitArt)window.SoulHuntOutfitArt.drawMatch(ctx,px,py,.52,charId,outfit);
    if(accessory){ctx.globalAlpha=1;ctx.font='15px system-ui';ctx.fillText(accessory.style?.badge||accessory.icon,px,py-23);}
    if(pet){ctx.globalAlpha=1;ctx.font='17px system-ui';ctx.fillText(pet.style?.companion||pet.icon,px+22,py+17);}
    if(carry){ctx.globalAlpha=1;ctx.font='14px system-ui';ctx.fillText(carry.style?.badge||carry.icon,px-22,py+17);}
