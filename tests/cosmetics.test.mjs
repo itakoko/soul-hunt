@@ -106,7 +106,7 @@ test('wardrobe character selector allows previews without granting character own
 
 
 test('production wardrobe assets are cache-busted after selector and renderer fixes', () => {
-  assert.match(index, /cosmetics\.js\?v=20261227-wardrobe-preview-fix-1/);
+  assert.match(index, /cosmetics\.js\?v=20261228-prisoner-1/);
   assert.match(cosmetics, /cosmetics\.css\?v=20261227-wardrobe-render-fix-2/);
 });
 
