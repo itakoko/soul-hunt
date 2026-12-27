@@ -297,7 +297,7 @@
   return recolorRegion(ctx,cx,foot,scale,color,'idora');
  }
  function drawPreview(canvas,id,item){
-  if(!canvas)return;const ctx=canvas.getContext('2d');if(!ctx)return;const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
+  if(!canvas)return false;const ctx=canvas.getContext('2d');if(!ctx)return false;const w=canvas.width,h=canvas.height;ctx.clearRect(0,0,w,h);
   const g=ctx.createLinearGradient(0,0,0,h);g.addColorStop(0,'#24364b');g.addColorStop(1,'#101a29');ctx.fillStyle=g;ctx.fillRect(0,0,w,h);
   ctx.strokeStyle='#ffffff16';ctx.lineWidth=1;for(let y=12;y<h;y+=18){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
   const isDefault=item?.is_default===true||String(item?.id||'').startsWith('default_');
@@ -309,7 +309,7 @@
    drawIdoraFigure(ctx,w*.79,h*.88,.78,false);
    ctx.fillStyle='#e8dcff';ctx.textAlign='center';ctx.font='bold 9px sans-serif';ctx.fillText('イドーラ ＋ 信者',w/2,13);
    if(!isDefault)recolorIdoraRobe(ctx,bodyX,bodyFoot,bodyScale,colorFor(id,item));
-   return;
+   return true;
   }
   if(window.SoulHuntBaseCharacterPreview?.draw(ctx,id,w,h)){
    if(!isDefault){
@@ -317,11 +317,12 @@
     else if(['traveler','helper','magician','collector','offense','farmer','dopagagi','knight'].includes(id))recolorItakoPreview(ctx,w,h,colorFor(id,item));
     else recolorRegion(ctx,w/2,h*.66,1.42,colorFor(id,item),id);
    }
-   return;
+   return true;
   }
   // If a base renderer is unavailable, never substitute a generic costume.
   ctx.fillStyle='#f1d8a5';ctx.textAlign='center';ctx.font='bold 12px sans-serif';
   ctx.fillText('既存の立ち絵を読み込めません',w/2,h/2);
+  return false;
  }
  function drawMatch(ctx,x,y,scale,id,item){
   if(!ctx||!item)return;
