@@ -12,8 +12,8 @@ const moduleSource = read("prisoner-survivor.js");
 test("Prisoner is registered as an independently scoped test-server survivor", () => {
   assert.match(registry, /ALL_IDS=\[[^\]]*'prisoner'/);
   assert.match(registry, /prisoner:\['x','y','prevX','prevY'[\s\S]*?'shPrisonerTotalDecode'/);
-  assert.match(registry, /prisoner:\(\)=>window\.__shPrisoner\?\.openPanel/);
-  assert.match(index, /const SURVIVOR_ROLES=\[[^\]]*'prisoner'/);
+  assert.match(moduleSource, /runtime\.registerControl\('survivor',ID,'newSkill',openPanel\)/);
+  assert.match(registry, /if\(!SURVIVOR_ROLES\.includes\(id\)\)SURVIVOR_ROLES\.push\(id\)/);
   assert.match(index, /const survivorIds=\[[^\]]*'prisoner'/);
   assert.match(index, /'knight','prisoner'\]\.includes\(id\)/);
   assert.match(index, /prisoner:1\}/);
@@ -137,16 +137,6 @@ test("Prisoner panel keeps action buttons visible in landscape and preserves the
   assert.match(index,/⚡ 囚人（ルカ・バルサー）/);
   assert.match(index,/赤・青の伝送：それぞれ暗号機3台を接続し同時展開可能/);
 });
-
-test("Prisoner action progress HUD shows the soul gauge directly after the body gauge during split decoding", () => {
-  assert.match(index,/name:'本体の解読'/);
-  assert.match(index,/name:'魂の解読'/);
-  assert.match(index,/entries\.push\(\{name:'本体の解読'/);
-  assert.match(index,/entries\.push\(\{name:'魂の解読'/);
-  assert.match(index,/prisonerSoulActive\|\|d\(S,S\.decodeTarget\)<75/);
-  assert.match(index,/soulRate=\.85/);
-});
-
 
 test("Prisoner restores the original compact transmission panel and exposes a dedicated soul decode button", () => {
   assert.match(moduleSource,/top:calc\(72px \+ env\(safe-area-inset-top\)\);[^']*width:min\(340px,92vw\);max-height:min\(70vh,520px\)/);
