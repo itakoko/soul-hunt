@@ -46,7 +46,8 @@ test('all 17 characters have renderable initial and redesigned R outfit previews
   assert.ok(source.includes("['traveler','helper','magician','collector','offense','farmer','dopagagi','knight'].includes(id)"),'characters routed through the Itako base renderer must use a compatible R recolor fallback in both preview and match');
   assert.ok(source.includes('recolorItakoHakama(ctx,x,y,colorFor(id,item))'),'fallback match recoloring must use the equipped outfit palette');
   assert.ok(source.includes('recolorItakoPreview(ctx,w,h,colorFor(id,item))'),'fallback preview recoloring must use the equipped outfit palette');
-  assert.equal(art.drawPreview({width:180,height:210,getContext:()=>makeContext()},'gambler',{id:'r_gambler',is_default:false}),false,'missing original character renderer must be reported as a preview failure');
+  const noRendererSandbox={window:{}};vm.runInNewContext(source,noRendererSandbox);
+  assert.equal(noRendererSandbox.window.SoulHuntOutfitArt.drawPreview({width:180,height:210,getContext:()=>makeContext()},'gambler',{id:'r_gambler',is_default:false}),false,'missing original character renderer must be reported as a preview failure');
   assert.ok(source.includes('const GARMENT_MASKS='),'R recolors must be restricted to character-specific garment silhouettes');
   assert.ok(source.includes('function nearGarmentColor('),'only original garment colors may be recolored');
   assert.ok(source.includes('insidePolygon((userX-cx)/scale,(userY-cy)/scale,polygon)'),'recoloring must stay inside the garment mask');
