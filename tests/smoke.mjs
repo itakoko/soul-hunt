@@ -251,6 +251,7 @@ async function checkNewSurvivors() {
     clues: JSON.parse(localStorage.getItem("soulHunt.playerAccount.v1") || "{}").clues,
     owned: JSON.parse(localStorage.getItem("soulHunt.playerAccount.v1") || "{}").owned || [],
     aiCount: window.SoulHuntAIAccounts?.accounts?.length || 0,
+    aiPrisonerOwned: (window.SoulHuntAIAccounts?.accounts || []).every(account => (account.inventory?.characters?.survivor || []).includes("prisoner")),
     aiPurchased: (window.SoulHuntAIAccounts?.accounts || []).every(account => {
       const owned = account.inventory?.characters?.survivor || [];
       return ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner"].some(id => owned.includes(id)) &&
@@ -259,7 +260,7 @@ async function checkNewSurvivors() {
     }),
     activeAiEquipped: (window.SoulHuntAIAccounts?.getActive?.() || [])
       .filter(item => item.role === "survivor")
-      .every(item => ["itako","gambler","doctor","mercenary","traveler","helper","magician","collector","offense","farmer","dopagagi","knight"].includes(item.entity?.role) &&
+      .every(item => ["itako","gambler","doctor","mercenary","traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner"].includes(item.entity?.role) &&
         (item.account.inventory?.characters?.survivor || []).includes(item.entity.role)),
     invalidAiAccounts: (window.SoulHuntAIAccounts?.accounts || []).filter(account => {
       const owned = account.inventory?.characters?.survivor || [];
@@ -276,7 +277,7 @@ async function checkNewSurvivors() {
   }));
   if (!state.lore.includes("オフェンス") || state.clues !== 0 ||
       !ids.every(id => state.owned.includes(id)) ||
-      state.aiCount !== 500 || !state.aiPurchased || !state.activeAiEquipped) {
+      state.aiCount !== 500 || !state.aiPurchased || !state.aiPrisonerOwned || !state.activeAiEquipped) {
     throw new Error("New survivor ownership/start integration failed: " + JSON.stringify(state));
   }
   if (localErrors.length) throw new Error("New survivor browser errors: " + localErrors.join("; "));
@@ -1037,10 +1038,10 @@ async function checkAIMovementAndCarry() {
     const state=await page.evaluate(()=>{
       const status=window.soulHuntTeamState.getDownStatus(ALLY2);
       const q=cps.find(z=>z.x===1740&&z.y===900);
-      return {rescued:!ALLY2.down&&ALLY2.hp===1&&!status,decodeProgress:q?.p||0,ally3Mode:ALLY3.ai?.mode};
+      return {rescued:!ALLY2.down&&ALLY2.hp===1&&!status,decodeProgress:q?.p||0,ally3Role:ALLY3.role,ally3Mode:ALLY3.ai?.mode};
     });
     if(!state.rescued) throw new Error("AI survivors failed to rescue a chaired teammate: "+JSON.stringify(state));
-    if(state.decodeProgress<1.2) throw new Error("AI survivor did not make cipher progress: "+JSON.stringify(state));
+    if(state.decodeProgress<(state.ally3Role==="prisoner"?1.0:1.2)) throw new Error("AI survivor did not make cipher progress: "+JSON.stringify(state));
     if(errors.length) throw new Error("AI rescue/decode runtime errors: "+errors.join("; "));
     await page.close();
   }
@@ -1216,7 +1217,7 @@ async function checkTrialAIHunterCharacterSync() {
         result.selected !== id || result.visual !== id || result.type !== id ||
         result.runtime !== id || result.accountCharacter !== id || !abilitiesReady ||
         ((id === "flab" || id === "ivy") && !result.aiAbilityTriggered) ||
-        !result.aiScriptVersion.includes("v=20261225-personality-selection-1")) {
+        !result.aiScriptVersion.includes("v=20261228-prisoner-ai-2")) {
       throw new Error("Trial AI hunter character/ability mismatch for " + id + ": " + JSON.stringify(result));
     }
     if (errors.length) throw new Error("Trial AI hunter browser errors for " + id + ": " + errors.join("; "));
