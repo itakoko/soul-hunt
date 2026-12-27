@@ -85,3 +85,10 @@ test('outfits are character-specific with distinct designs and default-only star
   }
   assert.match(seedMigration, /where c\.slot='outfit' and c\.is_default/);
 });
+
+
+test('a single character outfit preview failure cannot abort the wardrobe inventory render', () => {
+  assert.match(cosmetics, /outfit preview failed:/);
+  assert.match(cosmetics, /drawn!==false/);
+  assert.match(cosmetics, /catch\(e\)\{\s*console\.warn\('\[SOUL HUNT\] outfit preview failed:/);
+});

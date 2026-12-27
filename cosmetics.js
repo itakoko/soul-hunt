@@ -59,7 +59,17 @@
    const own=ownedItem(item.id),active=equipped[selectedSlot]===item.id,card=document.createElement('article');card.className='sh-cosmetic-card';
    const icon=document.createElement('div');icon.className='icon';icon.textContent=item.icon||'✨';
    let visual=icon;
-   if(item.slot==='outfit'&&window.SoulHuntOutfitArt){const preview=document.createElement('canvas');preview.className='sh-cosmetic-preview';preview.width=180;preview.height=210;window.SoulHuntOutfitArt.drawPreview(preview,item.character_id,item);visual=preview;}
+   if(item.slot==='outfit'&&window.SoulHuntOutfitArt){
+    try{
+     const preview=document.createElement('canvas');preview.className='sh-cosmetic-preview';preview.width=180;preview.height=210;
+     const drawn=window.SoulHuntOutfitArt.drawPreview(preview,item.character_id,item);
+     if(drawn!==false)visual=preview;
+     else{icon.textContent='👗';icon.setAttribute('aria-label','衣装プレビューを利用できません');}
+    }catch(e){
+     console.warn('[SOUL HUNT] outfit preview failed:',item.character_id,item.id,e);
+     icon.textContent='👗';icon.setAttribute('aria-label','衣装プレビューを利用できません');
+    }
+   }
    const title=document.createElement('b');title.textContent=item.name;
    const rarity=document.createElement('span');rarity.className='sh-cosmetic-rarity rarity-'+String(item.rarity||'R').toLowerCase();rarity.textContent=String(item.rarity||'R');
    const desc=document.createElement('small');desc.textContent=item.slot==='outfit'?(item.is_default?characterName(item.character_id)+'専用の初期衣装・ゲーム内の基本デザイン':characterName(item.character_id)+'専用の新デザインR衣装'):(item.character_id?characterName(item.character_id)+'専用':'キャラクター共通');
