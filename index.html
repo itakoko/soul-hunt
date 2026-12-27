@@ -1915,7 +1915,7 @@ updateDecodeSpeedHUD();
 if(playerRole==='survivor'&&S.decodeTarget){
  const decoding=S.decodeTarget;
  const movingForDecode=Math.hypot(input.x,input.y)>.08;
- if(S.soul||S.hitStun>0||movingForDecode||decoding.done||d(S,decoding)>=75||Number(decoding._shSealedUntil||0)>performance.now()/1000){
+ if((S.soul&&survivorVisual!=='prisoner')||S.hitStun>0||(movingForDecode&&!(S.soul&&survivorVisual==='prisoner'))||decoding.done||d(S,decoding)>=75||Number(decoding._shSealedUntil||0)>performance.now()/1000){
    S.decodeTarget=null;
  }else{
    const bal=window.SOUL_HUNT_BALANCE.survivor;const effectiveDecodeRate=playerDecodeRateMultiplier();decoding.p=window.__shDecodeProgress(S,decoding,(100/bal.decodeBaseSeconds)*effectiveDecodeRate*dt,dt,true);
@@ -1925,7 +1925,7 @@ if(playerRole==='survivor'&&S.decodeTarget){
 if(playerRole==='survivor'){
  if(S.soul){
   if(S.bindTimer>0) { /* 呪縛中は魂操作不可 */ } else {
-  let l=Math.hypot(input.x,input.y)||1; const soulMoving=Math.hypot(input.x,input.y)>.08; if(soulMoving)S.en=Math.max(0,S.en-(survivorVisual==='gambler'?(S.gamblerFailure>0?5:1.5):1.5)*dt); if(S.en<=0&&soulMoving){input.x=0;input.y=0;} else {S.sx=clamp(S.sx+input.x/l*185*dt,20,M.w-20); S.sy=clamp(S.sy+input.y/l*185*dt,20,M.h-20);}
+  let l=Math.hypot(input.x,input.y)||1; const soulMoving=Math.hypot(input.x,input.y)>.08; if(soulMoving)S.en=Math.max(0,S.en-(survivorVisual==='gambler'?(S.gamblerFailure>0?5:1.5):1.5)*dt); if(S.en<=0&&soulMoving){input.x=0;input.y=0;} else {S.sx=clamp(S.sx+input.x/l*185*(window.__shPrisonerMoveMultiplier?.(S,{x:S.sx,y:S.sy})||1)*dt,20,M.w-20); S.sy=clamp(S.sy+input.y/l*185*(window.__shPrisonerMoveMultiplier?.(S,{x:S.sx,y:S.sy})||1)*dt,20,M.h-20);}
   if(d({x:S.sx,y:S.sy},S)>S.range){S.soul=false;S.en=Math.max(0,S.en-12);document.getElementById('soul').textContent='魂化';say('魂が離れすぎたため本体へ帰還！魂はその場に残ります');}
   if(S.en<=0){S.soul=false;document.getElementById('soul').textContent='魂化';say('魂力切れ！魂はその場に残ります');}
   }
@@ -2189,7 +2189,7 @@ else if(Number(A.kneeJerkTailUntil)>performance.now())speed*=1.08;
       const spirit=spirits.find(q=>!q.got&&d({x:A.x,y:A.y},q)<55 && A.en>7);
       if(spirit){spirit.got=true;A.have.push(spirit.t);A.eq=spirit.t;A.en=Math.max(0,A.en-7);}
       const q=a.mode==='decode'?((a.decodeTarget&&!a.decodeTarget.done)?a.decodeTarget:cps.filter(z=>!z.done).sort((u,v)=>Math.hypot(A.x-u.x,A.y-u.y)-Math.hypot(A.x-v.x,A.y-v.y))[0]):null;
-      if(q&&d(A,q)<82&&Number(q._shSealedUntil||0)<=performance.now()/1000){const bal=window.SOUL_HUNT_BALANCE.survivor;const rate=bal.decodeRate[characterId]||1,decodeContext={multiplier:1,now:performance.now()};if(runtime&&characterId)runtime.invokeFor('survivor',characterId,'aiDecode',A,q,decodeContext);let characterDecode=decodeContext.multiplier;if(Number(A.shSupportDecodeUntil)>decodeContext.now&&characterId!=='helper')characterDecode*=1.10;q.p=window.__shDecodeProgress(A,q,(100/bal.decodeBaseSeconds)*dt*rate*characterDecode*(A.aiPersonalityEffects?.decode||1)*(window.__shHunterDecodePenalty||1)*((Number(A.hp)===1&&!A.down)?([1,.97,.96,.95][Number(window.__shHunterDeteriorateRank)||0]||1):1)*(window.__shMiddleDecode||1),dt,false);if(q.p>=100){q.p=100;q.done=true;grantWellEarned(A);if(a.decodeTarget===q)a.decodeTarget=null;}}
+      if(q&&d(A,q)<82&&Number(q._shSealedUntil||0)<=performance.now()/1000){const bal=window.SOUL_HUNT_BALANCE.survivor;const rate=window.__shPrisonerYellowActive?.()?1.1:(bal.decodeRate[characterId]||1),decodeContext={multiplier:1,now:performance.now()};if(runtime&&characterId)runtime.invokeFor('survivor',characterId,'aiDecode',A,q,decodeContext);let characterDecode=window.__shPrisonerYellowActive?.()?1:decodeContext.multiplier;if(!window.__shPrisonerYellowActive?.()&&Number(A.shSupportDecodeUntil)>decodeContext.now&&characterId!=='helper')characterDecode*=1.10;q.p=window.__shDecodeProgress(A,q,(100/bal.decodeBaseSeconds)*dt*rate*characterDecode*(window.__shPrisonerYellowActive?.()?1:((A.aiPersonalityEffects?.decode||1)*(window.__shHunterDecodePenalty||1)*((Number(A.hp)===1&&!A.down)?([1,.97,.96,.95][Number(window.__shHunterDeteriorateRank)||0]||1):1)*(window.__shMiddleDecode||1))),dt,false);if(q.p>=100){q.p=100;q.done=true;grantWellEarned(A);if(a.decodeTarget===q)a.decodeTarget=null;}}
       if(a.mode==='gate'&&ciphersReady()&&d(A,nearestGateTo(A))<120){if((Number(A.gate)||0)<100){A.gate=Math.min(100,(Number(A.gate)||0)+6.25*dt);if(A.gate>=100){A.gate=100;A.gateOpened=true;}}else{A.escaped=true;A.alive=false;}}
     }
   }
@@ -2691,11 +2691,11 @@ function startMatch(h){if(!['flab','ivy','idora','marie','nurse'].includes(h))re
 for(const id of ['miniFlab','miniIvy']){const el=document.getElementById(id);if(el){el.style.display='flex';el.style.alignItems='center';el.style.justifyContent='center';el.style.fontSize='24px';el.style.letterSpacing='0.12em';el.style.color=id==='miniFlab'?'#d7b4e8':'#ead7d2';}}
 function pickSurvivor(role){survivorVisual=role;window.SoulHuntCharacterRuntime?.activate('survivor',role);syncSurvivorPair();updateSurvivorSelection();}
 function invokeCharacterControl(side,id,fallback,...args){const runtime=window.SoulHuntCharacterRuntime;const active=runtime?.getActive();if(active)return runtime.invokeActiveControl(side,id,...args);if(typeof state==='string'&&state==='play')return false;if(typeof fallback==='function'){fallback(...args);return true;}return false;}
-function invokeSurvivorSkill(){const runtime=window.SoulHuntCharacterRuntime,id=survivorVisual;if(playerRole==='survivor'&&['traveler','helper','magician','collector','offense','farmer','dopagagi','knight'].includes(id)&&runtime)return runtime.invokeActiveCharacterControl('survivor',id,'newSkill');return invokeCharacterControl('survivor','skill',ability);}
+function invokeSurvivorSkill(){const runtime=window.SoulHuntCharacterRuntime,id=survivorVisual;if(playerRole==='survivor'&&['traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner'].includes(id)&&runtime)return runtime.invokeActiveCharacterControl('survivor',id,'newSkill');return invokeCharacterControl('survivor','skill',ability);}
 (function registerCharacterControls(){
  const runtime=window.SoulHuntCharacterRuntime;if(!runtime)return;
  // Materialize a distinct runtime scope for every playable character, including Idora.
- const survivorIds=['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight'];
+ const survivorIds=['itako','gambler','doctor','mercenary','traveler','helper','magician','collector','offense','farmer','dopagagi','knight','prisoner'];
  const hunterIds=['flab','ivy','idora','marie','nurse'];
  survivorIds.forEach(id=>runtime.scope('survivor',id));
  hunterIds.forEach(id=>runtime.scope('hunter',id));
@@ -4084,7 +4084,8 @@ setInterval(()=>{try{tick()}catch(e){window.__shPersonaInformationEffectError=St
  setInterval(()=>{try{update();}catch(e){window.__shMissingIdentityVTalentsError=String(e);}},100);
 })();
 </script>
-<script src="./survivor-characters-v1.js?v=20261225-knight-registry-1"></script>
+<script src="./survivor-characters-v1.js?v=20261228-prisoner-1"></script>
+<script src="./prisoner-survivor.js?v=20261228-prisoner-1"></script>
 <script src="./hunter-characters-v1.js?v=20261224-nurse-1"></script>
 <script src="./idora.js?v=20261213-1"></script>
 <script src="./marie-antoinette.js?v=20261220-faceless-1"></script>
@@ -4205,6 +4206,73 @@ body.ui-smartphone.survivor-player.soul-hunt-in-match #survivorAbilityStatus{bot
 }
 </style>
 
+<script id="soul-hunt-survivor-operation-speed-v1">
+(function(){
+ 'use strict';
+ if(window.__shSurvivorOperationSpeedV1)return;
+ window.__shSurvivorOperationSpeedV1=true;
+ const speedTable=Object.freeze({
+  traveler:Object.freeze({board:1.20,window:1.20}),
+  farmer:Object.freeze({board:1.10,window:0.90}),
+  dopagagi:Object.freeze({board:0.85,window:0.85}),
+  prisoner:Object.freeze({board:0.75,window:0.75})
+ });
+ function characterId(actor){
+  if(!actor)return '';
+  if(typeof S!=='undefined'&&actor===S&&typeof playerRole!=='undefined'&&playerRole==='survivor')return String(survivorVisual||'');
+  return String(actor.role||actor.characterId||actor.charId||'');
+ }
+ function speed(actor,kind){
+  const id=characterId(actor),entry=speedTable[id];
+  return entry&&Number.isFinite(entry[kind])?entry[kind]:1;
+ }
+ function duration(actor,kind,base){return Math.max(.2,(Number(base)||0)/speed(actor,kind));}
+ window.__shSurvivorOperationSpeed=(actor,kind)=>speed(actor,kind);
+ window.__shSurvivorOperationDuration=duration;
+ window.__shSurvivorOperationSpeedTable=speedTable;
+ const oldWindow=window.beginWindowVault;
+ if(typeof oldWindow==='function'&&!oldWindow.__shOperationSpeedWrapped){
+  const wrapped=function(actor){
+   const ok=oldWindow.apply(this,arguments);
+   if(ok&&actor&&actor.vaulting){
+    const rank=window.__shGetPersonalityRank?.('survivor','left_0',actor)||0;
+    const defenseBonus=Number(actor.hp)===1?([0,.06,.09,.12][rank]||0):0;
+    actor.vaulting.duration=Math.max(.2,.82*(1-defenseBonus)/speed(actor,'window'));
+   }
+   return ok;
+  };
+  wrapped.__shOperationSpeedWrapped=true;
+  window.beginWindowVault=wrapped;
+ }
+ const oldPalletVault=window.beginSoulHuntPalletVault;
+ if(typeof oldPalletVault==='function'&&!oldPalletVault.__shOperationSpeedWrapped){
+  const wrapped=function(actor){
+   const ok=oldPalletVault.apply(this,arguments);
+   if(ok&&actor&&actor.palletVaulting){
+    const rank=window.__shGetPersonalityRank?.('survivor','left_2',actor)||0;
+    actor.palletVaulting.duration=Math.max(.2,.72*(1-.035*rank)/speed(actor,'board'));
+   }
+   return ok;
+  };
+  wrapped.__shOperationSpeedWrapped=true;
+  window.beginSoulHuntPalletVault=wrapped;
+ }
+ const oldDrop=window.dropSoulHuntPallet;
+ if(typeof oldDrop==='function'&&!oldDrop.__shOperationSpeedWrapped){
+  const wrapped=function(board,actor){
+   const ok=oldDrop.apply(this,arguments);
+   if(ok){
+    const operationSpeed=speed(actor,'board');
+    if(board)board._shFallSpeed=operationSpeed;
+    if(actor)actor.palletDropLock=.42/operationSpeed;
+   }
+   return ok;
+  };
+  wrapped.__shOperationSpeedWrapped=true;
+  window.dropSoulHuntPallet=wrapped;
+ }
+})();
+</script>
 </body>
 <script id="soul-hunt-ai-hunter-pallet-break-v1">
 (function(){
@@ -4278,7 +4346,7 @@ function smartWindowVault(actor){
  if(across<=96&&Math.abs(along)<=45){
   const dest=horizontal?{x:actor.x,y:cy-Math.sign(side)*78}:{x:cx-Math.sign(side)*78,y:actor.y};
   if(dest.x<24||dest.x>M.w-24||dest.y<24||dest.y>M.h-24||block(dest.x,dest.y,actor))return false;
-  actor.vaulting={sx:actor.x,sy:actor.y,ex:dest.x,ey:dest.y,elapsed:0,duration:.82,arc:0,window:w};
+  actor.vaulting={sx:actor.x,sy:actor.y,ex:dest.x,ey:dest.y,elapsed:0,duration:window.__shSurvivorOperationDuration?window.__shSurvivorOperationDuration(actor,'window',.82):.82,arc:0,window:w};
   actor.decodeTarget=null;actor.beingHealed=false;actor.selfHealing=false;
   lastWindowUse.set(actor,{window:w,until:now+13});
   w._aiChaseCooldown=now+4;
@@ -4632,6 +4700,7 @@ const profiles={
  'survivor:farmer':{label:'サバイバー：農家',ids:survivorCommonIds},
  'survivor:dopagagi':{label:'サバイバー：ドパガキ',ids:survivorCommonIds},
  'survivor:knight':{label:'サバイバー：騎士（ナイト）',ids:knightIds},
+ 'survivor:prisoner':{label:'サバイバー：囚人（プリズナー）',ids:survivorCommonIds},
  'hunter:flab':{label:'ハンター：四魂師 フラバルー',ids:flabIds},
  'hunter:ivy':{label:'ハンター：魂葬師 アイヴィ',ids:ivyIds},
  'hunter:idora':{label:'ハンター：原初の母 イドーラ',ids:idoraIds},
@@ -4717,7 +4786,7 @@ const screen=document.createElement('div');screen.id='sh-layout-screen';
 screen.innerHTML='<div id="sh-layout-toolbar"><div class="sh-head"><span>ボタン配置設定</span><button id="sh-layout-close">閉じる</button></div><label>陣営 <select id="sh-layout-side"><option value="survivor">サバイバー</option><option value="hunter">ハンター</option></select></label><label>キャラクター <select id="sh-layout-character"></select></label><label>ボタン <select id="sh-layout-target"></select></label><div class="sh-row"><label>横位置 <input id="sh-layout-x" type="range" min="0" max="100" value="80"></label><label>縦位置 <input id="sh-layout-y" type="range" min="0" max="100" value="80"></label><label>大きさ <input id="sh-layout-size" type="range" min="35" max="220" value="100"></label></div><div class="sh-row"><button id="sh-layout-copy">同じボタンを追加</button><button id="sh-layout-remove-copy" disabled>選択した複製を削除</button><button id="sh-layout-default">デフォルトを適用</button><button id="sh-layout-set-default">現在の配置をデフォルトに設定</button><button id="sh-layout-undo" disabled>↶ 一つ戻る</button><button id="sh-layout-redo" disabled>↷ 一つ進む</button><button id="sh-layout-reset">このキャラの配置をリセット</button></div><div class="sh-row"><label>配置のコピー先 <select id="sh-layout-copy-target"></select></label><button id="sh-layout-copy-to-character">この配置をコピー</button></div><small id="sh-layout-copy-status">同じ陣営の別キャラクターへ、共通ボタンの位置・大きさをコピーできます。コピー先固有のボタンはそのまま残ります。</small><small>画面上のボタンを直接ドラッグして配置できます。対戦前でも編集・保存できます。キャラクターごとに別々に保存されます。</small><div id="sh-layout-default-preview"><b>現在のデフォルト配置</b></div></div>';
 document.body.append(toggle,screen);
 const toolbar=$('sh-layout-toolbar'),target=$('sh-layout-target'),side=$('sh-layout-side'),character=$('sh-layout-character');
-function charOptions(){character.innerHTML=side.value==='survivor'?'<option value="itako">いたこ</option><option value="gambler">ギャンブラー</option><option value="doctor">医師</option><option value="mercenary">傭兵</option><option value="traveler">旅人</option><option value="helper">灯守</option><option value="magician">マジシャン</option><option value="collector">集め人</option><option value="offense">オフェンス</option><option value="farmer">農家</option><option value="dopagagi">ドパガキ</option><option value="knight">騎士（ナイト）</option>':'<option value="flab">四魂師 フラバルー</option><option value="ivy">魂葬師 アイヴィ</option><option value="idora">原初の母 イドーラ</option><option value="marie">王妃 マリー・アントワネット</option><option value="nurse">ナース</option>';}
+function charOptions(){character.innerHTML=side.value==='survivor'?'<option value="itako">いたこ</option><option value="gambler">ギャンブラー</option><option value="doctor">医師</option><option value="mercenary">傭兵</option><option value="traveler">旅人</option><option value="helper">灯守</option><option value="magician">マジシャン</option><option value="collector">集め人</option><option value="offense">オフェンス</option><option value="farmer">農家</option><option value="dopagagi">ドパガキ</option><option value="knight">騎士（ナイト）</option><option value="prisoner">囚人（プリズナー）</option>':'<option value="flab">四魂師 フラバルー</option><option value="ivy">魂葬師 アイヴィ</option><option value="idora">原初の母 イドーラ</option><option value="marie">王妃 マリー・アントワネット</option><option value="nurse">ナース</option>';}
 function inferProfile(){try{if(typeof playerRole!=='undefined'&&playerRole==='hunter')return 'hunter:'+(typeof hunterVisual!=='undefined'?hunterVisual:'flab');if(typeof survivorVisual!=='undefined')return 'survivor:'+survivorVisual;}catch(e){}return 'survivor:itako';}
 function item(id,el){const d=current();if(!d.items)d.items={};if(!d.items[id]){const r=el.getBoundingClientRect(),cs=getComputedStyle(el),w=r.width||parseFloat(cs.width)||68,h=r.height||parseFloat(cs.height)||48;let x=r.width?r.left+r.width/2:innerWidth*.82,y=r.height?r.top+r.height/2:innerHeight*.78;if(!r.width){const right=parseFloat(cs.right),left=parseFloat(cs.left);if(Number.isFinite(right))x=innerWidth-right-w/2;else if(Number.isFinite(left))x=left+w/2;}if(!r.height){const bottom=parseFloat(cs.bottom),top=parseFloat(cs.top);if(Number.isFinite(bottom))y=innerHeight-bottom-h/2;else if(Number.isFinite(top))y=top+h/2;}d.items[id]={x,y,w,h,scale:1};}return d.items[id];}
 function apply(el,it){if(!el||!it)return;
@@ -5001,7 +5070,7 @@ const oldStart=startMatch;startMatch=function(h){reset();oldStart(h);reset();};
 function near(o,arr){return arr.reduce((a,b)=>!a||d(o,b)<d(o,a)?b:a,null);}
 function chairOf(v){return chairs.find(c=>c.occupant===v);}
 function out(v){const ch=chairOf(v);if(ch)ch.occupant=null;v.alive=false;v.down=false;v.hp=0;v.carried=false;if(carried===v)carried=null;say(survivorName(v)+'が脱落しました');if(!all().length)state=playerRole==='hunter'?'win':'lose';}
-function rescue(ch,rescuer=null){if(!ch||!ch.occupant||!rescuer||ch.occupant===rescuer)return false;if(d(rescuer,ch)>125)return false;if(rescuer.rescueProgress>0)return false;rescuer.rescueChairId=ch.id;rescuer.rescueProgress=0.001;rescuer.rescueDuration=0.9*(((rescuer===S&&playerRole==='survivor'&&survivorVisual==='dopagagi')||rescuer.role==='dopagagi')?1.2:1);rescuer.rescueTarget=ch.occupant;rescuer.rescueAnchorX=rescuer.x;rescuer.rescueAnchorY=rescuer.y;say(survivorName(ch.occupant)+'の救助を開始');return true;}
+function rescue(ch,rescuer=null){if(!ch||!ch.occupant||!rescuer||ch.occupant===rescuer)return false;if(d(rescuer,ch)>125)return false;if(rescuer.rescueProgress>0)return false;rescuer.rescueChairId=ch.id;rescuer.rescueProgress=0.001;rescuer.rescueDuration=0.9*(((rescuer===S&&playerRole==='survivor'&&survivorVisual==='dopagagi')||rescuer.role==='dopagagi')?1.2:1)*((((rescuer===S&&playerRole==='survivor'&&survivorVisual==='knight')||rescuer.role==='knight'))?1/1.1:1)*((((rescuer===S&&playerRole==='survivor'&&survivorVisual==='prisoner')||rescuer.role==='prisoner'))?1.8:1);rescuer.rescueTarget=ch.occupant;rescuer.rescueAnchorX=rescuer.x;rescuer.rescueAnchorY=rescuer.y;say(survivorName(ch.occupant)+'の救助を開始');return true;}
  function seatOnChair(v,ch){if(!v||!ch||ch.occupant)return false;v.chairCount=Math.max(0,Number(v.chairCount)||0)+1;ch.occupant=v;v.carried=false;v.struggleProgress=0;v.down=true;v.hp=0;v.selfHealing=false;v.beingHealed=false;v.healProgress=0;v.selfHealUsed=true;v.downSince=0;if(v.chairCount>=3){v.chairProgress=60;out(v);return true;}v.chairProgress=v.chairCount===2?30:0;say(survivorName(v)+'をロケットチェアに拘束！（'+v.chairCount+'/3回・'+(v.chairProgress>=30?'50%から':'0%から')+'）');return true;}
 function action(){if(state!=='play')return;if(playerRole==='survivor'&&chairOf(S)){say('ロケットチェア拘束中は自分で救助できません。仲間の救助を待ってください');return;}if(playerRole==='hunter'){if(carried){const ch=near(HN,chairs.filter(q=>!q.occupant));if(ch&&d(HN,ch)<115){seatOnChair(carried,ch);carried=null;}return;}const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q)));if(v&&d(HN,v)<105){carried=v;v.carried=true;v.struggleProgress=struggleOf(v);say(survivorName(v)+'を掴みました');}}else{if(S.down&&!S.carried&&!chairOf(S)){if(!S.selfHealUsed){S.selfHealUsed=true;S.selfHealing=true;S.healProgress=0;say('自己治療開始：20秒間その場に留まってください');}return;}const ch=near(S,chairs.filter(q=>q.occupant&&q.occupant!==S));if(ch&&d(S,ch)<120){if(!S.rescueProgress)rescue(ch,S);return;}const v=near(S,all().filter(q=>q!==S&&q.down&&!q.carried&&!chairOf(q)));if(v&&d(S,v)<105){v.beingHealed=true;if(v._healProgressHp!==v.hp){v.healProgress=0;v._healProgressHp=v.hp;}say(survivorName(v)+'を治療中');return;}const injured=near(S,all().filter(q=>q!==S&&!q.down&&!q.carried&&q.hp===1&&!q.beingHealed));if(injured&&d(S,injured)<105){injured.beingHealed=true;if(injured._healProgressHp!==injured.hp){injured.healProgress=0;injured._healProgressHp=injured.hp;}say(survivorName(injured)+'の治療を開始');return;}const g=near(S,gates);if(ciphersReady()&&g&&d(S,g)<125){if(g.open){S.escaped=true;S.alive=false;say('脱出しました！');}else gateWork=!gateWork;return;}}}
 btn.addEventListener('click',action);
@@ -5011,7 +5080,7 @@ for(const rescuer of all()){if((rescuer.rescueProgress||0)>0){const ch=chairs.fi
 if(tideTurner){const until=performance.now()+20000;saved.tideTurnerUntil=until;saved.tideTurnerDamage=0;rescuer.tideTurnerUntil=until;rescuer.tideTurnerDamage=0;rescuer.tideTurnerUsed=true;saved.hitInvuln=Math.max(Number(saved.hitInvuln)||0,.55);rescuer.hitInvuln=Math.max(Number(rescuer.hitInvuln)||0,.55);}
 else saved.hitInvuln=1.5;
 saved.hitStun=0;rescuer.rescueProgress=0;rescuer.rescueChairId=null;rescuer.rescueTarget=null;rescuer._shRescuedAt=performance.now()/1000;say(survivorName(saved)+'を救助！');}}}}
-for(const v of all()){if(v._healProgressHp===undefined)v._healProgressHp=v.hp;else if(v.hp!==v._healProgressHp){v.healProgress=0;v._healProgressHp=v.hp;}if(v.beingHealed&&!v.down&&v.hp===1&&(v!==S||v.healBy==='ai')){const healer=v.healBy==='ai'?all().find(a=>a.id===v.healerId):null;if(playerRole==='survivor'&&v.healBy==='player'&&(d(S,v)>=110||Math.hypot(input.x,input.y)>=.1)){v.beingHealed=false;}else if(v.healBy==='ai'&&(!healer||d(healer,v)>=110||Math.hypot(healer.x-(healer.healAnchorX??healer.x),healer.y-(healer.healAnchorY??healer.y))>2)){v.beingHealed=false;if(healer)healer.healingTarget=null;}else{v.healProgress=(v.healProgress||0)+dt*(v._shStreetSweeperActive?1/1.3:1)*(1+([0,.04,.07,.10][Math.max(0,Math.min(3,Number(window.__shGetPersonalityRank?.('survivor','left_2',healer))||0))]||0));if(v.healProgress>=17/(window.__shPersonaEffects?.rescue||1)){v.hp=2;v.beingHealed=false;v.healProgress=0;if(healer)healer.healingTarget=null;v.healerId=null;say(survivorName(v)+'の治療完了！');}}}if(!v.down)continue;v.downSince=(v.downSince||0)+dt;const ch=chairOf(v);if(ch){const rescueInProgress=all().some(r=>r!==v&&r.rescueTarget===v&&(r.rescueProgress||0)>0);if(rescueInProgress)continue;v.selfHealing=false;v.beingHealed=false;v.healProgress=0;v.selfHealUsed=true;v.chairProgress=(v.chairProgress||0)+dt;const chairBase=60*((v.role==='traveler')?1.1:1);if(v.chairProgress>=chairBase/(window.__shPersonaEffects?.chair||1))out(v);continue;}if((v!==S||playerRole==='hunter')&&!v.selfHealUsed&&!v.selfHealing&&!v.beingHealed&&!v.carried&&v.downSince>=3){v.selfHealUsed=true;v.selfHealing=true;v.healProgress=0;}if(v.carried){v.selfHealing=false;v.beingHealed=false;}if(v.selfHealing&&!v.carried){v.healProgress+=dt*(v._shStreetSweeperActive?1/1.3:1);if(v.healProgress>=20){v.selfHealing=false;v.beingHealed=false;v.down=false;v.hp=1;v.downSince=0;v.healProgress=0;v.hitInvuln=1.5;say('自己治療完了！');}}if(v.beingHealed&&v.down&&(v.healBy==='player'&&playerRole==='survivor'||v.healBy==='ai')){const healer=v.healBy==='ai'?all().find(a=>a.id===v.healerId):S;const invalid=!healer||d(healer,v)>=110||(v.healBy==='player'&&Math.hypot(input.x,input.y)>.1)||(v.healBy==='ai'&&Math.hypot(healer.x-(healer.healAnchorX??healer.x),healer.y-(healer.healAnchorY??healer.y))>2);if(invalid){v.beingHealed=false;if(healer&&v.healBy==='ai')healer.healingTarget=null;v.healerId=null;}else v.healProgress=(v.healProgress||0)+dt*(v._shStreetSweeperActive?1/1.3:1)*(1+([0,.04,.07,.10][Math.max(0,Math.min(3,Number(window.__shGetPersonalityRank?.('survivor','left_2',healer))||0))]||0));if(v.down&&v.beingHealed&&v.healProgress>=17){v.beingHealed=false;v.down=false;v.hp=1;v.healProgress=0;if(healer&&v.healBy==='ai')healer.healingTarget=null;v.healerId=null;say(survivorName(v)+'の治療完了！');}}}
+for(const v of all()){if(v._healProgressHp===undefined)v._healProgressHp=v.hp;else if(v.hp!==v._healProgressHp){v.healProgress=0;v._healProgressHp=v.hp;}if(v.beingHealed&&!v.down&&v.hp===1&&(v!==S||v.healBy==='ai')){const healer=v.healBy==='ai'?all().find(a=>a.id===v.healerId):null;if(playerRole==='survivor'&&v.healBy==='player'&&(d(S,v)>=110||Math.hypot(input.x,input.y)>=.1)){v.beingHealed=false;}else if(v.healBy==='ai'&&(!healer||d(healer,v)>=110||Math.hypot(healer.x-(healer.healAnchorX??healer.x),healer.y-(healer.healAnchorY??healer.y))>2)){v.beingHealed=false;if(healer)healer.healingTarget=null;}else{v.healProgress=(v.healProgress||0)+dt*(v._shStreetSweeperActive?1/1.3:1)*(1+([0,.04,.07,.10][Math.max(0,Math.min(3,Number(window.__shGetPersonalityRank?.('survivor','left_2',healer))||0))]||0));if(v.healProgress>=17/(window.__shPersonaEffects?.rescue||1)){v.hp=2;v.beingHealed=false;v.healProgress=0;if(healer)healer.healingTarget=null;v.healerId=null;say(survivorName(v)+'の治療完了！');}}}if(!v.down)continue;v.downSince=(v.downSince||0)+dt;const ch=chairOf(v);if(ch){const rescueInProgress=all().some(r=>r!==v&&r.rescueTarget===v&&(r.rescueProgress||0)>0);if(rescueInProgress)continue;v.selfHealing=false;v.beingHealed=false;v.healProgress=0;v.selfHealUsed=true;v.chairProgress=(v.chairProgress||0)+dt;const chairBase=60*((v.role==='traveler')?1.1:1)*(v.role==='prisoner' ? .75 : 1);if(v.chairProgress>=chairBase/(window.__shPersonaEffects?.chair||1))out(v);continue;}if((v!==S||playerRole==='hunter')&&!v.selfHealUsed&&!v.selfHealing&&!v.beingHealed&&!v.carried&&v.downSince>=3){v.selfHealUsed=true;v.selfHealing=true;v.healProgress=0;}if(v.carried){v.selfHealing=false;v.beingHealed=false;}if(v.selfHealing&&!v.carried){v.healProgress+=dt*(v._shStreetSweeperActive?1/1.3:1);if(v.healProgress>=20){v.selfHealing=false;v.beingHealed=false;v.down=false;v.hp=1;v.downSince=0;v.healProgress=0;v.hitInvuln=1.5;say('自己治療完了！');}}if(v.beingHealed&&v.down&&(v.healBy==='player'&&playerRole==='survivor'||v.healBy==='ai')){const healer=v.healBy==='ai'?all().find(a=>a.id===v.healerId):S;const invalid=!healer||d(healer,v)>=110||(v.healBy==='player'&&Math.hypot(input.x,input.y)>.1)||(v.healBy==='ai'&&Math.hypot(healer.x-(healer.healAnchorX??healer.x),healer.y-(healer.healAnchorY??healer.y))>2);if(invalid){v.beingHealed=false;if(healer&&v.healBy==='ai')healer.healingTarget=null;v.healerId=null;}else v.healProgress=(v.healProgress||0)+dt*(v._shStreetSweeperActive?1/1.3:1)*(1+([0,.04,.07,.10][Math.max(0,Math.min(3,Number(window.__shGetPersonalityRank?.('survivor','left_2',healer))||0))]||0));if(v.down&&v.beingHealed&&v.healProgress>=17){v.beingHealed=false;v.down=false;v.hp=1;v.healProgress=0;if(healer&&v.healBy==='ai')healer.healingTarget=null;v.healerId=null;say(survivorName(v)+'の治療完了！');}}}
 for(const v of [ALLY2,ALLY3,ALLY4]){if(v.down||v.hp<=0||v.escaped)continue;const ch=near(v,chairs.filter(q=>q.occupant));const rescueCandidates=ch?all().filter(a=>(a!==S||playerRole==='hunter')&&!a.down&&a.hp>0&&!a.escaped&&!a.carried&&!a.rescueProgress).sort((a,b)=>d(a,ch)-d(b,ch)) : [];const primary=rescueCandidates[0];const primaryCaution=Number(primary?.ai?.profile?.traits?.caution)||.5;const primaryThreat=!!(primary&&!(window.soulHuntTeamState?.isRescueWindowSafe?.(primary,{occupant:ch.occupant})??false));const primaryStalled=!!(primary?.ai&&((Number(primary.ai._shPathStuck)||0)>.8||(Number(primary.ai._rescueNoProgress)||0)>1.5));const assignedRescuer=(primaryThreat||primaryStalled)?rescueCandidates[1]:primary;if(ch&&ch.occupant!==v&&d(v,ch)<125&&(v.rescueProgress>0||(assignedRescuer===v&&(window.soulHuntTeamState?.canStartRescue?.(v,{occupant:ch.occupant})??true)))){if(!v.rescueProgress)rescue(ch,v);continue;}const down=near(v,all().filter(q=>q!==v&&q.down&&!chairOf(q)&&!q.carried&&!q.selfHealing));if(down&&d(v,down)<88&&d(HN,v)>175&&!down.beingHealed){down.beingHealed=true;down.healBy='ai';if(down._healProgressHp!==down.hp){down.healProgress=0;down._healProgressHp=down.hp;}}else if(down&&down.beingHealed&&down.healBy==='ai'&&d(v,down)<110){down.healProgress=(down.healProgress||0)+dt;if(down.healProgress>=17){down.beingHealed=false;down.down=false;down.hp=1;down.downSince=0;down.healProgress=0;down.healBy=null;say('仲間を治療しました');}}}
 if(ciphersReady()&&gateWork&&!S.down&&Math.hypot(input.x,input.y)<.1){const g=near(S,gates);if(g&&d(S,g)<125){g.p=Math.min(16,g.p+dt);if(g.p>=16){g.open=true;gateWork=false;say('脱出ゲート開放！');}}}else if(!ciphersReady())gateWork=false;
 if(playerRole==='hunter'){const v=near(HN,all().filter(q=>q.down&&!q.carried&&!chairOf(q))),ch=near(HN,chairs.filter(q=>!q.occupant));const canGrab=!!v&&d(HN,v)<105;const canPlace=!!carried&&!!ch&&d(HN,ch)<115;btn.style.display=carried?(canPlace?'block':'none'):(canGrab?'block':'none');btn.disabled=false;btn.textContent=carried?'ロケットチェアに座らせる':'ダウンを掴む';releaseBtn.style.display=carried?'block':'none';}else{releaseBtn.style.display='none';btn.style.display='none';const selfChair=chairOf(S),ch=near(S,chairs.filter(q=>q.occupant&&q.occupant!==S)),v=near(S,all().filter(q=>q!==S&&q.down&&!chairOf(q)&&!q.carried)),inj=near(S,all().filter(q=>q!==S&&!q.down&&!q.carried&&q.hp===1&&!q.beingHealed)),heal=v&&d(S,v)<105?v:inj&&d(S,inj)<105?inj:null,g=near(S,gates);const canBoard=!selfChair&&!S.down&&!S.soul&&boards.some(isSurvivorNearBoard);const canHeal=!!heal&&!selfChair&&!S.down&&!S.soul;const canSelfHeal=!!S.down&&!selfChair&&!S.selfHealUsed;const canRescue=!!ch&&d(S,ch)<120&&!selfChair&&!S.down&&!S.soul;boardAction.style.display=canBoard?'block':'none';healAction.style.display=canHeal?'block':'none';selfHealAction.style.display=canSelfHeal?'block':'none';rescueAction.style.display=canRescue?'block':'none';boardAction.disabled=!canBoard;healAction.disabled=!canHeal;selfHealAction.disabled=!canSelfHeal;rescueAction.disabled=!canRescue;rescueAction.textContent=S.rescueProgress>0?'救助中…':'味方を救助';document.getElementById('interact').style.display='none';}
@@ -6253,7 +6322,7 @@ if(typeof oldStart==='function')window.startMatch=function(){
 };
 })();
 </script>
-<script src="ai-accounts.js?v=20261225-personality-selection-1"></script>
+<script src="ai-accounts.js?v=20261228-prisoner-1"></script>
 <script src="ai-cloud-sync.js?v=20261219-1"></script>
 <script src="./beginner-quests.js?v=20261225-knight-1"></script>
 <script id="soul-hunt-personality-v2">
@@ -7219,6 +7288,6 @@ window.SoulHuntBaseCharacterPreview=Object.freeze({
  }
 });
 </script>
-<script src="outfit-art.js?v=20261227-wardrobe-preview-fix-1"></script>
-<script src="cosmetics.js?v=20261227-wardrobe-preview-fix-1"></script>
+<script src="outfit-art.js?v=20261228-prisoner-1"></script>
+<script src="cosmetics.js?v=20261228-prisoner-1"></script>
 <script src="currency-missions.js?v=20261226-1"></script>
