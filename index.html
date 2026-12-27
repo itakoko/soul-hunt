@@ -548,7 +548,7 @@ body.ui-smartphone #ui78-hunter-roster{
 <script src="./character-runtime.js?v=20261215-5"></script>
 <script src="./survivor-skill-handlers.js?v=20261215-1"></script>
 <script>
-const c=document.getElementById('c'),x=c.getContext('2d');let W,H;
+const c=document.getElementById('c');let x=c.getContext('2d');let W,H;
 // キャラクター立ち絵は外部画像ファイルを使わず、ゲーム内Canvasでベクター描画します。
 function drawItakoStanding(px,py,scale=1,alpha=1){
   x.save();x.translate(px,py);x.globalAlpha=alpha;x.lineJoin='round';
