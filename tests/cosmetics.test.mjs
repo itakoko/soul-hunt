@@ -100,3 +100,15 @@ test('wardrobe character selector allows previews without granting character own
   assert.match(cosmetics, /if\(!isOwnedCharacter\(selectedCharacter\)\)\{message\('先にキャラクターを解放してください。'\)/);
   assert.match(cosmetics, /if\(!ownedItem\(item\.id\)\)\{message\('所持していないアイテムは装備できません。'\)/);
 });
+
+
+test('production wardrobe assets are cache-busted after selector and renderer fixes', () => {
+  assert.match(index, /cosmetics\.js\?v=20261227-wardrobe-render-fix-2/);
+  assert.match(cosmetics, /cosmetics\.css\?v=20261227-wardrobe-render-fix-2/);
+});
+
+test('match outfit rendering respects device pixel ratio on high-DPI displays', () => {
+  assert.match(cosmetics, /const ctx=x,zoom=Number\(cs\.zoom\)\|\|1,dpr=Number\(window\.devicePixelRatio\)\|\|1/);
+  assert.match(cosmetics, /ctx\.setTransform\(dpr,0,0,dpr,0,0\)/);
+  assert.match(cosmetics, /ctx\.canvas\.width\/dpr/);
+});
