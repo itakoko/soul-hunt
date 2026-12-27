@@ -5,7 +5,7 @@ import vm from 'node:vm';
 
 const characters = [
   'itako','gambler','doctor','mercenary','traveler','helper','magician','collector',
-  'offense','farmer','dopagagi','knight','flab','ivy','marie','idora','nurse'
+  'offense','farmer','dopagagi','knight','prisoner','flab','ivy','marie','idora','nurse'
 ];
 
 function makeContext(){
