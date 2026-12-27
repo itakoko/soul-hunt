@@ -19,7 +19,8 @@
   ivy:{c:'#5e754e',a:'#c4d99c',skin:'#e8cbb8',kind:'vine'},
   marie:{c:'#9a729a',a:'#f4ddec',skin:'#e8cbb8',kind:'royal'},
   idora:{c:'#7063a2',a:'#ddd4ff',skin:'#e8cbb8',kind:'hood'},
-  nurse:{c:'#7b9fae',a:'#e7f4f8',skin:'#e8cbb8',kind:'nurse'}
+  nurse:{c:'#7b9fae',a:'#e7f4f8',skin:'#e8cbb8',kind:'nurse'},
+  prisoner:{c:'#c58b55',a:'#e4c99c',skin:'#e8cbb8',kind:'prisoner'}
  };
  function path(ctx,pts,fill,stroke,lineWidth=1){ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();if(fill){ctx.fillStyle=fill;ctx.fill();}if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lineWidth;ctx.stroke();}}
  function line(ctx,x1,y1,x2,y2,color,w=1){ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.strokeStyle=color;ctx.lineWidth=w;ctx.stroke();}
@@ -57,6 +58,12 @@
     path(ctx,[[-11,-67],[-19,-60],[-11,-48],[0,-52],[11,-48],[19,-60],[11,-67]],light,dark,1.3);
     path(ctx,[[-12,-49],[0,-42],[12,-49],[10,-26],[-10,-26]],base,dark,1.2);
     path(ctx,[[-7,-47],[0,-39],[7,-47],[0,-30]],accent,dark,1);line(ctx,-10,-22,10,-22,accent,2);break;
+   case 'prisoner':
+    path(ctx,[[-10,-66],[0,-57],[10,-66],[13,-42],[0,-36],[-13,-42]],'#e8dfd0',dark,1);
+    path(ctx,[[-12,-39],[12,-39],[16,-8],[-16,-8]],base,dark,1);
+    line(ctx,-9,-34,9,-34,accent,2);line(ctx,-8,-25,8,-25,accent,2);
+    path(ctx,[[-5,-55],[0,-49],[5,-55],[3,-44],[-3,-44]],'#d8c7aa',dark,1);
+    line(ctx,-18,-47,-24,-30,accent,2);line(ctx,18,-47,24,-30,accent,2);circle(ctx,0,-17,2.5,accent);break;
    case 'cloak':
     path(ctx,[[-10,-67],[-19,-61],[-24,-8],[0,-3],[24,-8],[19,-61],[10,-67]],dark,accent,1.2);
     path(ctx,[[-7,-64],[0,-57],[7,-64],[3,-48],[-3,-48]],accent);circle(ctx,0,-45,3,light);break;
@@ -143,6 +150,7 @@
   idora:[[-10,-12],[10,-12],[17,2],[22,34],[12,43],[0,40],[-12,43],[-22,34],[-17,2]],
   marie:[[-8,-8],[8,-8],[13,0],[24,24],[0,31],[-24,24],[-13,0]],
   nurse:[[-8,-10],[8,-10],[14,7],[10,14],[-10,14],[-14,7]],
+  prisoner:[[-12,-18],[12,-18],[16,-8],[17,42],[0,46],[-17,42],[-16,-8]],
  };
  const GARMENT_SOURCE_COLORS={
   gambler:['#20242d','#9e3044','#8e2537'],
@@ -158,6 +166,7 @@
   idora:['#d8c7e6','#766082','#34253f','#171321','#d9cbe2','#92789e','#4c365b','#21182e','#c7b1d4','#382541'],
   marie:['#3b263e','#e8d7cb','#873344','#9a3948'],
   nurse:['#e8e1da','#a94d55','#f5eee8','#ded6d0'],
+  prisoner:['#c58b55','#e8dfd0','#b58b62','#d8c7aa'],
  };
  function insidePolygon(px,py,polygon){
   let inside=false;
