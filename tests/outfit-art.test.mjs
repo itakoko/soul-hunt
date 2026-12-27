@@ -55,3 +55,9 @@ test('all 17 characters have renderable initial and redesigned R outfit previews
   const defaultIdora=makeContext();art.drawPreview({width:180,height:210,getContext:()=>defaultIdora},'idora',{id:'default_idora',is_default:true});
   assert.ok(!defaultIdora.calls.includes('putImageData'),'Idora initial costume must not be recolored or receive an R mark');
 });
+
+
+test('production wardrobe preview can temporarily switch the shared drawing context', () => {
+  const html=fs.readFileSync('index.html','utf8');
+  assert.match(html,/const c=document\.getElementById\('c'\);let x=c\.getContext\('2d'\);let W,H;/,'the main drawing context must be mutable so the wardrobe can render existing character art onto its preview canvas');
+});
