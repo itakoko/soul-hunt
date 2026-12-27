@@ -103,8 +103,8 @@ test('wardrobe character selector allows previews without granting character own
 
 
 test('production wardrobe assets are cache-busted after selector and renderer fixes', () => {
-  assert.match(index, /cosmetics\.js\?v=20261227-wardrobe-character-picker-3/);
-  assert.match(cosmetics, /cosmetics\.css\?v=20261227-wardrobe-character-picker-3/);
+  assert.match(index, /cosmetics\.js\?v=20261227-wardrobe-render-fix-2/);
+  assert.match(cosmetics, /cosmetics\.css\?v=20261227-wardrobe-render-fix-2/);
 });
 
 test('match outfit rendering respects device pixel ratio on high-DPI displays', () => {
