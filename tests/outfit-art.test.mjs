@@ -57,7 +57,7 @@ test('all 17 characters have renderable initial and redesigned R outfit previews
 });
 
 
-test('production wardrobe preview can temporarily switch the shared drawing context', () => {
-  const html=fs.readFileSync('index.html','utf8');
+test('production wardrobe preview can temporarily switch the shared drawing context', async () => {
+  const html=await readFile(new URL('../index.html',import.meta.url),'utf8');
   assert.match(html,/const c=document\.getElementById\('c'\);let x=c\.getContext\('2d'\);let W,H;/,'the main drawing context must be mutable so the wardrobe can render existing character art onto its preview canvas');
 });
