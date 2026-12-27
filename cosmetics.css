@@ -20,6 +20,13 @@
 @media(max-width:650px){#sh-cosmetics-items{grid-template-columns:repeat(2,minmax(0,1fr))}.sh-cosmetic-card{padding:9px}}
 @media(max-width:360px){#sh-cosmetics-items{grid-template-columns:1fr}}
 
+/* Rarity labels remain available without replacing character artwork */
+.sh-cosmetic-card .sh-cosmetic-rarity{display:inline-flex;align-items:center;justify-content:center;min-width:34px;padding:3px 8px;border:1px solid currentColor;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.04em}
+.sh-cosmetic-rarity.rarity-r{color:#c6cbd4;background:#65708022}
+.sh-cosmetic-rarity.rarity-sr{color:#73b9ff;background:#2875b522}
+.sh-cosmetic-rarity.rarity-ssr{color:#d5a0ff;background:#8142b822}
+.sh-cosmetic-rarity.rarity-ur{color:#ffd477;background:#a66a1f33;box-shadow:0 0 10px #e9bd5c55}
+
 /* Character-specific full-body outfit artwork */
 .sh-cosmetic-preview{display:block;width:100%;max-width:180px;height:auto;aspect-ratio:6/7;object-fit:contain;border:1px solid #ffffff22;border-radius:9px;background:#101a29;box-shadow:0 5px 14px #0005}
 .sh-cosmetic-card:has(.sh-cosmetic-preview){padding:8px;gap:7px}
