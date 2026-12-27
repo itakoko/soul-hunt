@@ -49,7 +49,8 @@
  function render(){
   if(!$('sh-cosmetics-items'))return;
   const select=$('sh-cosmetics-character');
-  if(account){Array.from(select.options).forEach(o=>{o.disabled=!isOwnedCharacter(o.value);});if(!isOwnedCharacter(selectedCharacter)){selectedCharacter=CHARACTERS.find(x=>isOwnedCharacter(x[0]))?.[0]||'itako';select.value=selectedCharacter;}}
+  // Wardrobe browsing is independent from character ownership: allow every implemented character to be previewed.
+  // Purchase/equip guards remain in buy() and equip(), so this does not grant characters or cosmetics.
   $('sh-cosmetics-wallet').textContent='🧩 '+(Number(account?.clue_fragments)||0).toLocaleString()+'　◆ 欠片 '+(Number(account?.shards)||0).toLocaleString();
   $('sh-cosmetics-tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.slot===selectedSlot)));
   const list=catalog().filter(item=>item.slot===selectedSlot&&compatibleWithSelectedCharacter(item));

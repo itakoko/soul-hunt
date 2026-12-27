@@ -92,3 +92,11 @@ test('a single character outfit preview failure cannot abort the wardrobe invent
   assert.match(cosmetics, /drawn!==false/);
   assert.match(cosmetics, /catch\(e\)\{\s*console\.warn\('\[SOUL HUNT\] outfit preview failed:/);
 });
+
+
+test('wardrobe character selector allows previews without granting character ownership', () => {
+  assert.match(cosmetics, /Wardrobe browsing is independent from character ownership/);
+  assert.doesNotMatch(cosmetics, /Array\.from\(select\.options\)\.forEach\(o=>\{o\.disabled=!isOwnedCharacter/);
+  assert.match(cosmetics, /if\(!isOwnedCharacter\(selectedCharacter\)\)\{message\('先にキャラクターを解放してください。'\)/);
+  assert.match(cosmetics, /if\(!ownedItem\(item\.id\)\)\{message\('所持していないアイテムは装備できません。'\)/);
+});
