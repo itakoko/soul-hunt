@@ -251,6 +251,7 @@ async function checkNewSurvivors() {
     clues: JSON.parse(localStorage.getItem("soulHunt.playerAccount.v1") || "{}").clues,
     owned: JSON.parse(localStorage.getItem("soulHunt.playerAccount.v1") || "{}").owned || [],
     aiCount: window.SoulHuntAIAccounts?.accounts?.length || 0,
+    aiPrisonerOwned: (window.SoulHuntAIAccounts?.accounts || []).every(account => (account.inventory?.characters?.survivor || []).includes("prisoner")),
     aiPurchased: (window.SoulHuntAIAccounts?.accounts || []).every(account => {
       const owned = account.inventory?.characters?.survivor || [];
       return ["traveler","helper","magician","collector","offense","farmer","dopagagi","knight","prisoner"].some(id => owned.includes(id)) &&
@@ -276,7 +277,7 @@ async function checkNewSurvivors() {
   }));
   if (!state.lore.includes("オフェンス") || state.clues !== 0 ||
       !ids.every(id => state.owned.includes(id)) ||
-      state.aiCount !== 500 || !state.aiPurchased || !state.activeAiEquipped) {
+      state.aiCount !== 500 || !state.aiPurchased || !state.aiPrisonerOwned || !state.activeAiEquipped) {
     throw new Error("New survivor ownership/start integration failed: " + JSON.stringify(state));
   }
   if (localErrors.length) throw new Error("New survivor browser errors: " + localErrors.join("; "));
