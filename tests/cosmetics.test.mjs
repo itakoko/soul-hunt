@@ -52,7 +52,7 @@ test('shard balances sync for AI accounts and match rewards are recorded', () =>
   assert.match(aiAccounts, /a\.equipped\.cosmetics=a\.equipped\.cosmetics\|\|\{\}/);
 });
 
-test('activity reward and daily cap changes are present', () => {
+test('cosmetics refresh ensures an authenticated player session before loading inventory', () => {\n  assert.match(cosmetics, /SoulHuntAICloud\\?\\.ensureAnonymousSession/);\n  assert.match(cosmetics, /player session unavailable/);\n  assert.match(cosmetics, /cosmetics state response invalid/);\n});\n\ntest('activity reward and daily cap changes are present', () => {
   assert.match(missionMigration, /daily_clue_limit',5000/);
   assert.match(missionMigration, /daily_shards_limit',6000/);
   for (const reward of [/when 'cipher' then 80/,/when 'rescue' then 100/,/when 'chase' then 40/,/else 150/]) {
