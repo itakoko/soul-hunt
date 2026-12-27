@@ -35,9 +35,9 @@
  function makeOverlay(){
   if($('sh-cosmetics-overlay'))return;
   const overlay=document.createElement('section');overlay.id='sh-cosmetics-overlay';
-  overlay.innerHTML='<div class="sh-cosmetics-panel"><header><div><h2>👗 衣装・携帯品</h2><p>衣装はキャラクターごとに専用です。初期状態では各キャラクターの初期衣装だけを所持しています。</p></div><div id="sh-cosmetics-wallet"></div></header><div class="sh-cosmetics-controls"><label>キャラクター<select id="sh-cosmetics-character"></select></label><div id="sh-cosmetics-tabs"></div></div><div id="sh-cosmetics-items"></div><p id="sh-cosmetics-message" role="status"></p><button type="button" id="sh-cosmetics-back">← ホーム画面へ戻る</button></div>';
+  overlay.innerHTML='<div class="sh-cosmetics-panel"><header><div><h2>👗 衣装・携帯品</h2><p>衣装はキャラクターごとに専用です。初期状態では各キャラクターの初期衣装だけを所持しています。</p></div><div id="sh-cosmetics-wallet"></div></header><div class="sh-cosmetics-controls"><label>キャラクター<select id="sh-cosmetics-character"></select></label><div id="sh-cosmetics-tabs"></div></div><nav id="sh-cosmetics-character-buttons" aria-label="衣装を見るキャラクター"></nav><div id="sh-cosmetics-items"></div><p id="sh-cosmetics-message" role="status"></p><button type="button" id="sh-cosmetics-back">← ホーム画面へ戻る</button></div>';
   document.body.appendChild(overlay);
-  const css=document.createElement('link');css.rel='stylesheet';css.href='cosmetics.css?v=20261227-wardrobe-render-fix-2';document.head.appendChild(css);
+  const css=document.createElement('link');css.rel='stylesheet';css.href='cosmetics.css?v=20261227-wardrobe-character-picker-3';document.head.appendChild(css);
   const select=$('sh-cosmetics-character');
   CHARACTERS.forEach(([id,name])=>{const o=document.createElement('option');o.value=id;o.textContent=name;select.appendChild(o);});
   select.value=selectedCharacter;select.addEventListener('change',()=>{selectedCharacter=select.value;render();});
@@ -53,6 +53,7 @@
   // Purchase/equip guards remain in buy() and equip(), so this does not grant characters or cosmetics.
   $('sh-cosmetics-wallet').textContent='🧩 '+(Number(account?.clue_fragments)||0).toLocaleString()+'　◆ 欠片 '+(Number(account?.shards)||0).toLocaleString();
   $('sh-cosmetics-tabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.slot===selectedSlot)));
+   $('sh-cosmetics-character-buttons')?.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.character===selectedCharacter)));
   const list=catalog().filter(item=>item.slot===selectedSlot&&compatibleWithSelectedCharacter(item));
   const equipped=equippedFor(selectedCharacter),host=$('sh-cosmetics-items');host.innerHTML='';
   if(!list.length){host.textContent='このカテゴリのアイテムはまだありません。';return;}
