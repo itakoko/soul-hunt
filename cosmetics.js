@@ -41,6 +41,8 @@
   const select=$('sh-cosmetics-character');
   CHARACTERS.forEach(([id,name])=>{const o=document.createElement('option');o.value=id;o.textContent=name;select.appendChild(o);});
   select.value=selectedCharacter;select.addEventListener('change',()=>{selectedCharacter=select.value;render();});
+  const characterButtons=$('sh-cosmetics-character-buttons');
+  CHARACTERS.forEach(([id,name])=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.character=id;b.setAttribute('aria-pressed',String(id===selectedCharacter));b.addEventListener('click',()=>{selectedCharacter=id;select.value=id;render();});characterButtons.appendChild(b);});
   const tabs=$('sh-cosmetics-tabs');
   SLOTS.forEach(([id,name])=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.dataset.slot=id;b.setAttribute('aria-pressed',String(id===selectedSlot));b.addEventListener('click',()=>{selectedSlot=id;render();});tabs.appendChild(b);});
   $('sh-cosmetics-back').addEventListener('click',()=>{overlay.style.display='none';$('sh-home-menu').style.display='flex';});
@@ -49,6 +51,9 @@
  function render(){
   if(!$('sh-cosmetics-items'))return;
   const select=$('sh-cosmetics-character');
+  // Character browsing is always enabled; ownership is checked only for purchases and equipping.
+  Array.from(select.options).forEach(o=>{o.disabled=false;});
+  $('sh-cosmetics-character-buttons')?.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.character===selectedCharacter)));
   // Wardrobe browsing is independent from character ownership: allow every implemented character to be previewed.
   // Purchase/equip guards remain in buy() and equip(), so this does not grant characters or cosmetics.
   $('sh-cosmetics-wallet').textContent='🧩 '+(Number(account?.clue_fragments)||0).toLocaleString()+'　◆ 欠片 '+(Number(account?.shards)||0).toLocaleString();
