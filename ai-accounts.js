@@ -58,7 +58,7 @@ function weightedCharacterChoice(account,role,pool,used=new Set(),requested=null
   const weights=fitTable[id]||{},entries=Object.entries(weights),sum=entries.reduce((n,[,w])=>n+w,0)||1;
   const fit=entries.reduce((n,[key,w])=>n+(Math.max(0,Math.min(1,Number(traits[key])||0))*w),0)/sum;
   const mastery=Math.max(0,Number(account?.mastery?.[role]?.[id])||0);
-  let weight=.42+fit*1.6+getCharacterSpotlight(id)*1.15+Math.min(.22,mastery*.01);
+  let weight=.42+fit*1.6+getCharacterSpotlight(id)*1.15+Math.min(.22,mastery*.01);if(id==='prisoner')weight+=1.8+Math.max(0,(Number(traits.efficiency)||0)-.45)*1.4;
   if(used.has(id))weight*=.38;
   if(requested===id)weight+=.22;
   return {id,weight:Math.max(.04,weight)};
@@ -92,6 +92,29 @@ function distributeNewCharacterToAI(id,role){
  db.aiCharacterDistribution[id]=Date.now();
 }
 for(const id of newSurvivorChars){if(legacyLaunchCharacterIds.has(id)){if(!db.aiCharacterDistribution[id])db.aiCharacterDistribution[id]=Date.UTC(2026,0,1);}else if(!db.aiCharacterDistribution[id])distributeNewCharacterToAI(id,'survivor');}
+
+/* Prisoner is available to every persistent AI account. Reconcile existing
+   local saves too, so the release marker can never hide missing ownership. */
+function reconcilePrisonerOwnership(){
+ const price=window.__SH_TEST_SERVER__===true?0:3508;
+ db.accounts.forEach(account=>{
+  account.inventory=account.inventory||{};
+  account.inventory.characters=account.inventory.characters||{};
+  const owned=account.inventory.characters.survivor||(account.inventory.characters.survivor=[]);
+  if(owned.includes('prisoner'))return;
+  account.clueFragments=Math.max(0,Number(account.clueFragments)||0);
+  account.clueTotalEarned=Math.max(0,Number(account.clueTotalEarned)||0);
+  account.clueTotalSpent=Math.max(0,Number(account.clueTotalSpent)||0);
+  const deficit=Math.max(0,price-account.clueFragments);
+  if(deficit){account.clueFragments+=deficit;account.clueTotalEarned+=deficit;}
+  account.clueFragments-=price;account.clueTotalSpent+=price;
+  owned.push('prisoner');
+  account.history=Array.isArray(account.history)?account.history:[];
+  account.history.push({event:'survivor_character_purchase',character_id:'prisoner',price,event_id:'ai_prisoner_all_accounts_20261228'});
+ });
+ db.aiCharacterDistribution.prisoner_all_accounts_v1=Date.now();
+}
+reconcilePrisonerOwnership();
 for(const id of hunterCharacterIds.filter(id=>!hunters.includes(id))){if(legacyLaunchCharacterIds.has(id)){if(!db.aiCharacterDistribution[id])db.aiCharacterDistribution[id]=Date.UTC(2026,0,1);}else if(!db.aiCharacterDistribution[id])distributeNewCharacterToAI(id,'hunter');}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(db));return true;}catch(e){console.warn('AI account save failed',e);return false;}}save();
 function get(id){return db.accounts.find(a=>a.id===id)||null;}
