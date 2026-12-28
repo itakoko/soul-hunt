@@ -2664,7 +2664,7 @@ function startMatch(h){if(!['flab','ivy','idora','marie','nurse','judge'].includ
  const launch=card=>{
   if(!card||card.dataset.shHunterLaunchStarted==='1')return;
   const id=card.dataset.hunterId;
-  if(!['flab','ivy','marie','idora','nurse'].includes(id))return;
+  if(!['flab','ivy','marie','idora','nurse','judge'].includes(id))return;
   card.dataset.shHunterLaunchStarted='1';
   try{
    if(typeof startMatch!=='function')throw new Error('startMatch is not available');
