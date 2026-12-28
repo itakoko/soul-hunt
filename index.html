@@ -4113,8 +4113,10 @@ window.__SH_NURSE_BRIDGE__=Object.freeze({
 });
 </script>
 <script src="./nurse.js?v=20261224-production-port-1"></script>
+<script>
 window.__SH_JUDGE_BRIDGE__=Object.freeze({state:()=>state,playerRole:()=>playerRole,hunterId:()=>hunterVisual,hunter:()=>HN,survivors:()=>SURVIVORS(),presence:()=>presence,setPresence:v=>{presence=Number(v)||0;},map:()=>M,canvas:()=>c,camera:()=>window.soulHuntCameraState||null,wallBlocked:(px,py)=>walls.some(o=>{const qx=clamp(px,o.x,o.x+o.w),qy=clamp(py,o.y,o.y+o.h);return Math.hypot(px-qx,py-qy)<15;}),attack:()=>hunterAttack(),damage:(v,a)=>applyHunterDamage(v,a,{ignoreDetention:true}),say:t=>say(t),returnSoul:v=>{if(v&&v.soul){v.soul=false;v.soulTarget=null;v.sx=v.x;v.sy=v.y;v.soulInitialized=false;}}});
 const __shJudgeDrawBase=window.draw;if(typeof __shJudgeDrawBase==='function'&&!__shJudgeDrawBase.__shJudgeDraw){const __shDrawWrapped=function(){const result=__shJudgeDrawBase.apply(this,arguments);if(window.__SH_JUDGE__&&typeof x!=='undefined')window.__SH_JUDGE__.draw(x);return result;};__shDrawWrapped.__shJudgeDraw=true;window.draw=__shDrawWrapped;}
+</script>
 <script src="./knight.js?v=20261225-production-port-1"></script>
 <script src="./judge.js?v=20261229-touch-controls-1"></script>
 
