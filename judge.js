@@ -90,21 +90,35 @@ function aiTick(){
 }
 function render(){
  let host=document.getElementById('sh-judge-controls');
- if(!host){host=document.createElement('div');host.id='sh-judge-controls';host.style.cssText='position:fixed;right:12px;bottom:76px;z-index:90;display:none;gap:6px;flex-wrap:wrap;max-width:min(48vw,360px);justify-content:flex-end;pointer-events:auto';document.body.appendChild(host);}
- const on=active()&&bridge().playerRole()==='hunter',s=state();host.style.display=on?'flex':'none';if(!on||!s)return;
- const btn=(id,label,disabled=false)=>'<button type="button" id="'+id+'" style="position:static;min-width:74px;min-height:42px;padding:8px 10px;border-radius:12px;border:1px solid #d8c58a;background:#171523;color:#fff;font-weight:700;touch-action:manipulation" '+(disabled?'disabled':'')+'>'+label+'</button>';
+ if(!host){host=document.createElement('div');host.id='sh-judge-controls';host.style.cssText='position:fixed;right:12px;bottom:76px;z-index:120;display:none;gap:6px;flex-wrap:wrap;max-width:min(48vw,360px);justify-content:flex-end;pointer-events:auto';document.body.appendChild(host);
+  // Bind once to a stable parent. Rebuilding innerHTML every 100ms used to
+  // detach the button between pointerdown and click on touch devices.
+  host.addEventListener('click',event=>{
+   const button=event.target?.closest?.('button[data-judge-action]');if(!button||!host.contains(button))return;
+   event.preventDefault();event.stopPropagation();
+   const action=button.dataset.judgeAction;
+   if(action==='beam'){const current=state();if(current?.mode==='charge')cancelBeam();else startBeam();}
+   else if(action==='scale')scale();
+   else if(action==='stake')armStake();
+   else if(action==='overload')overload();
+  });
+ }
+ const on=active()&&bridge().playerRole()==='hunter',s=state();
+ host.style.display=on?'flex':'none';if(!on||!s)return;
  const presence=Number(bridge().presence())||0;
- // Match Nurse's unlock UX: presence-gated skills do not exist in the HUD
- // until their required Presence tier is reached.
- const stakeButton=presence>=1?btn('sh-judge-stake',s.stakeArmed?'設置位置を選択中':s.stakeCd>0?'裁定の杭 '+Math.ceil(s.stakeCd)+'s':'裁定の杭',s.stakeCd>0):'';
- const overloadButton=presence>=2?btn('sh-judge-over',s.overloadCd>0?'断罪過負荷 '+Math.ceil(s.overloadCd)+'s':'断罪過負荷',s.overloadCd>0):'';
- host.innerHTML='<div style="width:100%;text-align:right;color:#fff;text-shadow:0 1px 3px #000;font-size:12px">ビームゲージ '+Math.ceil(s.gauge)+'%　存在感 '+presence+'/2 '+(s.mode==='charge'?'充填中 '+Math.floor(s.charge/C.charge*100)+'%':s.mode==='beam'?'照射中':'')+'</div>'+
- btn('sh-judge-beam',s.mode==='charge'?'チャージ取消':s.mode==='beam'?'照射中':s.beamCd>0?'裁定ビーム '+Math.ceil(s.beamCd)+'s':'裁定ビーム',s.mode==='beam'||(s.mode==='idle'&&(s.beamCd>0||s.gauge<1)))+
- btn('sh-judge-scale',s.scaleCd>0?'光の秤 '+Math.ceil(s.scaleCd)+'s':'光の秤',s.scaleCd>0)+stakeButton+overloadButton;
- document.getElementById('sh-judge-beam')?.addEventListener('click',()=>s.mode==='charge'?cancelBeam():startBeam());
- document.getElementById('sh-judge-scale')?.addEventListener('click',scale);
- document.getElementById('sh-judge-stake')?.addEventListener('click',armStake);
- document.getElementById('sh-judge-over')?.addEventListener('click',overload);
+ const structure='beam,scale'+(presence>=1?',stake':'')+(presence>=2?',overload':'');
+ if(host.dataset.judgeStructure!==structure){
+  host.dataset.judgeStructure=structure;
+  const btn=(id,label)=>'<button type="button" data-judge-action="'+id+'" id="sh-judge-'+id+'" style="position:static;min-width:74px;min-height:42px;padding:8px 10px;border-radius:12px;border:1px solid #d8c58a;background:#171523;color:#fff;font-weight:700;touch-action:manipulation;pointer-events:auto">'+label+'</button>';
+  host.innerHTML='<div id="sh-judge-status" style="width:100%;text-align:right;color:#fff;text-shadow:0 1px 3px #000;font-size:12px"></div>'+
+   btn('beam','裁定ビーム')+btn('scale','光の秤')+(presence>=1?btn('stake','裁定の杭'):'')+(presence>=2?btn('overload','断罪過負荷'):'');
+ }
+ const updateButton=(id,label,disabled)=>{const el=document.getElementById('sh-judge-'+id);if(el){el.textContent=label;el.disabled=!!disabled;}};
+ const status=document.getElementById('sh-judge-status');if(status)status.textContent='ビームゲージ '+Math.ceil(s.gauge)+'%　存在感 '+presence+'/2 '+(s.mode==='charge'?'充填中 '+Math.floor(s.charge/C.charge*100)+'%':s.mode==='beam'?'照射中':'');
+ updateButton('beam',s.mode==='charge'?'チャージ取消':s.mode==='beam'?'照射中':s.beamCd>0?'裁定ビーム '+Math.ceil(s.beamCd)+'s':'裁定ビーム',s.mode==='beam'||(s.mode==='idle'&&(s.beamCd>0||s.gauge<1)));
+ updateButton('scale',s.scaleCd>0?'光の秤 '+Math.ceil(s.scaleCd)+'s':'光の秤',s.scaleCd>0);
+ if(presence>=1)updateButton('stake',s.stakeArmed?'設置位置を選択中':s.stakeCd>0?'裁定の杭 '+Math.ceil(s.stakeCd)+'s':'裁定の杭',s.stakeCd>0);
+ if(presence>=2)updateButton('overload',s.overloadCd>0?'断罪過負荷 '+Math.ceil(s.overloadCd)+'s':'断罪過負荷',s.overloadCd>0);
 }
 function placeFromPointer(event){
  const s=state(),api=bridge();if(!active()||!s?.stakeArmed||event.target?.id!=='c')return;
