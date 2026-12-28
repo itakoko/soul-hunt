@@ -186,3 +186,5 @@ test('Judge is included in the independent reliable hunter launch allowlist', ()
   const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(index, /if\(!\['flab','ivy','marie','idora','nurse','judge'\]\.includes\(id\)\)return;/);
 });
+
+// Keep Judge HUD assertions aligned with the stable touch-control renderer.
