@@ -203,7 +203,7 @@ test('Judge player rotation matches the test server: 80% while charging and 10% 
   const beamTurn = Math.atan2(context.HN.dirY, context.HN.dirX);
   assert.ok(Math.abs(beamTurn - 0.3) < 1e-9, 'beam should turn at 0.3 rad/s (10% of the 3.0 rad/s normal rate)');
   context.HN.dirX = 1; context.HN.dirY = 0; context.HN.judge.mode = 'charge';
-  vm.runInNewContext(match[0] + ';updateHunterFacingFromInput(0,1,1);', context);
+  vm.runInNewContext(match[0] + ';updateHunterFacingFromInput(-1,0,1);', context);
   const chargeTurn = Math.atan2(context.HN.dirY, context.HN.dirX);
   assert.ok(Math.abs(chargeTurn - 2.4) < 1e-9, 'charge should turn at 2.4 rad/s (80% of normal)');
   assert.match(index, /hunterVisual==='judge'\)updateHunterFacingFromInput\(input\.x,input\.y,dt\)/);
