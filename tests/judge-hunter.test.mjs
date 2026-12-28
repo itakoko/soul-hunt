@@ -174,6 +174,14 @@ test('Judge AI does not swing at a detached soul position', () => {
   assert.equal(calls.attacks, 0);
 });
 
+test('Judge skill controls keep stable touch targets while refreshing cooldown labels', () => {
+  const render = source.slice(source.indexOf('function render(){'), source.indexOf('function placeFromPointer'));
+  assert.match(render, /host\.addEventListener\('click'/);
+  assert.match(render, /host\.dataset\.judgeStructure!==structure/);
+  assert.match(render, /updateButton\('beam'/);
+  assert.doesNotMatch(render, /document\.getElementById\('sh-judge-beam'\)\?\.addEventListener/);
+});
+
 test('Judge is included in the independent reliable hunter launch allowlist', () => {
   const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   assert.match(index, /if\(!\['flab','ivy','marie','idora','nurse','judge'\]\.includes\(id\)\)return;/);
