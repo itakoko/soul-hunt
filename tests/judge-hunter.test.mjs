@@ -214,3 +214,11 @@ test('Judge encyclopedia reports the implemented beam turn rate and hit interval
   assert.match(index, /旋回性能10%（通常比90%低下）となる。同じ対象には2\.5秒ごとにダメージを与える。/);
   assert.doesNotMatch(index, /旋回性能65%となる。同じ対象には1\.2秒ごとにダメージを与える。/);
 });
+
+
+test('Judge miss recovery continues ticking while the hunter breaks a pallet', () => {
+  const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(index, /if\(hunterVisual==='judge'\)a\.recovery=2\.1/);
+  assert.match(index, /HN\.attackState&&HN\.attackState\.phase!==['"]recovery['"]\)\{HN\.attackState\.phase=['"]idle['"]/);
+  assert.match(index, /if\(HN\.attackState\?\.phase===['"]recovery['"]\)updateHunterAttack\(Math\.max\(0,Number\(dt\)\|\|0\)\)/);
+});
