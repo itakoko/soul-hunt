@@ -188,3 +188,29 @@ test('Judge is included in the independent reliable hunter launch allowlist', ()
 });
 
 // Keep Judge HUD assertions aligned with the stable touch-control renderer.
+
+test('Judge player rotation matches the test server: 80% while charging and 10% while firing', () => {
+  const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const match = index.match(/function updateHunterFacingFromInput\(dx,dy,dt\)\{[^}]+\}/);
+  assert.ok(match, 'Judge-specific turn-rate limiter should exist');
+  const context = {
+    HN: { dirX: 1, dirY: 0, judge: { mode: 'beam' } },
+    Math,
+    Number,
+    clamp: (value, min, max) => Math.max(min, Math.min(max, value))
+  };
+  vm.runInNewContext(match[0] + ';updateHunterFacingFromInput(0,1,1);', context);
+  const beamTurn = Math.atan2(context.HN.dirY, context.HN.dirX);
+  assert.ok(Math.abs(beamTurn - 0.3) < 1e-9, 'beam should turn at 0.3 rad/s (10% of the 3.0 rad/s normal rate)');
+  context.HN.dirX = 1; context.HN.dirY = 0; context.HN.judge.mode = 'charge';
+  vm.runInNewContext(match[0] + ';updateHunterFacingFromInput(-1,0,1);', context);
+  const chargeTurn = Math.atan2(context.HN.dirY, context.HN.dirX);
+  assert.ok(Math.abs(Math.abs(chargeTurn) - 2.4) < 1e-9, 'charge should turn at 2.4 rad/s (80% of normal)');
+  assert.match(index, /hunterVisual==='judge'\)updateHunterFacingFromInput\(input\.x,input\.y,dt\)/);
+});
+
+test('Judge encyclopedia reports the implemented beam turn rate and hit interval', () => {
+  const index = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.match(index, /旋回性能10%（通常比90%低下）となる。同じ対象には2\.5秒ごとにダメージを与える。/);
+  assert.doesNotMatch(index, /旋回性能65%となる。同じ対象には1\.2秒ごとにダメージを与える。/);
+});
