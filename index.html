@@ -1879,7 +1879,7 @@ function aiHunterDecision(dt){
   // AI hunter prioritizes a nearby dropped pallet over circling it.
   if(!HN.soul&&!HN.fourControl&&!HN.hunterVaulting&&!HN.palletBreaking){
     const downBoard=boards.filter(b=>b.down&&!b.broken&&!b.falling&&!b.breaking).map(b=>({b,dist:d(controlled,boardCenter(b))})).filter(q=>q.dist<86).sort((x,y)=>x.dist-y.dist)[0];
-    if(downBoard){const b=downBoard.b;b.breaking=true;b.breakElapsed=0;HN.palletBreaking=b;if(HN.attackState){HN.attackState.phase='idle';HN.attackState.elapsed=0;HN.attackState.targetId=null;}return;}
+    if(downBoard){const b=downBoard.b;b.breaking=true;b.breakElapsed=0;HN.palletBreaking=b;if(HN.attackState&&HN.attackState.phase!=='recovery'){HN.attackState.phase='idle';HN.attackState.elapsed=0;HN.attackState.targetId=null;}return;}
   }
   memory.lastTargetId=survivorId(target);memory.lastTargetUntil=1.8;
   if(HN.stun>0||HN.attack>0||HN.attackRecovery>0)return;
@@ -6206,6 +6206,8 @@ if(typeof oldUpdate==='function')window.update=function(dt){
  for(const b of boards){if(b.breaking)b.breakElapsed=(b.breakElapsed||0)+dt;}
  if(HN&&HN.palletBreaking){
   const b=HN.palletBreaking;
+  // Board-breaking locks movement, but must not pause an already-running attack recovery.
+  if(HN.attackState?.phase==='recovery')updateHunterAttack(Math.max(0,Number(dt)||0));
   HN.stun=Math.max(Number(HN.stun)||0,dt+.025);
   if(b.broken||!b.breaking){HN.palletBreaking=null;}
   else if((b.breakElapsed||0)>=1.65){
