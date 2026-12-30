@@ -2220,6 +2220,8 @@ window.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI;
 
 if(playerRole==='survivor'&&S.decoy){S.decoy.x+=S.decoy.dx*100*dt;S.decoy.y+=S.decoy.dy*100*dt;S.decoy.ttl-=dt;if(S.decoy.ttl<=0)S.decoy=null;}
 if(playerRole==='survivor'){
+// A disconnected human hunter remains still until the 60-second reconnect deadline.
+if(Number(window.__shHunterDisconnectGraceUntil)>Date.now())HN.stun=Math.max(Number(HN.stun)||0,(Number(window.__shHunterDisconnectGraceUntil)-Date.now())/1000);
 // CPUハンターの処理だけをここで実行する。
 // プレイヤーがサバイバーを操作している場合、サバイバーAIは一切Sを動かさない。
 if(HN.stun>0){HN.stun-=dt;}
