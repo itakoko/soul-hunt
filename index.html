@@ -25,6 +25,7 @@ button{position:fixed;z-index:5;color:white;background:#000b;border:1px solid #f
 .hunterChoice strong{display:block;font-size:16px}.hunterChoice span{display:block;color:#aab2c4;font-size:11px;margin-top:3px}
 @media(max-width:520px){.hunterChoices{grid-template-columns:1fr 1fr}.hunterChoice{min-height:190px}.hunterChoice .mini{height:125px}}
 #curseUI{position:fixed;left:50%;bottom:8px;transform:translateX(-50%);z-index:40;width:min(300px,52vw);padding:6px 10px;border:1px solid rgba(220,160,235,.55);border-radius:10px;background:rgba(20,12,28,.78);color:#fff;text-align:center;font-size:13px;font-weight:700;pointer-events:none}#curseTrack{height:9px;margin-top:4px;background:#3a3040;border-radius:999px;overflow:hidden}#curseFill{height:100%;width:0%;background:#d46bd8;transition:width .08s linear}body.hunter-player #hSoul{display:block !important;visibility:visible !important;pointer-events:auto !important;}body.survivor-player #soul{display:block !important;visibility:visible !important;pointer-events:auto !important;}
+body.sh-spectating #joy{display:none!important;pointer-events:none!important}body.sh-spectating #moveStick,body.sh-spectating #cameraStick,body.sh-spectating #skill,body.sh-spectating #interact{display:none!important;pointer-events:none!important}
 </style>
 <style id="soul-hunt-ui-v31">
 #ui31{position:fixed;inset:0;z-index:25;pointer-events:none;font-family:system-ui,-apple-system,"Noto Sans JP",sans-serif;color:#fff}
@@ -542,7 +543,7 @@ body.ui-smartphone #ui78-hunter-roster{
   <button id="uiModeTablet" type="button">📲 タブレットモード</button>
 </div>
 <button id="uiModeToggle" type="button" aria-label="UIモード切替">UI：スマホ</button>
-<div class="hunterChoices"><button class="hunterChoice" id="pickFlab" data-hunter-id="flab"><div class="mini" id="miniFlab">四魂師</div><strong>四魂師 フラバルー</strong><span>4つの魂・4色領域・フォーメーション</span></button><button class="hunterChoice" id="pickIvy" data-hunter-id="ivy"><div class="mini" id="miniIvy"></div><strong>魂葬師 アイヴィ</strong><span>魂憑依・魂石・感情転移で戦場を支配</span></button><button class="hunterChoice" id="pickMarie" data-hunter-id="marie"><div class="mini" style="color:#dca7a5">♛</div><strong>王妃 マリー・アントワネット</strong><span>兵隊配置・一斉行進・位置交換</span></button><button class="hunterChoice" id="pickJudge" data-hunter-id="judge"><div class="mini" style="color:#f2e6b8">⚖</div><strong>審判者（ジャッジ）</strong><span>精密照準・射程1,500の裁定ビーム</span></button></div></div></div><canvas id="c"></canvas><div id="hud"></div><div id="role">操作：サバイバー</div><div id="curseUI"><div>呪い <span id="cursePct">0%</span></div><div id="curseTrack"><div id="curseFill"></div></div></div><div id="charPortrait"><span id="hunterPortraitLabel">💀 四魂師 フラバルー</span></div><div id="survivorPortrait"><span id="survivorPortraitLabel">👻 いたこ</span></div><div id="msg">SOUL HUNT Prototype 1</div><div id="decodeSpeedHUD" aria-live="polite"></div>
+<div class="hunterChoices"><button class="hunterChoice" id="pickFlab" data-hunter-id="flab"><div class="mini" id="miniFlab">四魂師</div><strong>四魂師 フラバルー</strong><span>4つの魂・4色領域・フォーメーション</span></button><button class="hunterChoice" id="pickIvy" data-hunter-id="ivy"><div class="mini" id="miniIvy"></div><strong>魂葬師 アイヴィ</strong><span>魂憑依・魂石・感情転移で戦場を支配</span></button><button class="hunterChoice" id="pickMarie" data-hunter-id="marie"><div class="mini" style="color:#dca7a5">♛</div><strong>王妃 マリー・アントワネット</strong><span>兵隊配置・一斉行進・位置交換</span></button><button class="hunterChoice" id="pickIdora" data-hunter-id="idora"><div class="mini" style="color:#c7a7e8">☾</div><strong>原初の母 イドーラ</strong><span>魂化・信者操作・壁を越える魂</span></button><button class="hunterChoice" id="pickJudge" data-hunter-id="judge"><div class="mini" style="color:#f2e6b8">⚖</div><strong>審判者（ジャッジ）</strong><span>精密照準・射程1,500の裁定ビーム</span></button></div></div></div><canvas id="c"></canvas><div id="hud"></div><div id="role">操作：サバイバー</div><div id="curseUI"><div>呪い <span id="cursePct">0%</span></div><div id="curseTrack"><div id="curseFill"></div></div></div><div id="charPortrait"><span id="hunterPortraitLabel">💀 四魂師 フラバルー</span></div><div id="survivorPortrait"><span id="survivorPortraitLabel">👻 いたこ</span></div><div id="msg">SOUL HUNT Prototype 1</div><div id="decodeSpeedHUD" aria-live="polite"></div>
 <div id="joy"><div id="knob"></div></div>
 <button id="soul" type="button" style="display:block">魂化</button><button id="soulReturn" type="button" style="display:none">魂を本体へ戻す</button><button id="act" style="display:none">収集</button><button id="skill">能力</button><button id="sh-flywheel-action" type="button" style="display:none;right:18px;bottom:420px;width:112px;height:52px;border-radius:12px;background:#28765d;border:2px solid #b5f3d9;color:#fff;font-weight:900;z-index:48">フライホイール</button><div id="survivorAbilityStatus" style="display:none;position:fixed;right:12px;bottom:198px;z-index:5;max-width:210px;padding:8px 10px;border-radius:10px;background:#101827e8;border:1px solid #ffffff44;font-size:11px;line-height:1.5;pointer-events:none"></div><button id="gamblerGiveUp" style="display:none;right:135px;bottom:70px;width:120px;height:42px;border-radius:10px">勝ち逃げを放棄</button>
 <button id="spirit">霊選択</button><button id="mirror" style="display:none">魂鏡</button><button id="gate" style="display:none">脱出</button><button id="interact" style="display:none;right:135px;bottom:185px;width:80px;height:55px;border-radius:12px;background:#7b633e">操作</button><button id="stoneBreak" style="display:none;right:135px;bottom:255px;width:80px;height:48px;border-radius:12px;background:#66446f">石を破壊</button><button id="sh-vault-action" style="display:none;position:fixed;right:18px;bottom:185px;z-index:43;width:112px;height:50px;border-radius:12px;background:#426b91;color:white;font-weight:900">窓を乗り越える</button><button id="sh-board-action" style="display:none;position:fixed;right:18px;bottom:185px;z-index:42;width:104px;height:50px;border-radius:12px;background:#765a39;color:white;font-weight:900">板を倒す</button><button id="sh-heal-action" style="display:none;position:fixed;right:18px;bottom:242px;z-index:42;width:104px;height:50px;border-radius:12px;background:#397b67;color:white;font-weight:900">味方を治療</button><button id="sh-selfheal-action" style="display:none;position:fixed;right:18px;bottom:299px;z-index:42;width:104px;height:50px;border-radius:12px;background:#386b9a;color:white;font-weight:900">自己治療</button><button id="sh-rescue-action" style="display:none;position:fixed;right:18px;bottom:356px;z-index:42;width:104px;height:50px;border-radius:12px;background:#9a6540;color:white;font-weight:900">味方を救助</button><div id="hunterSkills" style="display:none;position:fixed;right:8px;bottom:12px;z-index:6;width:min(260px,46vw);grid-template-columns:1fr 1fr;gap:6px"><button id="hSoul" style="position:static;width:auto;height:42px;border-radius:10px">4魂を操作</button><button id="hSoulReturn" style="position:static;width:auto;height:42px;border-radius:10px;background:#315f86">魂を本体へ戻す</button><div id="flabSoulSelect" style="display:none;grid-column:1/3;grid-template-columns:repeat(4,1fr);gap:5px"><button class="flabPick" data-soul="0" style="position:static;width:auto;height:36px;border-radius:9px">A</button><button class="flabPick" data-soul="1" style="position:static;width:auto;height:36px;border-radius:9px">B</button><button class="flabPick" data-soul="2" style="position:static;width:auto;height:36px;border-radius:9px">C</button><button class="flabPick" data-soul="3" style="position:static;width:auto;height:36px;border-radius:9px">D</button></div><button id="hSoulMove" style="position:static;width:auto;height:42px;border-radius:10px">四魂の移動</button><button id="hFormation" style="position:static;width:auto;height:42px;border-radius:10px">フォーメーション</button><button id="hAttack" style="position:static;width:auto;height:42px;border-radius:10px;background:#9e3845">攻撃</button><button id="hPossess" style="position:static;width:auto;height:42px;border-radius:10px;background:#6f4b72">魂憑依</button><button id="hSoulDepend" style="position:static;width:auto;height:42px;border-radius:10px">魂依存（範囲300）</button><button id="hSoulStone" style="position:static;width:auto;height:42px;border-radius:10px">魂石</button><button id="hTransfer" style="position:static;width:auto;height:42px;border-radius:10px">感情転移</button><button id="hTrack" style="position:static;width:auto;height:42px;border-radius:10px">追跡変更</button><button id="hCarry" style="position:static;width:auto;height:42px;border-radius:10px">石の運搬</button></div>
@@ -767,7 +768,11 @@ function updateSurvivorSpecial(v,dt,player=false){
 const CAMERA_AUTH={x:1600,y:900,owner:'s1'};
 function updateCameraAuthority(){
   let p;
-  if(playerRole==='hunter'){
+  if(window.__shSpectating){
+    const alive=SURVIVORS();let target=alive.find(v=>String(v.id)===String(window.__shSpectatorTargetId));if(!target)target=alive[0]||null;
+    if(target){window.__shSpectatorTargetId=String(target.id);CAMERA_AUTH.owner=String(target.id);p=target.soul?{x:target.sx,y:target.sy}:{x:target.x,y:target.y};}
+    else{CAMERA_AUTH.owner='spectator-empty';p={x:CAMERA_AUTH.x,y:CAMERA_AUTH.y};}
+  }else if(playerRole==='hunter'){
     CAMERA_AUTH.owner='hunter';
     // Camera never follows attack snapshots or victim coordinates.
     // Always use the hunter's live controlled position so an S2 hit cannot
@@ -1587,7 +1592,7 @@ function survivorAIState(){
  return syncAIAccountBrain(scoped,AI.survivor);
 }
 function hunterAIState(){
- const runtime=window.SoulHuntCharacterRuntime;const selectedId=playerRole==='survivor'?(window.__shAIHunterCharacter||HN.aiCharacterId||hunterVisual):(hunterVisual||HN.type);const id=['flab','ivy','idora','marie','nurse','judge'].includes(selectedId)?selectedId:'flab';
+ const runtime=window.SoulHuntCharacterRuntime;const legacySelectedId=HN.aiCharacterId||HN.type||hunterVisual||window.__shAIHunterCharacter;const selectedId=playerRole==='survivor'?(hunterVisual||HN.aiCharacterId||HN.type||window.__shAIHunterCharacter):(hunterVisual||HN.aiCharacterId||HN.type);const id=['flab','ivy','idora','marie','nurse','judge'].includes(selectedId)?selectedId:'ivy';
  if(!runtime)return syncAIAccountBrain(AI.hunter,AI.hunter);
  const scoped=runtime.actorState('hunter',id,'hunter-ai-main',{...AI_HUNTER_DEFAULTS,...AI_HUNTER_DYNAMIC_DEFAULTS});
  // The hunter AI account is stored on AI.hunter while its movement brain is
@@ -1903,6 +1908,7 @@ function updateHunterFacingFromInput(dx,dy,dt){const len=Math.hypot(dx,dy);if(le
 function update(dt){
  if(state!=='play')return;
  aiPathGridFrame++;
+ if(window.__SH_MULTIPLAYER_REPLICA===true)return;
  if(typeof updateSecondSurvivorAI==='function')window.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI;
  flabUpdateAreas(dt);
  if(hunterVisual==='ivy'&&Array.isArray(HN.stones)){HN.stones.forEach(st=>{st.ttl-=dt;st.age+=dt;});HN.stones=HN.stones.filter(st=>st.ttl>0);}
@@ -2215,6 +2221,8 @@ window.__shUpdateSecondSurvivorAIImpl=updateSecondSurvivorAI;
 
 if(playerRole==='survivor'&&S.decoy){S.decoy.x+=S.decoy.dx*100*dt;S.decoy.y+=S.decoy.dy*100*dt;S.decoy.ttl-=dt;if(S.decoy.ttl<=0)S.decoy=null;}
 if(playerRole==='survivor'){
+// A disconnected human hunter remains still until the 60-second reconnect deadline.
+if(Number(window.__shHunterDisconnectGraceUntil)>Date.now())HN.stun=Math.max(Number(HN.stun)||0,(Number(window.__shHunterDisconnectGraceUntil)-Date.now())/1000);
 // CPUハンターの処理だけをここで実行する。
 // プレイヤーがサバイバーを操作している場合、サバイバーAIは一切Sを動かさない。
 if(HN.stun>0){HN.stun-=dt;}
@@ -2452,7 +2460,7 @@ function draw(){
  focus.x=clamp(Number.isFinite(focus.x)?focus.x:520,20,M.w-20);
  focus.y=clamp(Number.isFinite(focus.y)?focus.y:1540,20,M.h-20);
  let zoom=(typeof soulHuntCameraZoom==='function'?soulHuntCameraZoom():1);if(!Number.isFinite(zoom))zoom=1;zoom=clamp(zoom,0.65,1.25);
- let viewW=W/zoom,viewH=H/zoom;let cx=clamp(focus.x-viewW/2,0,Math.max(0,M.w-viewW)),cy=clamp(focus.y-viewH/2,0,Math.max(0,M.h-viewH));window.soulHuntCameraState={cx:cx,cy:cy,zoom:zoom,focusX:focus.x,focusY:focus.y,cameraOwner:playerRole==='hunter'?'hunter':'s1'};x.save();x.translate(W/2,H/2);x.scale(zoom,zoom);x.translate(-(cx+viewW/2),-(cy+viewH/2));x.fillStyle='#202735';x.fillRect(0,0,M.w,M.h);x.fillStyle='rgba(255,255,255,.035)';for(let gx=0;gx<M.w;gx+=160)x.fillRect(gx,0,1,M.h);for(let gy=0;gy<M.h;gy+=160)x.fillRect(0,gy,M.w,1);x.fillStyle='#d9d2c6';x.font='bold 28px sans-serif';[['廃工場跡',300,220],['中央工場',1240,300],['北東小屋',2200,220],['東倉庫',2780,650],['中央交差点',1450,920],['西廃材エリア',120,720],['南西森林',180,1280],['南中央廃墟',960,1060],['南東倉庫',2180,1340]].forEach(z=>x.fillText(z[0],z[1],z[2]));
+ let viewW=W/zoom,viewH=H/zoom;let cx=clamp(focus.x-viewW/2,0,Math.max(0,M.w-viewW)),cy=clamp(focus.y-viewH/2,0,Math.max(0,M.h-viewH));window.soulHuntCameraState={cx:cx,cy:cy,zoom:zoom,focusX:focus.x,focusY:focus.y,cameraOwner:CAMERA_AUTH.owner};x.save();x.translate(W/2,H/2);x.scale(zoom,zoom);x.translate(-(cx+viewW/2),-(cy+viewH/2));x.fillStyle='#202735';x.fillRect(0,0,M.w,M.h);x.fillStyle='rgba(255,255,255,.035)';for(let gx=0;gx<M.w;gx+=160)x.fillRect(gx,0,1,M.h);for(let gy=0;gy<M.h;gy+=160)x.fillRect(0,gy,M.w,1);x.fillStyle='#d9d2c6';x.font='bold 28px sans-serif';[['廃工場跡',300,220],['中央工場',1240,300],['北東小屋',2200,220],['東倉庫',2780,650],['中央交差点',1450,920],['西廃材エリア',120,720],['南西森林',180,1280],['南中央廃墟',960,1060],['南東倉庫',2180,1340]].forEach(z=>x.fillText(z[0],z[1],z[2]));
 walls.forEach(o=>{x.fillStyle='#525c6c';x.fillRect(o.x,o.y,o.w,o.h)});
 wins.forEach(w=>{
  const h=w.w>w.h;x.save();
@@ -2670,6 +2678,15 @@ function startMatch(h){if(!['flab','ivy','idora','marie','nurse','judge'].includ
   try{
    if(typeof startMatch!=='function')throw new Error('startMatch is not available');
    const result=startMatch(id);
+   // The Trial card is the authoritative local choice; keep the survivor-side AI,
+   // its active character scope, and the in-memory account view on that same ID.
+   if(playerRole==='survivor'){
+    window.__shAIHunterCharacter=id;window.__shAIHunterRuntimeCharacter=id;
+    if(HN){HN.type=id;HN.aiCharacterId=id;}
+    window.SoulHuntCharacterRuntime?.activate('hunter',id);
+    const account=window.SoulHuntAIAccounts?.getActive?.().find(entry=>entry.role==='hunter')?.account;
+    if(account){account.equipped=account.equipped||{};account.equipped.hunterCharacter=id;}
+   }
    const panel=document.getElementById('hunterSelect');
    const started=document.body.classList.contains('soul-hunt-in-match')||
      !!(panel&&getComputedStyle(panel).display==='none');
@@ -4287,6 +4304,130 @@ body.ui-smartphone.survivor-player.soul-hunt-in-match #survivorAbilityStatus{bot
   wrapped.__shOperationSpeedWrapped=true;
   window.dropSoulHuntPallet=wrapped;
  }
+})();
+</script>
+<script src="multiplayer-runtime.js?v=20261230-6"></script>
+<script src="social-multiplayer.js?v=20261230-9" defer></script>
+<script id="sh-multiplayer-result-spectator-v1">
+(function(){'use strict';
+let resultPanel=null,shownForMatch=false,eliminationPanel=null,eliminationChoiceShown=false,spectatorPicker=null,spectatorBar=null,spectatorBarSignature='';
+function spectatorCandidates(){
+ return [S,ALLY2,ALLY3,ALLY4].map((v,i)=>({actor:v,slot:i+1})).filter(x=>x.actor&&x.actor.alive!==false&&!x.actor.escaped);
+}
+function spectatorEscape(value){return String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));}
+function spectatorLabel(item){
+ const v=item.actor,who=v.aiAccountName||('サバイバー '+item.slot),character=(typeof survivorName==='function'?survivorName(v):'')||v.role||'キャラクター未設定';
+ return who+'（'+character+'）';
+}
+function updateSpectatorBar(){
+ if(!window.__shSpectating)return;
+ const items=spectatorCandidates();
+ if(!items.length){if(spectatorBar)spectatorBar.textContent='観戦できるサバイバーがいません';return;}
+ let target=items.find(x=>String(x.actor.id)===String(window.__shSpectatorTargetId));
+ if(!target){target=items[0];window.__shSpectatorTargetId=String(target.actor.id);}
+ const signature=items.map(x=>x.actor.id+':'+spectatorLabel(x)).join('|');
+ if(!spectatorBar){
+  spectatorBar=document.createElement('div');spectatorBar.id='sh-spectator-bar';
+  Object.assign(spectatorBar.style,{position:'fixed',zIndex:'11000',top:'max(10px,env(safe-area-inset-top))',left:'50%',transform:'translateX(-50%)',display:'flex',alignItems:'center',gap:'8px',padding:'8px 12px',borderRadius:'12px',background:'rgba(10,18,30,.92)',border:'1px solid #ffffff44',color:'#fff',font:'bold 12px system-ui',maxWidth:'92vw'});
+  document.body.appendChild(spectatorBar);
+ }
+ if(signature!==spectatorBarSignature){
+  spectatorBar.innerHTML='<span>観戦対象</span><select id="sh-spectator-target" style="max-width:min(58vw,320px);padding:7px;border-radius:8px;background:#1d2a3c;color:#fff;border:1px solid #ffffff55"></select>';
+  const select=spectatorBar.querySelector('#sh-spectator-target');
+  select.innerHTML=items.map(x=>'<option value="'+String(x.actor.id).replace(/"/g,'&quot;')+'">'+spectatorEscape(spectatorLabel(x))+'</option>').join('');
+  select.value=String(target.actor.id);
+  select.addEventListener('change',()=>{window.__shSpectatorTargetId=select.value;});
+  spectatorBarSignature=signature;
+ }else{
+  const select=spectatorBar.querySelector('#sh-spectator-target');if(select&&select.value!==String(target.actor.id))select.value=String(target.actor.id);
+ }
+}
+function showSpectatorPicker(){
+ const items=spectatorCandidates();
+ if(!items.length){say('現在、観戦できるサバイバーがいません');return;}
+ if(!spectatorPicker){
+  spectatorPicker=document.createElement('div');spectatorPicker.id='sh-spectator-picker';
+  Object.assign(spectatorPicker.style,{position:'fixed',inset:'0',zIndex:'11001',display:'flex',alignItems:'center',justifyContent:'center',padding:'18px',boxSizing:'border-box',background:'rgba(4,7,14,.9)',color:'#fff',fontFamily:'system-ui,sans-serif'});
+  document.body.appendChild(spectatorPicker);
+ }
+ spectatorPicker.innerHTML='<section style="width:min(440px,94vw);padding:22px;border-radius:16px;background:#121d2d;border:1px solid #ffffff44"><h2 style="margin:0 0 8px">観戦するサバイバーを選択</h2><p style="font-size:13px;color:#c5d1e1">選んだサバイバーを追いかけて観戦します。対象が脱落した場合は、別の生存サバイバーへ自動で切り替わります。</p><select id="sh-spectator-choice" style="width:100%;padding:12px;margin:10px 0 14px;border-radius:9px;background:#1d2a3c;color:#fff;border:1px solid #ffffff55">'+items.map(x=>'<option value="'+String(x.actor.id).replace(/"/g,'&quot;')+'"'+spectatorEscape(spectatorLabel(x))+'</option>').join('')+'</select><button id="sh-spectator-start" style="width:100%;min-height:46px;border-radius:10px;background:#315d9a;color:#fff;border:1px solid #ffffff55">このサバイバーを観戦</button></section>';
+ spectatorPicker.querySelector('#sh-spectator-start').onclick=()=>{
+  window.__shSpectating=true;window.__shSpectatorTargetId=spectatorPicker.querySelector('#sh-spectator-choice').value;
+  document.body.classList.add('sh-spectating');input.x=0;input.y=0;
+  spectatorPicker.style.display='none';if(eliminationPanel)eliminationPanel.style.display='none';
+  updateSpectatorBar();say('観戦を開始しました');
+ };
+ spectatorPicker.style.display='flex';
+}
+function showEliminationChoice(){
+ if(eliminationChoiceShown||playerRole!=='survivor'||!S||S.alive!==false||S.escaped)return;
+ eliminationChoiceShown=true;
+ if(!eliminationPanel){
+  eliminationPanel=document.createElement('div');eliminationPanel.id='sh-elimination-choice';
+  Object.assign(eliminationPanel.style,{display:'none',position:'fixed',inset:'0',zIndex:'10000',background:'rgba(4,7,14,.82)',backdropFilter:'blur(7px)',alignItems:'center',justifyContent:'center',padding:'18px',boxSizing:'border-box',color:'#fff',fontFamily:'system-ui,sans-serif'});
+  eliminationPanel.innerHTML='<section style="width:min(440px,94vw);padding:24px 20px;border-radius:18px;background:linear-gradient(145deg,#1a2334,#0b101b);border:1px solid #ffffff44;text-align:center;box-shadow:0 18px 70px #000b"><h2 style="margin:0 0 8px">脱落しました</h2><p style="color:#c5d1e1;font-size:13px;margin:0 0 18px">次の試合へ進むか、観戦するサバイバーを選べます。</p><div style="display:grid;gap:10px"><button id="sh-elimination-next" type="button" style="position:static!important;width:100%;min-height:48px;border-radius:11px;background:#315d9a;color:#fff;border:1px solid #ffffff55">次の試合へ進む</button><button id="sh-elimination-watch" type="button" style="position:static!important;width:100%;min-height:48px;border-radius:11px;background:#263548;color:#fff;border:1px solid #ffffff44">この試合を観戦する</button></div></section>';
+  document.body.appendChild(eliminationPanel);
+  eliminationPanel.querySelector('#sh-elimination-watch').addEventListener('click',showSpectatorPicker);
+  eliminationPanel.querySelector('#sh-elimination-next').addEventListener('click',async()=>{const b=eliminationPanel.querySelector('#sh-elimination-next');b.disabled=true;try{eliminationPanel.style.display='none';if(window.SoulHuntSocial?.nextMatch){await window.SoulHuntSocial.nextMatch();}else{if(window.SoulHuntMultiplayerRuntime)await window.SoulHuntMultiplayerRuntime.stop();state='select';const c=document.getElementById('c'),pick=document.getElementById('hunterSelect');if(c)c.style.display='none';if(pick)pick.style.display='flex';}}catch(e){b.disabled=false;eliminationPanel.style.display='flex';say('次の試合へ移動できませんでした：'+(e?.message||e));}});
+ }
+ eliminationPanel.style.display='flex';
+}
+function ensurePanel(){
+ if(resultPanel)return resultPanel;
+ resultPanel=document.createElement('div');resultPanel.id='sh-match-result';
+ Object.assign(resultPanel.style,{display:'none',position:'fixed',inset:'0',zIndex:'9999',background:'rgba(4,7,14,.88)',backdropFilter:'blur(8px)',alignItems:'center',justifyContent:'center',padding:'18px',boxSizing:'border-box',color:'#fff',fontFamily:'system-ui,sans-serif'});
+ resultPanel.innerHTML='<div style="width:min(440px,94vw);max-height:88dvh;overflow:auto;background:linear-gradient(145deg,#1a2334,#0b101b);border:1px solid #ffffff44;border-radius:20px;padding:24px 20px;text-align:center;box-shadow:0 18px 70px #000b"><div id="sh-result-kicker" style="font-size:12px;color:#a9b8d0;letter-spacing:.12em">MATCH RESULT</div><h1 id="sh-result-title" style="font-size:28px;margin:9px 0 8px">試合終了</h1><p id="sh-result-reason" style="font-size:13px;color:#d5deed;margin:0 0 18px"></p><div id="sh-result-stats" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:left;font-size:13px;margin-bottom:20px"></div><button id="sh-result-return" type="button" style="position:static!important;width:100%;min-height:48px;border-radius:12px;background:#315d9a;border:1px solid #ffffff55;color:#fff;font-size:15px">キャラクター選択に戻る</button></div>';
+ document.body.appendChild(resultPanel);
+ resultPanel.querySelector('#sh-result-return').addEventListener('click',()=>{
+  resultPanel.style.display='none';shownForMatch=false;window.__shMatchResult=null;if(window.SoulHuntMultiplayerRuntime)window.SoulHuntMultiplayerRuntime.stop();
+  state='select';const canvas=document.getElementById('c'),select=document.getElementById('hunterSelect');
+  if(canvas)canvas.style.display='none';if(select)select.style.display='flex';
+ });
+ return resultPanel;
+}
+function evaluate(){
+ const players=allFour();
+ const escaped=players.filter(v=>v.escaped).length;
+ const eliminated=players.filter(v=>v.alive===false&&!v.escaped).length;
+ const remaining=4-escaped-eliminated;
+ let winner=null,reason='';
+ if(escaped>=3){winner='survivors';reason='3人以上のサバイバーが脱出しました';}
+ else if(eliminated>=3){winner='hunter';reason='3人以上のサバイバーが脱落しました';}
+ else if(remaining===0&&escaped===2&&eliminated===2){winner='draw';reason='脱出2人・脱落2人で引き分けです';}
+ if(!winner)return;
+ const playerWon=winner==='draw'?false:(winner==='hunter'?playerRole==='hunter':playerRole==='survivor');
+ window.__shMatchResult={winner,reason,escaped,eliminated,remaining,playerWon};
+ state=winner==='draw'?'draw':(playerWon?'win':'lose');
+ showResult(window.__shMatchResult);
+}
+function showResult(r){
+ if(shownForMatch)return;shownForMatch=true;
+ const p=ensurePanel();
+ const title=p.querySelector('#sh-result-title'),reason=p.querySelector('#sh-result-reason'),stats=p.querySelector('#sh-result-stats');
+ title.textContent=r.winner==='draw'?'引き分け':r.winner==='hunter'?'ハンター陣営の勝利':'サバイバー陣営の勝利';
+ title.style.color=r.winner==='draw'?'#f5d58b':r.winner==='hunter'?'#ff929c':'#8de2b0';
+ reason.textContent=r.reason+(r.playerWon?'（あなたの勝利）':r.winner==='draw'?'':'（あなたの敗北）');
+ const done=ciphersDoneCount();
+ stats.innerHTML=[
+  ['脱出した人数',r.escaped+'/4人'],['脱落した人数',r.eliminated+'/4人'],
+  ['残っている人数',r.remaining+'/4人'],['暗号機',done+'/'+REQUIRED_CIPHERS+'台']
+ ].map(([k,v])=>'<div style="background:#ffffff10;border:1px solid #ffffff20;border-radius:10px;padding:10px"><div style="font-size:10px;color:#aab8cc">'+k+'</div><b style="font-size:17px">'+v+'</b></div>').join('');
+ p.style.display='flex';
+}
+window.addEventListener('sh-multiplayer-result',event=>{const result=event.detail;if(!result)return;const localResult={...result,playerWon:result.winner==='draw'?false:result.winner===playerRole};window.__shMatchResult=localResult;state=result.winner==='draw'?'draw':(localResult.playerWon?'win':'lose');shownForMatch=false;showResult(localResult);});
+const oldUpdate=window.update;
+if(typeof oldUpdate==='function')window.update=function(dt){
+ const out=oldUpdate.apply(this,arguments);
+ if(!shownForMatch&&state==='play')evaluate();
+ if(state==='play')showEliminationChoice();
+ return out;
+};
+const oldStart=window.startMatch;
+if(typeof oldStart==='function')window.startMatch=function(){
+ shownForMatch=false;eliminationChoiceShown=false;window.__shSpectating=false;window.__shSpectatorTargetId=null;document.body.classList.remove('sh-spectating');if(spectatorPicker)spectatorPicker.style.display='none';if(spectatorBar)spectatorBar.remove(),spectatorBar=null,spectatorBarSignature='';window.__shMatchResult=null;
+ if(resultPanel)resultPanel.style.display='none';if(eliminationPanel)eliminationPanel.style.display='none';
+ return oldStart.apply(this,arguments);
+};
 })();
 </script>
 </body>
@@ -6349,8 +6490,9 @@ if(typeof oldStart==='function')window.startMatch=function(){
 };
 })();
 </script>
-<script src="ai-accounts.js?v=20261228-prisoner-ai-2"></script>
-<script src="ai-cloud-sync.js?v=20261219-1"></script>
+<script src="ai-accounts.js?v=20261230-character-learning-1"></script>
+<script src="ai-cloud-sync.js?v=20261230-tactical-queue-2"></script>
+<script src="ai-learning.js?v=20261230-tactical-memory-3"></script>
 <script src="./beginner-quests.js?v=20261225-knight-1"></script>
 <script id="soul-hunt-personality-v2">
 (function(){

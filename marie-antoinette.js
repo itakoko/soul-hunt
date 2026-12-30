@@ -109,6 +109,21 @@
   for(const s of m.soldiers){const dd=Math.hypot(wx-s.x,wy-s.y);if(dd<bd){best=s;bd=dd;}}
   if(best)swapWith(best);else saySafe('人形の近くをタップしてください');
  }
+ function ensureDismantleButton(){
+  let b=$('maDismantle');
+  if(!b){
+   b=document.createElement('button');b.id='maDismantle';b.type='button';
+   b.innerHTML='<span id="maDismantleLabel">人形のゼンマイを外す</span><span style="display:block;width:100%;height:8px;margin-top:6px;border-radius:99px;background:#3a2b1b;overflow:hidden"><span id="maDismantleFill" style="display:block;width:0%;height:100%;background:#ffe09a;border-radius:99px"></span></span>';
+   b.style.cssText='display:none;position:fixed;right:18px;bottom:280px;z-index:92;width:158px;height:62px;padding:8px 10px;box-sizing:border-box;flex-direction:column;align-items:stretch;justify-content:center;border-radius:12px;background:#936b36;color:#fff;font-weight:900;touch-action:none;user-select:none';
+   document.body.appendChild(b);
+  }
+  if(!b.__shMarieDismantleBound){
+   b.addEventListener('pointerdown',e=>{e.preventDefault();dismantleHeld=true;try{b.setPointerCapture(e.pointerId);}catch{}});
+   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>{dismantleHeld=false;}));
+   b.__shMarieDismantleBound=true;
+  }
+  return b;
+ }
  function dismantleTarget(v){
   let best=null,bd=58;
   for(const s of data().soldiers){const dd=dist(s,pos(v));if(dd<bd){best=s;bd=dd;}}
@@ -122,7 +137,7 @@
  }
  function updateDismantle(dt){
   if(playerRole!=='survivor')return;
-  const m=data(),v=S,near=dismantleTarget(v),button=$('maDismantle');
+  const m=data(),v=S,near=dismantleTarget(v),button=ensureDismantleButton();
   if(button)button.style.display=near?'flex':'none';
   if(dismantleHeld&&near){
    near.removeProgress=(near.removeProgress||0)+dt;
@@ -192,7 +207,7 @@
   const step=Math.min(.1,Math.max(0,Number(dt)||0)),m=data();
   m.placeCd=Math.max(0,(m.placeCd||0)-step);m.marchCd=Math.max(0,(m.marchCd||0)-step);m.rookCd=Math.max(0,(m.rookCd||0)-step);m.haste=Math.max(0,(m.haste||0)-step);
   if(m.placeStock<2&&m.placeCd<=0){m.placeStock=Math.min(2,m.placeStock+1);if(m.placeStock<2)m.placeCd=14;}
-  if(playerRole==='hunter')updatePlayer(step);else{updateDismantle(step);updateAI(step);}
+  if(playerRole==='hunter')updatePlayer(step);else updateAI(step);
   refreshControls();
  }
  function collision({context}){
@@ -349,5 +364,8 @@
  const ready=()=>{installUI();refreshControls();};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});
  const poll=setInterval(()=>{ready();if($('maPlace')&&$('maDismantle'))clearInterval(poll);},300);
+ // Keep the survivor dismantle control responsive even when the character runtime
+ // is not receiving a simulation tick (e.g. spectator/replica browser states).
+ setInterval(()=>{const b=ensureDismantleButton();if(hunterVisual===ID&&playerRole==='survivor'){updateDismantle(.05);}else if(b){b.style.display='none';}},50);
  root.__SH_MARIE_ANTOINETTE__={price:PRICE,refreshControls,place,march,swapWith,inFront,targetFor,attackSector:{halfAngleDegrees:140,totalAngleDegrees:280}};
 })(window);
