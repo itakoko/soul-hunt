@@ -192,7 +192,7 @@
   const step=Math.min(.1,Math.max(0,Number(dt)||0)),m=data();
   m.placeCd=Math.max(0,(m.placeCd||0)-step);m.marchCd=Math.max(0,(m.marchCd||0)-step);m.rookCd=Math.max(0,(m.rookCd||0)-step);m.haste=Math.max(0,(m.haste||0)-step);
   if(m.placeStock<2&&m.placeCd<=0){m.placeStock=Math.min(2,m.placeStock+1);if(m.placeStock<2)m.placeCd=14;}
-  if(playerRole==='hunter')updatePlayer(step);else{updateDismantle(step);updateAI(step);}
+  if(playerRole==='hunter')updatePlayer(step);else updateAI(step);
   refreshControls();
  }
  function collision({context}){
@@ -349,5 +349,8 @@
  const ready=()=>{installUI();refreshControls();};
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',ready,{once:true});
  const poll=setInterval(()=>{ready();if($('maPlace')&&$('maDismantle'))clearInterval(poll);},300);
+ // Keep the survivor dismantle control responsive even when the character runtime
+ // is not receiving a simulation tick (e.g. spectator/replica browser states).
+ setInterval(()=>{if(active()&&playerRole==='survivor')updateDismantle(.05);else{const b=$('maDismantle');if(b)b.style.display='none';}},50);
  root.__SH_MARIE_ANTOINETTE__={price:PRICE,refreshControls,place,march,swapWith,inFront,targetFor,attackSector:{halfAngleDegrees:140,totalAngleDegrees:280}};
 })(window);
