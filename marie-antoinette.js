@@ -351,6 +351,6 @@
  const poll=setInterval(()=>{ready();if($('maPlace')&&$('maDismantle'))clearInterval(poll);},300);
  // Keep the survivor dismantle control responsive even when the character runtime
  // is not receiving a simulation tick (e.g. spectator/replica browser states).
- setInterval(()=>{if(active()&&playerRole==='survivor')updateDismantle(.05);else{const b=$('maDismantle');if(b)b.style.display='none';}},50);
+ setInterval(()=>{const b=$('maDismantle');if(hunterVisual===ID&&playerRole==='survivor'){updateDismantle(.05);}else if(b){b.style.display='none';}},50);
  root.__SH_MARIE_ANTOINETTE__={price:PRICE,refreshControls,place,march,swapWith,inFront,targetFor,attackSector:{halfAngleDegrees:140,totalAngleDegrees:280}};
 })(window);
