@@ -2678,6 +2678,15 @@ function startMatch(h){if(!['flab','ivy','idora','marie','nurse','judge'].includ
   try{
    if(typeof startMatch!=='function')throw new Error('startMatch is not available');
    const result=startMatch(id);
+   // The Trial card is the authoritative local choice; keep the survivor-side AI,
+   // its active character scope, and the in-memory account view on that same ID.
+   if(playerRole==='survivor'){
+    window.__shAIHunterCharacter=id;window.__shAIHunterRuntimeCharacter=id;
+    if(HN){HN.type=id;HN.aiCharacterId=id;}
+    window.SoulHuntCharacterRuntime?.activate('hunter',id);
+    const account=window.SoulHuntAIAccounts?.getActive?.().find(entry=>entry.role==='hunter')?.account;
+    if(account){account.equipped=account.equipped||{};account.equipped.hunterCharacter=id;}
+   }
    const panel=document.getElementById('hunterSelect');
    const started=document.body.classList.contains('soul-hunt-in-match')||
      !!(panel&&getComputedStyle(panel).display==='none');
