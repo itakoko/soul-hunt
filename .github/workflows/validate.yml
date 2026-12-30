@@ -10,6 +10,9 @@ on:
       - "cosmetics.css"
       - "currency-missions.js"
       - "ai-cloud-sync.js"
+      - "ai-learning.js"
+      - "multiplayer-runtime.js"
+      - "social-multiplayer.js"
       - "ai-accounts.js"
       - "ai-humanization-v1.js"
       - "beginner-quests.js"
@@ -65,8 +68,10 @@ jobs:
         run: node --test tests/cosmetics.test.mjs tests/character-specific-outfits.test.mjs tests/outfit-art.test.mjs tests/currency-missions.test.mjs tests/prisoner-survivor.test.mjs tests/survivor-operation-speed.test.mjs
       - name: Run Judge hunter regression tests
         run: node --test tests/judge-hunter.test.mjs
+      - name: Run multiplayer, social and AI learning regression tests
+        run: node --test tests/social-multiplayer.test.mjs tests/multiplayer-runtime.test.mjs tests/multiplayer-afk-hunter-preferences.test.mjs tests/ai-character-learning.test.mjs
       - name: Check isolated character module syntax
-        run: node --check judge.js && node --check prisoner-survivor.js && node --check outfit-art.js && node --check cosmetics.js && node --check currency-missions.js && node --check ai-cloud-sync.js && node --check ai-accounts.js && node --check beginner-quests.js && node --check character-runtime.js && node --check survivor-skill-handlers.js && node --check survivor-characters-v1.js && node --check hunter-characters-v1.js && node --check idora.js && node --check idora-integration.js && node --check marie-antoinette.js && node --check nurse.js && node --check story-archive.js
+        run: node --check judge.js && node --check prisoner-survivor.js && node --check outfit-art.js && node --check cosmetics.js && node --check currency-missions.js && node --check ai-cloud-sync.js && node --check ai-learning.js && node --check multiplayer-runtime.js && node --check social-multiplayer.js && node --check ai-accounts.js && node --check beginner-quests.js && node --check character-runtime.js && node --check survivor-skill-handlers.js && node --check survivor-characters-v1.js && node --check hunter-characters-v1.js && node --check idora.js && node --check idora-integration.js && node --check marie-antoinette.js && node --check nurse.js && node --check story-archive.js
       - name: Install Playwright
         run: npm install --no-save --no-package-lock playwright@1.56.1
       - name: Install Chromium
