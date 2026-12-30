@@ -1592,7 +1592,7 @@ function survivorAIState(){
  return syncAIAccountBrain(scoped,AI.survivor);
 }
 function hunterAIState(){
- const runtime=window.SoulHuntCharacterRuntime;const legacySelectedId=HN.aiCharacterId||HN.type||hunterVisual||window.__shAIHunterCharacter;const selectedId=playerRole==='survivor'?(window.__shAIHunterCharacter||HN.aiCharacterId||hunterVisual):(HN.aiCharacterId||HN.type||hunterVisual);const id=['flab','ivy','idora','marie','nurse','judge'].includes(selectedId)?selectedId:'ivy';
+ const runtime=window.SoulHuntCharacterRuntime;const legacySelectedId=HN.aiCharacterId||HN.type||hunterVisual||window.__shAIHunterCharacter;const selectedId=playerRole==='survivor'?(hunterVisual||HN.aiCharacterId||HN.type||window.__shAIHunterCharacter):(hunterVisual||HN.aiCharacterId||HN.type);const id=['flab','ivy','idora','marie','nurse','judge'].includes(selectedId)?selectedId:'ivy';
  if(!runtime)return syncAIAccountBrain(AI.hunter,AI.hunter);
  const scoped=runtime.actorState('hunter',id,'hunter-ai-main',{...AI_HUNTER_DEFAULTS,...AI_HUNTER_DYNAMIC_DEFAULTS});
  // The hunter AI account is stored on AI.hunter while its movement brain is
