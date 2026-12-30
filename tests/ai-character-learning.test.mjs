@@ -19,7 +19,7 @@ test('AI character selection uses observed per-character match results with a co
 test('server stores per-character and per-role match outcomes in persistent behavior memory', () => {
   assert.match(migration, /jsonb_set\(v_role_chars,array\[v_char\],v_char_memory,true\)/);
   assert.match(migration, /'recent_results',v_recent/);
-  assert.match(migration, /'roles',v_role/);
+  assert.match(migration, /array\[v_role\],v_role_memory,true/);
   assert.match(migration, /before update of stats, history, equipped/);
 });
 
