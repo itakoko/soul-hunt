@@ -54,7 +54,30 @@ Deno.serve(async (req: Request) => {
     return {
       id: typeof p.id === "string" ? p.id : "",
       role: p.role === "survivor" || p.role === "hunter" ? p.role : "",
-      escaped: p.escaped === true
+      escaped: p.escaped === true,
+      characterId: typeof p.characterId === "string" && /^[a-z_]{2,24}$/.test(p.characterId) ? p.characterId : (p.role === "hunter" ? "ivy" : "itako"),
+      opponentId: typeof p.opponentId === "string" && /^[a-z_]{2,24}$/.test(p.opponentId) ? p.opponentId : (p.role === "hunter" ? "survivor_team" : "unknown"),
+      tactical: p.tactical && typeof p.tactical === "object" ? {
+        counters: Object.fromEntries(
+          ["rescueAttempts","rescueSuccesses","rescueAborts","chaseSeconds","chaseDowns","decodeSeconds","decodeInterruptions","decodeCompleted","healsStarted","healsCompleted","stuckEvents","skillUses"]
+            .map((key) => {
+              const tactical = p.tactical as Record<string, unknown>;
+              const counters = tactical.counters && typeof tactical.counters === "object" ? tactical.counters as Record<string, unknown> : {};
+              const raw = Number(counters[key]);
+              return [key, Number.isFinite(raw) ? Math.max(0, Math.min(36000, Math.floor(raw))) : 0];
+            })
+        ),
+        recentEvents: (() => {
+          const tactical = p.tactical as Record<string, unknown>;
+          const events = Array.isArray(tactical.recentEvents) ? tactical.recentEvents.slice(-20) : [];
+          const allowed = new Set(["rescue_attempt","rescue_success","rescue_aborted","chase_escaped","chase_down","decode_progress_lost","decode_completed","decode_interrupted","heal_started","heal_completed","heal_interrupted"]);
+          return events.map((event) => {
+            const item = event && typeof event === "object" ? event as Record<string, unknown> : {};
+            return { type: typeof item.type === "string" && allowed.has(item.type) ? item.type : "unknown",
+              at: Number.isFinite(Number(item.at)) ? Math.max(0, Math.min(Date.now(), Number(item.at))) : Date.now() };
+          });
+        })()
+      } : { counters: {}, recentEvents: [] }
     };
   });
   if (new Set(participants.map((p) => p.id)).size !== 4 ||
