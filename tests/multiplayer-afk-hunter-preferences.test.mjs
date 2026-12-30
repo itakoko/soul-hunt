@@ -62,7 +62,7 @@ test('multiplayer AI hunter runtime uses the server-selected character ID, never
   assert.match(runtime, /selectedHunterId=validHunterIds\.includes\(requestedHunterId\)\?requestedHunterId:'ivy'/);
   assert.match(runtime, /function enforceHunterIdentity\(\)[\s\S]*?window\.__shAIHunterCharacter=id;window\.__shAIHunterRuntimeCharacter=id/);
   assert.match(runtime, /selectedHunterId=id;hunterVisual=id;HN\.type=id;HN\.aiCharacterId=id/);
-  assert.match(indexHtml, /HN\.aiCharacterId\|\|HN\.type\|\|hunterVisual\|\|window\.__shAIHunterCharacter/);
+  assert.match(indexHtml, /hunterVisual\|\|HN\.aiCharacterId\|\|HN\.type\|\|window\.__shAIHunterCharacter/);
   assert.match(indexHtml, /const id=\['flab','ivy','idora','marie','nurse','judge'\]\.includes\(selectedId\)\?selectedId:'ivy'/);
 });
 
