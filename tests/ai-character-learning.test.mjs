@@ -37,6 +37,8 @@ test('each match report includes character and tactical learning data', () => {
   assert.match(edge, /characterId/);
   assert.match(edge, /opponentId/);
   assert.match(edge, /rescueAttempts/);
+  assert.match(edge, /anonymous_session_required/);
+  assert.match(edge, /apply_soul_hunt_ai_player_report/);
 });
 
 test('failed learning reports are retained and retried after reconnection', () => {
