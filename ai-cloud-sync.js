@@ -80,8 +80,18 @@
     }
   }
 
-  async function recordPlayerMatch(result) {
-    if (!result || !['survivor','hunter','draw'].includes(result.winner)) return false;
+  const PENDING_REPORTS_KEY = 'soulHunt.ai.pendingReports.v1';
+  let pendingFlushBusy = false;
+  function readPendingReports() {
+    try {
+      const value = JSON.parse(localStorage.getItem(PENDING_REPORTS_KEY) || '[]');
+      return Array.isArray(value) ? value.filter(x => x && typeof x.matchId === 'string') : [];
+    } catch (_) { return []; }
+  }
+  function writePendingReports(items) {
+    try { localStorage.setItem(PENDING_REPORTS_KEY, JSON.stringify(items.slice(-30))); } catch (_) {}
+  }
+  async function submitPlayerMatch(result) {
     try {
       await ensureAnonymousSession();
       const response = await supabaseClient.functions.invoke('soul-hunt-ai-report', {
@@ -92,16 +102,45 @@
           report: result.report && typeof result.report === 'object' ? result.report : {}
         }
       });
-      if (response.error) throw response.error;
+      if (response.error) {
+        const message = String(response.error.message || response.error);
+        const status = Number(response.error.status || response.error.context?.status || 0);
+        if (status === 409 || /duplicate_match_report/i.test(message)) return true;
+        throw response.error;
+      }
       if (!response.data || response.data.ok !== true) throw new Error('Server did not confirm the AI match report');
       cloudState.authError = null;
       await sync();
       return true;
     } catch (error) {
       cloudState.authError = error && error.message ? error.message : String(error);
-      console.warn('[SOUL HUNT] Player match report was not processed:', cloudState.authError);
+      console.warn('[SOUL HUNT] Player match report is queued for retry:', cloudState.authError);
       return false;
     }
+  }
+  async function recordPlayerMatch(result) {
+    if (!result || !['survivor','hunter','draw'].includes(result.winner)) return false;
+    const matchId = String(result.matchId || '');
+    if (!/^[a-zA-Z0-9_-]{8,80}$/.test(matchId)) return false;
+    const pending = readPendingReports();
+    if (!pending.some(item => item.matchId === matchId)) {
+      pending.push(JSON.parse(JSON.stringify(result)));
+      writePendingReports(pending);
+    }
+    const ok = await submitPlayerMatch(result);
+    if (ok) writePendingReports(readPendingReports().filter(item => item.matchId !== matchId));
+    return ok;
+  }
+  async function flushPendingReports() {
+    if (pendingFlushBusy) return;
+    pendingFlushBusy = true;
+    try {
+      for (const item of readPendingReports()) {
+        const ok = await submitPlayerMatch(item);
+        if (!ok) break;
+        writePendingReports(readPendingReports().filter(x => x.matchId !== item.matchId));
+      }
+    } finally { pendingFlushBusy = false; }
   }
 
   function mapAccount(row) {
@@ -231,8 +270,9 @@
     }
   };
 
-  sync();
+  sync().then(flushPendingReports);
+  window.addEventListener('online', flushPendingReports);
   window.addEventListener('focus', function () {
-    if (!cloudState.syncing) sync();
+    if (!cloudState.syncing) sync().then(flushPendingReports);
   });
 })();
